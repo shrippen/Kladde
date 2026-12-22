@@ -49,10 +49,12 @@ object Readings {
 
         /**
          * What [asked] names, and always both sides of a measurement: none is taken back
-         * without the one in its place being sent, none sent beside the one it replaces.
+         * without all that take its place being sent, none sent beside the one it replaces.
+         * One step only: in dense readings (SpO₂) the row would lead to the end of what was read.
          */
         fun only(asked: (Reading) -> Boolean): Choice {
-            val sent = (kept.filter(asked) + displaced.filter(asked).flatMap(rivals)).toSet()
+            val named = (kept.filter(asked) + displaced.filter(asked).flatMap(rivals)).toSet()
+            val sent = named + displaced.map(rivals).filter { r -> r.any { it in named } }.flatten()
             return Choice(sent.toList(), displaced.filter { d -> rivals(d).any { it in sent } }, rivals)
         }
     }

@@ -393,6 +393,28 @@ abstract class CorrectionsTest {
         assertEquals(listOf("72.0 at 2001-03-04T07:00:50.000Z"), server.values)
     }
 
+    /** [held] is sent; then the window of three days, from 2 March, is read anew with [more]. */
+    private fun readAnewWith(held: Record, vararg more: Record) {
+        days = 30
+        sync(held)
+        days = 3
+        store.resetCursor()
+        phone.records += more
+        sync()
+    }
+
+    @Test
+    fun aReadingBeforeTheWindowGoesOnlyWithAllThatReplacesIt() {
+        readAnewWith(reading("b", "02T00:00", -20, 72.0), reading("a", "02T00:00", -70, 71.0), reading("d", "02T00:00", 10, 74.0))
+        assertEquals(listOf("71.0 at 2001-03-01T23:58:50.000Z", "74.0 at 2001-03-02T00:00:10.000Z"), server.values)
+    }
+
+    @Test
+    fun aReadingBeforeTheWindowMakesRoomForAnother() {
+        readAnewWith(reading("c", "02T00:00", -30, 73.0), reading("b", "02T00:00", 10, 72.0), reading("d", "02T00:00", -90, 74.0))
+        assertEquals(listOf("72.0 at 2001-03-02T00:00:10.000Z", "74.0 at 2001-03-01T23:58:30.000Z"), server.values)
+    }
+
     @Test
     fun aReadingThatCameBackIsMovedAndMovedBack() {
         sync(ofCopy("04T07:00"))
