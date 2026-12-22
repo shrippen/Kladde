@@ -380,8 +380,8 @@ abstract class CorrectionsTest {
 
     // Three apps, in this order: a.app, b.app, c.app
 
-    private fun reading(app: String, time: String, seconds: Long, kg: Double) =
-        by("$app.app", WeightRecord(at(time).plusSeconds(seconds), null, Mass.kilograms(kg), Metadata.manualEntryWithId(app)))
+    private fun reading(app: String, time: String, seconds: Long, kg: Double, id: String = app) =
+        by("$app.app", WeightRecord(at(time).plusSeconds(seconds), null, Mass.kilograms(kg), Metadata.manualEntryWithId(id)))
 
     @Test
     fun aReadingFreedByADisplacedOneIsSent() {
@@ -413,6 +413,29 @@ abstract class CorrectionsTest {
     fun aReadingBeforeTheWindowMakesRoomForAnother() {
         readAnewWith(reading("c", "02T00:00", -30, 73.0), reading("b", "02T00:00", 10, 72.0), reading("d", "02T00:00", -90, 74.0))
         assertEquals(listOf("72.0 at 2001-03-02T00:00:10.000Z", "74.0 at 2001-03-01T23:58:30.000Z"), server.values)
+    }
+
+    @Test
+    fun aLongRowBeforeTheWindowIsDecidedWhole() {
+        readAnewWith(
+            reading("b", "02T00:00", -140, 72.0),
+            reading("c", "02T00:00", -190, 73.0),
+            reading("a", "02T00:00", 10, 71.0),
+            reading("a", "02T00:00", -90, 71.5, id = "a2"),
+            reading("b", "02T00:00", -40, 72.5, id = "b2"),
+        )
+        assertEquals(listOf("71.0 at 2001-03-02T00:00:10.000Z", "71.5 at 2001-03-01T23:58:30.000Z", "73.0 at 2001-03-01T23:56:50.000Z"), server.values)
+    }
+
+    @Test
+    fun aRowBeforeTheWindowBeginsWithTheFirstReadingInIt() {
+        readAnewWith(
+            reading("b", "02T00:00", -10, 72.0),
+            reading("c", "02T00:00", -70, 73.0),
+            reading("a", "02T00:00", 40, 71.0),
+            reading("a", "02T00:00", -90, 71.5, id = "a2"),
+        )
+        assertEquals(listOf("71.0 at 2001-03-02T00:00:40.000Z", "71.5 at 2001-03-01T23:58:30.000Z"), server.values)
     }
 
     @Test

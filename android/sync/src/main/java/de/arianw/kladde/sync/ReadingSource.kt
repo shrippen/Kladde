@@ -144,11 +144,31 @@ class ReadingSource(
         val outside = around(missed, times).associateBy { it.id }
         val window = readings(types, start - MARGIN, now).associateBy { it.id }
 
-        // What lies in the margins helps to decide; it goes only as one side of a measurement.
-        val choice = Readings.select((outside + window).values, ranking).only { !it.time.isBefore(start) || felt(it, times) }
+        val all = (outside + window).values
+        val leading = leadingTo(start, all)
+        // What else lies in the margins only helps to decide.
+        val choice = Readings.select(all, ranking).only { !it.time.isBefore(start) || it in leading || felt(it, times) }
         val displaced = choice.displaced.map { it.id }
         return Read(choice.kept.flatMap { it.samples }, cursors.of(token), missed.gone + displaced, missed.readings.keys)
     }
+
+    /**
+     * The readings before [start] in a row with the first one after it, so that the window
+     * begins at a gap: across more than a minute none decides about another.
+     *
+     *   23:55    23:58:30 23:59:20 │ 00:00:10
+     *   not asked ◀─ gap ─ leading │ in the window
+     */
+    private fun leadingTo(start: Instant, readings: Collection<Reading>): Set<Reading> =
+        readings.groupBy { it.kind }.values.flatMap { ofKind ->
+            val (before, inside) = ofKind.partition { it.time.isBefore(start) }
+            var next = inside.minOfOrNull { it.time } ?: return@flatMap emptyList()
+            before.filter { !it.time.isBefore(start - Readings.REACH) }.sortedByDescending { it.time }.takeWhile { r ->
+                val close = Duration.between(r.time, next) <= Readings.SAME
+                next = r.time
+                close
+            }
+        }.toSet()
 
     private suspend fun readings(types: Set<KClass<out Record>>, start: Instant, end: Instant): List<Reading> =
         types.flatMap { type -> reader.all(type, start, end).mapNotNull(Reading::of) }

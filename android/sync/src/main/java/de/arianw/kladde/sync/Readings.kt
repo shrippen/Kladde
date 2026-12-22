@@ -50,7 +50,8 @@ object Readings {
         /**
          * What [asked] names, and always both sides of a measurement: none is taken back
          * without all that take its place being sent, none sent beside the one it replaces.
-         * One step only: in dense readings (SpO₂) the row would lead to the end of what was read.
+         * One step only, so not certain in a row longer than [REACH]: in dense readings (SpO₂)
+         * it would lead to the end of what was read.
          */
         fun only(asked: (Reading) -> Boolean): Choice {
             val named = (kept.filter(asked) + displaced.filter(asked).flatMap(rivals)).toSet()
