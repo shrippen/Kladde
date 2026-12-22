@@ -57,7 +57,8 @@ if [ "$FORCE" -eq 1 ] || ! kf6_ok; then
         -DECM_DIR="$PREFIX/share/ECM/cmake"
         -DBUILD_TESTING=OFF -DBUILD_QCH=OFF
     )
-    clone() { git clone --quiet -c advice.detachedHead=false --depth 1 --branch "v$KF6_VERSION" "https://invent.kde.org/frameworks/$1.git" "$WORK/$1"; }
+    # KDE's own mirror: invent.kde.org refuses GitHub's runners (403).
+    clone() { git clone --quiet -c advice.detachedHead=false --depth 1 --branch "v$KF6_VERSION" "https://github.com/KDE/$1.git" "$WORK/$1"; }
     info "Cloning extra-cmake-modules, kcoreaddons, kirigami $KF6_VERSION and QtKeychain $QTKEYCHAIN_TAG"
     clone extra-cmake-modules & clone kcoreaddons & clone kirigami &
     git clone --quiet -c advice.detachedHead=false --depth 1 --branch "$QTKEYCHAIN_TAG" https://github.com/frankosterfeld/qtkeychain.git "$WORK/qtkeychain" &
