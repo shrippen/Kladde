@@ -19,6 +19,8 @@ namespace {
 // Error codes of the SSO callback (?error=…) become "sso.<reason>".
 const auto SsoErrorPrefix = QStringLiteral("sso.");
 
+const auto UserPath = QStringLiteral("/api/auth/me");
+
 // Refresh this long before the access token runs out, not on the first 401.
 constexpr qint64 RefreshMarginSecs = 60;
 
@@ -111,6 +113,16 @@ void Session::raw(const QByteArray &verb, const QString &path, const QByteArray 
     });
 }
 
+void Session::nameUser(const QJsonObject &user)
+{
+    const QString id = user.value(QLatin1String("id")).toString();
+    if (id.isEmpty()) {
+        return;
+    }
+    m_userId = id;
+    m_username = user.value(QLatin1String("username")).toString();
+}
+
 bool Session::acceptTokens(const QJsonObject &data)
 {
     const QString access = data.value(QLatin1String("token")).toString();
@@ -120,9 +132,7 @@ bool Session::acceptTokens(const QJsonObject &data)
     m_accessToken = access;
     m_accessExpires = QDateTime::fromString(data.value(QLatin1String("tokenExpiresAt")).toString(), Qt::ISODateWithMs);
     m_refreshToken = refresh;
-    const QString name = data.value(QLatin1String("user")).toObject().value(QLatin1String("username")).toString();
-    if (!name.isEmpty())
-        m_username = name;
+    nameUser(data.value(QLatin1String("user")).toObject());
     // The old refresh token is spent now: the new one has to reach the keychain.
     m_keychainFailed = false;
     // A failure shows (stays signed in, but not across a restart). The store may answer at
@@ -151,8 +161,8 @@ void Session::dropTokens()
 void Session::restore()
 {
     setState(State::Restoring);
-    m_secrets->read(secretKey(), [this](bool ok, const QString &value) {
-        if (!ok || value.isEmpty()) {
+    m_secrets->read(secretKey(), [this](SecretRead result, const QString &value) {
+        if (result != SecretRead::Found || value.isEmpty()) {
             setState(State::SignedOut);
             return;
         }
@@ -189,7 +199,7 @@ void Session::verifyMfa(const QString &code, const QString &method)
                 return;
             if (r.ok() && acceptTokens(r.data().toObject())) {
                 m_mfaTicket.clear();
-                setState(State::SignedIn);
+                enter();
                 return;
             }
             // A wrong code: stay at the second factor and say so.
@@ -219,7 +229,16 @@ void Session::signIn(const ApiReply &r)
         setState(State::SignedOut, QStringLiteral("kladde.no_tokens"));
         return;
     }
+    enter();
+}
+
+void Session::enter()
+{
     setState(State::SignedIn);
+    // The answer to a second factor or to the SSO may not name the user.
+    if (m_userId.isEmpty()) {
+        fetchUser();
+    }
 }
 
 QUrl Session::startSso()
@@ -290,14 +309,14 @@ void Session::logout()
     // The store may hold a newer token than ours (Android: the background job renewed);
     // ours is spent then, and a spent one coming back revokes every token of the user.
     if (!m_refreshToken.isEmpty() && !m_refreshing) {
-        m_secrets->read(secretKey(), [this, ours = m_refreshToken, server = m_server](bool ok, const QString &kept) {
-            revoke(ok && !kept.isEmpty() ? kept : ours, server);
+        m_secrets->read(secretKey(), [this, ours = m_refreshToken, server = m_server](SecretRead result, const QString &kept) {
+            revoke(result == SecretRead::Found && !kept.isEmpty() ? kept : ours, server);
         });
     }
     endGeneration();
     dropTokens();
-    m_username.clear();
     setState(State::SignedOut);
+    Q_EMIT loggedOut();
 }
 
 void Session::revoke(const QString &refreshToken, const QUrl &server)
@@ -311,13 +330,23 @@ void Session::endGeneration()
 {
     ++m_generation;
     m_refreshing = false;
-    const QList<Call> waiting = std::exchange(m_waiting, {});
-    for (const Call &c : waiting) {
-        ApiReply r;
-        r.status = 401;
-        c.done(r);
-    }
+    m_askingUser = false;
+    // Whoever signs in next may be somebody else.
+    m_username.clear();
+    m_userId.clear();
+    ApiReply ended;
+    ended.status = 401;
+    failWaiting(std::exchange(m_waiting, {}), ended);
     Q_EMIT generationChanged();
+}
+
+void Session::failWaiting(const QList<Call> &waiting, ApiReply why)
+{
+    // They waited for a token, or had been refused with a 401: none was carried out.
+    why.neverSent = true;
+    for (const Call &c : waiting) {
+        c.done(why);
+    }
 }
 
 void Session::get(const QString &path, Callback done)
@@ -335,6 +364,11 @@ void Session::post(const QString &path, const QJsonValue &body, Callback done, c
 void Session::patch(const QString &path, const QJsonObject &body, Callback done)
 {
     send({"PATCH", path, QJsonDocument(body).toJson(QJsonDocument::Compact), {}, std::move(done)});
+}
+
+void Session::put(const QString &path, const QJsonObject &body, Callback done)
+{
+    send({"PUT", path, QJsonDocument(body).toJson(QJsonDocument::Compact), {}, std::move(done)});
 }
 
 void Session::send(Call call)
@@ -365,6 +399,10 @@ void Session::transmit(Call call)
             return;
         }
         call.done(r);
+        // The name is still missing (its own call failed): the server answers, ask again.
+        if (r.ok() && g == m_generation && m_state == State::SignedIn && m_userId.isEmpty() && call.path != UserPath) {
+            fetchUser();
+        }
     });
 }
 
@@ -396,12 +434,20 @@ void Session::refresh()
 void Session::fetchUser()
 {
     // A refresh does not name the user (restart): ask who it is.
-    get(QStringLiteral("/api/auth/me"), [this, g = m_generation](const ApiReply &r) {
+    if (m_askingUser) {
+        return;
+    }
+    m_askingUser = true;
+    get(UserPath, [this, g = m_generation](const ApiReply &r) {
+        m_askingUser = false;
         if (g != m_generation || !r.ok()) {
             return;
         }
-        m_username = r.data().toObject().value(QLatin1String("username")).toString();
-        Q_EMIT stateChanged();
+        nameUser(r.data().toObject());
+        // Nothing new, nothing said: a listener that asks again would do so without end.
+        if (!m_userId.isEmpty()) {
+            Q_EMIT stateChanged();
+        }
     });
 }
 
@@ -415,7 +461,7 @@ void Session::finishRefresh(const ApiReply &r)
             setState(State::SignedIn);
         for (Call &c : waiting)
             transmit(std::move(c));
-        if (m_username.isEmpty()) {
+        if (m_userId.isEmpty()) {
             fetchUser();
         }
         return;
@@ -433,8 +479,7 @@ void Session::finishRefresh(const ApiReply &r)
         setState(State::SignedOut, r);
         Q_EMIT signedOutByServer();
     }
-    for (const Call &c : waiting)
-        c.done(r);
+    failWaiting(waiting, r);
 }
 
 } // namespace kladde

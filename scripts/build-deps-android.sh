@@ -39,7 +39,8 @@ kf6_ok() {
 }
 openssl_ok() {
     grep -qsx "$OPENSSL_VERSION" "$PREFIX/openssl/VERSION" \
-        && [ -f "$PREFIX/openssl/libssl_3.so" ] && [ -f "$PREFIX/openssl/libcrypto_3.so" ]
+        && [ -f "$PREFIX/openssl/libssl_3.so" ] && [ -f "$PREFIX/openssl/libcrypto_3.so" ] \
+        && [ -f "$PREFIX/openssl/include/openssl/evp.h" ]
 }
 
 if [ "$FORCE" -eq 1 ] || ! kf6_ok; then
@@ -136,6 +137,9 @@ CONF
     ) > "$WORK/openssl.log" 2>&1 || { tail -n 60 "$WORK/openssl.log"; error "OpenSSL failed"; }
     mkdir -p "$PREFIX/openssl"
     cp "$WORK/openssl/libssl_3.so" "$WORK/openssl/libcrypto_3.so" "$PREFIX/openssl/"
+    # The headers for Kladde's own use of libcrypto (core/seal).
+    rm -rf "$PREFIX/openssl/include"
+    cp -r "$WORK/openssl/include" "$PREFIX/openssl/include"
     echo "$OPENSSL_VERSION" > "$PREFIX/openssl/VERSION"
 else
     info "OpenSSL $OPENSSL_VERSION already in $PREFIX"

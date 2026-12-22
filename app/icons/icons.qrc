@@ -2,14 +2,23 @@
 <qresource prefix="/icons">
   <file>breeze-dark/index.theme</file>
   <file>breeze-dark/actions/22/application-menu.svg</file>
+  <file>breeze-dark/actions/22/edit-delete.svg</file>
+  <file>breeze-dark/actions/22/format-number-percent.svg</file>
   <file>breeze-dark/actions/22/go-down.svg</file>
   <file>breeze-dark/actions/22/go-home.svg</file>
   <file>breeze-dark/actions/22/go-next.svg</file>
   <file>breeze-dark/actions/22/go-previous.svg</file>
   <file>breeze-dark/actions/22/go-up.svg</file>
   <file>breeze-dark/actions/22/list-add.svg</file>
+  <file>breeze-dark/actions/22/love.svg</file>
+  <file>breeze-dark/actions/22/office-chart-bar.svg</file>
   <file>breeze-dark/actions/22/office-chart-line.svg</file>
   <file>breeze-dark/actions/22/overflow-menu.svg</file>
+  <file>breeze-dark/actions/22/raindrop.svg</file>
+  <file>breeze-dark/actions/22/smiley.svg</file>
+  <file>breeze-dark/actions/22/speedometer.svg</file>
+  <file>breeze-dark/actions/22/system-suspend.svg</file>
   <file>breeze-dark/actions/22/view-refresh.svg</file>
+  <file>breeze-dark/actions/22/waveform.svg</file>
 </qresource>
 </RCC>

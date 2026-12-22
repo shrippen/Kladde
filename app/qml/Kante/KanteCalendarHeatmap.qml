@@ -90,17 +90,14 @@ Item {
     function monthLabels() {
         const result = []
         const label = (w, m) => ({ week: w, month: m, text: locale.standaloneMonthName(m, Locale.ShortFormat) })
-        for (let w = 0; w < weeks; w++) {
-            for (let r = 0; r < 7; r++) {
-                const d = dayAt(w, r)
-                if (d.getDate() === 1 && d <= lastDay) {
-                    result.push(label(w, d.getMonth()))
-                }
+        for (let i = 0; i < cells.length; i++) {
+            if (cells[i].day === 1 && cells[i].shown) {
+                result.push(label(Math.floor(i / 7), cells[i].month))
             }
         }
         if (result.length === 0 || result[0].week >= 3) {
-            const last = dayAt(0, 6) > lastDay ? lastDay : dayAt(0, 6)     // one week: the last drawn day
-            result.unshift(label(0, last.getMonth()))
+            const last = cells[Math.min(6, lastIndex)]     // one week: the last drawn day
+            result.unshift(label(0, last.month))
         }
         return result
     }
@@ -133,15 +130,37 @@ Item {
         }
     }
 
-    // The days as one list, read once: a year of cells, several years on a page (All years in
-    // Mitori): a Date per binding and per cell took twice the time.
+    // The index of the last day shown; both days are at noon, so a change of summer time rounds away.
+    readonly property int lastIndex: Math.round((lastDay - firstDay) / 86400000)
+    function daysIn(year, month) {
+        const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+        return [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month]
+    }
+    // A cell's day as a Date (local noon), made only where a date is formatted.
+    function dateOf(cell) {
+        return new Date(cell.year, cell.month, cell.day, 12)
+    }
+
+    // The days as one list, read once and counted from the first day: [{year, month (0-11), day,
+    // iso, shown}]. A JS Date per day, here and again for the month names, took 17 ms for half a
+    // year and 174 ms for five (All years in Mitori; qml/perf/tst_calendar_perf.qml).
     readonly property var cells: {
         const list = []
-        const first = firstDay
-        const last = lastDay
+        const pad = n => (n < 10 ? "0" : "") + n
+        let year = firstDay.getFullYear()
+        let month = firstDay.getMonth()
+        let day = firstDay.getDate()
         for (let i = 0; i < weeks * 7; i++) {
-            const date = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i, 12)
-            list.push({ date: date, iso: isoDay(date), shown: date <= last })
+            list.push({ year: year, month: month, day: day, iso: year + "-" + pad(month + 1) + "-" + pad(day), shown: i <= lastIndex })
+            day++
+            if (day > daysIn(year, month)) {
+                day = 1
+                month++
+            }
+            if (month > 11) {
+                month = 0
+                year++
+            }
         }
         return list
     }
@@ -188,7 +207,7 @@ Item {
         const names = []
         for (let i = week * 7; i < week * 7 + 7 && i < cells.length; i++) {
             if (cells[i].shown) {
-                names.push(tipOf(cells[i].date, Locale.LongFormat))
+                names.push(tipOf(dateOf(cells[i]), Locale.LongFormat))
             }
         }
         return names.join(", ")
@@ -280,7 +299,7 @@ Item {
         y: heat.labelHeight + heat.tipDay % 7 * heat.step
         width: heat.cellSize
         height: heat.cellSize
-        QQC2.ToolTip.text: heat.cells[heat.tipDay] ? heat.tipOf(heat.cells[heat.tipDay].date) : ""
+        QQC2.ToolTip.text: heat.cells[heat.tipDay] ? heat.tipOf(heat.dateOf(heat.cells[heat.tipDay])) : ""
         QQC2.ToolTip.delay: 0
         QQC2.ToolTip.visible: heat.tappedIndex >= 0 || (heat.hoveredIndex >= 0 && heat.hoverWaited)
     }

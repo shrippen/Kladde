@@ -5,8 +5,10 @@
   <file alias="SetupPage.qml">SetupPage.qml</file>
   <file alias="MainPage.qml">MainPage.qml</file>
   <file alias="HomeView.qml">HomeView.qml</file>
+  <file alias="StatTile.qml">StatTile.qml</file>
   <file alias="LogView.qml">LogView.qml</file>
   <file alias="HistoryView.qml">HistoryView.qml</file>
   <file alias="MoreView.qml">MoreView.qml</file>
+  <file alias="OpenEntries.qml">OpenEntries.qml</file>
 </qresource>
 </RCC>

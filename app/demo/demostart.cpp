@@ -1,6 +1,7 @@
 #include "demostart.h"
 
 #include "../account.h"
+#include "../dashboard.h"
 #include "demobackend.h"
 #include "../history.h"
 #include "../syncbridge.h"
@@ -76,10 +77,13 @@ void runShots(QGuiApplication &app, QQuickWindow *window, History &history, cons
 
 } // namespace
 
-void startDemo(QGuiApplication &app, QQmlApplicationEngine &engine, Account &account, History &history,
-               SyncBridge &sync)
+void startDemo(QGuiApplication &app, QQmlApplicationEngine &engine, Account &account, Dashboard &dashboard,
+               History &history, SyncBridge &sync)
 {
     loadWorld(account, sync);
+
+    // "today" is the world's day too, not only its values.
+    dashboard.setClock([] { return DemoBackend::now(); });
 
     // Signed in from the start.
     account.login(QStringLiteral("mara"), QStringLiteral("demo"));

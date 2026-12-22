@@ -108,15 +108,36 @@ QQC2.ScrollView {
             visible: sync.available
             spacing: Kirigami.Units.largeSpacing
 
-            KanteStatusLight {
+            // In full: a tile's line is cut.
+            Kirigami.InlineMessage {
                 Layout.fillWidth: true
-                status: !sync.permitted ? KanteStatusLight.State.Bad
-                      : sync.lastError.length > 0 ? KanteStatusLight.State.Warn
-                      : KanteStatusLight.State.Ok
-                name: qsTr("Health Connect")
-                detail: !sync.permitted ? qsTr("No access to the watch's data")
-                      : sync.lastError.length > 0 ? sync.lastError
-                      : qsTr("Last upload %1").arg(view.when(sync.lastSuccess))
+                visible: !sync.permitted || sync.lastError.length > 0
+                type: sync.permitted ? Kirigami.MessageType.Warning : Kirigami.MessageType.Error
+                text: sync.permitted ? sync.lastError : qsTr("No access to the watch's data")
+            }
+            KanteBento {
+                Layout.fillWidth: true
+
+                KanteBentoTile {
+                    key: "sync"
+                    columnSpan: 2
+                    icon.name: "view-refresh"
+                    text: qsTr("Sync now")
+                    enabled: sync.permitted && !sync.running
+                    figure: sync.uploaded
+                    unit: qsTr("values in the last run")
+                    tier: !sync.permitted ? KanteBentoTile.Tier.Bad
+                        : sync.lastError.length > 0 ? KanteBentoTile.Tier.Check : KanteBentoTile.Tier.Good
+                    hint: sync.running ? qsTr("Running …") : qsTr("Last upload %1").arg(view.when(sync.lastSuccess))
+                    onClicked: sync.syncNow()
+                }
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                font: KanteStyle.smallFont
+                color: KanteStyle.mutedTextColor
+                text: qsTr("Last run %1 · waiting: %2").arg(view.when(sync.lastRun)).arg(sync.pending)
             }
             KanteButton {
                 visible: !sync.complete
@@ -130,26 +151,6 @@ QQC2.ScrollView {
                 status: KanteStatusLight.State.Warn
                 name: qsTr("Silent for two days")
                 detail: sync.silentKinds.join(", ")
-            }
-            GridLayout {
-                Layout.fillWidth: true
-                columns: 2
-                KanteKpi {
-                    Layout.fillWidth: true
-                    label: qsTr("Last run")
-                    value: view.when(sync.lastRun)
-                }
-                KanteKpi {
-                    Layout.fillWidth: true
-                    label: qsTr("Waiting")
-                    value: sync.pending
-                }
-            }
-            KanteButton {
-                text: qsTr("Sync now")
-                busy: sync.running
-                enabled: sync.permitted && !busy
-                onClicked: sync.syncNow()
             }
             KanteSettingRow {
                 Layout.fillWidth: true
@@ -260,7 +261,37 @@ QQC2.ScrollView {
         KanteButton {
             text: qsTr("Sign out")
             emphasis: KanteButton.Emphasis.Destructive
-            onClicked: account.logout()
+            onClicked: {
+                if (entry.open.length > 0 || entry.locked || entry.lost) {
+                    signOutDialog.open()
+                } else {
+                    account.logout()
+                }
+            }
+        }
+    }
+
+    // Signing out deletes what waits (NF-02): not without a word.
+    KanteDialog {
+        id: signOutDialog
+        parent: QQC2.Overlay.overlay
+        anchors.centerIn: parent
+        size: KanteDialog.Size.Small
+        destructive: true
+        modal: true
+        title: qsTr("Sign out?")
+        standardButtons: QQC2.Dialog.Ok | QQC2.Dialog.Cancel
+        acceptText: qsTr("Sign out and delete")
+        onAccepted: account.logout()
+
+        QQC2.Label {
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: entry.locked || entry.lost
+                  ? qsTr("Entries that are not in HealthLog yet may lie here, but cannot be read right now. Signing out deletes them from this device.")
+                  : entry.open.length === 1
+                  ? qsTr("An entry is not in HealthLog yet. Signing out deletes it from this device.")
+                  : qsTr("%1 entries are not in HealthLog yet. Signing out deletes them from this device.").arg(entry.open.length)
         }
     }
 }

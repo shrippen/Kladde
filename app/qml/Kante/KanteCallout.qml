@@ -66,7 +66,8 @@ Item {
             Text {
                 visible: callout.title.length > 0
                 Layout.fillWidth: true
-                text: callout.title
+                text: KanteStyle.caps(callout.title, font)
+                Accessible.name: callout.title
                 color: KanteStyle.strongTextColor
                 font: KanteStyle.headingFont(KanteStyle.defaultFont.pointSize * 1.05)
                 wrapMode: Text.WordWrap
