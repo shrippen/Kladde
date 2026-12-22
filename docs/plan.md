@@ -122,9 +122,16 @@ Mapper ─▶ /api/measurements/batch   |   Training ─▶ /api/workouts/batch 
 
 Was hier und in „0.2“ oben noch offen ist und unten nicht vorkommt, bleibt offen.
 
-Der Abgleich bleibt auf dem bisherigen Weg (`/api/measurements/batch`, `/api/workouts/batch`). Er
-kann Korrekturen: Was Kladde über `by-external-ids` löscht, darf wiederkommen, auch zur selben Zeit
-mit neuer Id (`reconcile-external-measurement.ts`).
+Der Abgleich bleibt auf dem bisherigen Weg (`/api/measurements/batch`, `/api/workouts/batch`). Was
+Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben Zeit mit neuer Id
+(`reconcile-external-measurement.ts`). Zwei Grenzen:
+
+- **Dieselbe Id zu einer Zeit, die schon ein anderer gelöschter Wert hatte:** Der Server legt den
+  anderen still und weist dessen Id danach ab (`deleted_in_healthlog`). Darum bekommt eine
+  Korrektur immer eine neue Id.
+- **Zusammengefasste Werte:** Atemfrequenz wird nach rund zwei Tagen zum Tagesmittel, HRV und SpO₂
+  nach 90 Tagen zum Stundenmittel; die Originale sind dann weg. Kladde korrigiert sie nicht
+  (`folded_window`).
 
 ### Schritte, je ein PR
 
@@ -132,17 +139,26 @@ mit neuer Id (`reconcile-external-measurement.ts`).
        in `app/`, Anzeige unter „Mehr“; Prüfung der Antworten gegen den OpenAPI-Vertrag (NF-07).
 2. [ ] **Vorhandene Warteschlange verschlüsseln** (NF-02): Messwerte liegen heute im Klartext in
        `kladde-sync.db`. Wartendes wird übernommen.
-3. [ ] **Löschen und Korrigieren** (LF-12): Kladde merkt sich je Datensatz, was gesendet ist, und
-       löscht über `by-external-ids`, bevor sie den neuen Stand sendet. Ein ganz gelöschter Tag
-       verschwindet; ein Tag ohne Uhr wird nicht mit 0 überschrieben. Tests: Wert, Uhrzeit, Phasen
-       einer Nacht, Training, gelöscht und zur selben Zeit neu angelegt, Uhrzeit hin und zurück,
-       Änderung nach Abmelden und neuer Anmeldung.
+3. [ ] **Löschen und Korrigieren** (LF-12):
+       - Einzelwerte und Schlaf: alte Id löschen, danach den neuen Stand mit neuer Id senden
+         (Datensatz und Fassung). Tagessummen und Puls-Blöcke überschreiben unter derselben Id;
+         Trainings löschen und mit derselben Id neu senden.
+       - Ein ganz gelöschter Tag verschwindet; ein Tag ohne Uhr wird nicht mit 0 überschrieben.
+       - Gesendete Ids merkt sich Kladde. Nach dem Update von 0.2 und nach neuer Anmeldung fehlt
+         dieser Stand. Zuerst klären, ob er sich für den Rückblick vom Server lesen lässt
+         (`externalId` in `/api/measurements` und `/api/sync/changes`), auch für Schlafphasen.
+         Danach gleicht Kladde den Rückblick einmal ab; so fällt auch auf, was inzwischen gelöscht
+         wurde.
+       - Weist der Server eine selbst gelöschte Id ab, ist das ein Fehler im Status, kein Erfolg.
+       - Tests: Wert, Uhrzeit, Uhrzeit hin und zurück, zwei Uhrzeiten vertauscht, eine Reihe um
+         ihren Abstand verschoben, Phasen hin und zurück, Training, zur selben Zeit neu angelegt,
+         zusammengefasster Wert, Update von 0.2, Abmelden und neu anmelden.
 4. [ ] **Keine doppelten Einzelwerte, spät gelieferte Nächte** (LF-15): App-Reihenfolge auch für
        Einzelwerte; das Verdrängte wird gelöscht und ersetzt.
 5. [ ] **Warteschlange für Eingaben** (LF-25): in `core/`, verschlüsselt, mit
        `Idempotency-Key`; Wartendes sichtbar, Abgelehntes mit Grund.
-6. [ ] **Zwischenspeicher** (LF-26, LF-27): Startseite und Verläufe mit Stand; Abgleich über
-       `/api/sync/changes`; Abmelden löscht alles.
+6. [ ] **Zwischenspeicher** (LF-26, LF-27), verschlüsselt: Startseite und Verläufe mit Stand;
+       Abgleich über `/api/sync/changes`; Abmelden löscht alles, nach Rückfrage, wenn etwas wartet.
 7. [ ] **Einträge ansehen, ändern, löschen, zurückholen** (LF-60) und **alle Arten von Hand** (LF-33).
 8. [ ] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
        Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.

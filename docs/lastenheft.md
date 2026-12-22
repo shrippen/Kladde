@@ -71,7 +71,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 |---|---|---|---|---|
 | LF-10 | Muss | Berechtigungen je Datentyp, mit der Erklärung, die Health Connect verlangt. | ✓ | – |
 | LF-11 | Muss | Erstimport der Historie, Rückblick einstellbar. | ✓ | – |
-| LF-12 | Muss | Danach nur Änderungen, **mit** Löschungen und Korrekturen *(geändert)*: Was in Health Connect gelöscht oder geändert ist, ist es nach dem nächsten Lauf auch in HealthLog. Heute nur bei Tagessummen, und nicht, wenn der ganze Tag gelöscht ist. | ◐ | 1 |
+| LF-12 | Muss | Danach nur Änderungen, **mit** Löschungen und Korrekturen *(geändert)*: Was in Health Connect gelöscht oder geändert ist, ist es nach dem nächsten Lauf auch in HealthLog. Ausnahme: Einzelwerte, die HealthLog schon zu einem Mittel zusammengefasst hat (Atemfrequenz nach rund zwei Tagen, HRV und SpO₂ nach 90 Tagen). Heute nur bei Tagessummen, und nicht, wenn der ganze Tag gelöscht ist. | ◐ | 1 |
 | LF-13 | Muss | Hintergrundlauf mit einstellbarem Abstand, dazu „Jetzt abgleichen“. | ✓ | – |
 | LF-14 | Muss | Schritte, Strecke, aktive Energie, Stockwerke, Puls, Ruhepuls, Schlaf mit Phasen, Training, Gewicht, Körperfett, Magermasse, Blutdruck, Blutzucker, SpO₂, HRV, Atemfrequenz, VO₂max, Körpertemperatur. | ✓ | – |
 | LF-15 | Muss | Nichts zählt doppelt. Tagessummen rechnet Health Connect nach seiner App-Reihenfolge; bei sich überschneidenden Nächten und Trainings gilt die Reihenfolge in Kladde. Offen: ein Einzelwert, den zwei Apps schreiben (dieselbe Wägung), und eine Nacht, die eine vorrangige App erst nach dem Senden liefert. | ◐ | 1 |
@@ -273,7 +273,7 @@ Eigentümer, 22.12.2026.
 | HealthLog ändert sich monatlich; der Eingang für Health Connect ist „early preview“ | Funktionen brechen | LF-06, NF-07; Klärung per Issue vor dem Bau |
 | Kopplungscode nur mit frischer Anmeldung im Browser und nur als QR-Bild (HealthLog 1.50.2) | Mit nur einem Gerät umständlich | Vor LF-17: QR aus einem Bildschirmfoto lesen; anklickbarer Link als Issue |
 | Tausch der Quelle | Doppelte oder fehlende Tage; je später, desto mehr alte Daten | Stichtag (LF-18), vorher an synthetischen Daten prüfen |
-| HealthLogs neuer Eingang nimmt Korrekturen nicht richtig an | Daten heißen weiter „Apple Health“ | Issue bei HealthLog; der bisherige Weg kann es |
+| HealthLogs neuer Eingang nimmt Korrekturen nicht richtig an | Daten heißen weiter „Apple Health“ | Issue bei HealthLog; der bisherige Weg kann es bis auf die Ausnahme in LF-12 |
 | Android bremst Hintergrundarbeit und exakte Wecker | Verpasste Dosis | Probe auf dem Telefon vor Stufe 2; Kladde zeigt, wenn eine Berechtigung fehlt |
 | Krisensätze, die Kladde nicht erkennt | Eine Notlage geht an ein Modell | Eigene Satzsammlung mit Tests vor 0.5; lieber einmal zu oft die Karte. Der Server weist sein Modell zusätzlich an |
 | Google verlangt verifizierte Entwickler auch außerhalb des Play Store | APK nur mit Umweg installierbar | Vor 1.0 klären |
