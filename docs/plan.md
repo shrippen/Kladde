@@ -3,6 +3,9 @@
 Stand: 1. November 2026. Anforderungen: [lastenheft.md](lastenheft.md), Quellen:
 [referenzen.md](referenzen.md).
 
+**Überholt, sobald das Lastenheft vom 22.12.2026 freigegeben ist:** Dessen Ausbaustufen
+(Abschnitt 7) ersetzen dann die Phasen hier.
+
 ## Aufbau
 
 ```
@@ -37,10 +40,8 @@ bleibt die Abbildung über die gemeinsame Fixture.
       Upload per WorkManager). Den Qt-Kern ohne Oberfläche im Worker zu laden, braucht eine
       eigene QCoreApplication neben der der App und ist ohne Gerät nicht prüfbar. Kotlin und
       C++ bilden gleich ab: beide prüfen gegen `tests/fixtures/pebble-day.expected.json`.
-- [ ] **Dringend (Owner, 1.11.2026): Upstream-PR bei MBombeck/HealthLog**, damit native Clients
-      und Mess-Tokens mehr Quellen als `APPLE_HEALTH`/`MANUAL`/`EXTERNAL` nennen können (z. B.
-      `HEALTH_CONNECT`). Heute landet die Uhr nur über ein Mess-Token richtig (`EXTERNAL`); mit
-      der Sitzung der App stünde sie als `APPLE_HEALTH` da. Text und Einreichung vorher freigeben.
+- [x] Upstream-PR für eine Quelle `HEALTH_CONNECT`: entfällt. HealthLog hat sie seit 1.50 mit
+      eigenem Eingang (`/api/health-connect/*`); Umstellung: LF-17, LF-18.
 - [ ] Issue bei MBombeck/HealthLog (v1.46.2): `readActivityDayKeys` (`summary-reads.ts`) fragt je
       Tag `user_id` + `measured_at` ab; Postgres wählte `measurements_live_covering_idx`
       (`user_id, type, measured_at`) und las für jeden der 365 Tage den ganzen Index des Nutzers.
