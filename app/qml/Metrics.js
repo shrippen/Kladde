@@ -23,6 +23,16 @@ function title(kind) {
     return titles[kind] || kind
 }
 
+// A unit in the user's language: the server and core/ write it in English.
+function unit(name) {
+    return name === "bpm" ? qsTr("bpm") : name
+}
+
+// "kg, today 07:30", under the figure of a value.
+function under(metric) {
+    return [unit(metric.unit), metric.when].filter(part => part.length > 0).join(", ")
+}
+
 // The Breeze icon of a kind. Android has no icon theme: a new one also goes to app/icons/.
 function icon(kind) {
     const icons = {

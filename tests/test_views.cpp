@@ -12,6 +12,7 @@
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
+#include <QQmlProperty>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QJsonArray>
@@ -314,6 +315,7 @@ private Q_SLOTS:
         qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), new Dashboard(&session, &modules, &outbox, &engine));
         QQmlComponent component(&engine, page("LogView.qml"));
         std::unique_ptr<QObject> view(component.create());
         QVERIFY2(view, qPrintable(component.errorString()));
@@ -321,14 +323,19 @@ private Q_SLOTS:
         QCOMPARE(forms(), 5);
 
         // "Pulse" chosen and 62 typed before the server answers.
-        QQuickItem *box = nullptr;
-        for (QQuickItem *i : itemsBelow(qobject_cast<QQuickItem *>(view.get()))) {
-            if (QByteArray(i->metaObject()->className()).startsWith("KanteComboBox"))
-                box = i;
-        }
-        QVERIFY(box);
-        box->setProperty("currentIndex", 2);
-        QMetaObject::invokeMethod(box, "activated", Q_ARG(int, 2));
+        const auto tile = [&](const char *key) -> QQuickItem * {
+            for (QQuickItem *i : itemsBelow(qobject_cast<QQuickItem *>(view.get()))) {
+                if (QByteArray(i->metaObject()->className()).startsWith("KanteBentoTile")
+                    && i->property("key").toString() == QLatin1String(key)) {
+                    return i;
+                }
+            }
+            return nullptr;
+        };
+        QVERIFY(tile("pulse"));
+        QVERIFY(!view->property("picked").toBool());
+        QMetaObject::invokeMethod(tile("pulse"), "clicked");
+        QVERIFY(view->property("picked").toBool());
         view->setProperty("values", QVariantMap{{QStringLiteral("value"), QStringLiteral("62")}});
         const auto kind = [&] { return view->property("current").value<QJSValue>().property(QStringLiteral("kind")).toInt(); };
         QCOMPARE(kind(), int(kladde::EntryKind::Pulse));
@@ -343,7 +350,20 @@ private Q_SLOTS:
         QCOMPARE(forms(), 4);
         // Still a pulse of 62, not a weight.
         QCOMPARE(kind(), int(kladde::EntryKind::Pulse));
-        QCOMPARE(box->property("currentIndex").toInt(), 2);
+        QVERIFY(view->property("picked").toBool());
+        QVERIFY(!tile("mood"));
+
+        // Back to the tiles and in again: the 62 is still there. Another kind starts empty.
+        const auto typed = [&] { return QQmlProperty::read(view.get(), QStringLiteral("values")).value<QVariantMap>().size(); };
+        QVariant was;
+        QMetaObject::invokeMethod(view.get(), "back", Q_RETURN_ARG(QVariant, was));
+        QVERIFY(was.toBool());
+        QMetaObject::invokeMethod(view.get(), "back", Q_RETURN_ARG(QVariant, was));
+        QVERIFY(!was.toBool());
+        QMetaObject::invokeMethod(tile("pulse"), "clicked");
+        QCOMPARE(typed(), 1);
+        QMetaObject::invokeMethod(tile("weight"), "clicked");
+        QCOMPARE(typed(), 0);
     }
 
     // 0.2.2 cut the first digit: "17:41" read "7:41".
@@ -360,6 +380,7 @@ private Q_SLOTS:
         qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), new Dashboard(&session, &modules, &outbox, &engine));
         // The app's look: its figures are wider than the system font's.
         QObject *style = engine.singletonInstance<QObject *>("Kante", "KanteStyle");
         QVERIFY(style);
@@ -375,6 +396,7 @@ private Q_SLOTS:
         log->setSize({PhoneWidth, 2 * PhoneWidth});
         window.show();
 
+        QVERIFY(view->setProperty("picked", true));
         QQuickItem *time = nullptr;
         for (QQuickItem *i : itemsBelow(log)) {
             if (QByteArray(i->metaObject()->className()).startsWith("KanteTimeField")) {
@@ -412,6 +434,7 @@ private Q_SLOTS:
         qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), new Dashboard(&session, &modules, &outbox, &engine));
         QQmlComponent component(&engine, page("LogView.qml"));
         std::unique_ptr<QObject> view(component.create());
         QVERIFY2(view, qPrintable(component.errorString()));
@@ -457,6 +480,7 @@ private Q_SLOTS:
         qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), new Dashboard(&session, &modules, &outbox, &engine));
         QQmlComponent component(&engine, page("LogView.qml"));
         QQuickWindow window;
         std::unique_ptr<QObject> view(component.create());

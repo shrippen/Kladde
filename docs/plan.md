@@ -191,7 +191,9 @@ Gebaut wird, wofür es Daten gibt; der Rest kommt mit seiner Funktion.
 - [x] Startseite: eine Kachel je Messgröße, vier Spalten auf dem Tablet.
 - [ ] Kante: Größe wählen und ausblenden beim Anordnen; Blutdruck als Spannen mit Zielband.
 - [ ] Startseite anordnen (LF-41): Reihenfolge, Größe, Ausblenden.
-- [ ] Verlauf, Mehr und die Auswahl unter „Erfassen“; die Formulare bleiben.
+- [x] Verlauf einer Messgröße, Mehr und die Auswahl unter „Erfassen“; die Formulare bleiben.
+- [ ] Verlauf: Übersicht mit einer Kachel „Letzte 30 Tage“ je Messgröße; braucht je eine Abfrage,
+  darum nach dem Zwischenspeicher (Schritt 6).
 - Mit der Funktion: „Steht an“ und Medizin (0.4); Schlaf mit Hypnogramm (0.5, zuerst in Kante);
   Wasser mit einem Tipp (0.6); „Kein Netz, Stand …“ (Schritt 6).
 

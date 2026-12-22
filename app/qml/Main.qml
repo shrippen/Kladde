@@ -29,6 +29,9 @@ Kirigami.ApplicationWindow {
     function androidBack() {
         if (pageStack.depth > 1)
             return "pass"
+        if (signedIn && pageStack.currentItem.back()) {
+            return "handled"
+        }
         if (signedIn && tab !== 0) {
             tab = 0
             return "handled"

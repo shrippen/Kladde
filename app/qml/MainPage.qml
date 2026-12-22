@@ -16,6 +16,11 @@ Kirigami.Page {
         applicationWindow().tab = 2
     }
 
+    // Android's Back key: an open form goes first; false: nothing was open here.
+    function back() {
+        return applicationWindow().tab === 1 && log.back()
+    }
+
     StackLayout {
         anchors.fill: parent
         currentIndex: tabs.currentIndex
@@ -24,7 +29,10 @@ Kirigami.Page {
             onOpen: kind => page.showHistory(kind)
             onOpenLog: applicationWindow().tab = 1
         }
-        LogView { onSaved: applicationWindow().tab = 0 }
+        LogView {
+            id: log
+            onSaved: applicationWindow().tab = 0
+        }
         HistoryView {}
         MoreView {}
     }
