@@ -219,7 +219,8 @@ Jede Stufe ist ein nutzbares Release.
 
 **Stufe 1**
 
-1. Zehn Läufe nacheinander: null Duplikate. Neue Werte stehen als „Health Connect“ in HealthLog.
+1. Zehn Läufe nacheinander: null Duplikate. Neue Werte stehen als „Health Connect“ in HealthLog,
+   Trainings erst ab HealthLog 1.51.
 2. Umstellung von 0.2.2: Tagessummen, Nächte und Trainings der Woche davor und danach stimmen mit
    Health Connect überein; Trainings behalten Puls, Strecke, Schritte und Pause.
 3. Ein in Health Connect gelöschtes Gewicht und Training fehlt nach dem nächsten Lauf in HealthLog.
