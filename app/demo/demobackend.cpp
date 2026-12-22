@@ -60,8 +60,16 @@ ApiReply ok(const QJsonValue &data)
 DemoBackend::DemoBackend(const QJsonObject &world)
     : m_health(world.value(QLatin1String("health")).toObject())
 {
+    m_today = now().date();
+}
+
+QDateTime DemoBackend::now()
+{
     const QByteArray fixed = qgetenv("DEMO_TODAY");
-    m_today = fixed.isEmpty() ? QDate::currentDate() : QDate::fromString(QString::fromLatin1(fixed), Qt::ISODate);
+    if (fixed.isEmpty()) {
+        return QDateTime::currentDateTime();
+    }
+    return {QDate::fromString(QString::fromLatin1(fixed), Qt::ISODate), QTime::currentTime()};
 }
 
 QString DemoBackend::server() const
