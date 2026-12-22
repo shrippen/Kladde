@@ -73,16 +73,21 @@ void Modules::set(kladde::Module module, kladde::ModuleState state)
         return;
     m_busy = true;
     Q_EMIT changed();
-    m_session->patch(Path, kladde::moduleBody(module, state), [this, request = ++m_request](const ApiReply &r) {
+    m_session->patch(Path, kladde::moduleBody(module, state), [=, this, request = ++m_request](const ApiReply &r) {
         if (request != m_request)
             return;
         m_busy = false;
         take(r);
+        if (r.ok() && isOn(module) != (state == kladde::ModuleState::On)) {
+            m_error = tr("HealthLog did not change this. The server's operator may have switched the module off.");
+            Q_EMIT changed();
+        }
     });
 }
 
 void Modules::take(const ApiReply &reply)
 {
+    const QSet<kladde::Module> before = m_off;
     if (reply.ok()) {
         m_off = kladde::parseModulesOff(reply.data().toObject());
         m_error.clear();
@@ -91,4 +96,7 @@ void Modules::take(const ApiReply &reply)
     }
     // Also after a refusal: the switch in the list goes back to what holds.
     Q_EMIT changed();
+    if (!m_off.contains(before)) {
+        Q_EMIT turnedOn();
+    }
 }

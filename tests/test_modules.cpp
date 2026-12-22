@@ -151,6 +151,37 @@ private Q_SLOTS:
         QCOMPARE(f.history.kind(), QStringLiteral("steps"));
     }
 
+    void aModuleBackOnBringsItsTileBack()
+    {
+        Fixture f;
+        f.signIn();
+        f.dashboard.reload();
+        // HealthLog leaves out what is off.
+        f.next("GET", QStringLiteral("/api/dashboard/summary")).done(answer({{QStringLiteral("metrics"), QJsonArray{}}}));
+        f.next("GET", ModulesPath).done(moduleMap({{QStringLiteral("sleep"), false}}));
+
+        f.modules.turnOn(Module::Sleep);
+        f.next("PATCH", ModulesPath).done(moduleMap({{QStringLiteral("sleep"), true}}));
+        f.next("GET", QStringLiteral("/api/dashboard/summary"))
+            .done(answer({{QStringLiteral("metrics"),
+                           QJsonArray{QJsonObject{{QStringLiteral("kind"), QStringLiteral("sleep")},
+                                                  {QStringLiteral("latestValue"), 7}}}}}));
+        QCOMPARE(f.tiles(), QStringList({QStringLiteral("sleep")}));
+    }
+
+    void aModuleTheOperatorBlocksSaysSo()
+    {
+        Fixture f;
+        f.signIn();
+        f.next("GET", ModulesPath).done(moduleMap({{QStringLiteral("sleep"), false}}));
+
+        // HealthLog answers 200 and leaves it off.
+        f.modules.turnOn(Module::Sleep);
+        f.next("PATCH", ModulesPath).done(moduleMap({{QStringLiteral("sleep"), false}}));
+        QVERIFY(!f.modules.isOn(Module::Sleep));
+        QVERIFY(!f.modules.error().isEmpty());
+    }
+
     void aSwitchChangesOneModuleOnTheServer()
     {
         Fixture f;

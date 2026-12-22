@@ -211,6 +211,19 @@ private Q_SLOTS:
         const auto forms = [&] { return view->property("kinds").value<QJSValue>().property(QStringLiteral("length")).toInt(); };
         QCOMPARE(forms(), 5);
 
+        // "Pulse" chosen and 62 typed before the server answers.
+        QQuickItem *box = nullptr;
+        for (QQuickItem *i : itemsBelow(qobject_cast<QQuickItem *>(view.get()))) {
+            if (QByteArray(i->metaObject()->className()).startsWith("KanteComboBox"))
+                box = i;
+        }
+        QVERIFY(box);
+        box->setProperty("currentIndex", 2);
+        QMetaObject::invokeMethod(box, "activated", Q_ARG(int, 2));
+        view->setProperty("values", QVariantMap{{QStringLiteral("value"), QStringLiteral("62")}});
+        const auto kind = [&] { return view->property("current").value<QJSValue>().property(QStringLiteral("kind")).toInt(); };
+        QCOMPARE(kind(), int(kladde::EntryKind::Pulse));
+
         modules.reload();
         QTRY_VERIFY(modulesAnswer);
         ApiReply off;
@@ -219,6 +232,9 @@ private Q_SLOTS:
                      QJsonObject{{QStringLiteral("modules"), QJsonObject{{QStringLiteral("mood"), false}}}}}};
         modulesAnswer(off);
         QCOMPARE(forms(), 4);
+        // Still a pulse of 62, not a weight.
+        QCOMPARE(kind(), int(kladde::EntryKind::Pulse));
+        QCOMPARE(box->property("currentIndex").toInt(), 2);
     }
 
     void moreReadsTheAppsOnlyWhenShown()

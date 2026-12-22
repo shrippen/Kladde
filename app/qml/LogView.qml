@@ -28,12 +28,24 @@ QQC2.ScrollView {
     ]
     // Without the kinds whose module is off in HealthLog.
     readonly property var kinds: forms.filter(f => entry.kinds.indexOf(f.kind) >= 0)
-    readonly property var current: kinds[Math.max(0, Math.min(kindBox.currentIndex, kinds.length - 1))]
+    // The chosen kind, not its place in the list: what is typed belongs to it.
+    property int kind: EntryKind.Weight
+    readonly property var current: kinds.find(k => k.kind === kind) || kinds[0]
+    onKindsChanged: {
+        if (!kinds.some(k => k.kind === kind)) {
+            choose(kinds[0].kind)
+        }
+    }
     property var values: ({})
     property int mood: 3
     readonly property var entered: current.kind === EntryKind.Mood ? { value: mood } : values
     readonly property var invalid: entry.invalidFields(current.kind, entered)
 
+    function choose(newKind) {
+        kind = newKind
+        values = {}
+        entry.reset()
+    }
     function fresh() {
         const now = new Date()
         dateField.date = now
@@ -69,10 +81,9 @@ QQC2.ScrollView {
             id: kindBox
             Layout.fillWidth: true
             model: view.kinds.map(k => k.label)
-            onActivated: {
-                view.values = {}
-                entry.reset()
-            }
+            // A new list sets the box back to its first line.
+            onModelChanged: currentIndex = view.kinds.indexOf(view.current)
+            onActivated: index => view.choose(view.kinds[index].kind)
             Accessible.name: qsTr("What to log")
         }
 

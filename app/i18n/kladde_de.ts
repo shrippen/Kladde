@@ -164,17 +164,17 @@
 <context>
     <name>HomeView</name>
     <message>
-        <location filename="../qml/HomeView.qml" line="51"/>
+        <location filename="../qml/HomeView.qml" line="54"/>
         <source>No measurements yet</source>
         <translation>Noch keine Messwerte</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="52"/>
+        <location filename="../qml/HomeView.qml" line="55"/>
         <source>Values arrive here from the watch and from the Log tab.</source>
         <translation>Werte kommen von der Uhr und aus „Erfassen“ hierher.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="103"/>
+        <location filename="../qml/HomeView.qml" line="106"/>
         <source>Last 7 days · %1</source>
         <translation>Letzte 7 Tage · %1</translation>
     </message>
@@ -231,78 +231,78 @@
         <translation>Stimmung</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="76"/>
+        <location filename="../qml/LogView.qml" line="87"/>
         <source>What to log</source>
         <translation>Was erfassen</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="119"/>
+        <location filename="../qml/LogView.qml" line="130"/>
         <source>Between %1 mmHg and below the systolic value</source>
         <translation>Zwischen %1 mmHg und unter dem systolischen Wert</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="120"/>
+        <location filename="../qml/LogView.qml" line="131"/>
         <source>Expected %1</source>
         <translation>Erwartet: %1</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="128"/>
+        <location filename="../qml/LogView.qml" line="139"/>
         <source>How are you?</source>
         <translation>Wie geht es dir?</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="131"/>
+        <location filename="../qml/LogView.qml" line="142"/>
         <source>Awful</source>
         <translation>Lausig</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="131"/>
+        <location filename="../qml/LogView.qml" line="142"/>
         <source>Bad</source>
         <translation>Schlecht</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="131"/>
+        <location filename="../qml/LogView.qml" line="142"/>
         <source>Okay</source>
         <translation>Okay</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="131"/>
+        <location filename="../qml/LogView.qml" line="142"/>
         <source>Good</source>
         <translation>Gut</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="131"/>
+        <location filename="../qml/LogView.qml" line="142"/>
         <source>Great</source>
         <translation>Super</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="137"/>
+        <location filename="../qml/LogView.qml" line="148"/>
         <source>When</source>
         <translation>Wann</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="143"/>
+        <location filename="../qml/LogView.qml" line="154"/>
         <source>Date</source>
         <translation>Datum</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="148"/>
+        <location filename="../qml/LogView.qml" line="159"/>
         <source>Time</source>
         <translation>Uhrzeit</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="152"/>
-        <location filename="../qml/LogView.qml" line="157"/>
+        <location filename="../qml/LogView.qml" line="163"/>
+        <location filename="../qml/LogView.qml" line="168"/>
         <source>Note</source>
         <translation>Notiz</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="156"/>
+        <location filename="../qml/LogView.qml" line="167"/>
         <source>Optional</source>
         <translation>Optional</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="162"/>
+        <location filename="../qml/LogView.qml" line="173"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
@@ -406,6 +406,14 @@
         <location filename="../qml/Metrics.js" line="21"/>
         <source>BMI</source>
         <translation>BMI</translation>
+    </message>
+</context>
+<context>
+    <name>Modules</name>
+    <message>
+        <location filename="../modules.cpp" line="82"/>
+        <source>HealthLog did not change this. The server&apos;s operator may have switched the module off.</source>
+        <translation>HealthLog hat das nicht geändert. Vielleicht hat der Betreiber des Servers das Modul abgeschaltet.</translation>
     </message>
 </context>
 <context>
@@ -555,87 +563,87 @@
         <translation>HealthLog verbinden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="29"/>
+        <location filename="../qml/SetupPage.qml" line="31"/>
         <source>Server</source>
         <translation>Server</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="39"/>
+        <location filename="../qml/SetupPage.qml" line="45"/>
         <source>Server address</source>
         <translation>Serveradresse</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="44"/>
+        <location filename="../qml/SetupPage.qml" line="50"/>
         <source>Check</source>
         <translation>Prüfen</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="58"/>
+        <location filename="../qml/SetupPage.qml" line="64"/>
         <source>HealthLog</source>
         <translation>HealthLog</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="59"/>
+        <location filename="../qml/SetupPage.qml" line="65"/>
         <source>Version %1</source>
         <translation>Version %1</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="60"/>
+        <location filename="../qml/SetupPage.qml" line="66"/>
         <source>Checking …</source>
         <translation>Prüfe …</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="74"/>
+        <location filename="../qml/SetupPage.qml" line="80"/>
         <source>Second factor</source>
         <translation>Zweiter Faktor</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="74"/>
+        <location filename="../qml/SetupPage.qml" line="80"/>
         <source>Account</source>
         <translation>Konto</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="80"/>
+        <location filename="../qml/SetupPage.qml" line="86"/>
         <source>E-mail or user name</source>
         <translation>E-Mail oder Benutzername</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="88"/>
+        <location filename="../qml/SetupPage.qml" line="94"/>
         <source>Password</source>
         <translation>Passwort</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="97"/>
+        <location filename="../qml/SetupPage.qml" line="103"/>
         <source>Recovery code</source>
         <translation>Wiederherstellungscode</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="97"/>
+        <location filename="../qml/SetupPage.qml" line="103"/>
         <source>Code from the authenticator app</source>
         <translation>Code aus der Authenticator-App</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="105"/>
+        <location filename="../qml/SetupPage.qml" line="111"/>
         <source>Use a recovery code</source>
         <translation>Wiederherstellungscode verwenden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="110"/>
+        <location filename="../qml/SetupPage.qml" line="116"/>
         <source>Confirm</source>
         <translation>Bestätigen</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="110"/>
+        <location filename="../qml/SetupPage.qml" line="116"/>
         <source>Sign in</source>
         <translation>Anmelden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="130"/>
+        <location filename="../qml/SetupPage.qml" line="136"/>
         <source>Sign in with %1</source>
         <translation>Mit %1 anmelden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="145"/>
+        <location filename="../qml/SetupPage.qml" line="151"/>
         <source>Kladde keeps only a renewable sign-in in the system keychain, never the password. On Android the upload in the background uses this sign-in too.</source>
         <translation>Kladde behält nur eine erneuerbare Anmeldung im Schlüsselbund des Systems, nie das Passwort. Unter Android lädt der Abgleich im Hintergrund mit derselben Anmeldung hoch.</translation>
     </message>

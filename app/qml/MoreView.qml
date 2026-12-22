@@ -17,11 +17,11 @@ QQC2.ScrollView {
     }
 
     // What may have changed elsewhere: apps in Health Connect, modules on the web.
-    // The server's version is asked for once.
+    // The server's version is asked for until it is good.
     function load() {
         sync.loadApps()
         modules.reload()
-        if (account.serverVersion.length === 0) {
+        if (account.serverVersion.length === 0 || account.serverTooOld.length > 0) {
             account.checkServer()
         }
     }

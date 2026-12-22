@@ -30,9 +30,12 @@ Q_SIGNALS:
     void changed();
 
 private:
+    void fetch();
+
     kladde::Session *m_session;
     const Modules *m_modules;
     QVariantList m_metrics; // all the server sent
+    int m_request = 0; // the newest call; an answer to an older one is dropped
     bool m_loading = false;
     QString m_error;
 };

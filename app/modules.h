@@ -36,6 +36,8 @@ public:
 
 Q_SIGNALS:
     void changed();
+    // The server has a module on again it had left out so far: its values are worth asking for.
+    void turnedOn();
 
 private:
     void set(kladde::Module module, kladde::ModuleState state);

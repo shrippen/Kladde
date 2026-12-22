@@ -58,6 +58,10 @@ def missing(api, schema, field):
     return False
 
 
+def absent(api, schema, fields):
+    return [f for f in fields if missing(api, schema, f)]
+
+
 def body_schema(part):
     return next(iter(part["content"].values()))["schema"]
 
@@ -68,19 +72,22 @@ def check(api, call):
     if not operation:
         return [f"{where}: gone"]
 
-    problems = []
+    lacks = []
     if call.get("sends"):
         schema = body_schema(operation["requestBody"])
-        problems += [f"{where}: does not take {f}" for f in call["sends"] if missing(api, schema, f)]
+        lacks += [f"does not take {f}" for f in absent(api, schema, call["sends"])]
 
     if call.get("reads"):
         answer = next(operation["responses"][s] for s in OK_STATUS if s in operation["responses"])
-        schema = body_schema(answer)
-        problems += [f"{where}: does not answer {f}" for f in call["reads"] if missing(api, schema, f)]
+        lacks += [f"does not answer {f}" for f in absent(api, body_schema(answer), call["reads"])]
+
+    for status, fields in call.get("refuses", {}).items():
+        schema = body_schema(operation["responses"][str(status)])
+        lacks += [f"{status} does not answer {f}" for f in absent(api, schema, fields)]
 
     known = {p["name"] for p in operation.get("parameters", []) if "name" in p}
-    problems += [f"{where}: no parameter {q}" for q in call.get("query", []) if q not in known]
-    return problems
+    lacks += [f"no parameter {q}" for q in call.get("query", []) if q not in known]
+    return [f"{where}: {lack}" for lack in lacks]
 
 
 def main():

@@ -27,8 +27,8 @@ ServerInfo parseVersion(const QJsonObject &data);
 
 // HealthLog's modules Kladde shows something of. A module switched off is off for the whole
 // account; its values stay on the server.
+// Not for QML by name (no Q_ENUM_NS): its Mood would take the place of EntryKind.Mood there.
 enum class Module { Sleep, Recovery, Glucose, Mood };
-Q_ENUM_NS(Module)
 
 QList<Module> allModules();
 
@@ -122,7 +122,7 @@ SeriesSummary summarize(const QString &kind, const Series &series);
 QStringList seriesKinds();
 
 // A manual entry (Lastenheft LF-33). One form kind can mean several measurements:
-// blood pressure is systolic and diastolic, sent as two POSTs, plus the pulse if given.
+// blood pressure is systolic and diastolic, sent as one list, with the pulse if given.
 enum class EntryKind { Weight, BloodPressure, Pulse, BodyFat, Mood };
 Q_ENUM_NS(EntryKind)
 

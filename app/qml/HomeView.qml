@@ -20,7 +20,10 @@ QQC2.ScrollView {
         z: 10
         flickable: view.contentItem as Flickable
         busy: dashboard.loading
-        onRefreshRequested: dashboard.reload()
+        onRefreshRequested: {
+            dashboard.reload()
+            modules.reload()
+        }
     }
 
     ColumnLayout {
