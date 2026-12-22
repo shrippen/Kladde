@@ -1,5 +1,6 @@
 #include "fakeserver.h"
 #include "laterstore.h"
+#include "moodystore.h"
 #include "outbox.h"
 #include "seal.h"
 #include "secretstore.h"
@@ -59,39 +60,6 @@ ApiReply renewed(const QDateTime &until = {})
                                                             {QStringLiteral("tokenExpiresAt"), until.toString(Qt::ISODateWithMs)},
                                                             {QStringLiteral("refreshToken"), QStringLiteral("r2")}}}});
 }
-
-// A keychain that can be told not to answer.
-class MoodySecretStore : public MemorySecretStore
-{
-public:
-    void read(const QString &key, ReadDone done) override
-    {
-        ++asked;
-        if (holds)
-            held = [this, key, done] { MemorySecretStore::read(key, done); };
-        else if (cancelled)
-            done(kladde::SecretRead::Missing, {});
-        else if (silent)
-            done(kladde::SecretRead::NoAnswer, {});
-        else
-            MemorySecretStore::read(key, std::move(done));
-    }
-    void write(const QString &key, const QString &value, Done done) override
-    {
-        ++asked;
-        if (silent)
-            done(false);
-        else
-            MemorySecretStore::write(key, value, std::move(done));
-    }
-    bool silent = false;
-    // libsecret says "no such entry" when the user cancels the prompt that unlocks it.
-    bool cancelled = false;
-    // The answer is still to come (`held`).
-    bool holds = false;
-    std::function<void()> held;
-    int asked = 0;
-};
 
 // One start of the app: a session and its queue; `answer` is what HealthLog says to an entry.
 struct App {
