@@ -18,7 +18,6 @@ QVariantMap value(const char *text)
 
 } // namespace
 
-// EntryKind must mean the same kind in the core (validation and ranges come from there).
 // A keychain that gives nothing and takes nothing.
 class ShutSecretStore : public kladde::MemorySecretStore
 {
@@ -28,6 +27,7 @@ public:
     kladde::SecretRead answer = kladde::SecretRead::NoAnswer;
 };
 
+// EntryKind must mean the same kind in the core (validation and ranges come from there).
 class TestEntry : public QObject
 {
     Q_OBJECT

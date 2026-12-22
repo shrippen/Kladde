@@ -47,6 +47,14 @@ class TestViews : public QObject
         return out;
     }
 
+    // The first one of a QML type.
+    static QQuickItem *firstBelow(QQuickItem *root, const char *type)
+    {
+        const auto items = itemsBelow(root);
+        const auto it = std::find_if(items.begin(), items.end(), [&](QQuickItem *i) { return QByteArray(i->metaObject()->className()).startsWith(type); });
+        return it == items.end() ? nullptr : *it;
+    }
+
     static QQuickItem *tileBelow(QQuickItem *root, const char *key)
     {
         for (QQuickItem *i : itemsBelow(root)) {
@@ -444,12 +452,7 @@ private Q_SLOTS:
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
 
-        QQuickItem *bento = nullptr;
-        for (QQuickItem *i : itemsBelow(home)) {
-            if (QByteArray(i->metaObject()->className()).startsWith("KanteBento_")) {
-                bento = i;
-            }
-        }
+        QQuickItem *bento = firstBelow(home, "KanteBento_");
         QVERIFY(bento);
         const auto shown = [&] { return QQmlProperty::read(bento, QStringLiteral("shownKeys")).value<QStringList>().join(QLatin1Char(' ')); };
         QTRY_COMPARE(shown(), QStringLiteral("steps weight pulse"));
@@ -543,16 +546,8 @@ private Q_SLOTS:
         LogPage log;
         QVERIFY(log.view);
         QQuickItem *view = log.view.get();
-        QQuickItem *moods = nullptr;
-        QQuickItem *date = nullptr;
-        for (QQuickItem *i : itemsBelow(view)) {
-            const QByteArray name = i->metaObject()->className();
-            if (name.startsWith("KanteSegmented")) {
-                moods = i;
-            } else if (name.startsWith("KanteDateField")) {
-                date = i;
-            }
-        }
+        QQuickItem *moods = firstBelow(view, "KanteSegmented");
+        QQuickItem *date = firstBelow(view, "KanteDateField");
         QVERIFY(moods && date);
         const QDate yesterday = QDate::currentDate().addDays(-1);
         const auto day = [&] { return QQmlProperty::read(date, QStringLiteral("date")).toDateTime().date(); };
@@ -569,6 +564,10 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(log.tile("weight"), "clicked");
         QCOMPARE(day(), QDate::currentDate());
         QCOMPARE(view->property("mood").toInt(), 3);
+
+        // The date field entered and left again: nothing was typed.
+        QMetaObject::invokeMethod(date, "commit");
+        QVERIFY(!view->property("touched").toBool());
     }
 
     void theLogTellsLoadingFromNoValue()

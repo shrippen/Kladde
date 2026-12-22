@@ -72,7 +72,8 @@ QQC2.ScrollView {
     }
     function fresh() {
         const now = new Date()
-        dateField.date = now
+        // The day alone: the field takes a time of day in it for a change on leaving.
+        dateField.date = new Date(now.getFullYear(), now.getMonth(), now.getDate())
         timeField.hour = now.getHours()
         timeField.minute = now.getMinutes()
         values = {}
