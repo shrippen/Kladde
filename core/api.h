@@ -51,7 +51,7 @@ struct Metric {
     QString kind; // weight, bloodPressure, pulse, sleep, steps, mood …
     std::optional<double> latest;
     std::optional<double> secondary; // diastolic for blood pressure
-    QString unit;
+    QString unit; // empty where the name says it (steps)
     QString trend; // up, down, flat, unknown
     // The trend compares this month with the last one; false: the first with the last sparkline value.
     bool trendOfMonth = false;
@@ -98,6 +98,9 @@ Series parseSeries(const QJsonObject &data);
 // ("8.412"), blood pressure "128/82", everything else with at most one decimal.
 QString formatValue(const QString &kind, double value, std::optional<double> secondary = {},
                     const QLocale &locale = QLocale());
+
+// Whether a value stands for a whole day, stamped with its start: the hour says nothing.
+bool isDayValue(const QString &kind);
 
 // How many calendar days `at` lies back, in the local time zone: 0 today, 1 yesterday.
 qint64 daysAgo(const QDateTime &at, const QDateTime &now = QDateTime::currentDateTime());

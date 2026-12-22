@@ -114,8 +114,7 @@ QQC2.ScrollView {
                     icon.name: Metrics.icon(modelData.kind)
                     text: Metrics.title(modelData.kind)
                     figure: modelData.value
-                    // Steps count themselves: their unit is the name.
-                    unit: [modelData.kind === "steps" ? "" : modelData.unit, modelData.when].filter(p => p.length > 0).join(", ")
+                    unit: [modelData.unit, modelData.when].filter(p => p.length > 0).join(", ")
                     // What the line shows: HealthLog sends the last days that have a value.
                     hint: [drawn ? qsTr("%1 days").arg(modelData.sparkline.length) : "", modelData.trend]
                           .filter(p => p.length > 0).join(" · ")

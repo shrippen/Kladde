@@ -1,5 +1,6 @@
 #include "api.h"
 
+#include <QHash>
 #include <QJsonArray>
 #include <QVersionNumber>
 
@@ -94,6 +95,20 @@ std::optional<Module> moduleOf(const QString &metricKind)
     return *it;
 }
 
+// The unit of each card: HealthLog fills `unit` for sleep only, `unitKey` names a text of its web app.
+static const QHash<QString, QString> DashboardUnits{
+    {QStringLiteral("weight"), QStringLiteral("kg")},
+    {QStringLiteral("bloodPressure"), QStringLiteral("mmHg")},
+    {QStringLiteral("pulse"), QStringLiteral("bpm")},
+    {QStringLiteral("bodyFat"), QStringLiteral("%")},
+    {QStringLiteral("glucose"), QStringLiteral("mg/dL")},
+    {QStringLiteral("totalBodyWater"), QStringLiteral("kg")},
+    {QStringLiteral("boneMass"), QStringLiteral("kg")},
+    {QStringLiteral("oxygenSaturation"), QStringLiteral("%")},
+    {QStringLiteral("mood"), QStringLiteral("/5")},
+    {QStringLiteral("bmi"), QStringLiteral("kg/m²")},
+};
+
 // HealthLog's `trendWindowDays` where it compared month with month.
 static constexpr int MonthDays = 30;
 
@@ -108,7 +123,7 @@ QList<Metric> parseDashboard(const QJsonObject &data)
             continue;
         m.latest = number(o.value(QLatin1String("latestValue")));
         m.secondary = number(o.value(QLatin1String("secondaryValue")));
-        m.unit = o.value(QLatin1String("unit")).toString();
+        m.unit = o.value(QLatin1String("unit")).toString(DashboardUnits.value(m.kind));
         m.trend = o.value(QLatin1String("trend")).toString();
         m.trendOfMonth = o.value(QLatin1String("trendWindowDays")).toInt() == MonthDays;
         m.sentiment = o.value(QLatin1String("trendSentiment")).toString();
@@ -200,6 +215,11 @@ double scaleMin(const QString &kind, const QList<double> &values)
         return 0;
     }
     return std::floor(*std::min_element(values.begin(), values.end()) * 0.9);
+}
+
+bool isDayValue(const QString &kind)
+{
+    return kind == QLatin1String("steps") || kind == QLatin1String("mood");
 }
 
 qint64 daysAgo(const QDateTime &at, const QDateTime &now)

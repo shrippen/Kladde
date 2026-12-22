@@ -8,20 +8,24 @@
 
 using kladde::ApiReply;
 
-// "today 07:30", "yesterday 21:10", else the date.
-QString Dashboard::when(const QDateTime &at)
+// Coming back within this time asks for nothing new.
+static constexpr int FreshSecs = 5 * 60;
+
+// "today 07:30", "yesterday 21:10", else the date; a day's total without the hour.
+QString Dashboard::when(const QString &kind, const QDateTime &at) const
 {
     if (!at.isValid()) {
         return {};
     }
     const QLocale locale;
     const QString time = locale.toString(at.toLocalTime().time(), QLocale::ShortFormat);
-    const qint64 days = kladde::daysAgo(at);
+    const qint64 days = kladde::daysAgo(at, m_clock());
+    const bool whole = kladde::isDayValue(kind);
     if (days == 0) {
-        return tr("today %1").arg(time);
+        return whole ? tr("today") : tr("today %1").arg(time);
     }
     if (days == 1) {
-        return tr("yesterday %1").arg(time);
+        return whole ? tr("yesterday") : tr("yesterday %1").arg(time);
     }
     return locale.toString(at.toLocalTime().date(), QLocale::ShortFormat);
 }
@@ -57,6 +61,7 @@ Dashboard::Dashboard(kladde::Session *session, const Modules *modules, const kla
     connect(session, &kladde::Session::generationChanged, this, [this] {
         ++m_request;
         m_metrics.clear();
+        m_loadedAt = {};
         m_error.clear();
         m_loading = false;
         Q_EMIT changed();
@@ -66,9 +71,15 @@ Dashboard::Dashboard(kladde::Session *session, const Modules *modules, const kla
 QVariantList Dashboard::metrics() const
 {
     QVariantList out;
-    for (const QVariant &tile : m_metrics) {
-        if (m_modules->shows(tile.toMap().value(QStringLiteral("kind")).toString()))
-            out << tile;
+    for (const QVariant &entry : m_metrics) {
+        QVariantMap tile = entry.toMap();
+        const QString kind = tile.value(QStringLiteral("kind")).toString();
+        if (!m_modules->shows(kind)) {
+            continue;
+        }
+        // Named when read: "today" ends at midnight.
+        tile.insert(QStringLiteral("when"), when(kind, tile.take(QStringLiteral("updatedAt")).toDateTime()));
+        out << tile;
     }
     return out;
 }
@@ -77,6 +88,18 @@ void Dashboard::reload()
 {
     if (!m_loading) {
         fetch();
+    }
+}
+
+void Dashboard::resume()
+{
+    // Signed out, or the page has yet to ask for the first time.
+    if (!m_loadedAt.isValid()) {
+        return;
+    }
+    const QDateTime now = m_clock();
+    if (m_loadedAt.secsTo(now) >= FreshSecs || kladde::daysAgo(m_loadedAt, now) > 0) {
+        reload();
     }
 }
 
@@ -94,6 +117,7 @@ void Dashboard::fetch()
             return;
         }
         m_error.clear();
+        m_loadedAt = m_clock();
         m_metrics.clear();
         for (const kladde::Metric &m : kladde::parseDashboard(r.data().toObject())) {
             if (!m.latest)
@@ -108,7 +132,7 @@ void Dashboard::fetch()
                 {QStringLiteral("trend"), trendText(m)},
                 {QStringLiteral("sparkline"), spark},
                 {QStringLiteral("scaleMin"), kladde::scaleMin(m.kind, m.sparkline)},
-                {QStringLiteral("when"), when(m.updatedAt)},
+                {QStringLiteral("updatedAt"), m.updatedAt},
             };
         }
         Q_EMIT changed();

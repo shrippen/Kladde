@@ -18,6 +18,20 @@ class TestApi : public QObject
 {
     Q_OBJECT
 private Q_SLOTS:
+    // HealthLog sends the unit of sleep only; for the others it names a text of its own.
+    void aKindHasAUnitWithoutTheServers()
+    {
+        const auto metrics = parseDashboard(json(R"({"metrics": [
+            {"kind": "weight", "latestValue": 72.5, "unit": null, "unitKey": "dashboard.metric.unit.weight"},
+            {"kind": "bloodPressure", "latestValue": 128, "unit": null}, {"kind": "steps", "latestValue": 1, "unit": null},
+            {"kind": "sleep", "latestValue": 7, "unit": "h"}, {"kind": "new", "latestValue": 7, "unit": null}]})"));
+        QStringList units;
+        for (const auto &m : metrics) {
+            units << m.unit;
+        }
+        QCOMPARE(units, QStringList({QStringLiteral("kg"), QStringLiteral("mmHg"), QString(), QStringLiteral("h"), QString()}));
+    }
+
     void daysAgoCountsCalendarDays()
     {
         const QDateTime now(QDate(2001, 3, 26), QTime(0, 10));

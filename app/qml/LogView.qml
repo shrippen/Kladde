@@ -161,7 +161,8 @@ QQC2.ScrollView {
             }
             KanteTimeField {
                 id: timeField
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 8
+                // Material pads more than Kante counts on.
+                Layout.preferredWidth: implicitWidth + Kirigami.Units.gridUnit
                 Accessible.name: qsTr("Time")
             }
         }

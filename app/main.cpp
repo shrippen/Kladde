@@ -104,12 +104,14 @@ static QString outboxFile()
 #endif
 }
 
-// Coming back to the app sends what waits: Android stops its timers in the background.
-static void flushWhenOpened(QGuiApplication &app, kladde::Outbox &outbox)
+// Coming back to the app sends what waits (Android stops its timers in the background) and
+// brings Home up to date.
+static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dashboard &dashboard)
 {
-    QObject::connect(&app, &QGuiApplication::applicationStateChanged, &outbox, [&outbox](Qt::ApplicationState state) {
+    QObject::connect(&app, &QGuiApplication::applicationStateChanged, &dashboard, [&outbox, &dashboard](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive) {
             outbox.resume();
+            dashboard.resume();
         }
     });
 }
@@ -158,8 +160,8 @@ int main(int argc, char **argv)
     Modules modules(account.session());
     // What the user enters: kept encrypted, its key in the keychain, sent when it can be.
     kladde::Outbox outbox(account.session(), &keys, outboxFile());
-    flushWhenOpened(app, outbox);
     Dashboard dashboard(account.session(), &modules, &outbox);
+    refreshWhenOpened(app, outbox, dashboard);
     History history(account.session(), &modules);
     Entry entry(&outbox, &modules);
 

@@ -60,7 +60,7 @@ class TestViews : public QObject
         return {{QStringLiteral("kind"), QLatin1String(kind)},
                 {QStringLiteral("latestValue"), value},
                 {QStringLiteral("secondaryValue"), 82},
-                {QStringLiteral("unit"), QStringLiteral("u")},
+                {QStringLiteral("unit"), qstrcmp(kind, "steps") == 0 ? QJsonValue() : QJsonValue(QStringLiteral("u"))},
                 {QStringLiteral("trend"), QStringLiteral("down")},
                 {QStringLiteral("trendWindowDays"), monthly ? QJsonValue(30) : QJsonValue()},
                 {QStringLiteral("sparkline"), QJsonArray{10, 12, 11}},
@@ -181,7 +181,8 @@ private Q_SLOTS:
 
         const QString time = QLocale().toString(QTime(12, 0), QLocale::ShortFormat);
         QTRY_COMPARE(tiles(home), QStringList({
-            QStringLiteral("Steps 1: %1, today %2, 3 days · lower than last month").arg(QLocale().toString(8412), time),
+            // A total belongs to its day, the hour says nothing.
+            QStringLiteral("Steps 1: %1, today, 3 days · lower than last month").arg(QLocale().toString(8412)),
             QStringLiteral("Blood pressure 2: 128/82, u, yesterday %1, 3 days · falling").arg(time),
             QStringLiteral("Weight 1: %1, u, today %2, 3 days · lower than last month").arg(QLocale().toString(72.5), time),
             // The odd one fills its row.
@@ -381,9 +382,15 @@ private Q_SLOTS:
             }
         }
         QVERIFY(time);
-        QVERIFY(time->setProperty("hour", 17) && time->setProperty("minute", 41));
+        // "22:41" and "10:41 PM", the widest of both clocks.
+        QVERIFY(time->setProperty("hour", 22) && time->setProperty("minute", 41));
         for (QQuickItem *i : itemsBelow(time)) {
-            if (QByteArray(i->metaObject()->className()).startsWith("KanteTextField")) {
+            if (!QByteArray(i->metaObject()->className()).startsWith("KanteTextField")) {
+                continue;
+            }
+            for (const bool twelve : {false, true}) {
+                time->setProperty("twelveHour", twelve);
+                QTRY_COMPARE(i->property("text").toString(), twelve ? QStringLiteral("10:41 PM") : QStringLiteral("22:41"));
                 QTRY_COMPARE_GE(i->width() - i->property("leftPadding").toReal() - i->property("rightPadding").toReal(),
                                 i->property("contentWidth").toReal());
             }
