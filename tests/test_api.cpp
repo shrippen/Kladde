@@ -1,4 +1,5 @@
 #include "api.h"
+#include "homelayout.h"
 
 #include <QJsonDocument>
 #include <QTest>
@@ -18,6 +19,89 @@ class TestApi : public QObject
 {
     Q_OBJECT
 private Q_SLOTS:
+    // HealthLog sends the unit of sleep only; for the others it names a text of its own.
+    void aKindHasAUnitWithoutTheServers()
+    {
+        const auto metrics = parseDashboard(json(R"({"metrics": [
+            {"kind": "weight", "latestValue": 72.5, "unit": null, "unitKey": "dashboard.metric.unit.weight"},
+            {"kind": "bloodPressure", "latestValue": 128, "unit": null}, {"kind": "steps", "latestValue": 1, "unit": null},
+            {"kind": "sleep", "latestValue": 7, "unit": "h"}, {"kind": "new", "latestValue": 7, "unit": null}]})"));
+        QStringList units;
+        for (const auto &m : metrics) {
+            units << m.unit;
+        }
+        QCOMPARE(units, QStringList({QStringLiteral("kg"), QStringLiteral("mmHg"), QString(), QStringLiteral("h"), QString()}));
+    }
+
+    void homeLayoutKeepsWhatIsNotOurs()
+    {
+        // As the server sends it: any order, tiles of the web alone, fields the app does not know.
+        auto layout = kladde::HomeLayout::parse(json(R"({"version": 1, "updatedAt": "2001-03-01T10:00:00.000Z", "hero": "score", "widgets": [
+            {"id": "pulse", "visible": true, "tileVisible": true, "order": 7},
+            {"id": "weight", "visible": true, "tileVisible": false, "order": 0, "pinned": true},
+            {"id": "medications", "visible": true, "order": 3},
+            {"id": "bp", "visible": false, "tileVisible": true, "order": 1}]})"));
+        QVERIFY(layout.isRead());
+        QCOMPARE(layout.kinds(), QStringList({QStringLiteral("weight"), QStringLiteral("bloodPressure"),
+                                              QStringLiteral("medications"), QStringLiteral("pulse"),
+                                              // The web page has no such tile, so it is not named.
+                                              QStringLiteral("bmi")}));
+        QCOMPARE(layout.hidden(), QStringList{QStringLiteral("weight")});
+
+        layout.setOrder({QStringLiteral("pulse"), QStringLiteral("weight"), QStringLiteral("bloodPressure")});
+        layout.setTile(QStringLiteral("bmi"), kladde::HomeLayout::Tile::Hidden);
+        QCOMPARE(layout.body(), json(R"({"version": 1, "tilesCustomized": true, "baseUpdatedAt": "2001-03-01T10:00:00.000Z", "widgets": [
+            {"id": "pulse", "visible": true, "tileVisible": true, "order": 0},
+            {"id": "weight", "visible": true, "tileVisible": false, "order": 1, "pinned": true},
+            {"id": "medications", "visible": true, "order": 2},
+            {"id": "bp", "visible": false, "tileVisible": true, "order": 3},
+            {"id": "bmi", "visible": false, "tileVisible": false, "order": 4}]})"));
+
+        QVERIFY(!kladde::HomeLayout::parse({}).isRead());
+    }
+
+    // Nothing chosen yet: HealthLog switches every tile on here, but shows six at most.
+    void homeLayoutShowsTheDefaultSet()
+    {
+        const QJsonObject untouched = json(R"({"widgets": [
+            {"id": "weight", "tileVisible": true, "order": 0}, {"id": "bp", "tileVisible": true, "order": 1},
+            {"id": "boneMass", "tileVisible": true, "order": 2}]})");
+        auto layout = kladde::HomeLayout::parse(untouched);
+        QVERIFY(layout.mayBeDefault());
+        layout.setDefault(json(R"({"tiles": {"defaultTiles": ["bp", "weight"]}})"));
+        QCOMPARE(layout.hidden(), QStringList({QStringLiteral("boneMass"), QStringLiteral("bmi")}));
+
+        // null: chosen after all, as the tiles differ from the server's default.
+        auto chosen = kladde::HomeLayout::parse(untouched);
+        chosen.setDefault(json(R"({"tiles": {"defaultTiles": null}})"));
+        QVERIFY(chosen.hidden().isEmpty());
+
+        QJsonObject marked = untouched;
+        marked.insert(QStringLiteral("tilesCustomized"), true);
+        QVERIFY(!kladde::HomeLayout::parse(marked).mayBeDefault());
+    }
+
+    void daysAgoCountsCalendarDays()
+    {
+        const QDateTime now(QDate(2001, 3, 26), QTime(0, 10));
+        QCOMPARE(kladde::daysAgo(QDateTime(QDate(2001, 3, 26), QTime(0, 5)), now), 0);
+        // 15 minutes back, but the day before.
+        QCOMPARE(kladde::daysAgo(QDateTime(QDate(2001, 3, 25), QTime(23, 55)), now), 1);
+        // UTC stamps count by the local day.
+        QCOMPARE(kladde::daysAgo(QDateTime(QDate(2001, 3, 24), QTime(12, 0)).toUTC(), now), 2);
+    }
+
+    void anEntryAsTyped()
+    {
+        const QLocale german(QStringLiteral("de"));
+        const QString value = QStringLiteral("value");
+        QCOMPARE(entryText(EntryKind::Weight, {{value, 72.45}}, german), QStringLiteral("72,45"));
+        QCOMPARE(entryText(EntryKind::Pulse, {{value, 62}}, german), QStringLiteral("62"));
+        QCOMPARE(entryText(EntryKind::BloodPressure,
+                           {{QStringLiteral("systolic"), 128}, {QStringLiteral("diastolic"), 82}, {QStringLiteral("pulse"), 62}}, german),
+                 QStringLiteral("128/82"));
+    }
+
     void versionTellsWhetherTheServerIsTooOld()
     {
         const auto info = [](const char *version) {
@@ -37,7 +121,7 @@ private Q_SLOTS:
     {
         const auto metrics = parseDashboard(json(R"({"metrics": [
             {"id": "m1", "kind": "bloodPressure", "titleKey": "x", "latestValue": 128, "secondaryValue": 82,
-             "unitKey": "u", "unit": "mmHg", "trend": "down", "trendSentiment": "positive",
+             "unitKey": "u", "unit": "mmHg", "trend": "down", "trendWindowDays": 30, "trendSentiment": "positive",
              "sparkline": [131, 129, 128], "updatedAt": "2026-10-31T07:12:00.000Z", "allTimeCount": 40},
             {"id": "m2", "kind": "steps", "titleKey": "x", "latestValue": null, "secondaryValue": null,
              "unitKey": "u", "unit": null, "trend": "unknown", "sparkline": [], "updatedAt": null, "allTimeCount": 0},
@@ -47,6 +131,8 @@ private Q_SLOTS:
         QCOMPARE(*metrics[0].latest, 128.0);
         QCOMPARE(*metrics[0].secondary, 82.0);
         QCOMPARE(metrics[0].sparkline, (QList<double>{131, 129, 128}));
+        QVERIFY(metrics[0].trendOfMonth);
+        QVERIFY(!metrics[1].trendOfMonth);
         QCOMPARE(metrics[0].sentiment, QStringLiteral("positive"));
         QCOMPARE(metrics[0].updatedAt, QDateTime(QDate(2026, 10, 31), QTime(7, 12), QTimeZone::UTC));
         QVERIFY(!metrics[1].latest);

@@ -49,6 +49,9 @@ QtObject {
     /** Force Leinen, whatever the platform theme says (an app's style setting); preferDark wins. */
     property bool preferLight: false
 
+    /** Dialog, toast and popup surfaces without transparency (phones in daylight). Default off. */
+    property bool opaqueSurfaces: false
+
     /**
      * The app runs the Material style (Android). Kirigami then derives its
      * colors from the Material attached properties, so the app hands Kante's
@@ -139,6 +142,21 @@ QtObject {
             : Qt.font({ family: japaneseFamily, pixelSize: b.pixelSize, bold: b.bold })
     }
 
+    /** How much larger text the learner studies is than the controls around it. */
+    readonly property real studyScale: 1.35
+    /** `japaneseFont(base)` at `studyScale` times the size: a sentence to read or a correction. */
+    function studyFont(base) {
+        const b = base || defaultFont
+        const f = japaneseFont(b)
+        // From the base, not from japaneseFont: Qt.font rounds a point size down, and a font
+        // given in pixels reports its point size too (16 px = 12 pt).
+        if (b.pointSize > 0)
+            f.pointSize = b.pointSize * studyScale
+        else
+            f.pixelSize = Math.round(b.pixelSize * studyScale)
+        return f
+    }
+
     // ── Surfaces (System values match a plain Kirigami look) ─────────────
     readonly property color strongTextColor: themed ? palette.strongText : Kirigami.Theme.textColor
     readonly property color mutedTextColor: themed ? palette.mutedText : tint(Kirigami.Theme.textColor, 0.75)
@@ -156,16 +174,82 @@ QtObject {
      */
     readonly property var labels: ["red", "orange", "yellow", "green", "cyan", "blue", "purple"]
     function labelColor(name) {
+        return _labelIn(palette, name)
+    }
+    /**
+     * `labelColor(name)` for a surface that is dark in every theme (`stageColor`: a monitor, a
+     * video or image preview, a map at night), in 1.87 from klang. The light theme's label colours
+     * are darker so they read on paper; on a stage they would sink into the ground, so this
+     * gives the dark theme's, as the revision colours do on `.stage` (web: `.stage` restores the
+     * dark `--red`, `--aqua` … for everything inside it). The same in every kind and in light and dark.
+     */
+    function stageLabelColor(name) {
+        return _labelIn(KantePalette.dark, name)
+    }
+    function _labelIn(set, name) {
         switch (name) {
-        case "red": return palette.labelRed
-        case "orange": return palette.labelOrange
-        case "yellow": return palette.labelYellow
-        case "green": return palette.labelGreen
-        case "cyan": return palette.labelCyan
-        case "blue": return palette.labelBlue
-        case "purple": return palette.labelPurple
+        case "red": return set.labelRed
+        case "orange": return set.labelOrange
+        case "yellow": return set.labelYellow
+        case "green": return set.labelGreen
+        case "cyan": return set.labelCyan
+        case "blue": return set.labelBlue
+        case "purple": return set.labelPurple
         }
         return "transparent"
+    }
+    /**
+     * Script revision colours (the page colours of a screenplay), in their fixed order. A mark
+     * (edge line, swatch) next to a changed line or beside a revision's name; they read at 3:1 on
+     * ground, card, sunken, dialog and selection of each theme (not on bg2, the border colour). White is a grey in the light theme. Web: `data-revision`.
+     * Never the only sign: name the revision beside it.
+     */
+    readonly property var revisions: ["white", "blue", "pink", "yellow", "green", "goldenrod", "buff", "salmon", "cherry"]
+    function revisionColor(name) {
+        switch (name) {
+        case "white": return palette.revisionWhite
+        case "blue": return palette.revisionBlue
+        case "pink": return palette.revisionPink
+        case "yellow": return palette.revisionYellow
+        case "green": return palette.revisionGreen
+        case "goldenrod": return palette.revisionGoldenrod
+        case "buff": return palette.revisionBuff
+        case "salmon": return palette.revisionSalmon
+        case "cherry": return palette.revisionCherry
+        }
+        return "transparent"
+    }
+    /**
+     * Stripboard colours of a shooting schedule: "int-day" white, "ext-day" yellow, "int-night"
+     * blue, "ext-night" green. Surfaces: fill the whole strip and write on it with `stripInk`
+     * (second line: `stripInkDim`). Always write INT/EXT and day/night on it. Web: `data-strip`.
+     */
+    readonly property var strips: ["int-day", "ext-day", "int-night", "ext-night"]
+    readonly property color stripInk: palette.stripInk
+    readonly property color stripInkDim: palette.stripInkDim
+    function stripColor(name) {
+        switch (name) {
+        case "int-day": return palette.stripIntDay
+        case "ext-day": return palette.stripExtDay
+        case "int-night": return palette.stripIntNight
+        case "ext-night": return palette.stripExtNight
+        }
+        return "transparent"
+    }
+    /**
+     * Colour of a name in data (a shape or a track label): a role ("muted", "accent",
+     * "focus", "warning", "ground") or a label colour ("blue"); any other name gives the text colour.
+     */
+    function namedColor(name) {
+        switch (name) {
+        case "muted": return mutedTextColor
+        case "accent": return accentColor
+        case "focus": return focusColor
+        case "warning": return warningColor
+        case "ground": return backgroundColor
+        }
+        const c = labelColor(name)
+        return c.a > 0 ? c : textColor
     }
     // Warnings below "neutral" (e.g. stale dates, dead links); the platform has no own role, so neutral.
     readonly property color warningColor: themed ? palette.warning : Kirigami.Theme.neutralTextColor
@@ -203,6 +287,73 @@ QtObject {
             ? [focusColor, accentTextColor, tagColor, positiveTextColor, warningColor, disabledTextColor]
             : [focusColor, warningColor, tagColor, positiveTextColor, disabledTextColor, accentTextColor]
         return colors[((i % colors.length) + colors.length) % colors.length]
+    }
+    /**
+     * False colour over a picture, 0 (far under) to 4 (far over) around 2 (on target): blue, pale
+     * blue, white, yellow, red. The same in every theme, as it lies on a picture; blue against
+     * yellow and red also reads with a red-green weakness.
+     */
+    function falseColor(level) {
+        const dark = KantePalette.dark
+        const steps = [dark.revisionBlue, Qt.tint(dark.revisionWhite, Qt.alpha(dark.revisionBlue, 0.5)),
+            dark.revisionWhite, dark.accent, dark.negative]
+        return steps[Math.max(0, Math.min(4, level))]
+    }
+    /** Text on any of them. */
+    readonly property color falseColorInk: KantePalette.dark.onState
+    /**
+     * Colours of the analysis views (vectorscope targets, RGB parade, waveform band), the same in
+     * every theme as they lie on a picture: "R", "Mg", "B", "Cy", "G", "Yl", "skin" (the skin
+     * tone line) and "band" (a target band); any other name: the stage's text colour.
+     */
+    function scopeColor(name) {
+        const dark = KantePalette.dark
+        switch (name) {
+        case "R": return dark.negative
+        case "Mg": return dark.tag
+        case "B": return dark.revisionBlue
+        case "Cy": return dark.info
+        case "G": return dark.revisionGreen
+        case "Yl": return dark.revisionYellow
+        case "skin": return dark.revisionBuff
+        case "band": return dark.positive
+        default: return stageTextColor
+        }
+    }
+    /**
+     * The named colours of camera makers' exposure scales (false colour templates): "purple",
+     * "blue", "teal", "green", "darkGrey", "lightGrey", "pink", "straw", "yellow", "orange" and
+     * "red". The same in every theme, as they lie on a picture; any other name: the stage's text
+     * colour. Name what a colour means beside it (legend).
+     */
+    function exposureColor(name) {
+        const dark = KantePalette.dark
+        switch (name) {
+        case "purple": return dark.exposurePurple
+        case "blue": return dark.exposureBlue
+        case "teal": return dark.exposureTeal
+        case "green": return dark.exposureGreen
+        case "darkGrey": return dark.exposureDarkGrey
+        case "lightGrey": return dark.exposureLightGrey
+        case "pink": return dark.exposurePink
+        case "straw": return dark.exposureStraw
+        case "yellow": return dark.exposureYellow
+        case "orange": return dark.exposureOrange
+        case "red": return dark.exposureRed
+        default: return stageTextColor
+        }
+    }
+    /** Text that reads on `exposureColor(name)`: dark or light ink, whichever has more contrast. */
+    function exposureInk(name) {
+        return pictureInk(exposureColor(name))
+    }
+    /** Dark or light ink, whichever has more contrast on `ground`, for a legend on a picture's colours. */
+    function pictureInk(ground) {
+        // A colour given as text ("#f5e22a") has no r, g, b until it is made a colour.
+        const shade = Qt.color(ground)
+        const darkInk = KantePalette.dark.accentForeground
+        const lightInk = KantePalette.light.onState
+        return contrastOf(shade, darkInk) >= contrastOf(shade, lightInk) ? darkInk : lightInk
     }
     // Map and entity roles, as on the web (--map-marker, --map-route, --entity-fallback).
     /** Pins and markers on a map (cyan). */
@@ -381,7 +532,14 @@ QtObject {
     readonly property color sunkenColor: themed ? palette.sunken : tint(Kirigami.Theme.textColor, 0.06)
     readonly property color frameColor: themed ? palette.frame : tint(Kirigami.Theme.textColor, 0.12)
     readonly property color ruleColor: themed ? palette.rule : tint(Kirigami.Theme.textColor, 0.12)
-    readonly property color dialogColor: themed ? palette.dialog : Kirigami.Theme.backgroundColor
+    /**
+     * Ground of dialogs, toasts, popups, menus and drawers. Alpha 1 with `opaqueSurfaces`, so the
+     * page behind does not show through.
+     */
+    readonly property color dialogColor: {
+        var c = themed ? palette.dialog : Kirigami.Theme.backgroundColor
+        return opaqueSurfaces ? Qt.rgba(c.r, c.g, c.b, 1) : c
+    }
     /** Tint of a glass layer over blurred content (`KanteGlassPanel`); System: the platform ground, same alpha. */
     readonly property color glassColor: themed ? palette.glass : Qt.alpha(Kirigami.Theme.backgroundColor, palette.glass.a)
     /** Tint where nothing is blurred (no GPU): dense enough that text stays readable. */
@@ -400,6 +558,16 @@ QtObject {
     /** Top-right corner cut of cards (px), scaled with the grid unit; 0 in System. */
     readonly property int chamfer: active ? Math.round(KantePalette.chamfer * Kirigami.Units.gridUnit / 18) : 0
     readonly property int chamferSmall: active ? Math.round(KantePalette.chamferSmall * Kirigami.Units.gridUnit / 18) : 0
+
+    readonly property int tenthsPerSecond: 10
+    readonly property real _tenthEpsilon: 1e-6
+    /**
+     * Seconds as whole tenths, cut off like a timecode (59.99 -> 599). The epsilon keeps
+     * 0.7 + 0.1 s at 8 tenths (0.7999999999999999 in floating point); negative counts as 0.
+     */
+    function wholeTenths(s) {
+        return Math.floor(Math.max(0, s) * tenthsPerSecond + _tenthEpsilon)
+    }
 
     /** A size in px of the web tokens (--h-*, --cut-*), scaled with the grid unit. */
     function unit(px) {
@@ -447,6 +615,8 @@ QtObject {
     readonly property int lineWidth: KantePalette.lineMark
     /** The colour edge of an entry: a calendar's or a project's colour on its left side. */
     readonly property int edgeWidth: KantePalette.lineEdge
+    /** Stripe and gap of a hatched fill (KanteHatch); web: --line-hatch. Half of it for a small key. */
+    readonly property int hatchStep: KantePalette.lineHatch
     /** Its corners: square in the Kante style, slightly round elsewhere. */
     readonly property int edgeRadius: themed ? 0 : 1
     /** Small markers (day dots, legend keys): square in the Kante style, round elsewhere. */
@@ -489,6 +659,19 @@ QtObject {
     readonly property int durationSlow: animate ? 450 : 0
     /** Overshoot of the snap easing (Easing.OutBack), a small mechanical settle. */
     readonly property real snapOvershoot: 1.5
+
+    /**
+     * Axis step of the charts: 1, 2, 2.5, 5 or 10 times a power of ten, at least `raw`
+     * (0.7 -> 1, 2.2 -> 2.5, 31 -> 50). 1 when `raw` is not above 0.
+     */
+    function niceStep(raw) {
+        if (!(raw > 0)) {
+            return 1
+        }
+        const p10 = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10))
+        const f = raw / p10
+        return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p10
+    }
 
     function relLum(c) {
         function f(v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
@@ -578,6 +761,18 @@ QtObject {
             pointSize: size,
             weight: bold ? Font.Medium : Font.Normal
         })
+    }
+
+    /**
+     * `text` for a Text drawn in `font`: with capitals, ß becomes SS (Qt keeps a lowercase ß,
+     * which looks like a B in Kante's fonts: "Größe" is "GRÖSSE"). Other fonts: unchanged.
+     * Only for display; screen readers keep the original text.
+     */
+    function caps(text, font) {
+        if (font.capitalization !== Font.AllUppercase) {
+            return text
+        }
+        return text.replace(/[ßẞ]/g, "SS")
     }
 
     /** Small uppercase label with letter spacing (section titles, field labels). */

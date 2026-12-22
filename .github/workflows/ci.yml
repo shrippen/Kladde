@@ -35,6 +35,7 @@ jobs:
       QT_QPA_PLATFORM: offscreen
     outputs:
       started: ${{ steps.start.outputs.t }}
+      contract: ${{ steps.newest.outputs.note }}
     steps:
       # A missing status is no reason to fail the checks.
       - id: start
@@ -48,7 +49,7 @@ jobs:
         env:
           GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
       - name: Tools
-        run: pacman -Syu --noconfirm --needed git base-devel cmake ninja qt6-base qt6-declarative qt6-svg qt6-tools qtkeychain-qt6 kirigami python python-pipx
+        run: pacman -Syu --noconfirm --needed git base-devel cmake ninja qt6-base qt6-declarative qt6-svg qt6-tools qtkeychain-qt6 kirigami python python-pipx python-yaml
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # The container runs as root on a checkout owned by another user; git refuses it
       # until the directory is marked safe, and the check reads `git ls-files`.
@@ -76,6 +77,18 @@ jobs:
           cmake --build build
       - name: Tests
         run: ctest --test-dir build --output-on-failure
+      # Kladde's calls still exist in the oldest HealthLog it supports.
+      - name: Contract with HealthLog (oldest supported)
+        run: tests/check_contract.sh oldest
+      # Reports, also in the status on Gitea, does not block: a release of HealthLog must not
+      # stop a branch here.
+      - name: Contract with HealthLog (newest release)
+        id: newest
+        run: |
+          tests/check_contract.sh newest && exit 0
+          note="newest HealthLog: contract not met or not checked"
+          echo "::warning::$note"
+          echo "note=$note" >> "$GITHUB_OUTPUT"
       - name: kladde-push on the fixture
         run: build/tools/kladde-push --dry-run --zone Europe/Berlin tests/fixtures/pebble-day.json > /dev/null
       - name: App starts and renders
@@ -183,6 +196,7 @@ jobs:
           fi
           desc=$result
           if [ -n "$STARTED" ]; then desc="$result in $(( ($(date +%s) - STARTED) / 60 )) min"; fi
+          if [ -n "$CONTRACT" ]; then desc="$desc; $CONTRACT"; fi
           curl -fsS -X POST "$GITEA_STATUS" \
             -H "Authorization: token $GITEA_TOKEN" -H "Content-Type: application/json" \
             -d "{\"state\":\"$state\",\"context\":\"github / test\",\"description\":\"$desc\",\"target_url\":\"$RUN_URL\"}"
@@ -191,4 +205,5 @@ jobs:
           PROBE: ${{ needs.hc-probe.result }}
           APK: ${{ needs.android.result }}
           STARTED: ${{ needs.test.outputs.started }}
+          CONTRACT: ${{ needs.test.outputs.contract }}
           GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}

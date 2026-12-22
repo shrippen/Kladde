@@ -1,3 +1,4 @@
+#include "arrangement.h"
 #include "dashboard.h"
 #include "entry.h"
 #include "history.h"
@@ -6,7 +7,9 @@
 
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QSettings>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 
 using kladde::ApiReply;
@@ -61,9 +64,11 @@ class TestModules : public QObject
         Session session{&secrets};
         QList<Call> calls;
         Modules modules{&session};
-        Dashboard dashboard{&session, &modules};
+        kladde::Outbox outbox{&session, &secrets, {}};
+        Dashboard dashboard{&session, &modules, &outbox};
+        Arrangement arrangement{&session};
         History history{&session, &modules};
-        Entry entry{&session, &modules};
+        Entry entry{&outbox, &modules};
 
         Fixture()
         {
@@ -102,7 +107,196 @@ class TestModules : public QObject
         }
     };
 
+    static ApiReply layout(const char *token, const QStringList &ids, const QString &hidden = {}, int status = 200)
+    {
+        QJsonArray widgets;
+        for (const QString &id : ids) {
+            widgets << QJsonObject{{QStringLiteral("id"), id},
+                                   {QStringLiteral("tileVisible"), id != hidden},
+                                   {QStringLiteral("order"), int(widgets.size())}};
+        }
+        return answer({{QStringLiteral("widgets"), widgets}, {QStringLiteral("updatedAt"), QLatin1String(token)},
+                       {QStringLiteral("tilesCustomized"), true}}, status);
+    }
+
+    // "token: id id -id", a hidden one with a minus.
+    static QString sentLayout(const Call &call)
+    {
+        const QJsonObject body = QJsonDocument::fromJson(call.body).object();
+        QStringList out{body.value(QLatin1String("baseUpdatedAt")).toString() + QLatin1Char(':')};
+        for (const QJsonValue &w : body.value(QLatin1String("widgets")).toArray()) {
+            out << (w[QLatin1String("tileVisible")].toBool() ? QString() : QStringLiteral("-")) + w[QLatin1String("id")].toString();
+        }
+        return out.join(QLatin1Char(' '));
+    }
+
+    QTemporaryDir m_settings;
+
 private Q_SLOTS:
+    void initTestCase()
+    {
+        QCoreApplication::setOrganizationName(QStringLiteral("kladde-test"));
+        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, m_settings.path());
+    }
+
+    void theArrangementIsSavedOnTopOfANewerOne()
+    {
+        const QString path = QStringLiteral("/api/dashboard/widgets");
+        const QStringList ids{QStringLiteral("weight"), QStringLiteral("bp"), QStringLiteral("steps")};
+        Fixture f;
+        f.signIn();
+        f.next("GET", path).done(layout("t1", ids));
+        QCOMPARE(f.arrangement.order(), QStringList({QStringLiteral("weight"), QStringLiteral("bloodPressure"), QStringLiteral("steps"),
+                                                    QStringLiteral("bmi")}));
+
+        // Shown at once, sent in one go.
+        f.arrangement.setOrder({QStringLiteral("steps"), QStringLiteral("weight")});
+        f.arrangement.hide(QStringLiteral("bloodPressure"));
+        QCOMPARE(f.arrangement.order().constFirst(), QStringLiteral("steps"));
+        QCOMPARE(f.arrangement.hidden(), QStringList{QStringLiteral("bloodPressure")});
+        f.arrangement.save();
+        const Call first = f.next("PUT", path);
+        QCOMPARE(sentLayout(first), QStringLiteral("t1: steps -bp weight bmi"));
+
+        // Meanwhile the web added a tile: it stays, and so do the changes made here.
+        first.done(layout("", {}, {}, 409));
+        f.next("GET", path).done(layout("t2", QStringList{QStringLiteral("sleep")} + ids));
+        const Call second = f.next("PUT", path);
+        QCOMPARE(sentLayout(second), QStringLiteral("t2: sleep steps -bp weight bmi"));
+        QVERIFY(f.arrangement.busy());
+        second.done(layout("t3", {QStringLiteral("sleep"), QStringLiteral("steps"), QStringLiteral("bp"), QStringLiteral("weight")},
+                           QStringLiteral("bp")));
+        QVERIFY(!f.arrangement.busy());
+        QVERIFY(f.arrangement.error().isEmpty());
+
+        // Nothing changed since: nothing sent.
+        f.arrangement.save();
+        QVERIFY(!f.arrangement.busy());
+    }
+
+    // Never read: a save of the few known tiles would hide all others on the web.
+    void theArrangementIsReadBeforeItIsSaved()
+    {
+        const QString path = QStringLiteral("/api/dashboard/widgets");
+        Fixture f;
+        f.signIn();
+        f.next("GET", path).done({});
+        QVERIFY(f.arrangement.order().isEmpty());
+
+        f.arrangement.hide(QStringLiteral("steps"));
+        f.arrangement.save();
+        f.next("GET", path).done({});
+        QVERIFY(!f.arrangement.error().isEmpty());
+        QCOMPARE(f.arrangement.hidden(), QStringList{QStringLiteral("steps")});
+
+        f.arrangement.save();
+        f.next("GET", path).done(layout("t1", {QStringLiteral("steps"), QStringLiteral("medications")}));
+        QCOMPARE(sentLayout(f.next("PUT", path)), QStringLiteral("t1: -steps medications bmi"));
+    }
+
+    void theArrangementKeepsAChangeMadeWhileSaving()
+    {
+        const QString path = QStringLiteral("/api/dashboard/widgets");
+        const QStringList ids{QStringLiteral("steps"), QStringLiteral("weight")};
+        Fixture f;
+        f.signIn();
+        f.next("GET", path).done(layout("t1", ids));
+        f.arrangement.hide(QStringLiteral("steps"));
+        f.arrangement.save();
+        const Call first = f.next("PUT", path);
+        f.arrangement.hide(QStringLiteral("weight"));
+        f.arrangement.save();
+        first.done(layout("t2", ids, QStringLiteral("steps")));
+        QCOMPARE(sentLayout(f.next("PUT", path)), QStringLiteral("t2: -steps -weight bmi"));
+    }
+
+    // The default set comes with the snapshot alone. Without it a save would switch all tiles on.
+    void theArrangementAsksForTheDefaultSet()
+    {
+        const QString path = QStringLiteral("/api/dashboard/widgets");
+        const QString snapshot = QStringLiteral("/api/dashboard/snapshot");
+        const auto untouched = answer({{QStringLiteral("widgets"), QJsonArray{
+            QJsonObject{{QStringLiteral("id"), QStringLiteral("steps")}, {QStringLiteral("tileVisible"), true}, {QStringLiteral("order"), 0}},
+            QJsonObject{{QStringLiteral("id"), QStringLiteral("boneMass")}, {QStringLiteral("tileVisible"), true}, {QStringLiteral("order"), 1}}}}});
+        Fixture f;
+        f.signIn();
+        f.next("GET", path).done(untouched);
+        QVERIFY(!f.arrangement.settled());
+        f.next("GET", snapshot).done({});
+        QVERIFY(f.arrangement.settled());
+        QVERIFY(f.arrangement.order().isEmpty());
+
+        f.arrangement.reload();
+        f.next("GET", path).done(untouched);
+        f.next("GET", snapshot).done(answer({{QStringLiteral("tiles"), QJsonObject{{QStringLiteral("defaultTiles"), QJsonArray{QStringLiteral("steps")}}}}}));
+        QCOMPARE(f.arrangement.hidden(), QStringList({QStringLiteral("boneMass"), QStringLiteral("bmi")}));
+        f.arrangement.setOrder({QStringLiteral("bmi"), QStringLiteral("steps")});
+        f.arrangement.save();
+        QCOMPARE(sentLayout(f.next("PUT", path)), QStringLiteral(": -bmi -boneMass steps"));
+    }
+
+    void theSizeStaysOnTheDevice()
+    {
+        {
+            Fixture f;
+            f.arrangement.setSize(QStringLiteral("weight"), 2);
+            QVERIFY(f.calls.isEmpty());
+        }
+        Fixture again;
+        QCOMPARE(again.arrangement.sizes().value(QStringLiteral("weight")).toInt(), 2);
+    }
+
+    // Loaded in the evening, opened again the next morning: "today" is yesterday then.
+    void homeNamesTheDayAnew()
+    {
+        Fixture f;
+        QDateTime now(QDate(2001, 3, 5), QTime(21, 0));
+        f.dashboard.setClock([&now] { return now; });
+        f.signIn();
+        const auto load = [&] {
+            f.next("GET", QStringLiteral("/api/dashboard/summary"))
+                .done(answer({{QStringLiteral("metrics"),
+                               QJsonArray{QJsonObject{{QStringLiteral("kind"), QStringLiteral("weight")},
+                                                      {QStringLiteral("latestValue"), 72.5},
+                                                      {QStringLiteral("updatedAt"),
+                                                       QDateTime(QDate(2001, 3, 5), QTime(7, 30)).toUTC().toString(Qt::ISODate)}}}}}));
+        };
+        const auto when = [&] { return f.dashboard.metrics().constFirst().toMap().value(QStringLiteral("when")).toString(); };
+        f.dashboard.reload();
+        load();
+        const QString time = QLocale().toString(QTime(7, 30), QLocale::ShortFormat);
+        QCOMPARE(when(), QStringLiteral("today ") + time);
+
+        // Only another window for a moment: nothing is asked again.
+        f.dashboard.resume();
+        QVERIFY(!f.dashboard.loading());
+
+        now = now.addSecs(11 * 60 * 60);
+        QSignalSpy changed(&f.dashboard, &Dashboard::changed);
+        f.dashboard.resume();
+        QVERIFY(changed.size() > 0);
+        QCOMPARE(when(), QStringLiteral("yesterday ") + time);
+        QVERIFY(f.dashboard.loading());
+
+        // No answer: the next time asks again.
+        f.next("GET", QStringLiteral("/api/dashboard/summary")).done({});
+        QVERIFY(!f.dashboard.error().isEmpty());
+        f.dashboard.resume();
+        QVERIFY(f.dashboard.loading());
+    }
+
+    // The very first answer missing: "resume" may not take that for signed out.
+    void homeAsksAgainAfterAFailure()
+    {
+        Fixture f;
+        f.signIn();
+        f.dashboard.reload();
+        f.next("GET", QStringLiteral("/api/dashboard/summary")).done({});
+        QVERIFY(!f.dashboard.loading());
+        f.dashboard.resume();
+        QVERIFY(f.dashboard.loading());
+    }
+
     void everythingIsOnUntilTheServerAnswers()
     {
         Fixture f;

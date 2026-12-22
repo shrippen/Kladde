@@ -125,6 +125,8 @@ QQC2.Dialog {
         anchors.left: parent ? parent.left : undefined
         anchors.leftMargin: parent ? parent.padding : 0
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+        // In the middle of the room between the paddings, where the standard buttons stand.
+        anchors.verticalCenterOffset: parent ? (parent.topPadding - parent.bottomPadding) / 2 : 0
         spacing: Kirigami.Units.smallSpacing
     }
     // The buttons placed so far: one no longer in footerStart leaves the footer again.
@@ -328,7 +330,8 @@ QQC2.Dialog {
 
     readonly property Item kanteHeader: QQC2.Label {
         visible: control.title.length > 0
-        text: control.title
+        text: KanteStyle.caps(control.title, font)
+        Accessible.name: control.title
         font: KanteStyle.headingFont(KanteStyle.defaultFont.pointSize * 1.2)
         color: KanteStyle.strongTextColor
         elide: Text.ElideRight
@@ -343,6 +346,8 @@ QQC2.Dialog {
         alignment: Qt.AlignRight
         spacing: Kirigami.Units.smallSpacing
         padding: control.padding
+        // Material's button box sets a vertical padding of 2, which `padding` does not replace.
+        bottomPadding: control.padding
         background: null
         // Cancel before the red button (lmix rule 1): whoever reads from the left meets
         // the way out first.

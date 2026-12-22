@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import "."
 
@@ -15,6 +16,13 @@ import "."
  * they activate it at once, like a tap. With `activation: KanteTabBar.Activation.Manual` the
  * arrows only move the selection (nothing opens, the bar keeps focus); Return, Enter, Space or
  * a tap activate it (KanteStickyHeader's tabs: the page should not jump on every arrow).
+ * `names` (optional) is a list of accessible names, one per tab: what a screen reader says
+ * for the tab, and the tooltip of an icon-only tab (empty label). Without a name the tab is
+ * named by its label, else by its icon.
+ * `signs` (optional) is a list with one entry per tab: a Component drawn before the label like
+ * an icon (a `KanteGear`), in the tab's ink, or null for none. It needs
+ * no icon theme, which an app on Android or Windows may lack. Use it with an empty label and
+ * give the tab a name in `names`.
  * `look` (Underline): no notched tabs, only text and a 2 px accent line under the selected one,
  * for a bar in a page header (KanteStickyHeader); the line and the accent text colour carry
  * the selection, not colour alone.
@@ -43,6 +51,8 @@ FocusScope {
     property string accessibleName: ""
     property var model: []
     property var icons: []
+    property var names: []
+    property var signs: []
     property var counts: []
     property var countKinds: []
     property bool badges: false
@@ -228,9 +238,11 @@ FocusScope {
                     required property var modelData
                     readonly property bool current: tabs.currentIndex === index
                     readonly property string iconName: tabs.icons && tabs.icons.length > index ? String(tabs.icons[index]) : ""
+                    readonly property var sign: tabs.signs && tabs.signs.length > index ? tabs.signs[index] : null
+                    readonly property string nameText: tabs.names && tabs.names.length > index && String(tabs.names[index]).length > 0 ? String(tabs.names[index]) : (String(modelData).length > 0 ? String(modelData) : iconName)
                     readonly property string countText: tabs.counts && tabs.counts.length > index ? String(tabs.counts[index]) : ""
                     readonly property color ink: current ? (tabs.look === KanteTabBar.Look.Underline ? KanteStyle.accentTextColor : KanteStyle.accentForegroundColor) : (hover.hovered ? KanteStyle.strongTextColor : KanteStyle.mutedTextColor)
-                    width: content.implicitWidth + KanteStyle.unit(iconName.length > 0 && String(modelData).length === 0 ? 24 : tabs.look === KanteTabBar.Look.Underline ? 24 : 36)
+                    width: content.implicitWidth + KanteStyle.unit((iconName.length > 0 || sign) && String(modelData).length === 0 ? 24 : tabs.look === KanteTabBar.Look.Underline ? 24 : 36)
                     height: tabs.height
 
                     KantePolygon {
@@ -253,9 +265,26 @@ FocusScope {
                             iconSource: tab.iconName
                             color: tab.ink
                         }
+                        Loader {
+                            id: signs
+                            objectName: "tabSign"
+                            visible: tab.sign !== null
+                            width: Kirigami.Units.iconSizes.small
+                            height: width
+                            Layout.preferredWidth: width
+                            Layout.preferredHeight: height
+                            sourceComponent: tab.sign
+                            Binding {
+                                target: signs.item
+                                property: "color"
+                                value: tab.ink
+                                when: signs.item !== null && signs.item.color !== undefined
+                            }
+                        }
                         Text {
                             visible: String(tab.modelData).length > 0
-                            text: tab.modelData
+                            text: KanteStyle.caps(tab.modelData, font)
+                            Accessible.name: tab.modelData
                             font: KanteStyle.labelFont()
                             color: tab.ink
                             Behavior on color { ColorAnimation { duration: KanteStyle.duration } }
@@ -277,7 +306,12 @@ FocusScope {
                     HoverHandler { id: hover }
                     TapHandler { onTapped: tabs.select(tab.index) }
                     Accessible.role: Accessible.PageTab
-                    Accessible.name: String(tab.modelData).length > 0 ? tab.modelData : tab.iconName
+                    Accessible.name: tab.nameText
+                    // Only a given name is a tooltip; an icon's id ("configure") is no word for it.
+                    readonly property bool named: tabs.names && tabs.names.length > index && String(tabs.names[index]).length > 0
+                    QQC2.ToolTip.visible: hover.hovered && String(tab.modelData).length === 0 && tab.named
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    QQC2.ToolTip.text: tab.nameText
                     Accessible.selected: tab.current
                     // Screen readers pick a tab through this, not through a tap; Qt sends it to
                     // a disabled control too (review #174).

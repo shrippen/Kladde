@@ -9,6 +9,18 @@ add_library(kladde-core STATIC
     session.h session.cpp
     pkce.h pkce.cpp
     api.h api.cpp
+    homelayout.h homelayout.cpp
+    seal.h seal.cpp
+    outbox.h outbox.cpp
 )
 target_include_directories(kladde-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(kladde-core PUBLIC Qt6::Core Qt6::Network)
+
+# Encryption of what is kept on disk (seal). On Android the library Qt uses for HTTPS, which
+# the APK carries anyway (app/CMakeLists.txt).
+if(ANDROID)
+    set(OPENSSL_INCLUDE_DIR "${KLADDE_ANDROID_DEPS}/openssl/include" CACHE PATH "")
+    set(OPENSSL_CRYPTO_LIBRARY "${KLADDE_ANDROID_DEPS}/openssl/libcrypto_3.so" CACHE FILEPATH "")
+endif()
+find_package(OpenSSL 3 REQUIRED COMPONENTS Crypto)
+target_link_libraries(kladde-core PRIVATE OpenSSL::Crypto)

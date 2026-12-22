@@ -87,7 +87,7 @@ struct Auth {
         if (r.headers.value("authorization") != "Bearer " + access.toUtf8() || access.isEmpty())
             return refused(401, "auth.unauthorized");
         if (r.path == QLatin1String("/api/auth/me"))
-            return {200, QJsonObject{{QStringLiteral("data"), QJsonObject{{QStringLiteral("username"), QStringLiteral("weber")}}}}};
+            return {200, QJsonObject{{QStringLiteral("data"), QJsonObject{{QStringLiteral("id"), QStringLiteral("w")}, {QStringLiteral("username"), QStringLiteral("weber")}}}}};
         return {200, QJsonObject{{QStringLiteral("data"), QJsonObject{{QStringLiteral("path"), r.path}}}}};
     }
 };

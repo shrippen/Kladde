@@ -39,7 +39,8 @@ Item {
             font: KanteStyle.headingFont(KanteStyle.defaultFont.pointSize * 1.4)
         }
         Text {
-            text: bar.countLabel
+            text: KanteStyle.caps(bar.countLabel, font)
+            Accessible.name: bar.countLabel
             color: KanteStyle.mutedTextColor
             font: KanteStyle.labelFont()
         }

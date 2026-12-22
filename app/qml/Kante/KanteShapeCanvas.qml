@@ -8,7 +8,7 @@ import "."
  *   contentWidth, contentHeight   size of the plan in model units (x right, y down)
  *   gridStep                      grid in model units, 0 = none; left out while the lines would
  *                                 be closer than a few pixels
- *   shapes     [{ kind, points, radius, width, label, stroke, fill, text, key, selected }]
+ *   shapes     [{ kind, points, radius, width, label, stroke, fill, text, key, selected, opacity }]
  *     kind     "line" (2 points), "polyline", "polygon" (closed), "circle" (points [cx, cy], radius)
  *     points   [x0, y0, x1, y1, …] in model units
  *     width    stroke width in model units, 0 = hairline (always at least one pixel)
@@ -23,6 +23,11 @@ import "."
  *              zoom, like the shape, and is left out below 4 px. Default: the small font, fixed.
  *     textAnchor  "center" (default) or "topLeft": a polygon's caption starts at its top left
  *              corner, with a small margin, instead of at its centre
+ *     textRotation  degrees, clockwise like an image's rotation (default 0): all lines of the caption
+ *              are drawn rotated about the anchor. With textAnchor "topLeft" the anchor is the
+ *              polygon's first point, its top left corner when the app lists the corners from there
+ *              clockwise, so a card turned by an angle carries its caption turned by the same angle.
+ *     opacity  0..1 (default 1): fades fill, stroke, selection frame and caption; not the hit test
  *     key      id given back by the signals; selected: framed wider in the focus colour
  *     Drawn in order, so the last shape is on top (and wins the hit test).
  *   Image     { kind: "image", source, points: [x, y], width, height, rotation, opacity, key }
@@ -30,10 +35,11 @@ import "."
  *             loadImage resolves a relative one against Kante, so pass Qt.resolvedUrl(...);
  *             points is the top left corner and width, height the size, both in model units;
  *             rotation in degrees, clockwise, about the top left corner; opacity 0..1 (default 1).
- *             Drawn in order like any shape. Loaded on first use and the view repaints when it
- *             arrives; a missing image draws nothing and is no error. It is background: the hit
+ *             Drawn in order like any shape. Loaded on first use and shown when it arrives;
+ *             a missing image draws nothing and is no error. It is background: the hit
  *             test never finds it (keyAt gives "" over it, shapeClicked and shapeDragged report
  *             what lies beneath, or empty ground), and it takes no label, fill, stroke or text.
+ *   captionHalo  true outlines every caption in the theme's ground, so it reads over shapes (default false)
  *   zoom       pixels per model unit; writing it zooms about the middle of the view
  *   fitOnLoad  fit() when the view gets its size, until the view is panned or zoomed
  *   fit()      the whole plan in view, centred
@@ -53,9 +59,14 @@ import "."
  * lies in it). Pan: middle button, space held, or left button on empty ground. Zoom: wheel or
  * pinch about the pointer. Keyboard (the item takes Tab): plus and minus zoom, 0 fits, arrows pan.
  *
- * Drawn with one Canvas, repainted when a property changes; 600 shapes with 272 captions take about
- * 15 ms to draw (offscreen), about 6 ms zoomed in, as shapes and captions out of view are left out.
- * Captions are the dear part (fillText, about 45 µs each): keep the text for what needs it.
+ * The shapes, grid and ground are drawn by KanteShapePlan in Qt's scene graph (since Kante 1.86,
+ * needs Qt 6.11): a pan moves one layer, a zoom scales it, and only a new shape object writes its
+ * paths, so a changed shape must be a new object. The captions are Text items over it (one per
+ * caption, from a pool; hidden outside the view and one view's size around it, checked only when
+ * the view leaves that box). Frames of 610 shapes and 272 captions, offscreen, before -> after:
+ * pan 19.5 -> 1.5 ms, zoom 17 -> 10, the same shapes again 21 -> 5, one more shape 16 -> 5, a new
+ * plan 99 -> 78 (qml/perf/tst_shapecanvas_perf.qml). A caption sized in model units is a whole
+ * pixel size scaled to the exact one.
  */
 FocusScope {
     id: root
@@ -66,6 +77,7 @@ FocusScope {
     property var shapes: []
     property real zoom: 1
     property bool fitOnLoad: true
+    property bool captionHalo: false
     /** Name for screen readers. */
     property string accessibleName: "Plan"
 
@@ -93,9 +105,11 @@ FocusScope {
     readonly property real _minCaptionPx: 4
     // The margin of a caption sized in model units, in its font sizes.
     readonly property real _captionGapEm: 0.3
-    readonly property real _minGridGap: KanteStyle.unit(6)
-    readonly property real _tintAlpha: 0.2
-    readonly property real _gridAlpha: 0.3
+    // A Text line sits this many font sizes lower than a canvas line set on its middle baseline; found
+    // by laying both pictures over each other (Noto Sans).
+    readonly property real _baselineEm: 0.15
+    // Reach of a character for culling: wide glyphs (CJK) take up to about 1.1 em, so two em each.
+    readonly property real _emsPerChar: 2
 
     // fit() while no one has moved the view: a layout settles the size after the first one.
     property bool _touched: false
@@ -141,7 +155,6 @@ FocusScope {
         panY = (height - contentHeight * z) / 2
         _fitting = false
         _touched = false
-        canvas.requestPaint()
     }
 
     // Zooms by `factor`, the model point under (px, py) stays under it.
@@ -166,7 +179,7 @@ FocusScope {
             panY = ay - (ay - panY) * k
         }
         _lastZoom = zoom
-        canvas.requestPaint()
+        _cull()
     }
 
     // Space held while the focus leaves never sends its release.
@@ -176,16 +189,17 @@ FocusScope {
         }
     }
 
-    onPanXChanged: canvas.requestPaint()
-    onPanYChanged: canvas.requestPaint()
-    onShapesChanged: canvas.requestPaint()
-    onGridStepChanged: canvas.requestPaint()
-    onContentWidthChanged: canvas.requestPaint()
-    onContentHeightChanged: canvas.requestPaint()
-    onWidthChanged: _maybeFit()
-    onHeightChanged: _maybeFit()
+    onWidthChanged: {
+        _maybeFit()
+        _cull()
+    }
+    onHeightChanged: {
+        _maybeFit()
+        _cull()
+    }
     Component.onCompleted: {
         _ready = true
+        _fitCaptionRows()
         _maybeFit()
     }
 
@@ -200,20 +214,6 @@ FocusScope {
         if (fitOnLoad && !_touched) {
             fit()
         }
-        canvas.requestPaint()
-    }
-
-    // Colour of a shape's label name.
-    function _colorOf(name) {
-        switch (name) {
-        case "muted": return KanteStyle.mutedTextColor
-        case "accent": return KanteStyle.accentColor
-        case "focus": return KanteStyle.focusColor
-        case "warning": return KanteStyle.warningColor
-        case "ground": return KanteStyle.backgroundColor
-        }
-        const c = KanteStyle.labelColor(name)
-        return c.a > 0 ? c : KanteStyle.textColor
     }
 
     // Distance from (px, py) to the segment (ax, ay)-(bx, by).
@@ -346,324 +346,220 @@ FocusScope {
         }
     }
 
-    // The theme and the font repaint the canvas.
-    readonly property var _look: [KanteStyle.backgroundColor, KanteStyle.textColor, KanteStyle.mutedTextColor,
-        KanteStyle.accentColor, KanteStyle.focusColor, KanteStyle.warningColor, KanteStyle.ruleColor,
-        KanteStyle.smallFont]
-    on_LookChanged: canvas.requestPaint()
-
-    Canvas {
-        id: canvas
-        anchors.fill: parent
-
-        // Image sources already asked for.
-        property var _asked: ({})
-
-        // Per paint: colours by label name, and what the context was last given, so each
-        // value is worked out once and a context state is set only when it changes.
-        property var _colors: ({})
-        property var _inks: ({})
-        property var _tints: ({})
-        property string _dashKey: ""
-        property string _fillKey: ""
-        property string _align: ""
-        property real _fontPx: 0
-        property string _fontFamily: ""
-        property real _ctxFontPx: 0
-
-        // The colour of a label name, worked out once per paint.
-        function _color(name) {
-            let c = _colors[name]
-            if (c === undefined) {
-                c = root._colorOf(name)
-                _colors[name] = c
+    // The captions as plain data, worked out when the shapes change. `mx`, `my` is the anchor in
+    // model units; the anchor moves by `r` model units and `gx`, `gy` gaps (a circle's caption
+    // stands right of its edge, a line's right of and above its middle); `topLeft` hangs the
+    // lines from the anchor, else they centre on it ("center" aligns each line as well).
+    function _spots(list) {
+        const out = []
+        for (const s of list) {
+            if (s.text && s.kind !== "image" && (s.points || []).length >= 2) {
+                out.push(_spot(s, s.points))
             }
+        }
+        return out
+    }
+
+    function _spot(s, pts) {
+        const c = { text: String(s.text), label: String(s.label), size: s.captionSize > 0 ? s.captionSize : 0,
+                    rot: s.textRotation || 0, alpha: Number.isFinite(s.opacity) ? Math.max(0, Math.min(1, s.opacity)) : 1,
+                    mx: pts[0], my: pts[1], r: 0, gx: 0, gy: 0, topLeft: false, center: false }
+        if (s.kind === "circle") {
+            c.r = s.radius || 0
+            c.gx = 1
+            return c
+        }
+        if (s.kind !== "polygon") {
+            const n = pts.length
+            c.mx = (pts[0] + pts[n - 2]) / 2
+            c.my = (pts[1] + pts[n - 1]) / 2
+            c.gx = 1
+            c.gy = -1
             return c
         }
 
-        // The colour of a caption: the label colour, readable on the ground.
-        function _ink(name) {
-            let c = _inks[name]
-            if (c === undefined) {
-                c = KanteStyle.readable(_color(name), KanteStyle.backgroundColor)
-                _inks[name] = c
-            }
-            return c
-        }
-
-        function _tint(name) {
-            let c = _tints[name]
-            if (c === undefined) {
-                c = Qt.alpha(_color(name), root._tintAlpha)
-                _tints[name] = c
-            }
-            return c
-        }
-
-        // Does shape s, stroked `lineW` wide in view pixels, reach into the view.
-        function _onScreen(s, lineW) {
-            const pts = s.points || []
-            let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
-            for (let i = 0; i + 1 < pts.length; i += 2) {
+        // The corners' extent, in one pass.
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+        for (let i = 0; i < pts.length; i++) {
+            if (i % 2 === 0) {
                 x0 = Math.min(x0, pts[i])
                 x1 = Math.max(x1, pts[i])
-                y0 = Math.min(y0, pts[i + 1])
-                y1 = Math.max(y1, pts[i + 1])
-            }
-            const r = s.kind === "circle" ? s.radius || 0 : 0
-            const reach = lineW / 2 + KanteStyle.unit(2) + 1
-            return root.panX + (x1 + r) * root.zoom + reach >= 0
-                && root.panX + (x0 - r) * root.zoom - reach <= width
-                && root.panY + (y1 + r) * root.zoom + reach >= 0
-                && root.panY + (y0 - r) * root.zoom - reach <= height
-        }
-        onImageLoaded: requestPaint()
-
-        // Strokes and fills of one shape, in view pixels.
-        function _trace(ctx, s) {
-            const pts = s.points || []
-            if (s.kind === "circle") {
-                if (pts.length < 2) {
-                    return false
-                }
-
-                ctx.beginPath()
-                ctx.arc(root.panX + pts[0] * root.zoom, root.panY + pts[1] * root.zoom, (s.radius || 0) * root.zoom, 0, 2 * Math.PI)
-                return true
-            }
-            if (pts.length < 4) {
-                return false
-            }
-
-            ctx.beginPath()
-            for (let i = 0; i + 1 < pts.length; i += 2) {
-                const x = root.panX + pts[i] * root.zoom
-                const y = root.panY + pts[i + 1] * root.zoom
-                if (i === 0) {
-                    ctx.moveTo(x, y)
-                } else {
-                    ctx.lineTo(x, y)
-                }
-            }
-            if (s.kind === "polygon") {
-                ctx.closePath()
-            }
-            return true
-        }
-
-        // An image shape: top left corner, size in model units, turned about the corner.
-        function _image(ctx, s) {
-            const pts = s.points || []
-            if (!s.source || pts.length < 2) {
-                return
-            }
-
-            const src = String(s.source)
-            // Asked once; onImageLoaded repaints. An image Qt already holds is ready at once
-            // and sends no signal, so look again right after asking.
-            if (!isImageLoaded(src) && !_asked[src]) {
-                _asked[src] = true
-                loadImage(src)
-            }
-            if (!isImageLoaded(src)) {
-                return
-            }
-
-            const alpha = s.opacity === undefined ? 1 : Math.max(0, Math.min(1, s.opacity))
-            ctx.save()
-            ctx.globalAlpha = alpha
-            const a = (s.rotation || 0) * Math.PI / 180
-            ctx.transform(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a),
-                          root.panX + pts[0] * root.zoom, root.panY + pts[1] * root.zoom)
-            ctx.drawImage(src, 0, 0, (s.width || 0) * root.zoom, (s.height || 0) * root.zoom)
-            ctx.restore()
-        }
-
-        function _dash(ctx, stroke) {
-            const key = stroke || "solid"
-            if (key === _dashKey) {
-                return
-            }
-
-            _dashKey = key
-            switch (stroke) {
-            case "dashed":
-                ctx.setLineDash([KanteStyle.unit(8), KanteStyle.unit(5)])
-                return
-            case "dotted":
-                ctx.setLineDash([KanteStyle.unit(2), KanteStyle.unit(4)])
-                return
-            }
-            ctx.setLineDash([])
-        }
-
-        // The caption's font size in pixels: model units grow with the zoom, else the small font;
-        // 0 when too small to read.
-        function _captionPx(s) {
-            if (!(s.captionSize > 0)) {
-                return _fontPx
-            }
-            const px = s.captionSize * root.zoom
-            return px < root._minCaptionPx ? 0 : px
-        }
-
-        // Where a caption goes, in view pixels: {x, y, align, top}; `top` lifts the first line.
-        function _captionSpot(s, pts, fontPx, gap, rows) {
-            const zx = v => root.panX + v * root.zoom
-            const zy = v => root.panY + v * root.zoom
-            if (s.kind === "circle") {
-                return { x: zx(pts[0]) + (s.radius || 0) * root.zoom + gap, y: zy(pts[1]),
-                         align: "left", top: -rows / 2 }
-            }
-            if (s.kind !== "polygon") {
-                const n = pts.length
-                return { x: zx((pts[0] + pts[n - 2]) / 2) + gap, y: zy((pts[1] + pts[n - 1]) / 2) - gap,
-                         align: "left", top: -rows / 2 }
-            }
-            const xs = pts.filter((v, i) => i % 2 === 0)
-            const ys = pts.filter((v, i) => i % 2 === 1)
-            // Several lines hang from the top left when the shape asks, else centre on the box.
-            if (s.textAnchor === "topLeft") {
-                return { x: zx(Math.min(...xs)) + gap, y: zy(Math.min(...ys)) + gap + fontPx / 2,
-                         align: "left", top: 0 }
-            }
-            return { x: zx((Math.min(...xs) + Math.max(...xs)) / 2), y: zy((Math.min(...ys) + Math.max(...ys)) / 2),
-                     align: "center", top: -rows / 2 }
-        }
-
-        // Draws a shape's caption beside it.
-        function _caption(ctx, s) {
-            const pts = s.points || []
-            const fontPx = _captionPx(s)
-            if (pts.length < 2 || fontPx === 0) {
-                return
-            }
-
-            const gap = s.captionSize > 0 ? fontPx * root._captionGapEm : KanteStyle.unit(4)
-            const lines = String(s.text).split("\n")
-            const rows = (lines.length - 1) * fontPx * root._lineSpacing
-            const spot = _captionSpot(s, pts, fontPx, gap, rows)
-            const x = spot.x
-            const align = spot.align
-
-            // Outside the view (fillText is the dearest call). Wide glyphs (CJK) take up to about
-            // 1.1 em; two em for each character leaves room for them.
-            const emsPerChar = 2
-            const reach = String(s.text).length * emsPerChar * fontPx
-            const yFirst = spot.y + spot.top
-            if (x + reach < 0 || x - reach > width || yFirst + rows + fontPx < 0 || yFirst - fontPx > height) {
-                return
-            }
-
-            if (fontPx !== _ctxFontPx) {
-                _ctxFontPx = fontPx
-                ctx.font = fontPx + "px \"" + _fontFamily + "\", sans-serif"
-            }
-            if (align !== _align) {
-                _align = align
-                ctx.textAlign = align
-            }
-            const label = String(s.label)
-            if (label !== _fillKey) {
-                _fillKey = label
-                ctx.fillStyle = _ink(s.label)
-            }
-            for (let i = 0; i < lines.length; i++) {
-                ctx.fillText(lines[i], x, yFirst + i * fontPx * root._lineSpacing)
+            } else {
+                y0 = Math.min(y0, pts[i])
+                y1 = Math.max(y1, pts[i])
             }
         }
-
-        function _grid(ctx) {
-            const step = root.gridStep * root.zoom
-            if (root.gridStep <= 0 || step < root._minGridGap) {
-                return
-            }
-
-            const w = root.contentWidth * root.zoom
-            const h = root.contentHeight * root.zoom
-            ctx.strokeStyle = Qt.alpha(KanteStyle.ruleColor, root._gridAlpha)
-            ctx.lineWidth = 1
-            ctx.setLineDash([])
-            ctx.beginPath()
-            for (let gx = 0; gx <= root.contentWidth + 1e-9; gx += root.gridStep) {
-                const x = Math.round(root.panX + gx * root.zoom) + 0.5
-                ctx.moveTo(x, root.panY)
-                ctx.lineTo(x, root.panY + h)
-            }
-            for (let gy = 0; gy <= root.contentHeight + 1e-9; gy += root.gridStep) {
-                const y = Math.round(root.panY + gy * root.zoom) + 0.5
-                ctx.moveTo(root.panX, y)
-                ctx.lineTo(root.panX + w, y)
-            }
-            ctx.stroke()
+        c.topLeft = s.textAnchor === "topLeft"
+        c.center = !c.topLeft
+        if (c.center) {
+            c.mx = (x0 + x1) / 2
+            c.my = (y0 + y1) / 2
+            return c
         }
 
-        onPaint: {
-            const ctx = getContext("2d")
-            ctx.reset()
-            ctx.fillStyle = KanteStyle.backgroundColor
-            ctx.fillRect(0, 0, width, height)
+        // A rotated caption turns about the corner the card's own turn leaves in place.
+        c.mx = c.rot ? pts[0] : x0
+        c.my = c.rot ? pts[1] : y0
+        return c
+    }
+    readonly property var _captions: _spots(shapes)
+    on_CaptionsChanged: _fitCaptionRows()
 
-            _grid(ctx)
+    // One row per caption, kept as a pool: a row is added when none is free and never removed, so a
+    // new plan reuses the Text items instead of building them again. A row past the last caption
+    // is `used: false` and hidden. Only the values that changed are written, so a delegate
+    // reworks the bindings of what moved, not all of its own.
+    ListModel { id: captionRows }
+    readonly property var _rowKeys: ["text", "label", "size", "rot", "alpha", "mx", "my", "r", "gx", "gy", "topLeft", "center"]
+    // What each row holds (the caption it was last given, also while it is not used).
+    property var _rowState: []
+    property int _usedRows: 0
 
-            // The edge of the plan.
-            ctx.strokeStyle = KanteStyle.ruleColor
-            ctx.lineWidth = 1
-            ctx.setLineDash([])
-            ctx.strokeRect(root.panX, root.panY, root.contentWidth * root.zoom, root.contentHeight * root.zoom)
-
-            const font = KanteStyle.smallFont
-            _fontPx = KanteStyle.fontPixels(font)
-            _fontFamily = font.family
-            _ctxFontPx = _fontPx
-            ctx.font = _fontPx + "px \"" + font.family + "\", sans-serif"
-            ctx.textBaseline = "middle"
-            ctx.lineJoin = "round"
-            ctx.lineCap = "round"
-
-            _colors = ({})
-            _inks = ({})
-            _tints = ({})
-            _dashKey = "solid"
-
-            const frame = KanteStyle.unit(2)
-            for (const s of root.shapes) {
-                if (s.kind === "image") {
-                    _image(ctx, s)
-                    continue
-                }
-
-                const color = _color(s.label)
-                const lineW = Math.max(1, (s.width || 0) * root.zoom)
-                if (!_onScreen(s, s.selected === true ? lineW + 2 * frame : lineW) || !_trace(ctx, s)) {
-                    continue
-                }
-
-                if (s.fill === "solid" || s.fill === "tint") {
-                    ctx.fillStyle = s.fill === "solid" ? color : _tint(s.label)
-                    ctx.fill()
-                }
-                // A selected shape sits in a wider frame of the focus colour.
-                if (s.selected === true) {
-                    _dashKey = "solid"
-                    ctx.setLineDash([])
-                    ctx.strokeStyle = KanteStyle.focusColor
-                    ctx.lineWidth = lineW + 2 * frame
-                    ctx.stroke()
-                }
-                _dash(ctx, s.stroke)
-                ctx.strokeStyle = color
-                ctx.lineWidth = lineW
-                ctx.stroke()
+    // The values of caption `to` that differ from `from`, null for none.
+    function _delta(from, to) {
+        let changes = null
+        for (const k of _rowKeys) {
+            if (from[k] === to[k]) {
+                continue
             }
 
-            // Captions last, so no shape covers one.
-            ctx.setLineDash([])
-            _fillKey = ""
-            _align = ""
-            for (const s of root.shapes) {
-                if (s.text && s.kind !== "image") {
-                    _caption(ctx, s)
+            changes = changes ?? {}
+            changes[k] = to[k]
+        }
+        return changes
+    }
+
+    function _fitCaptionRows() {
+        const n = _captions.length
+        for (let i = 0; i < n; i++) {
+            const c = _captions[i]
+            if (i >= _rowState.length) {
+                captionRows.append(Object.assign({ used: true }, c))
+                _rowState.push(c)
+                continue
+            }
+
+            let changes = _delta(_rowState[i], c)
+            if (i >= _usedRows) {
+                changes = Object.assign(changes ?? {}, { used: true })
+            }
+            if (changes) {
+                captionRows.set(i, changes)
+            }
+            _rowState[i] = c
+        }
+        for (let i = n; i < _usedRows; i++) {
+            captionRows.setProperty(i, "used", false)
+        }
+        _usedRows = n
+    }
+    // The caption colour of every label name, made readable on the ground: worked out once per
+    // look here, not by each of the 270 captions. A name that is none of these reads as "text".
+    readonly property var _inks: {
+        const out = {}
+        for (const name of [...KanteStyle.labels, "text", "muted", "accent", "focus", "warning", "ground"]) {
+            out[name] = KanteStyle.readable(KanteStyle.namedColor(name), KanteStyle.backgroundColor)
+        }
+        return out
+    }
+    readonly property real _fontPx: KanteStyle.fontPixels(KanteStyle.smallFont)
+
+    // Captions are hidden outside this part of the plan (model units): the view and one view's size
+    // around it. It moves only when the view leaves it or the zoom changes, so a pan re-checks no
+    // caption until then (272 captions, each three bindings a frame before).
+    property rect _cullBox: Qt.rect(0, 0, 0, 0)
+    function _cull() {
+        const w = width / zoom
+        const h = height / zoom
+        const x = -panX / zoom
+        const y = -panY / zoom
+        const b = _cullBox
+        const inside = x >= b.x && y >= b.y && x + w <= b.x + b.width && y + h <= b.y + b.height
+        if (inside && Math.abs(b.width - 3 * w) < 1e-9 * w && Math.abs(b.height - 3 * h) < 1e-9 * h) {
+            return
+        }
+        _cullBox = Qt.rect(x - w, y - h, 3 * w, 3 * h)
+    }
+    onPanXChanged: _cull()
+    onPanYChanged: _cull()
+
+    KanteShapePlan {
+        anchors.fill: parent
+        shapes: root.shapes
+        zoom: root.zoom
+        panX: root.panX
+        panY: root.panY
+        contentWidth: root.contentWidth
+        contentHeight: root.contentHeight
+        gridStep: root.gridStep
+    }
+
+    // Captions are Text items over the canvas, so a pan moves one container and a caption costs the
+    // canvas nothing. Each sits in an item at its anchor (turned and scaled about it); fractional
+    // font sizes are a whole pixel size scaled by `k`. Out of view ones are hidden, as they were
+    // left out of the drawing. No mouse input: the MouseArea below takes it all.
+    Item {
+        id: captionLayer
+        x: root.panX
+        y: root.panY
+        Accessible.ignored: true
+
+        Repeater {
+            model: captionRows
+
+            Item {
+                id: spot
+
+                // The caption's row; `used` is false for a pooled row without a caption.
+                required property bool used
+                required property string text
+                required property string label
+                required property real size
+                required property real rot
+                required property real alpha
+                required property real mx
+                required property real my
+                required property real r
+                required property real gx
+                required property real gy
+                required property bool topLeft
+                required property bool center
+                readonly property bool sized: size > 0
+                // Font size on screen; 0 when too small to read. A row not `used` reads no view property.
+                readonly property real px: !used ? 0 : !sized ? root._fontPx : (size * root.zoom < root._minCaptionPx ? 0 : size * root.zoom)
+                readonly property real dp: sized ? Math.max(1, Math.round(px)) : px
+                readonly property real k: dp > 0 ? px / dp : 1
+                readonly property real gap: sized ? px * root._captionGapEm : KanteStyle.unit(4)
+                readonly property real lineH: dp * root._lineSpacing
+                readonly property int rows: text.split("\n").length - 1
+                // How far the caption may reach from its anchor, in model units, whichever way it
+                // turns; out when that misses the cull box (no view property: a pan costs nothing).
+                readonly property real reach: !used ? 0 : (text.length * root._emsPerChar * px + rows * px * root._lineSpacing + gap + 2 * px) / root.zoom
+                readonly property bool out: !used ? false
+                    : mx + r + reach < root._cullBox.x || mx + r - reach > root._cullBox.x + root._cullBox.width
+                      || my + reach < root._cullBox.y || my - reach > root._cullBox.y + root._cullBox.height
+
+                visible: used && px > 0 && !out
+                x: !used ? 0 : root.zoom * (mx + r) + gx * gap
+                y: !used ? 0 : root.zoom * my + gy * gap
+                rotation: rot
+                scale: k
+                transformOrigin: Item.TopLeft
+                opacity: alpha
+
+                Text {
+                    x: (spot.topLeft ? spot.gap / spot.k : 0) - (spot.center ? implicitWidth / 2 : 0)
+                    y: (spot.topLeft ? spot.gap / spot.k + spot.dp / 2 : -spot.rows * spot.lineH / 2) - spot.lineH / 2 - spot.dp * root._baselineEm
+                    text: spot.text
+                    textFormat: Text.PlainText
+                    style: root.captionHalo ? Text.Outline : Text.Normal
+                    styleColor: KanteStyle.backgroundColor
+                    color: root._inks[spot.label] ?? root._inks.text
+                    font: spot.sized ? Qt.font({ family: KanteStyle.smallFont.family, pixelSize: spot.dp }) : KanteStyle.smallFont
+                    lineHeight: spot.lineH
+                    lineHeightMode: Text.FixedHeight
+                    horizontalAlignment: spot.center ? Text.AlignHCenter : Text.AlignLeft
+                    Accessible.ignored: true
                 }
             }
         }

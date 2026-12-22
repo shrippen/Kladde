@@ -45,6 +45,11 @@ Item {
     Shape {
         anchors.fill: parent
         antialiasing: true
+        // The software renderer draws a Shape outside the clip of its ancestors (a card out of
+        // view in a scroll area showed over what lies below). As a layer it is an image and
+        // clipped. Only the Shape: a layer around a scroll area's content turned its transparent
+        // parts black when the content held underlined text.
+        layer.enabled: GraphicsInfo.api === GraphicsInfo.Software
         transform: Scale { xScale: card.mirrored ? -1 : 1; origin.x: card.width / 2 }
 
         ShapePath {
@@ -60,13 +65,13 @@ Item {
             PathLine { x: 0; y: 0 }
         }
 
-        // Accent bar, cut with the same corner.
+        // Accent bar, cut with the same corner; without a cut it ends with the card.
         ShapePath {
             fillColor: card.barColor
             strokeWidth: -1
             startX: 0; startY: 0
             PathLine { x: card.width - card.chamfer - card.grow; y: 0 }
-            PathLine { x: card.width - card.chamfer - card.grow + card.barHeight; y: card.barHeight }
+            PathLine { x: Math.min(card.width, card.width - card.chamfer - card.grow + card.barHeight); y: card.barHeight }
             PathLine { x: 0; y: card.barHeight }
             PathLine { x: 0; y: 0 }
         }
