@@ -129,7 +129,7 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
 - **Dieselbe Id zu einer Zeit, die schon ein anderer gelöschter Wert hatte:** Der Server legt den
   anderen still und weist dessen Id danach ab (`deleted_in_healthlog`). Darum bekommt eine
   Korrektur immer eine neue Id.
-- **Zusammengefasste Werte:** Atemfrequenz wird nach rund zwei Tagen zum Tagesmittel, HRV und SpO₂
+- **Zusammengefasste Werte:** Atemfrequenz wird nach rund zwei Tagen zum Tagesmittel, SpO₂
   nach 90 Tagen zum Stundenmittel; die Originale sind dann weg. Kladde korrigiert sie nicht
   (`folded_window`).
 
@@ -147,12 +147,17 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
        - Gesendete Ids merkt sich Kladde. Nach dem Update von 0.2 und nach neuer Anmeldung fehlt
          dieser Stand. Zuerst klären, ob er sich für den Rückblick vom Server lesen lässt
          (`externalId` in `/api/measurements` und `/api/sync/changes`), auch für Schlafphasen.
-         Danach gleicht Kladde den Rückblick einmal ab; so fällt auch auf, was inzwischen gelöscht
-         wurde.
+         Damit ersetzt Kladde alte Fassungen von Datensätzen, die auf dem Telefon noch da sind.
+       - **Gelöscht wird nur, was Health Connect als gelöscht meldet, nie, was bloß fehlt.** Auf einem
+         neuen Telefon oder ohne Berechtigung fehlt sonst alles. Was gelöscht wird, während Kladde
+         abgemeldet ist, bleibt darum in HealthLog stehen.
+       - Eine neue Fassung geht nur hinaus, wenn sich Wert, Zeit oder Phasen geändert haben: Sie holt
+         auch einen Wert zurück, den der Nutzer in HealthLog gelöscht hat.
        - Weist der Server eine selbst gelöschte Id ab, ist das ein Fehler im Status, kein Erfolg.
        - Tests: Wert, Uhrzeit, Uhrzeit hin und zurück, zwei Uhrzeiten vertauscht, eine Reihe um
          ihren Abstand verschoben, Phasen hin und zurück, Training, zur selben Zeit neu angelegt,
-         zusammengefasster Wert, Update von 0.2, Abmelden und neu anmelden.
+         zusammengefasster Wert, Update von 0.2, Abmelden und neu anmelden,
+         neues Telefon mit leerem Health Connect, Art nicht erlaubt, unverändert neu geschrieben.
 4. [ ] **Keine doppelten Einzelwerte, spät gelieferte Nächte** (LF-15): App-Reihenfolge auch für
        Einzelwerte; das Verdrängte wird gelöscht und ersetzt.
 5. [ ] **Warteschlange für Eingaben** (LF-25): in `core/`, verschlüsselt, mit
