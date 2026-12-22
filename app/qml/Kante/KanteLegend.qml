@@ -11,6 +11,11 @@ import "."
  *           for a blank place (as the gaps of a KanteHeatGrid)
  *   keySize the key, KanteStyle.swatchSize; square in the Kante style, round elsewhere (as
  *           markerRadius)
+ *   marker  the shape of every key (1.87, from klang): "fill" (default, a filled key), "ring" (an
+ *           outline in the item's colour, for a range or a hollow point on a chart) or "line"
+ *           (a short line, for a line series); an item overrides it with its own `marker`, so
+ *           one legend can tell a ring from a filled point; "hatch" draws the key as a small
+ *           KanteHatch in the item's colour, for the rest or the unknown share
  * A word longer than the legend is wide wraps under its key. Wrapped lines are balanced: the legend
  * takes the narrowest width that needs no more lines, so the last line does not hold one item
  * alone (five keys: 3 + 2, not 4 + 1).
@@ -22,6 +27,10 @@ Flow {
 
     property var model: []
     property real keySize: KanteStyle.swatchSize
+    property string marker: "fill"
+
+    // A line key is this many key sizes long.
+    readonly property real lineKeyScale: 1.5
 
     // The items' widths, kept by _measure(); the free width goes to the end of the lines.
     property var _itemWidths: []
@@ -91,24 +100,38 @@ Flow {
             id: item
             required property var modelData
             onImplicitWidthChanged: legend._measure()
+            readonly property string mark: modelData.marker || legend.marker
+            readonly property color tone: modelData.color || (mark === "hatch" ? KanteStyle.frameColor : KanteStyle.sunkenColor)
             readonly property string words: (modelData.value !== undefined ? modelData.value + " " : "") + (modelData.text || "")
             spacing: KanteStyle.unit(6)
             Accessible.role: Accessible.StaticText
             Accessible.name: words
 
             Rectangle {
+                id: key
                 objectName: "kanteLegendKey"
                 anchors.verticalCenter: parent.verticalCenter
-                width: legend.keySize
-                height: legend.keySize
-                radius: KanteStyle.markerRadius > 0 ? width / 2 : 0
-                color: item.modelData.color || KanteStyle.sunkenColor
-                border.width: item.modelData.frame === false ? 0 : KanteStyle.borderWidth
-                border.color: KanteStyle.frameColor
+                readonly property bool isLine: item.mark === "line"
+                readonly property bool isRing: item.mark === "ring"
+                width: isLine ? legend.keySize * legend.lineKeyScale : legend.keySize
+                height: isLine ? KanteStyle.lineWidth : legend.keySize
+                radius: isLine ? 0 : KanteStyle.markerRadius > 0 ? width / 2 : 0
+                readonly property bool isHatch: item.mark === "hatch"
+                color: isRing || isHatch ? "transparent" : item.tone
+                border.width: isRing ? KanteStyle.lineWidth : item.modelData.frame === false || isLine || isHatch ? 0 : KanteStyle.borderWidth
+                border.color: isRing ? item.tone : KanteStyle.frameColor
+
+                KanteHatch {
+                    visible: key.isHatch
+                    anchors.fill: parent
+                    step: KanteStyle.hatchStep / 2
+                    color: item.tone
+                    framed: true
+                }
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                width: legend.width > 0 ? Math.min(implicitWidth, legend.width - legend.keySize - item.spacing) : implicitWidth
+                width: legend.width > 0 ? Math.min(implicitWidth, legend.width - key.width - item.spacing) : implicitWidth
                 wrapMode: Text.Wrap
                 text: item.words
                 font: KanteStyle.smallFont

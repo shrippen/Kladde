@@ -5,7 +5,8 @@ import "."
 /**
  * Bar chart in the data palette. `values` is a list of numbers (one series, colour
  * `series`) or of lists (stacked, one colour per part); `labels` sit under the bars.
- * `goal` draws a dashed yellow goal line (negative: none), `highlight` marks one bar
+ * `goal` draws a dashed yellow goal line (negative: none; `goalColor` another colour, `goalLabel` a
+ * word written above it at the right end, e.g. "Ziel 5 min"), `highlight` marks one bar
  * in the accent. No rounded bars, a 1 px grid, mono labels.
  * `stackColors` gives the parts of a stack their own colours (e.g. project colours; the
  * data palette where missing). `axis` labels the scale on the left at even steps;
@@ -42,6 +43,10 @@ Item {
     property var values: []
     property var labels: []
     property real goal: -1
+    /** Colour of the goal line; the accent colour by default. */
+    property color goalColor: KanteStyle.accentColor
+    /** Text above the goal line at its right end; none by default. */
+    property string goalLabel: ""
     property int series: 0
     property int highlight: -1
     /** Top of the scale; 0 = the largest value or goal. */
@@ -126,12 +131,12 @@ Item {
             }
             return Math.ceil(raw / 24) * 24
         }
-        var p = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10))
-        var f = raw / p
         if (wholeSteps) {
+            var p = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10))
+            var f = raw / p
             return Math.max(1, (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p)
         }
-        return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p
+        return KanteStyle.niceStep(raw)
     }
 
     /** A value as the axis shows it: 7.5 -> "7:30" in Hours, "7.5" + unit otherwise. */
@@ -370,7 +375,7 @@ Item {
         visible: chart.goal >= 0 && chart.goal >= chart.minValue
         anchors.fill: parent
         ShapePath {
-            strokeColor: KanteStyle.accentColor
+            strokeColor: chart.goalColor
             strokeWidth: 1.5
             strokeStyle: ShapePath.DashLine
             dashPattern: [4, 3]
@@ -378,6 +383,25 @@ Item {
             startX: chart.padLeft
             startY: chart.yOf(chart.goal)
             PathLine { x: chart.width; y: chart.yOf(chart.goal) }
+        }
+    }
+    // Its name, above the line at the right end (below it when the line is at the top).
+    Rectangle {
+        objectName: "kanteGoalLabel"
+        visible: chart.goalLabel !== "" && chart.goal >= 0 && chart.goal >= chart.minValue
+        z: 1
+        x: chart.width - width
+        y: chart.yOf(chart.goal) - height - 1 >= 0 ? chart.yOf(chart.goal) - height - 1
+                                                   : Math.min(chart.yOf(chart.goal) + 2, chart.height - height)
+        width: goalText.implicitWidth + KanteStyle.unit(8)
+        height: goalText.implicitHeight + KanteStyle.unit(2)
+        color: Qt.alpha(KanteStyle.dialogColor, 0.85)
+        Text {
+            id: goalText
+            anchors.centerIn: parent
+            text: chart.goalLabel
+            color: KanteStyle.strongTextColor
+            font: KanteStyle.monoFont(KanteStyle.labelFont().pointSize * 0.85, false)
         }
     }
 

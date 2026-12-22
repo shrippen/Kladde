@@ -14,7 +14,8 @@ Text {
     property bool _typing: false
     property int _n: 0
 
-    text: typing && KanteStyle.animate ? fullText.slice(0, _n) : fullText
+    text: KanteStyle.caps(typing && KanteStyle.animate ? fullText.slice(0, _n) : fullText, font)
+    Accessible.name: typing && KanteStyle.animate ? fullText.slice(0, _n) : fullText
     color: KanteStyle.mutedTextColor
     font: KanteStyle.labelFont()
 

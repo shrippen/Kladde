@@ -36,7 +36,7 @@ Column {
     }
     Text {
         Accessible.ignored: true
-        text: kpi.label
+        text: KanteStyle.caps(kpi.label, font)
         color: KanteStyle.mutedTextColor
         font: KanteStyle.labelFont()
     }
