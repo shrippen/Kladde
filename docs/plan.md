@@ -140,28 +140,22 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
 2. [x] **Vorhandene Warteschlange verschlüsseln** (NF-02): Der Inhalt wartender Pakete in
        `kladde-sync.db` ist verschlüsselt, der Schlüssel liegt im Android Keystore. Wartendes wird
        übernommen; geht der Schlüssel verloren, liest der nächste Lauf neu.
-3. [ ] **Löschen und Korrigieren** (LF-12):
-       - Einzelwerte und Schlaf: alte Id löschen, danach den neuen Stand mit neuer Id senden
-         (Datensatz und Fassung). Tagessummen und Puls-Blöcke überschreiben unter derselben Id;
-         Trainings löschen und mit derselben Id neu senden.
+3. [x] **Löschen und Korrigieren** (LF-12, `Revisions.kt`):
+       - Einzelwerte und Schlaf: alte Id löschen, danach den neuen Stand unter neuer Id senden
+         (Datensatz und Prüfsumme des Inhalts). Tagessummen und Puls-Blöcke überschreiben unter
+         derselben Id; Trainings löschen und mit derselben Id neu senden.
+       - Die Id folgt aus dem Inhalt: Derselbe Stand hat immer dieselbe Id. So trifft keine Id auf
+         den Platz eines anderen Werts, und eine selbst gelöschte wird nie abgewiesen.
        - Ein ganz gelöschter Tag verschwindet; ein Tag ohne Uhr wird nicht mit 0 überschrieben.
-       - Gesendete Ids merkt sich Kladde. Nach dem Update von 0.2 und nach neuer Anmeldung fehlt
-         dieser Stand. Zuerst klären, ob er sich für den Rückblick vom Server lesen lässt
-         (`externalId` in `/api/measurements` und `/api/sync/changes`), auch für Schlafphasen.
-         Damit ersetzt Kladde alte Fassungen von Datensätzen, die auf dem Telefon noch da sind.
+       - Gesendete Ids stehen in der Tabelle `sent`; nach dem Update von 0.2 füllt sie ein erneutes
+         Lesen des Rückblicks.
        - **Aus bloßem Fehlen wird nie gelöscht:** Auf einem neuen Telefon oder ohne Berechtigung
          fehlt alles. Gründe sind nur: von Health Connect als gelöscht gemeldet, durch eine neue
          Fassung ersetzt, durch eine vorrangige App verdrängt (Schritt 4).
-       - Ändern sich die erlaubten Arten oder wird alles neu gelesen, zuerst die Änderungen zum
-         alten Lesestand holen, dann den neuen; sonst gehen Löschungen verloren.
-       - Eine neue Fassung geht nur hinaus, wenn sich Wert, Zeit oder Phasen geändert haben: Sie holt
-         auch einen Wert zurück, den der Nutzer in HealthLog gelöscht hat.
-       - Weist der Server eine selbst gelöschte Id ab, ist das ein Fehler im Status, kein Erfolg.
-       - Tests: Wert, Uhrzeit, Uhrzeit hin und zurück, zwei Uhrzeiten vertauscht, eine Reihe um
-         ihren Abstand verschoben, Phasen hin und zurück, Training, zur selben Zeit neu angelegt,
-         zusammengefasster Wert, Update von 0.2, Abmelden und neu anmelden,
-         neues Telefon mit leerem Health Connect, Art nicht erlaubt, Art erlaubt, während eine
-         Löschung aussteht, unverändert neu geschrieben.
+       - Ändern sich die erlaubten Arten oder wird alles neu gelesen, kommen zuerst die Änderungen
+         zum alten Lesestand, dann der neue.
+       - [ ] Stand vom Server lesen (`externalId` in `/api/measurements`), wo das Telefon ihn nicht
+             kennt: nach neuer Anmeldung und für Nächte aus der Zeit vor 0.3.
 4. [ ] **Keine doppelten Einzelwerte, spät gelieferte Nächte** (LF-15): App-Reihenfolge auch für
        Einzelwerte; das Verdrängte wird gelöscht und ersetzt.
 5. [ ] **Warteschlange für Eingaben** (LF-25): in `core/`, verschlüsselt, mit

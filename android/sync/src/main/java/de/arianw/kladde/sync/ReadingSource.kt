@@ -1,6 +1,8 @@
 package de.arianw.kladde.sync
 
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.changes.Change
+import androidx.health.connect.client.changes.DeletionChange
 import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.records.BloodGlucoseRecord
 import androidx.health.connect.client.records.BloodPressureRecord
@@ -24,17 +26,25 @@ import kotlin.reflect.KClass
  * a changes token of its own; only the [types] the user allowed.
  *
  * The cursor holds the types it was made for: when the allowed types change, a new token
- * and the backfill window again (HealthLog keeps each reading's first write, a resend is a
- * duplicate). Known gaps: HealthLog keeps a reading's first write, so a reading corrected
- * or deleted in Health Connect stays as it was; the same weighing written by two apps comes
- * twice (no app order for readings yet).
+ * and the backfill window again (a resend is a duplicate for HealthLog), after the changes
+ * since the old one. Corrected and deleted readings: Revisions. Known gap: the same weighing
+ * written by two apps comes twice (no app order for readings yet).
  */
 class ReadingSource(
     private val client: HealthConnectClient,
     private val types: Set<KClass<out Record>>,
 ) {
 
-    class Read(val samples: List<Sample>, val cursor: String)
+    /**
+     * [gone]: records deleted since the last read. [doubtful]: changed records that may have
+     * been sent before without the phone knowing (before 0.3, or older than the window).
+     */
+    class Read(
+        val samples: List<Sample>,
+        val cursor: String,
+        val gone: Set<String> = emptySet(),
+        val doubtful: Set<String> = emptySet(),
+    )
 
     private val reader = HealthReader(client)
     private val cursors = Cursor(types)
@@ -42,23 +52,45 @@ class ReadingSource(
     suspend fun read(cursor: String?, zone: ZoneId, backfillDays: Long, now: Instant): Read {
         val token = cursors.tokenOf(cursor)
         if (token == null) {
-            return backfill(zone, backfillDays, now)
+            val missed = changed(reader.lastChanges(cursor))
+            val window = backfill(zone, backfillDays, now)
+            val known = window.samples.map { it.id }.toSet()
+            return Read(missed.records.filterKeys { it !in known }.values.flatten() + window.samples, window.cursor,
+                missed.gone, missed.records.keys)
         }
 
         val changes = reader.changesSince(token) ?: return backfill(zone, backfillDays, now)
-        val samples = mutableListOf<Sample>()
-        for (change in changes.list) {
-            val record = (change as? UpsertionChange)?.record ?: continue
-            samples += RecordSamples.samplesOf(record)
-        }
-        return Read(samples, cursors.of(changes.next))
+        val changed = changed(changes.list)
+        val (start, _) = DayWindow.bounds(firstDay(zone, backfillDays, now), zone)
+        val old = changed.records.filterValues { samples -> samples.any { it.start.isBefore(start) } }.keys
+        return Read(changed.records.values.flatten(), cursors.of(changes.next), changed.gone, old)
     }
+
+    /** Each changed record's last state, and the deleted ones. */
+    private class Changed(val records: Map<String, List<Sample>>, val gone: Set<String>)
+
+    private fun changed(changes: List<Change>): Changed {
+        val records = linkedMapOf<String, List<Sample>>()
+        val gone = mutableSetOf<String>()
+        for (change in changes) {
+            if (change is DeletionChange) {
+                records.remove(change.recordId)
+                gone += change.recordId
+                continue
+            }
+            val record = (change as? UpsertionChange)?.record ?: continue
+            records[record.metadata.id] = RecordSamples.samplesOf(record)
+            gone -= record.metadata.id
+        }
+        return Changed(records, gone)
+    }
+
+    private fun firstDay(zone: ZoneId, backfillDays: Long, now: Instant) = Mapper.dayOf(now, zone).minusDays(backfillDays - 1)
 
     private suspend fun backfill(zone: ZoneId, backfillDays: Long, now: Instant): Read {
         // The token first: what changes while we read comes again next time.
         val token = client.getChangesToken(ChangesTokenRequest(types))
-        val first = Mapper.dayOf(now, zone).minusDays(backfillDays - 1)
-        val (start, _) = DayWindow.bounds(first, zone)
+        val (start, _) = DayWindow.bounds(firstDay(zone, backfillDays, now), zone)
 
         val samples = mutableListOf<Sample>()
         for (type in types) {

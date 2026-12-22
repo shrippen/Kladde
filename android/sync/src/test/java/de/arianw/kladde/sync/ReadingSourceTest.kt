@@ -60,7 +60,8 @@ class ReadingSourceTest {
 
         val read = ReadingSource(fake.client, types).read("WeightRecord|token-old", zone, 2, now)
 
-        assertTrue("getChanges" !in fake.calls)
+        // Its token once more: only there a deletion since then is told.
+        assertTrue("getChanges" in fake.calls)
         assertEquals(listOf("w1"), read.samples.map { it.id })
         assertEquals("$signature|token-new", read.cursor)
     }

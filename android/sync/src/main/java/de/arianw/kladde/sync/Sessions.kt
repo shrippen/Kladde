@@ -1,5 +1,9 @@
 package de.arianw.kladde.sync
 
+import androidx.health.connect.client.changes.Change
+import androidx.health.connect.client.changes.DeletionChange
+import androidx.health.connect.client.changes.UpsertionChange
+import androidx.health.connect.client.records.Record
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -20,6 +24,9 @@ class SessionGroup(val sessions: List<Session>) {
     val first: Session get() = sessions.first()
     val start: Instant get() = first.start
     val end: Instant get() = sessions.maxOf { it.end }
+
+    /** The local days it touches. */
+    fun days(zone: ZoneId): Set<LocalDate> = DayWindow.range(Mapper.dayOf(start, zone), Mapper.dayOf(end, zone))
 
     /** The gaps between the sections. */
     val pause: Duration get() = Duration.between(start, end) - sessions.fold(Duration.ZERO) { d, s -> d + Duration.between(s.start, s.end) }
@@ -45,6 +52,30 @@ class Ranking(val current: List<String>, val past: List<Era> = emptyList()) {
     /** After the user set [order] at [now]; the order before stays for what began until then. */
     fun changed(order: List<String>, now: Instant): Ranking =
         if (order == current) this else Ranking(order, past + Era(now, current))
+}
+
+/** What changed about sessions: the days to select again, the deleted records. */
+class SessionChanges(val days: Set<LocalDate>, val gone: Set<String>) {
+
+    companion object {
+        /** [daysOf]: the days a session sent before lay on; a move or a deletion frees them for another app's. */
+        fun of(changes: List<Change>, zone: ZoneId, daysOf: (String) -> Set<LocalDate>, rangeOf: (Record) -> Pair<Instant, Instant>?): SessionChanges {
+            val days = mutableSetOf<LocalDate>()
+            val gone = mutableSetOf<String>()
+            for (change in changes) {
+                if (change is DeletionChange) {
+                    days += daysOf(change.recordId)
+                    gone += change.recordId
+                    continue
+                }
+                val record = (change as? UpsertionChange)?.record ?: continue
+                val (start, end) = rangeOf(record) ?: continue
+                days += DayWindow.range(Mapper.dayOf(start, zone), Mapper.dayOf(end, zone)) + daysOf(record.metadata.id)
+                gone -= record.metadata.id
+            }
+            return SessionChanges(days, gone)
+        }
+    }
 }
 
 /**

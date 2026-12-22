@@ -60,7 +60,7 @@ class SqliteQueueStoreTest {
             val first = it.next(now)!!
             assertEquals(SECRET, first.batch.body)
             assertEquals(3, first.attempts)
-            assertEquals("cursor", it.cursor())
+            assertEquals("again|cursor", it.cursor())
 
             it.done("a")
             assertEquals("{}", it.next(now)!!.batch.body)
@@ -82,8 +82,8 @@ class SqliteQueueStoreTest {
         val file = context.getDatabasePath(SqliteQueueStore.NAME).path
         SQLiteDatabase.openDatabase(file, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
             db.beginTransaction()
-            SqliteQueueStore(context, testSeal()).onUpgrade(db, 3, 4)
-            db.version = 4
+            SqliteQueueStore(context, testSeal()).onUpgrade(db, 3, 5)
+            db.version = 5
             db.setTransactionSuccessful()
             db.endTransaction()
         }
@@ -127,8 +127,21 @@ class SqliteQueueStoreTest {
         SqliteQueueStore(context, testSeal()).use {
             assertThrows(QueueLostException::class.java) { it.next(now) }
             assertEquals(0, it.pendingCount())
-            assertNull(it.cursor())
-            assertNull(it.cursor(Stream.SLEEP))
+            assertEquals("again|cursor", it.cursor())
+            assertEquals("again|sleep", it.cursor(Stream.SLEEP))
+        }
+    }
+
+    @Test
+    fun aLostKeyKeepsWhatIsToBeDeleted() {
+        SqliteQueueStore(context, testSeal()).use {
+            val batches = Batches.deletes(listOf("hc:kladde-test-1"), Target.MEASUREMENTS_GONE) + Batch(SECRET, "a", 1)
+            it.enqueue(listOf(Batch(SECRET, "first", 1)) + batches, "cursor", emptyMap(), emptyMap())
+        }
+        SqliteQueueStore(context, testSeal()).use {
+            assertThrows(QueueLostException::class.java) { it.next(now) }
+            assertEquals(Target.MEASUREMENTS_GONE, it.next(now)!!.batch.target)
+            assertEquals(1, it.pendingCount())
         }
     }
 

@@ -1,0 +1,115 @@
+package de.arianw.kladde.sync
+
+import org.json.JSONObject
+import java.security.MessageDigest
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** One entry HealthLog holds from [record]: its plain id [base], the [id] it was sent under, a hash of its [content]. */
+data class Sent(val record: String, val base: String, val id: String, val content: String)
+
+/** What has to go to HealthLog, deletions first, and what it holds of each record after that. */
+class Revision(val deletes: List<String>, val entries: List<JSONObject>, val sent: Map<String, List<Sent>>)
+
+/** How a corrected entry replaces the old one, which is deleted first. */
+enum class Replace {
+    /**
+     * Measurements: under a new id made of its content. HealthLog remembers deleted ids by
+     * time and stage; one id for one content never meets another reading's place, whatever
+     * order readings are moved and moved back in.
+     *
+     *   hc:42 (72.4 kg) ──corrected──▶ delete hc:42, send hc:42:9f3a01c7 (71.9 kg)
+     */
+    NEW_ID,
+
+    /** Trainings: HealthLog forgets a deleted one, so the same id is free again. */
+    SAME_ID,
+}
+
+/**
+ * Compares what Health Connect holds with what was sent (LF-12). Only what a source names is
+ * looked at: a record that is merely missing (new phone, no permission) is never deleted.
+ */
+class Revisions(private val sentOf: (String) -> List<Sent>, private val replace: Replace) {
+
+    /**
+     * [read]: the entries of each record in its present state, none if nothing of it counts.
+     * [gone]: records deleted or absorbed by another one, each with the ids to delete if the
+     * phone does not know what was sent. [doubtful]: read records that may have been sent in
+     * another state without the phone knowing.
+     */
+    fun of(read: Map<String, List<JSONObject>>, gone: Map<String, List<String>>, doubtful: Set<String> = emptySet()): Revision {
+        val deletes = linkedSetOf<String>()
+        val entries = mutableListOf<JSONObject>()
+        val sent = mutableMapOf<String, List<Sent>>()
+
+        for ((record, unknown) in gone) {
+            deletes += sentOf(record).map { it.id }.ifEmpty { unknown }
+            sent[record] = emptyList()
+        }
+
+        for ((record, list) in read) {
+            val old = sentOf(record)
+            val now = list.map { state(record, it, list, old, record in doubtful) }
+            deletes += outdated(old, now, record in doubtful)
+            list.zip(now) { entry, state -> entries += entry.put(ID, state.id) }
+            sent[record] = now.distinctBy { it.id }
+        }
+        return Revision(deletes.toList(), entries, sent)
+    }
+
+    private fun state(record: String, entry: JSONObject, all: List<JSONObject>, old: List<Sent>, doubtful: Boolean): Sent {
+        val base = entry.getString(ID)
+        // Entries under one id (systolic, diastolic) are deleted together, so they change together.
+        val content = hash(all.filter { it.getString(ID) == base }.joinToString())
+        old.firstOrNull { it.base == base && it.content == content }?.let { return it }
+
+        val first = old.isEmpty() && !doubtful
+        val id = if (first || replace == Replace.SAME_ID) base else "$base:$content"
+        return Sent(record, base, id, content)
+    }
+
+    private fun outdated(old: List<Sent>, now: List<Sent>, doubtful: Boolean): List<String> {
+        // A training is sent anew under its id: also when the phone does not know its state.
+        if (replace == Replace.SAME_ID) {
+            return ((old - now.toSet()) + (now - old.toSet())).map { it.id }
+        }
+        val unknown = if (old.isEmpty() && doubtful) now.map { it.base } else emptyList()
+        return unknown + (old.map { it.id } - now.map { it.id }.toSet())
+    }
+
+    companion object {
+        private const val ID = "externalId"
+        private const val HASH_BYTES = 4
+
+        private fun hash(text: String): String =
+            MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(HASH_BYTES).joinToString("") { "%02x".format(it) }
+
+        /**
+         * Day totals and heart-rate buckets overwrite under their id; only one that is left
+         * without a record has to be deleted. [emptied]: the days a deletion or a move touched.
+         */
+        fun ofDays(entries: List<JSONObject>, emptied: Set<LocalDate>, zone: ZoneId, sentOf: (String) -> List<Sent>): Revision {
+            val byDay = entries.groupBy { Mapper.dayOf(Instant.parse(it.getString("startDate")), zone) }
+            val deletes = mutableListOf<String>()
+            val sent = mutableMapOf<String, List<Sent>>()
+
+            for (day in byDay.keys + emptied) {
+                val record = "day:$day"
+                val now = byDay[day].orEmpty().map { it.getString(ID) }.map { Sent(record, it, it, "") }
+                val missing = sentOf(record) - now.toSet()
+                val left = if (day in emptied) missing.filter { it.belongsTo(day, zone) } else emptyList()
+                deletes += left.map { it.id }
+                sent[record] = now + (missing - left.toSet())
+            }
+            return Revision(deletes, entries, sent)
+        }
+
+        /** A bucket sent from another time zone may lie on another day by now: not read, so not judged. */
+        private fun Sent.belongsTo(day: LocalDate, zone: ZoneId): Boolean {
+            val start = id.removePrefix("stats:${Mapper.HEART_RATE_ID}:")
+            return start == id || Mapper.dayOf(Instant.parse(start), zone) == day
+        }
+    }
+}

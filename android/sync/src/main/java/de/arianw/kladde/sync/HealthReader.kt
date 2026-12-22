@@ -31,6 +31,19 @@ internal class HealthReader(private val client: HealthConnectClient) {
         }
     }
 
+    /**
+     * The changes since a cursor that no longer serves: what was deleted since then is told
+     * only here, before the window is read again. None if that is no longer allowed.
+     */
+    suspend fun lastChanges(cursor: String?): List<Change> {
+        val token = cursor?.substringAfterLast(Cursor.SEPARATOR) ?: return emptyList()
+        return try {
+            changesSince(token)?.list.orEmpty()
+        } catch (_: SecurityException) {
+            emptyList() // a kind it covered was taken back
+        }
+    }
+
     /** Every app's records of [type] in the range, page by page. */
     suspend fun <T : Record> all(type: KClass<T>, start: Instant, end: Instant): List<T> {
         val out = mutableListOf<T>()
@@ -65,7 +78,13 @@ internal class Cursor(types: Set<KClass<out Record>>, private val suffix: String
     /** The token of a cursor made for these types; null for none or another one. */
     fun tokenOf(cursor: String?): String? = cursor?.removePrefix("$signature$SEPARATOR")?.takeIf { it != cursor }
 
-    private companion object {
+    companion object {
         const val SEPARATOR = "|"
+        private const val AGAIN = "again$SEPARATOR"
+
+        /** Marks a cursor (of any source) for reading the window again; its token still tells what was deleted. */
+        fun again(cursor: String): String = if (isAgain(cursor)) cursor else AGAIN + cursor
+
+        fun isAgain(cursor: String): Boolean = cursor.startsWith(AGAIN)
     }
 }

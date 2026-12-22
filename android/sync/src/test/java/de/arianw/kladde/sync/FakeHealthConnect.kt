@@ -42,6 +42,9 @@ class FakeHealthConnect {
     /** Every changes token expired. */
     var tokenExpired = false
 
+    /** The permission of a kind the token covers was taken back. */
+    var changesDenied = false
+
     /** Pages of this many records (tokens are offsets); null: all in one. */
     var recordsPerPage: Int? = null
 
@@ -104,6 +107,9 @@ class FakeHealthConnect {
 
     private fun changesPage(token: String): ChangesResponse {
         val per = changesPerPage
+        if (changesDenied) {
+            throw SecurityException("READ_WEIGHT")
+        }
         if (tokenExpired) {
             return ChangesResponse(emptyList(), "token-next", false, true)
         }

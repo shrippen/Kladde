@@ -55,7 +55,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
             if (response.status == HTTP_OK) {
                 val failed = failedEntries(response.body)
                 val rest = if (failed.isEmpty()) null else Batches.only(pending.batch, failed)
-                uploaded += pending.batch.size - (rest?.size ?: 0)
+                uploaded += pending.batch.values - (rest?.values ?: 0)
                 inserted += insertedOf(response.body)
                 if (rest == null) {
                     store.done(pending.batch.key)
@@ -108,7 +108,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
         val LAST_RETRY: Duration = Duration.ofHours(6)
 
         const val WAITING = "upload waiting for retry"
-        const val QUEUE_LOST = "Android Keystore: the key of the queue is gone, the next run reads everything again"
+        const val QUEUE_LOST = "Android Keystore: the key of the queue is gone; the next run reads the last days again, older waiting readings are lost"
 
         /** Indices of entries a 200 reports as `failed`: retryable on the server's side. */
         fun failedEntries(body: String): Set<Int> {
@@ -162,7 +162,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
             return out
         }
 
-        private val ENTRY_PATH = Regex("""^(?:entries|workouts)\.(\d+)(\.|$)""")
+        private val ENTRY_PATH = Regex("""^(?:entries|workouts|externalIds)\.(\d+)(\.|$)""")
 
         private fun describe(r: Response): String {
             if (r.status == 0) {

@@ -12,25 +12,25 @@ class HealthLogHttp(server: String, private val deviceId: String) : TokenVault.R
 
     private val base = server.trimEnd('/')
 
-    /** POST to the target's batch endpoint with the session's access token. */
+    /** To the target's batch endpoint with the session's access token. */
     fun postBatch(access: String, target: Target, body: String, key: String): Response =
-        post(target.path, body, mapOf("Authorization" to "Bearer $access", "Idempotency-Key" to key))
+        send(target.method, target.path, body, mapOf("Authorization" to "Bearer $access", "Idempotency-Key" to key))
 
     override fun refresh(refreshToken: String): Response =
         try {
-            post(REFRESH_PATH, org.json.JSONObject().put("refreshToken", refreshToken).toString(), emptyMap())
+            send("POST", REFRESH_PATH, org.json.JSONObject().put("refreshToken", refreshToken).toString(), emptyMap())
         } catch (e: IOException) {
             Response(0, e.message ?: "")
         }
 
-    private fun post(path: String, body: String, headers: Map<String, String>): Response {
+    private fun send(method: String, path: String, body: String, headers: Map<String, String>): Response {
         val url = URL(base + path)
         if (url.protocol != "https") {
             throw IOException("not https: $base")
         }
         val c = url.openConnection() as HttpURLConnection
         try {
-            c.requestMethod = "POST"
+            c.requestMethod = method
             c.connectTimeout = TIMEOUT_MS
             c.readTimeout = TIMEOUT_MS
             c.doOutput = true
