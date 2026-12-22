@@ -139,7 +139,7 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
        (`Modules`), beides unter „Mehr“; Aufrufe und Felder in `tests/contract.yaml`, geprüft gegen
        den OpenAPI-Vertrag (NF-07). Fähigkeiten (`features`) liest die erste Funktion, die eine
        neuere Version braucht.
-       - [ ] Vertragsprüfung in die CI (Workflow: Bestätigung des Eigentümers).
+       - [x] Vertragsprüfung in die CI (vom Eigentümer bestätigt, 22.12.2026).
 2. [ ] **Vorhandene Warteschlange verschlüsseln** (NF-02): Messwerte liegen heute im Klartext in
        `kladde-sync.db`. Wartendes wird übernommen.
 3. [ ] **Löschen und Korrigieren** (LF-12):
