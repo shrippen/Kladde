@@ -13,7 +13,7 @@ ColumnLayout {
     signal open(string kind)
     signal openLog()
 
-    readonly property alias arranging: bento.picking
+    readonly property alias arranging: grid.picking
     spacing: 0
 
     Component.onCompleted: dashboard.reload()
@@ -21,8 +21,8 @@ ColumnLayout {
 
     // Ends arranging and saves; false: that was not on.
     function back() {
-        const was = bento.picking
-        bento.picking = false
+        const was = grid.picking
+        grid.picking = false
         if (was) {
             arrangement.save()
         }
@@ -121,7 +121,7 @@ ColumnLayout {
             }
 
             KanteBento {
-                id: bento
+                id: grid
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.largeSpacing
 
@@ -155,7 +155,7 @@ ColumnLayout {
                         required property var modelData
                         readonly property bool drawn: modelData.sparkline.length > 1
                         key: modelData.kind
-                        columnSpan: bento.span(modelData.kind)
+                        columnSpan: grid.span(modelData.kind)
                         rowSpan: arrangement.sizes[modelData.kind] === KanteBento.Size.Big ? 2 : 1
                         shown: !arrangement.hidden.includes(modelData.kind)
                         icon.name: Metrics.icon(modelData.kind)
@@ -185,7 +185,7 @@ ColumnLayout {
                 visible: !view.arranging && dashboard.metrics.length > 0
                 enabled: !arrangement.busy
                 text: qsTr("Arrange")
-                onClicked: bento.picking = true
+                onClicked: grid.picking = true
             }
         }
     }
@@ -193,7 +193,7 @@ ColumnLayout {
     KanteBentoPanel {
         Layout.fillWidth: true
         visible: view.arranging
-        bento: bento
+        bento: grid
         sizeTexts: [qsTr("Small"), qsTr("Wide"), qsTr("Big")]
         tipText: qsTr("Tap a tile, then its new place. Or hold and drag it.")
         hideText: qsTr("Hide")
