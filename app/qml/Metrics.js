@@ -1,23 +1,24 @@
 .pragma library
 
-// Names of HealthLog's metric kinds. The server sends i18n keys meant for its own
+// Names of HealthLog's metric kinds and modules. The server sends i18n keys meant for its own
 // bundle; the app names the kinds itself, in its own translations.
 function title(kind) {
-    switch (kind) {
-    case "steps": return qsTr("Steps")
-    case "sleep": return qsTr("Sleep")
-    case "pulse": return qsTr("Pulse")
-    case "restingHeartRate": return qsTr("Resting heart rate")
-    case "heartRateVariability": return qsTr("Heart rate variability")
-    case "weight": return qsTr("Weight")
-    case "bloodPressure": return qsTr("Blood pressure")
-    case "bodyFat": return qsTr("Body fat")
-    case "glucose": return qsTr("Glucose")
-    case "totalBodyWater": return qsTr("Body water")
-    case "boneMass": return qsTr("Bone mass")
-    case "oxygenSaturation": return qsTr("Oxygen saturation")
-    case "mood": return qsTr("Mood")
-    case "bmi": return qsTr("BMI")
+    const titles = {
+        steps: qsTr("Steps"),
+        sleep: qsTr("Sleep"),
+        pulse: qsTr("Pulse"),
+        restingHeartRate: qsTr("Resting heart rate"),
+        heartRateVariability: qsTr("Heart rate variability"),
+        weight: qsTr("Weight"),
+        bloodPressure: qsTr("Blood pressure"),
+        bodyFat: qsTr("Body fat"),
+        glucose: qsTr("Glucose"),
+        totalBodyWater: qsTr("Body water"),
+        boneMass: qsTr("Bone mass"),
+        oxygenSaturation: qsTr("Oxygen saturation"),
+        mood: qsTr("Mood"),
+        recovery: qsTr("Recovery (HRV, resting heart rate)"),
+        bmi: qsTr("BMI")
     }
-    return kind
+    return titles[kind] || kind
 }

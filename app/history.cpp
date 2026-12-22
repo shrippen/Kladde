@@ -2,6 +2,7 @@
 
 #include "api.h"
 #include "errors.h"
+#include "modules.h"
 
 #include <QJsonObject>
 #include <QLocale>
@@ -9,10 +10,18 @@
 
 using kladde::ApiReply;
 
-History::History(kladde::Session *session, QObject *parent)
+History::History(kladde::Session *session, const Modules *modules, QObject *parent)
     : QObject(parent)
     , m_session(session)
+    , m_modules(modules)
 {
+    connect(modules, &Modules::changed, this, [this] {
+        Q_EMIT kindsChanged();
+        // The metric shown went with its module: on to the first one left.
+        if (!m_modules->shows(m_kind))
+            setKind(kinds().constFirst());
+    });
+
     // Signed out or in again: the last user's series goes, an answer under way for them
     // is dropped (a new request number).
     connect(session, &kladde::Session::generationChanged, this, [this] {
@@ -25,7 +34,9 @@ History::History(kladde::Session *session, QObject *parent)
 
 QStringList History::kinds() const
 {
-    return kladde::seriesKinds();
+    QStringList out = kladde::seriesKinds();
+    out.removeIf([this](const QString &kind) { return !m_modules->shows(kind); });
+    return out;
 }
 
 void History::setKind(const QString &kind)

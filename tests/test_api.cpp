@@ -18,6 +18,21 @@ class TestApi : public QObject
 {
     Q_OBJECT
 private Q_SLOTS:
+    void versionTellsWhetherTheServerIsTooOld()
+    {
+        const auto info = [](const char *version) {
+            return parseVersion({{QStringLiteral("version"), QLatin1String(version)}});
+        };
+        QVERIFY(info("1.49.9").tooOld);
+        QVERIFY(info("v1.9.0").tooOld);
+        QVERIFY(!info("1.50.0").tooOld);
+        QVERIFY(!info("v1.51.0-beta").tooOld);
+        QVERIFY(!info("2.0").tooOld);
+        // No number to compare: nothing to complain about.
+        QVERIFY(!info("development").tooOld);
+        QCOMPARE(info("1.50.2").version, QStringLiteral("1.50.2"));
+    }
+
     void dashboardTiles()
     {
         const auto metrics = parseDashboard(json(R"({"metrics": [

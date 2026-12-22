@@ -7,7 +7,9 @@
 #include <QObject>
 #include <QVariantMap>
 
-// A manual entry (Lastenheft LF-30, LF-33): weight, blood pressure (with pulse), pulse,
+class Modules;
+
+// A manual entry (Lastenheft LF-33): weight, blood pressure (with pulse), pulse,
 // body fat or mood, checked against plausible ranges before anything is sent.
 //
 // One POST per entry: blood pressure goes as one array (systolic, diastolic, pulse), so it
@@ -16,11 +18,14 @@
 class Entry : public QObject
 {
     Q_OBJECT
+    // What can be logged: every kind whose module is on.
+    Q_PROPERTY(QList<kladde::EntryKind> kinds READ kinds NOTIFY kindsChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 public:
-    explicit Entry(kladde::Session *session, QObject *parent = nullptr);
+    Entry(kladde::Session *session, const Modules *modules, QObject *parent = nullptr);
 
+    QList<kladde::EntryKind> kinds() const;
     bool busy() const { return m_busy; }
     QString error() const { return m_error; }
 
@@ -33,6 +38,7 @@ public:
     Q_INVOKABLE void reset();
 
 Q_SIGNALS:
+    void kindsChanged();
     void changed();
     void saved();
 
@@ -40,6 +46,7 @@ private:
     void send();
 
     kladde::Session *m_session;
+    const Modules *m_modules;
     bool m_busy = false;
     QString m_error;
     QByteArray m_signature; // what the keys belong to

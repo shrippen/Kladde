@@ -4,9 +4,10 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import Kante
 import Kladde.Core
+import "Metrics.js" as Metrics
 
-// More: the account and the background sync (Lastenheft LF-20 … LF-24): what ran when,
-// what waits, what went wrong, and the switches for it.
+// More: the background sync (Lastenheft LF-20 … LF-24): what ran when, what waits, what went
+// wrong, and the switches for it; HealthLog's modules (LF-07); the server and the account.
 QQC2.ScrollView {
     id: view
     contentWidth: availableWidth
@@ -15,16 +16,26 @@ QQC2.ScrollView {
         return isNaN(t) ? qsTr("never") : t.toLocaleString(Qt.locale(), Locale.ShortFormat)
     }
 
+    // What may have changed elsewhere: apps in Health Connect, modules on the web.
+    // The server's version is asked for until it is good.
+    function load() {
+        sync.loadApps()
+        modules.reload()
+        if (account.serverVersion.length === 0 || account.serverTooOld.length > 0) {
+            account.checkServer()
+        }
+    }
+
     Component.onCompleted: {
         sync.refresh()
         if (visible) {
-            sync.loadApps()
+            load()
         }
     }
     // The tabs create every page at the start: read Health Connect only once shown.
     onVisibleChanged: {
         if (visible) {
-            sync.loadApps()
+            load()
         }
     }
 
@@ -198,13 +209,53 @@ QQC2.ScrollView {
 
         KanteHeading {
             level: 4
+            text: qsTr("Modules")
+        }
+        QQC2.Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: KanteStyle.mutedTextColor
+            text: qsTr("What you switch off disappears here and in HealthLog, on every device. Your values stay.")
+        }
+        Repeater {
+            model: modules.list
+            KanteSettingRow {
+                id: module
+                required property var modelData
+                Layout.fillWidth: true
+                title: Metrics.title(modelData.key)
+                KanteSwitch {
+                    checked: module.modelData.on
+                    enabled: !modules.busy
+                    Accessible.name: module.title
+                    onToggled: checked ? modules.turnOn(module.modelData.module)
+                                       : modules.turnOff(module.modelData.module)
+                }
+            }
+        }
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            type: Kirigami.MessageType.Error
+            visible: modules.error.length > 0
+            text: modules.error
+        }
+
+        KanteHeading {
+            level: 4
             text: qsTr("Account")
         }
         KanteStatusLight {
             Layout.fillWidth: true
-            status: KanteStatusLight.State.Ok
+            status: account.serverTooOld.length > 0 ? KanteStatusLight.State.Warn : KanteStatusLight.State.Ok
             name: account.username
-            detail: account.server
+            detail: account.serverVersion.length > 0 ? qsTr("%1 · HealthLog %2").arg(account.server).arg(account.serverVersion)
+                                                     : account.server
+        }
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            type: Kirigami.MessageType.Warning
+            visible: account.serverTooOld.length > 0
+            text: account.serverTooOld
         }
         KanteButton {
             text: qsTr("Sign out")

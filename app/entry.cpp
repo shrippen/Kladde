@@ -2,6 +2,7 @@
 
 #include "api.h"
 #include "errors.h"
+#include "modules.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -27,10 +28,13 @@ QHash<QString, double> numbers(const QVariantMap &values)
 
 } // namespace
 
-Entry::Entry(kladde::Session *session, QObject *parent)
+Entry::Entry(kladde::Session *session, const Modules *modules, QObject *parent)
     : QObject(parent)
     , m_session(session)
+    , m_modules(modules)
 {
+    connect(modules, &Modules::changed, this, &Entry::kindsChanged);
+
     // Signed out or in again: a save under way belongs to the old session (its answer is
     // dropped in send), and its Idempotency-Key is not reused for another account.
     connect(session, &kladde::Session::generationChanged, this, [this] {
@@ -40,6 +44,13 @@ Entry::Entry(kladde::Session *session, QObject *parent)
         m_key.clear();
         Q_EMIT changed();
     });
+}
+
+QList<kladde::EntryKind> Entry::kinds() const
+{
+    QList<kladde::EntryKind> out = kladde::entryKinds();
+    out.removeIf([this](kladde::EntryKind kind) { return !m_modules->shows(kind); });
+    return out;
 }
 
 QStringList Entry::invalidFields(kladde::EntryKind kind, const QVariantMap &values) const

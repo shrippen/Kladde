@@ -4,6 +4,7 @@
 
 #include <QDate>
 #include <QHash>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QList>
 
@@ -35,10 +36,12 @@ private:
     QJsonObject series(const QString &kind, int days) const;
     QJsonObject tokens() const;
     void store(const QJsonObject &measurement);
+    void storeAll(const QJsonDocument &document);
 
     QJsonObject m_health;
     QDate m_today;
     QHash<QString, QList<Point>> m_logged; // typed in during the demo
     QHash<QString, Point> m_pendingPressure; // systolic waiting for its diastolic, by time
     std::optional<int> m_moodToday;
+    QJsonObject m_modules; // what was switched, e.g. {"mood": false}
 };
