@@ -44,6 +44,8 @@ class FakeHealthLog : Transport {
 
     fun personDeletesAll() = rows.forEach { it.deleted = Deleted.BY_PERSON }
 
+    fun personDeletes(id: String) = live().filter { it.id == id }.forEach { it.deleted = Deleted.BY_PERSON }
+
     override fun version(): Response =
         if (online) Response(200, """{"data":{"version":"$version"}}""") else Response(0, "offline")
 

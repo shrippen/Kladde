@@ -35,7 +35,7 @@ abstract class CorrectionsTest {
 
     abstract fun newStore(): QueueStore
 
-    private val zone = ZoneId.of("UTC")
+    private var zone = ZoneId.of("UTC")
     private val phone = FakeHealthConnect()
     private val server = FakeHealthLog()
     private var now = at("04T12:00")
@@ -59,10 +59,11 @@ abstract class CorrectionsTest {
     private fun training(id: String, from: String, to: String) =
         ExerciseSessionRecord(at(from), null, at(to), null, Metadata.manualEntryWithId(id), ExerciseSessionRecord.EXERCISE_TYPE_RUNNING)
 
-    /** One run an hour later: the phone holds what it held, with [changed] and without [deleted]. */
-    private fun sync(vararg changed: Record, deleted: List<String> = emptyList()) = runBlocking {
+    /** One run an hour later: the phone holds what it held, with [changed] (told [first] or last) and without [deleted]. */
+    private fun sync(vararg changed: Record, deleted: List<String> = emptyList(), first: Boolean = false) = runBlocking {
         val ids = changed.map { it.metadata.id } + deleted
-        phone.records = phone.records.filter { it.metadata.id !in ids } + changed
+        val kept = phone.records.filter { it.metadata.id !in ids }
+        phone.records = if (first) changed.toList() + kept else kept + changed
         phone.changes = deleted.map { DeletionChange(it) } + changed.map<Record, Change> { UpsertionChange(it) }
         run()
         phone.changes = emptyList()
@@ -85,7 +86,7 @@ abstract class CorrectionsTest {
             }, Trigger.BACKGROUND, now,
             readings = { cursor, z, n ->
                 tell(dayKinds = false)
-                ReadingSource(phone.client, types).read(cursor, z, days, n, from::daysOf)
+                ReadingSource(phone.client, types).read(cursor, z, days, n, from::sharedPlaces)
             },
             sleep = { cursor, since, z, n -> SleepSource(phone.client).read(cursor, since, z, days, n, from::daysOf) },
             workouts = { cursor, since, z, n -> WorkoutSource(phone.client).read(cursor, since, z, days, n, from::daysOf) },
@@ -235,6 +236,46 @@ abstract class CorrectionsTest {
         sync(weight("a", "04T07:00", 72.4), weight("b", "04T07:00", 72.4))
         sync(weight("b", "04T08:00", 72.4))
         assertEquals(listOf("72.4 at 2001-03-04T07:00:00.000Z", "72.4 at 2001-03-04T08:00:00.000Z"), server.values)
+    }
+
+    @Test
+    fun aCorrectionBesideAReadingAtTheSameTime() {
+        sync(weight("a", "04T07:00", 72.4), weight("b", "04T07:00", 72.4))
+        sync(weight("a", "04T07:00", 71.9), first = true)
+        assertEquals(listOf("71.9 at 2001-03-04T07:00:00.000Z"), server.values)
+    }
+
+    @Test
+    fun manyDeletionsTakeFewReads() {
+        // Health Connect allows 1000 reads in 15 minutes. Two apps, one weighing a day.
+        days = 60
+        val ours = (0L..49L).map { day ->
+            WeightRecord(at("04T07:00").minusSeconds(day * 86_400), null, Mass.kilograms(72.4), Metadata.manualEntryWithId("a$day"))
+        }
+        val theirs = ours.map { WeightRecord(it.time, null, it.weight, Metadata.manualEntryWithId("b" + it.metadata.id)) }
+        sync(*(ours + theirs).toTypedArray())
+        phone.reads.clear()
+
+        sync(deleted = theirs.map { it.metadata.id })
+        assertEquals(50, server.values.size)
+        assertEquals(1, phone.reads.count { it == WeightRecord::class })
+    }
+
+    @Test
+    fun aReadingDeletedInHealthLogStaysSoWhenAnotherOfItsDayChanges() {
+        sync(weight("a", "04T07:00", 72.4), weight("b", "04T07:00", 72.4), weight("c", "04T09:00", 72.0))
+        server.personDeletes("hc:b")
+        sync(weight("c", "04T09:00", 71.0))
+        assertEquals(listOf("71.0 at 2001-03-04T09:00:00.000Z"), server.values)
+    }
+
+    @Test
+    fun oneOfTwoReadingsGoesAfterAJourneyEast() {
+        zone = ZoneId.of("Europe/Berlin")
+        sync(weight("a", "03T22:30", 72.4), weight("b", "03T22:30", 72.4))
+        zone = ZoneId.of("Asia/Tokyo")
+        sync(deleted = listOf("b"))
+        assertEquals(listOf("72.4 at 2001-03-03T22:30:00.000Z"), server.values)
     }
 
     @Test

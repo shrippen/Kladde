@@ -56,7 +56,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             SyncRunner(it, transport).run({ cursor, zone, now ->
                 source.read(cursor, zone, backfill, it::daysOf, now)
             }, trigger, readings = readings?.let { r ->
-                SyncRunner.ReadingReader { cursor, zone, now -> r.read(cursor, zone, backfill, now, it::daysOf) }
+                SyncRunner.ReadingReader { cursor, zone, now -> r.read(cursor, zone, backfill, now, it::sharedPlaces) }
             }, sleep = sleep?.let { s ->
                 SyncRunner.SleepReader { cursor, since, zone, now -> s.read(cursor, since, zone, backfill, now, it::daysOf) }
             }, workouts = workouts?.let { w ->

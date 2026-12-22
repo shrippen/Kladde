@@ -6,8 +6,11 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** One entry HealthLog holds from [record]: its plain id [base], the [id] it was sent under, a hash of its [content]. */
-data class Sent(val record: String, val base: String, val id: String, val content: String)
+/**
+ * One entry HealthLog holds from [record]: its plain id [base], the [id] it was sent under, a
+ * hash of its [content], its [place] (Revisions.placeOf; empty for a training or a day total).
+ */
+data class Sent(val record: String, val base: String, val id: String, val content: String, val place: String = "")
 
 /** What has to go to HealthLog, deletions first, and what it holds of each record after that. */
 class Revision(val deletes: List<String>, val entries: List<JSONObject>, val sent: Map<String, List<Sent>>)
@@ -71,7 +74,7 @@ class Revisions(
 
         val first = old.isEmpty() && !doubtful
         val id = if (first || replace == Replace.SAME_ID) base else "$base:$content"
-        return Sent(record, base, id, content)
+        return Sent(record, base, id, content, placeOf(entry))
     }
 
     private fun outdated(old: List<Sent>, now: List<Sent>, doubtful: Boolean): List<String> {
@@ -88,6 +91,17 @@ class Revisions(
     companion object {
         private const val ID = "externalId"
         private const val HASH_BYTES = 4
+
+        /**
+         * Kind and time. HealthLog keeps one row per place, so two readings there (one weighing,
+         * two apps) share it. A training has no kind and so no place.
+         */
+        fun placeOf(entry: JSONObject): String =
+            if (entry.has("hkIdentifier")) "${entry.getString("hkIdentifier")}$AT${entry.getString("endDate")}" else ""
+
+        fun timeOf(place: String): Instant = Instant.parse(place.substringAfter(AT))
+
+        private const val AT = "@"
 
         private fun hash(text: String): String =
             MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(HASH_BYTES).joinToString("") { "%02x".format(it) }

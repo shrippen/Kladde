@@ -18,8 +18,8 @@ import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.ChangesTokenRequest
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlin.reflect.KClass
 
 /**
@@ -38,26 +38,25 @@ class ReadingSource(
 
     /**
      * [gone]: records deleted since the last read. [doubtful]: changed records that may have
-     * been sent before without the phone knowing (before 0.3). [days]: of every record read.
+     * been sent before without the phone knowing (before 0.3).
      */
     class Read(
         val samples: List<Sample>,
         val cursor: String,
         val gone: Set<String> = emptySet(),
         val doubtful: Set<String> = emptySet(),
-        val days: Map<String, Set<LocalDate>> = emptyMap(),
     )
 
     private val reader = HealthReader(client)
     private val cursors = Cursor(types)
 
-    /** [daysOf]: the days of a record sent before. */
-    suspend fun read(cursor: String?, zone: ZoneId, backfillDays: Long, now: Instant, daysOf: (String) -> Set<LocalDate> = { emptySet() }): Read {
+    /** [shared]: the places a record sent before shares with another one (QueueStore.sharedPlaces). */
+    suspend fun read(cursor: String?, zone: ZoneId, backfillDays: Long, now: Instant, shared: (String) -> Set<String> = { emptySet() }): Read {
         val token = cursors.tokenOf(cursor)
         if (token == null) {
             val missed = changed(reader.lastChanges(cursor))
             val window = backfill(zone, backfillDays, now)
-            return together(missed, neighbours(missed, zone, now, daysOf) + window.samples, window.cursor, missed.records.keys, zone)
+            return together(missed, neighbours(missed, shared) + window.samples, window.cursor, missed.records.keys)
         }
 
         val changes = reader.changesSince(token) ?: return backfill(zone, backfillDays, now)
@@ -66,29 +65,31 @@ class ReadingSource(
         // and not noted: 0.2 may have sent it, or it only came late; the phone cannot tell.
         val (recent, _) = DayWindow.bounds(Mapper.dayOf(now, zone).minusDays(1), zone)
         val old = changed.records.filterValues { samples -> samples.any { it.start.isBefore(recent) } }.keys
-        return together(changed, neighbours(changed, zone, now, daysOf), cursors.of(changes.next), old, zone)
+        return together(changed, neighbours(changed, shared), cursors.of(changes.next), old)
     }
 
-    private fun together(changed: Changed, others: List<Sample>, cursor: String, doubtful: Set<String>, zone: ZoneId): Read {
-        val byRecord = others.groupBy { it.id } + changed.records
-        val samples = byRecord.values.flatten()
-        return Read(samples, cursor, changed.gone, doubtful, daysOf(samples, zone))
+    /** The changed ones last: at a shared place HealthLog shows what came last. */
+    private fun together(changed: Changed, others: List<Sample>, cursor: String, doubtful: Set<String>): Read {
+        val unchanged = others.filter { it.id !in changed.records }.distinct()
+        return Read(unchanged + changed.records.values.flatten(), cursor, changed.gone, doubtful)
     }
 
     /**
-     * The readings on the days a record leaves. HealthLog keeps one row for two readings of a
-     * kind at the same time (one weighing, two apps); when one goes, the other is sent again.
+     * The readings that shared a place with one that changed or went: HealthLog keeps one row
+     * for them, which goes with it, so the other is sent again. One read over all the places,
+     * not one each: Health Connect limits the calls.
      */
-    private suspend fun neighbours(changed: Changed, zone: ZoneId, now: Instant, daysOf: (String) -> Set<LocalDate>): List<Sample> {
-        val days = (changed.gone + changed.records.keys).flatMap(daysOf).toSet()
-        return days.flatMap { day ->
-            val (start, end) = DayWindow.bounds(day, zone)
-            samples(start, minOf(end, now))
+    private suspend fun neighbours(changed: Changed, shared: (String) -> Set<String>): List<Sample> {
+        val places = (changed.gone + changed.records.keys).flatMap(shared).toSet()
+        if (places.isEmpty()) {
+            return emptyList()
         }
+        val times = places.map(Revisions::timeOf)
+        val found = samples(times.min(), times.max().plusMillis(1)).groupBy { it.id }
+        return found.values.filter { record -> placesOf(record).any { it in places } }.flatten()
     }
 
-    private fun daysOf(samples: List<Sample>, zone: ZoneId): Map<String, Set<LocalDate>> =
-        samples.groupBy({ it.id }) { Mapper.dayOf(it.start, zone) }.mapValues { (_, days) -> days.toSet() }
+    private fun placesOf(record: List<Sample>): List<String> = Mapper.map(record, ZoneOffset.UTC).entries.map(Revisions::placeOf)
 
     /** Each changed record's last state, and the deleted ones. */
     private class Changed(val records: Map<String, List<Sample>>, val gone: Set<String>)
@@ -115,7 +116,7 @@ class ReadingSource(
         val (start, _) = DayWindow.bounds(Mapper.dayOf(now, zone).minusDays(backfillDays - 1), zone)
 
         val samples = samples(start, now)
-        return Read(samples, cursors.of(token), days = daysOf(samples, zone))
+        return Read(samples, cursors.of(token))
     }
 
     private suspend fun samples(start: Instant, end: Instant): List<Sample> =

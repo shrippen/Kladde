@@ -58,6 +58,9 @@ interface QueueStore {
     /** What HealthLog holds of a record (Revisions), counting what still waits here. */
     fun sentOf(record: String): List<Sent>
 
+    /** The places (Revisions.placeOf) of a record's entries where another record has one too. */
+    fun sharedPlaces(record: String): Set<String>
+
     /** The next run reads everything again, after the changes since the last one (Cursor.again). */
     fun resetCursor()
 

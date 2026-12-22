@@ -68,7 +68,7 @@ class SyncRunner(
             readings?.read(store.cursor(Stream.READINGS), zone, now)?.let {
                 val revision = Revisions(store::sentOf, Replace.NEW_ID)
                     .of(entriesOf(it.samples), it.gone.associateWith { id -> listOf("hc:$id") }, it.doubtful)
-                store.enqueue(Stream.READINGS, batches(revision, trigger), it.cursor, now, seenOf(it.samples), it.days, revision.sent)
+                store.enqueue(Stream.READINGS, batches(revision, trigger), it.cursor, now, seenOf(it.samples), sent = revision.sent)
             }
         } catch (e: CancellationException) {
             throw e
