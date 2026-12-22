@@ -98,6 +98,12 @@ class SessionChanges(val days: Set<LocalDate>, val gone: Set<String> = emptySet(
  * apps overlap, only the one whose app comes first in the order stays; apps not in the order
  * come last, by name. A group goes only once it ended `settle` ago: by then its sections and
  * mostly the other apps' sessions are in; one that comes later takes the place of the one sent.
+ *
+ * What it displaces makes room in turn, so all that overlap in a row are decided together:
+ *
+ *   Pebble     ██            came late: sent
+ *   Sleep       ████████     was sent: displaced
+ *   Fit              ████    free now: sent, though nothing about its own day changed
  */
 object Sessions {
 
@@ -107,8 +113,8 @@ object Sessions {
     class Choice(val sent: List<SessionGroup>, val displaced: Set<String>)
 
     /**
-     * The groups to send: merged, overlaps resolved, settled at [now], and touching [days]
-     * (changed) or settled since the last read at [since] (held then, unchanged since).
+     * The groups to send: merged, overlaps resolved, settled at [now], and in a row with one
+     * touching [days] (changed) or settled since the last read at [since] (held then).
      */
     fun select(
         sessions: List<Session>,
@@ -130,13 +136,27 @@ object Sessions {
             }
         }
 
-        val sent = kept.filter { g ->
-            val settledAt = g.end.plus(settle)
+        val settled = { g: SessionGroup -> !g.end.plus(settle).isAfter(now) }
+        val asked = { g: SessionGroup ->
             val changed = Mapper.dayOf(g.start, zone) in days || Mapper.dayOf(g.end, zone) in days
-            val newlySettled = since != null && settledAt.isAfter(since)
-            !settledAt.isAfter(now) && (changed || newlySettled)
-        }.sortedBy { it.start }
+            changed || (since != null && settled(g) && g.end.plus(settle).isAfter(since))
+        }
+        val sent = rows(kept + lost).filter { it.any(asked) }.flatten().filter { it in kept && settled(it) }
         return Choice(sent, lost.filter { l -> sent.any(l::overlaps) }.flatMap { l -> l.sessions.map { it.id } }.toSet())
+    }
+
+    /** The groups, those that overlap in a row together. */
+    private fun rows(groups: List<SessionGroup>): List<List<SessionGroup>> {
+        val out = mutableListOf<MutableList<SessionGroup>>()
+        var end = Instant.MIN
+        for (g in groups.sortedBy { it.start }) {
+            if (out.isEmpty() || !g.start.isBefore(end)) {
+                out += mutableListOf<SessionGroup>()
+            }
+            out.last() += g
+            end = maxOf(end, g.end)
+        }
+        return out
     }
 
     /** Sessions of one app and type, at most [MAX_GAP] apart, as one group. */

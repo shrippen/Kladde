@@ -73,10 +73,14 @@ class SleepSource(
             Session(it.metadata.id, it.metadata.dataOrigin.packageName, NO_TYPE, it.title, it.startTime, it.endTime)
         }
 
-        val choice = Sessions.select(sessions, ranking, changed.days, zone, now, SETTLE, since)
+        // One without a stage of sleep (only out of bed) brings nothing, so it displaces nothing.
+        val (nightly, empty) = sessions.partition { Mapper.map(RecordSamples.samplesOf(records.getValue(it.id)), zone).entries.isNotEmpty() }
+        val emptied = empty.filter { s -> SessionGroup(listOf(s)).days(zone).any { it in changed.days } }
+
+        val choice = Sessions.select(nightly, ranking, changed.days, zone, now, SETTLE, since)
         val nights = choice.sent
         val samples = nights.flatMap { night -> night.sessions.flatMap { RecordSamples.samplesOf(records.getValue(it.id)) } }
-        val nightDays = nights.flatMap { night -> night.sessions.map { it.id to SessionGroup(listOf(it)).days(zone) } }.toMap()
+        val nightDays = (nights.flatMap { it.sessions } + emptied).associate { it.id to SessionGroup(listOf(it)).days(zone) }
         return Read(samples, token, nightDays, changed.gone, choice.displaced)
     }
 

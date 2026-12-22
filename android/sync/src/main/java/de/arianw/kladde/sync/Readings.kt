@@ -38,6 +38,12 @@ object Readings {
     /** Two apps' readings at most this far apart are one measurement. */
     val SAME: Duration = Duration.ofMinutes(1)
 
+    /**
+     * How far one reading's coming or going is felt: it displaces a second app's, which makes
+     * room for a third app's, a minute further each. Enough for six apps in a row.
+     */
+    val REACH: Duration = SAME.multipliedBy(5)
+
     class Choice(val kept: List<Reading>, val displaced: List<Reading>)
 
     fun select(readings: Collection<Reading>, ranking: Ranking): Choice {

@@ -35,8 +35,9 @@ class ReadingSourceTest {
         assertTrue("getChanges" !in fake.calls)
         assertEquals(listOf("w1"), read.samples.map { it.id })
         assertEquals("$signature|token-new", read.cursor)
-        // Window: the start of the day before today in Berlin, up to now; once per type.
-        assertEquals(List(2) { Instant.parse("2026-10-30T23:00:00Z") to now }, fake.ranges)
+        // Window: the start of the day before today in Berlin, less the ten minutes that help to
+        // decide about its first readings, up to now; once per type.
+        assertEquals(List(2) { Instant.parse("2026-10-30T22:50:00Z") to now }, fake.ranges)
     }
 
     @Test

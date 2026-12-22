@@ -24,6 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.reflect.KClass
@@ -43,6 +44,7 @@ abstract class CorrectionsTest {
     private var types: Set<KClass<out Record>> = setOf(WeightRecord::class, BloodPressureRecord::class)
     private var dayTypes: Set<KClass<out Record>> = setOf(StepsRecord::class, HeartRateRecord::class)
     private var days = 3L
+    private var deletedRecords = emptyList<Record>()
 
     private val store: QueueStore by lazy(::newStore)
 
@@ -72,6 +74,7 @@ abstract class CorrectionsTest {
     private fun sync(vararg changed: Record, deleted: List<String> = emptyList(), first: Boolean = false) = runBlocking {
         val ids = changed.map { it.metadata.id } + deleted
         val kept = phone.records.filter { it.metadata.id !in ids }
+        deletedRecords = phone.records.filter { it.metadata.id in deleted }
         phone.records = if (first) changed.toList() + kept else kept + changed
         phone.changes = deleted.map { DeletionChange(it) } + changed.map<Record, Change> { UpsertionChange(it) }
         run()
@@ -83,22 +86,29 @@ abstract class CorrectionsTest {
         val totals = DayTotalSource(phone.client, dayTypes)
         val changes = phone.changes
         // A token tells only the changes of its own kinds; the fake tells all.
-        fun tell(dayKinds: Boolean) {
+        fun tell(kinds: Set<KClass<out Record>>) {
             phone.changes = changes.filter { c ->
-                c !is UpsertionChange || (c.record is StepsRecord || c.record is HeartRateRecord) == dayKinds
+                val record = (c as? UpsertionChange)?.record ?: deletedRecords.firstOrNull { it.metadata.id == (c as? DeletionChange)?.recordId }
+                record == null || kinds.any { it.isInstance(record) }
             }
         }
         SyncRunner(from, server, zone).run(
             { cursor, z, n ->
-                tell(dayKinds = true)
+                tell(dayTypes)
                 totals.read(cursor, z, days, from::daysOf, n)
             }, Trigger.BACKGROUND, now,
             readings = { cursor, z, n ->
-                tell(dayKinds = false)
+                tell(ReadingSource.TYPES)
                 ReadingSource(phone.client, types).read(cursor, z, days, n, from::sentOf)
             },
-            sleep = { cursor, since, z, n -> SleepSource(phone.client).read(cursor, since, z, days, n, from::daysOf) },
-            workouts = { cursor, since, z, n -> WorkoutSource(phone.client).read(cursor, since, z, days, n, from::daysOf) },
+            sleep = { cursor, since, z, n ->
+                tell(SleepSource.TYPES)
+                SleepSource(phone.client).read(cursor, since, z, days, n, from::daysOf)
+            },
+            workouts = { cursor, since, z, n ->
+                tell(WorkoutSource.TYPES)
+                WorkoutSource(phone.client).read(cursor, since, z, days, n, from::daysOf)
+            },
         )
     }
 
@@ -368,7 +378,80 @@ abstract class CorrectionsTest {
         assertEquals(listOf("71.9 at 2001-03-04T07:00:00.000Z"), server.values)
     }
 
+    // Three apps, in this order: a.app, b.app, c.app
+
+    private fun reading(app: String, time: String, seconds: Long, kg: Double) =
+        by("$app.app", WeightRecord(at(time).plusSeconds(seconds), null, Mass.kilograms(kg), Metadata.manualEntryWithId(app)))
+
+    @Test
+    fun aReadingFreedByADisplacedOneIsSent() {
+        sync(reading("b", "04T07:00", 50, 72.0), reading("c", "04T07:01", 40, 73.0))
+        assertEquals(listOf("72.0 at 2001-03-04T07:00:50.000Z"), server.values)
+        sync(reading("a", "04T07:00", 0, 71.0))
+        assertEquals(listOf("71.0 at 2001-03-04T07:00:00.000Z", "73.0 at 2001-03-04T07:01:40.000Z"), server.values)
+        sync(deleted = listOf("a"))
+        assertEquals(listOf("72.0 at 2001-03-04T07:00:50.000Z"), server.values)
+    }
+
+    @Test
+    fun aReadingThatCameBackIsMovedAndMovedBack() {
+        sync(ofCopy("04T07:00"))
+        sync(ofCopy("04T08:00"))
+        sync(ofScale("04T08:00", 71.0))
+        sync(deleted = listOf("scale"))
+        sync(ofCopy("04T09:00"))
+        sync(ofCopy("04T08:00"))
+        assertEquals(emptyList<String>(), server.refused)
+        assertEquals(listOf("72.4 at 2001-03-04T08:00:20.000Z"), server.values)
+    }
+
+    @Test
+    fun aWeighingAcrossTheStartOfTheWindowCountsOnce() {
+        days = 30
+        val scale = by(SCALE, WeightRecord(at("02T00:00").minusSeconds(5), null, Mass.kilograms(72.4), Metadata.manualEntryWithId("scale")))
+        sync(scale, ofCopy("02T00:00"))
+        days = 3 // begins on 2 March
+        store.resetCursor()
+        sync()
+        assertEquals(listOf("72.4 at 2001-03-01T23:59:55.000Z"), server.values)
+    }
+
+    @Test
+    fun anOldAndANewReadingLeaveTheTimeBetweenUnread() {
+        val long = Duration.ofDays(700)
+        fun old(kg: Double) = WeightRecord(at("04T07:00") - long, null, Mass.kilograms(kg), Metadata.manualEntryWithId("old"))
+        sync(old(72.4), weight("new", "04T07:00", 72.0))
+        phone.ranges.clear()
+        sync(old(71.9), deleted = listOf("new"))
+        assertTrue(phone.ranges.maxOf { (from, to) -> Duration.between(from, to) } < Duration.ofDays(60))
+    }
+
     // Sleep
+
+    @Test
+    fun aNightFreedByADisplacedOneIsSent() {
+        sync(
+            by(SleepSource.SLEEP_AS_ANDROID_APP, night("long", Triple("03T22:00", "04T07:00", light))),
+            by(WorkoutMapper.FIT_APP, night("fit", Triple("04T00:30", "04T07:30", deep))),
+        )
+        assertEquals(listOf("3 2001-03-03T22:00:00.000Z"), server.stages)
+        sync(by(RecordSamples.PEBBLE_APP, night("watch", Triple("03T21:30", "03T22:30", light))))
+        assertEquals(listOf("3 2001-03-03T21:30:00.000Z", "4 2001-03-04T00:30:00.000Z"), server.stages)
+    }
+
+    @Test
+    fun aNightWithoutAStageDisplacesNone() {
+        sync(by(COPY, night("n", Triple("03T23:00", "04T05:00", light))))
+        sync(by(RecordSamples.PEBBLE_APP, night("watch", Triple("03T23:10", "04T05:10", SleepSessionRecord.STAGE_TYPE_OUT_OF_BED))))
+        assertEquals(listOf("3 2001-03-03T23:00:00.000Z"), server.stages)
+    }
+
+    @Test
+    fun aNightThatLosesItsStagesGoes() {
+        sync(night("n", Triple("03T23:00", "04T05:00", light)))
+        sync(night("n", Triple("03T23:00", "04T05:00", SleepSessionRecord.STAGE_TYPE_OUT_OF_BED)))
+        assertEquals(emptyList<String>(), server.stages)
+    }
 
     @Test
     fun aNightOfTheFirstAppDeliveredLate() {

@@ -70,9 +70,8 @@ class ReadingSource(
 
         val times = timesOf(changed, sentOf)
         val choice = Readings.select(around(changed, times), ranking)
-        val near = { r: Reading -> times.subSet(r.time - Readings.SAME, true, r.time + Readings.SAME, true).isNotEmpty() }
-        val displaced = choice.displaced.filter(near).map { it.id }.toSet()
-        return Read(choice.kept.filter(near).flatMap { it.samples }, cursors.of(changes.next),
+        val displaced = choice.displaced.filter { felt(it, times) }.map { it.id }.toSet()
+        return Read(choice.kept.filter { felt(it, times) }.flatMap { it.samples }, cursors.of(changes.next),
             changed.gone + (displaced intersect old), old, displaced - old)
     }
 
@@ -108,17 +107,32 @@ class ReadingSource(
         return (before.map { Revisions.timeOf(it.place) } + changed.readings.values.map { it.time }).toCollection(TreeSet())
     }
 
+    /** Whether a change at one of [times] may decide about [r]. */
+    private fun felt(r: Reading, times: TreeSet<Instant>): Boolean =
+        times.subSet(r.time - Readings.REACH, true, r.time + Readings.REACH, true).isNotEmpty()
+
     /**
      * The changed readings and what lies around them and around the places they left: one app's
-     * reading may displace another's, or make room for it. One read over all the time between,
-     * not one for each: Health Connect limits the calls.
+     * reading may displace another's, or make room for it. Changes close in time share one
+     * read (Health Connect limits the calls), but not the years between an old one and today's.
      */
     private suspend fun around(changed: Changed, times: TreeSet<Instant>): Collection<Reading> {
-        if (times.isEmpty()) {
-            return emptyList()
-        }
-        val found = readings(changed.types, times.first() - MARGIN, times.last() + MARGIN)
+        val found = clusters(times).flatMap { (first, last) -> readings(changed.types, first - MARGIN, last + MARGIN) }
         return (found.associateBy { it.id } + changed.readings).values
+    }
+
+    /** The first and last of [times] in each stretch without a gap over [CLUSTER_GAP]. */
+    private fun clusters(times: TreeSet<Instant>): List<Pair<Instant, Instant>> {
+        val out = mutableListOf<Pair<Instant, Instant>>()
+        for (t in times) {
+            val last = out.lastOrNull()
+            if (last != null && Duration.between(last.second, t) <= CLUSTER_GAP) {
+                out[out.lastIndex] = last.first to t
+                continue
+            }
+            out += t to t
+        }
+        return out
     }
 
     private suspend fun backfill(missed: Changed, zone: ZoneId, backfillDays: Long, now: Instant, sentOf: (String) -> List<Sent>): Read {
@@ -126,12 +140,15 @@ class ReadingSource(
         val token = client.getChangesToken(ChangesTokenRequest(types))
         val (start, _) = DayWindow.bounds(Mapper.dayOf(now, zone).minusDays(backfillDays - 1), zone)
         // The readings in the window are read last: what changed since the last read may have changed again.
-        val outside = around(missed, timesOf(missed, sentOf)).associateBy { it.id }
-        val window = readings(types, start, now).associateBy { it.id }
+        val times = timesOf(missed, sentOf)
+        val outside = around(missed, times).associateBy { it.id }
+        val window = readings(types, start - MARGIN, now).associateBy { it.id }
 
+        // What lies in the margins only helps to decide.
         val choice = Readings.select((outside + window).values, ranking)
-        val displaced = choice.displaced.map { it.id }
-        return Read(choice.kept.flatMap { it.samples }, cursors.of(token), missed.gone + displaced, missed.readings.keys)
+        val asked = { r: Reading -> !r.time.isBefore(start) || felt(r, times) }
+        val displaced = choice.displaced.filter(asked).map { it.id }
+        return Read(choice.kept.filter(asked).flatMap { it.samples }, cursors.of(token), missed.gone + displaced, missed.readings.keys)
     }
 
     private suspend fun readings(types: Set<KClass<out Record>>, start: Instant, end: Instant): List<Reading> =
@@ -141,8 +158,10 @@ class ReadingSource(
     suspend fun apps(start: Instant, now: Instant): Set<String> = readings(types, start, now).map { it.app }.toSet()
 
     companion object {
-        /** Beyond this no reading decides about one in the middle, but for a chain of them. */
-        private val MARGIN: Duration = Readings.SAME.multipliedBy(5)
+        /** A reading at the end of a change's reach is decided by others as far away again. */
+        private val MARGIN: Duration = Readings.REACH.multipliedBy(2)
+
+        private val CLUSTER_GAP: Duration = Duration.ofDays(30)
 
         /** The rest by name until the user puts them in order. */
         val DEFAULT_ORDER = listOf(RecordSamples.PEBBLE_APP)

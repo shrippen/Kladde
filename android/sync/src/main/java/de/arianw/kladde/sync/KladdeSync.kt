@@ -250,7 +250,8 @@ object KladdeSync {
     }
 
     /**
-     * Per [Ranked] kind (by key), the apps that wrote it within the backfill window, in the
+     * Per [Ranked] kind (by key), the apps that wrote it within the backfill window (readings: at most
+     * [READINGS_LOOK]), in the
      * user's order, with their names: `{"sleep": [{"app": "coredevices.coreapp", "label":
      * "Pebble"}, …], "workouts": […], "readings": […]}`. A kind not allowed has none. Reads Health Connect.
      */

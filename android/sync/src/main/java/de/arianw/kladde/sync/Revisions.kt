@@ -9,7 +9,16 @@ import java.time.ZoneId
  * One entry HealthLog holds from [record]: its plain id [base], the [id] it was sent under, a
  * hash of its [content], its [place] (Revisions.placeOf; empty for a training or a day total).
  */
-data class Sent(val record: String, val base: String, val id: String, val content: String, val place: String = "")
+data class Sent(val record: String, val base: String, val id: String, val content: String, val place: String = "") {
+
+    /** Nothing is held any more, but was: false for [takenBack]. */
+    val held: Boolean get() = id.isNotEmpty()
+
+    companion object {
+        /** Kept of a record whose entries were deleted: should it come back, its plain id is used up. */
+        fun takenBack(record: String) = Sent(record, "", "", "")
+    }
+}
 
 /** What has to go to HealthLog, deletions first, and what it holds of each record after that. */
 class Revision(val deletes: List<String>, val entries: List<JSONObject>, val sent: Map<String, List<Sent>>)
@@ -51,8 +60,10 @@ class Revisions(
         val sent = mutableMapOf<String, List<Sent>>()
 
         for ((record, unknown) in gone) {
-            deletes += store.sentOf(record).map { it.id }.ifEmpty { unknown }
-            sent[record] = emptyList()
+            val old = store.sentOf(record)
+            val ids = if (old.isEmpty()) unknown else old.filter { it.held }.map { it.id }
+            deletes += ids
+            sent[record] = if (old.isEmpty() && ids.isEmpty()) emptyList() else listOf(Sent.takenBack(record))
         }
 
         for ((record, list) in read) {
@@ -79,7 +90,7 @@ class Revisions(
 
     private fun outdated(old: List<Sent>, now: List<Sent>, doubtful: Boolean): List<String> {
         val unknown = if (old.isEmpty() && doubtful) now.map { it.base } else emptyList()
-        return unknown + old.filter { o -> now.none { it.id == o.id && o.content in setOf(it.content, "") } }.map { it.id }
+        return unknown + old.filter { o -> o.held && now.none { it.id == o.id && o.content in setOf(it.content, "") } }.map { it.id }
     }
 
     private fun told(entry: JSONObject): String {
