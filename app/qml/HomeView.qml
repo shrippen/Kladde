@@ -5,7 +5,7 @@ import org.kde.kirigami as Kirigami
 import Kante
 import "Metrics.js" as Metrics
 
-// Home (Lastenheft LF-31): one tile per metric, newest value, change and the last seven
+// Home (Lastenheft LF-30): one tile per metric, newest value, change and the last seven
 // days. Tapping a tile opens its history.
 QQC2.ScrollView {
     id: view

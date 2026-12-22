@@ -41,4 +41,5 @@ private:
     QHash<QString, QList<Point>> m_logged; // typed in during the demo
     QHash<QString, Point> m_pendingPressure; // systolic waiting for its diastolic, by time
     std::optional<int> m_moodToday;
+    QJsonObject m_modules; // what was switched, e.g. {"mood": false}
 };

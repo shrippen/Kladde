@@ -249,6 +249,11 @@ void DemoBackend::answer(const QByteArray &verb, const QString &path, const QByt
         done(ok(request.value(QLatin1String("revoke")).toBool() ? QJsonObject{{QStringLiteral("revoked"), true}} : tokens()));
     } else if (route == QLatin1String("/api/auth/logout")) {
         done(ok(QJsonObject{{QStringLiteral("loggedOut"), true}}));
+    } else if (route == QLatin1String("/api/auth/me/modules")) {
+        // GET names all, PATCH the ones it changes; the answer is the whole map.
+        for (auto it = request.begin(); it != request.end(); ++it)
+            m_modules.insert(it.key(), it.value());
+        done(ok(QJsonObject{{QStringLiteral("modules"), m_modules}}));
     } else if (route == QLatin1String("/api/dashboard/summary")) {
         done(ok(dashboard()));
     } else if (route == QLatin1String("/api/measurements/series")) {

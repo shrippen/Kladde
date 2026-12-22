@@ -6,13 +6,15 @@
 #include <QStringList>
 #include <QVariantList>
 
-// The history of one metric over a range (Lastenheft LF-32), from
+class Modules;
+
+// The history of one metric over a range (Lastenheft LF-31), from
 // GET /api/measurements/series, shaped for KanteLineChart: `series` holds one list of
 // values per line (blood pressure: systolic and diastolic), `labels` the dates.
 class History : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(QStringList kinds READ kinds CONSTANT)
+    Q_PROPERTY(QStringList kinds READ kinds NOTIFY kindsChanged)
     Q_PROPERTY(QString kind READ kind WRITE setKind NOTIFY kindChanged)
     Q_PROPERTY(int days READ days WRITE setDays NOTIFY kindChanged)
     Q_PROPERTY(QVariantList series READ series NOTIFY changed)
@@ -29,7 +31,7 @@ class History : public QObject
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 public:
-    explicit History(kladde::Session *session, QObject *parent = nullptr);
+    History(kladde::Session *session, const Modules *modules, QObject *parent = nullptr);
 
     QStringList kinds() const;
     QString kind() const { return m_kind; }
@@ -54,6 +56,7 @@ public:
     Q_INVOKABLE void reload();
 
 Q_SIGNALS:
+    void kindsChanged();
     void kindChanged();
     void changed();
 
@@ -61,6 +64,7 @@ private:
     void clear();
 
     kladde::Session *m_session;
+    const Modules *m_modules;
     QString m_kind = QStringLiteral("steps");
     int m_days = 30;
     int m_request = 0;

@@ -1,6 +1,6 @@
 .pragma library
 
-// Names of HealthLog's metric kinds. The server sends i18n keys meant for its own
+// Names of HealthLog's metric kinds and modules. The server sends i18n keys meant for its own
 // bundle; the app names the kinds itself, in its own translations.
 function title(kind) {
     switch (kind) {
@@ -17,6 +17,7 @@ function title(kind) {
     case "boneMass": return qsTr("Bone mass")
     case "oxygenSaturation": return qsTr("Oxygen saturation")
     case "mood": return qsTr("Mood")
+    case "recovery": return qsTr("Recovery (HRV, resting heart rate)")
     case "bmi": return qsTr("BMI")
     }
     return kind

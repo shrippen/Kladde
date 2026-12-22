@@ -5,7 +5,7 @@ import org.kde.kirigami as Kirigami
 import Kante
 import Kladde.Core
 
-// Log (Lastenheft LF-30, LF-33): one value by hand, checked against plausible ranges
+// Log (Lastenheft LF-33): one value by hand, checked against plausible ranges
 // before it is sent. Blood pressure goes as systolic and diastolic, the pulse with it.
 QQC2.ScrollView {
     id: view
@@ -13,7 +13,7 @@ QQC2.ScrollView {
 
     contentWidth: availableWidth
 
-    readonly property var kinds: [
+    readonly property var forms: [
         { kind: EntryKind.Weight, label: qsTr("Weight"),
           fields: [{ name: "value", label: qsTr("Weight"), unit: "kg" }] },
         { kind: EntryKind.BloodPressure, label: qsTr("Blood pressure"),
@@ -26,7 +26,9 @@ QQC2.ScrollView {
           fields: [{ name: "value", label: qsTr("Body fat"), unit: "%" }] },
         { kind: EntryKind.Mood, label: qsTr("Mood"), fields: [] }
     ]
-    readonly property var current: kinds[kindBox.currentIndex]
+    // Without the kinds whose module is off in HealthLog.
+    readonly property var kinds: forms.filter(f => entry.kinds.indexOf(f.kind) >= 0)
+    readonly property var current: kinds[Math.max(0, Math.min(kindBox.currentIndex, kinds.length - 1))]
     property var values: ({})
     property int mood: 3
     readonly property var entered: current.kind === EntryKind.Mood ? { value: mood } : values

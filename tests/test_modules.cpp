@@ -1,0 +1,209 @@
+#include "dashboard.h"
+#include "entry.h"
+#include "history.h"
+#include "modules.h"
+#include "secretstore.h"
+
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QSignalSpy>
+#include <QTest>
+
+using kladde::ApiReply;
+using kladde::EntryKind;
+using kladde::MemorySecretStore;
+using kladde::Module;
+using kladde::Session;
+
+namespace {
+
+const auto ModulesPath = QStringLiteral("/api/auth/me/modules");
+
+ApiReply answer(const QJsonObject &data, int status = 200)
+{
+    ApiReply r;
+    r.status = status;
+    r.root = {{QStringLiteral("data"), data}};
+    return r;
+}
+
+ApiReply moduleMap(const QJsonObject &modules)
+{
+    return answer({{QStringLiteral("modules"), modules}});
+}
+
+ApiReply tokens()
+{
+    return answer({{QStringLiteral("user"), QJsonObject{{QStringLiteral("username"), QStringLiteral("weber")}}},
+                   {QStringLiteral("token"), QStringLiteral("access")},
+                   {QStringLiteral("tokenExpiresAt"),
+                    QDateTime::currentDateTimeUtc().addSecs(900).toString(Qt::ISODateWithMs)},
+                   {QStringLiteral("refreshToken"), QStringLiteral("refresh")}});
+}
+
+} // namespace
+
+// The modules and what follows from them: home, history and the entry form, with a server the
+// test answers for.
+class TestModules : public QObject
+{
+    Q_OBJECT
+
+    struct Call {
+        QByteArray verb;
+        QString path;
+        QByteArray body;
+        Session::Callback done;
+    };
+
+    struct Fixture {
+        MemorySecretStore secrets;
+        Session session{&secrets};
+        QList<Call> calls;
+        Modules modules{&session};
+        Dashboard dashboard{&session, &modules};
+        History history{&session, &modules};
+        Entry entry{&session, &modules};
+
+        Fixture()
+        {
+            session.setTransport([this](const QByteArray &verb, const QString &path, const QByteArray &body,
+                                        Session::Callback done) { calls << Call{verb, path, body, done}; });
+        }
+
+        // Waits for the next call of this kind and takes it out.
+        Call next(const QByteArray &verb, const QString &path)
+        {
+            Call found;
+            const bool came = QTest::qWaitFor([&] {
+                for (qsizetype i = 0; i < calls.size(); ++i) {
+                    if (calls[i].verb == verb && calls[i].path.startsWith(path)) {
+                        found = calls.takeAt(i);
+                        return true;
+                    }
+                }
+                return false;
+            }, 5000);
+            return came ? found : Call{verb, path, {}, [](const ApiReply &) { QFAIL("no such call"); }};
+        }
+
+        void signIn()
+        {
+            session.login(QStringLiteral("weber"), QStringLiteral("pw"));
+            next("POST", QStringLiteral("/api/auth/login")).done(tokens());
+        }
+
+        QStringList tiles() const
+        {
+            QStringList out;
+            for (const QVariant &tile : dashboard.metrics())
+                out << tile.toMap().value(QStringLiteral("kind")).toString();
+            return out;
+        }
+    };
+
+private Q_SLOTS:
+    void everythingIsOnUntilTheServerAnswers()
+    {
+        Fixture f;
+        for (Module m : kladde::allModules())
+            QVERIFY(f.modules.isOn(m));
+        QVERIFY(f.entry.kinds().contains(EntryKind::Mood));
+    }
+
+    void aSignInReadsTheModules()
+    {
+        Fixture f;
+        f.signIn();
+        f.next("GET", ModulesPath).done(moduleMap({{QStringLiteral("sleep"), false}, {QStringLiteral("mood"), true}}));
+
+        QVERIFY(!f.modules.isOn(Module::Sleep));
+        QVERIFY(f.modules.isOn(Module::Mood));
+        // Not named by the server: on.
+        QVERIFY(f.modules.isOn(Module::Glucose));
+    }
+
+    void whatIsOffIsMissingEverywhere()
+    {
+        Fixture f;
+        f.signIn();
+        f.history.setKind(QStringLiteral("sleep"));
+        f.dashboard.reload();
+        const auto metric = [](const QString &kind) {
+            return QJsonObject{{QStringLiteral("kind"), kind}, {QStringLiteral("latestValue"), 7}};
+        };
+        f.next("GET", QStringLiteral("/api/dashboard/summary"))
+            .done(answer({{QStringLiteral("metrics"),
+                           QJsonArray{metric(QStringLiteral("weight")), metric(QStringLiteral("sleep")),
+                                      metric(QStringLiteral("mood"))}}}));
+        QCOMPARE(f.tiles(), QStringList({QStringLiteral("weight"), QStringLiteral("sleep"), QStringLiteral("mood")}));
+
+        QSignalSpy home(&f.dashboard, &Dashboard::changed);
+        QSignalSpy form(&f.entry, &Entry::kindsChanged);
+        f.next("GET", ModulesPath).done(moduleMap({{QStringLiteral("sleep"), false}, {QStringLiteral("mood"), false}}));
+
+        QCOMPARE(f.tiles(), QStringList({QStringLiteral("weight")}));
+        QVERIFY(home.count() > 0);
+        QVERIFY(!f.entry.kinds().contains(EntryKind::Mood));
+        QVERIFY(form.count() > 0);
+        QVERIFY(!f.history.kinds().contains(QStringLiteral("sleep")));
+        // The metric on screen went with its module.
+        QCOMPARE(f.history.kind(), QStringLiteral("steps"));
+    }
+
+    void aSwitchChangesOneModuleOnTheServer()
+    {
+        Fixture f;
+        f.signIn();
+        f.next("GET", ModulesPath).done(moduleMap({}));
+
+        f.modules.turnOff(Module::Mood);
+        QVERIFY(f.modules.busy());
+        const Call call = f.next("PATCH", ModulesPath);
+        QCOMPARE(QJsonDocument::fromJson(call.body).object(), (QJsonObject{{QStringLiteral("mood"), false}}));
+        call.done(moduleMap({{QStringLiteral("mood"), false}}));
+
+        QVERIFY(!f.modules.busy());
+        QVERIFY(!f.modules.isOn(Module::Mood));
+    }
+
+    void aRefusedSwitchGoesBack()
+    {
+        Fixture f;
+        f.signIn();
+        f.next("GET", ModulesPath).done(moduleMap({}));
+
+        f.modules.turnOff(Module::Mood);
+        QSignalSpy list(&f.modules, &Modules::changed);
+        f.next("PATCH", ModulesPath).done(answer({}, 500));
+
+        QVERIFY(f.modules.isOn(Module::Mood));
+        QVERIFY(!f.modules.error().isEmpty());
+        QCOMPARE(list.count(), 1); // the page draws the switch as it is again
+    }
+
+    void anAnswerFromBeforeASwitchIsDropped()
+    {
+        Fixture f;
+        f.signIn();
+        const Call old = f.next("GET", ModulesPath);
+        f.modules.turnOff(Module::Mood);
+        const Call change = f.next("PATCH", ModulesPath);
+
+        change.done(moduleMap({{QStringLiteral("mood"), false}}));
+        old.done(moduleMap({{QStringLiteral("mood"), true}}));
+        QVERIFY(!f.modules.isOn(Module::Mood));
+    }
+
+    void theNextUserStartsFresh()
+    {
+        Fixture f;
+        f.signIn();
+        f.next("GET", ModulesPath).done(moduleMap({{QStringLiteral("mood"), false}}));
+        f.session.logout();
+        QVERIFY(f.modules.isOn(Module::Mood));
+    }
+};
+
+QTEST_MAIN(TestModules)
+#include "test_modules.moc"

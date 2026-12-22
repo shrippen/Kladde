@@ -4,6 +4,7 @@ find_package(Qt6 REQUIRED COMPONENTS Quick QuickControls2 LinguistTools)
 qt_add_executable(kladde
     main.cpp
     account.h account.cpp
+    modules.h modules.cpp
     dashboard.h dashboard.cpp
     history.h history.cpp
     entry.h entry.cpp

@@ -62,6 +62,13 @@ Kirigami.ScrollablePage {
             }
         }
 
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            type: Kirigami.MessageType.Warning
+            visible: account.serverTooOld.length > 0
+            text: account.serverTooOld
+        }
+
         KanteHeading {
             level: 4
             text: page.needsMfa ? qsTr("Second factor") : qsTr("Account")

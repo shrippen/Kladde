@@ -2,6 +2,7 @@
 #include "dashboard.h"
 #include "entry.h"
 #include "history.h"
+#include "modules.h"
 #include "syncbridge.h"
 
 #ifdef KLADDE_DEMO
@@ -64,12 +65,13 @@ static void setupIdentity()
 }
 
 // Makes the C++ objects QML's only way to the core.
-static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Dashboard &dashboard, History &history,
-                        Entry &entry, SyncBridge &sync)
+static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules &modules, Dashboard &dashboard,
+                        History &history, Entry &entry, SyncBridge &sync)
 {
     registerTypes();
 
     engine.rootContext()->setContextProperty(QStringLiteral("account"), &account);
+    engine.rootContext()->setContextProperty(QStringLiteral("modules"), &modules);
     engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), &dashboard);
     engine.rootContext()->setContextProperty(QStringLiteral("history"), &history);
     engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
@@ -121,12 +123,13 @@ int main(int argc, char **argv)
         secrets.renew(stale, std::move(done));
     });
 #endif
-    Dashboard dashboard(account.session());
-    History history(account.session());
-    Entry entry(account.session());
+    Modules modules(account.session());
+    Dashboard dashboard(account.session(), &modules);
+    History history(account.session(), &modules);
+    Entry entry(account.session(), &modules);
 
     QQmlApplicationEngine engine;
-    exposeToQml(engine, account, dashboard, history, entry, sync);
+    exposeToQml(engine, account, modules, dashboard, history, entry, sync);
 #ifdef Q_OS_ANDROID
     // Kirigami's style modules sit in the resources there.
     engine.addImportPath(QStringLiteral("qrc:/qt/qml"));

@@ -1,11 +1,14 @@
 #include "account.h"
 #include "dashboard.h"
+#include "entry.h"
 #include "history.h"
+#include "modules.h"
 #include "secretstore.h"
 #include "syncbridge.h"
 #include "syncbridge_fake.h"
 
 #include <QGuiApplication>
+#include <QJSValue>
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
@@ -13,6 +16,7 @@
 #include <QQuickWindow>
 #include <QTest>
 
+using kladde::ApiReply;
 using kladde::MemorySecretStore;
 using kladde::Session;
 
@@ -50,6 +54,7 @@ class TestViews : public QObject
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("sync"), &sync);
         engine.rootContext()->setContextProperty(QStringLiteral("account"), &account);
+        engine.rootContext()->setContextProperty(QStringLiteral("modules"), new Modules(account.session(), &engine));
         QQmlComponent component(&engine, page("MoreView.qml"));
         auto *view = qobject_cast<QQuickItem *>(component.beginCreate(engine.rootContext()));
         if (!view) {
@@ -78,7 +83,8 @@ private Q_SLOTS:
         MemorySecretStore secrets;
         Session session(&secrets);
         session.setTransport([](const QByteArray &, const QString &, const QByteArray &, Session::Callback) {});
-        Dashboard dashboard(&session);
+        Modules modules(&session);
+        Dashboard dashboard(&session, &modules);
 
         QQmlEngine engine;
         engine.addImportPath(QStringLiteral(KLADDE_QML));
@@ -96,7 +102,8 @@ private Q_SLOTS:
         MemorySecretStore secrets;
         Session session(&secrets);
         session.setTransport([](const QByteArray &, const QString &, const QByteArray &, Session::Callback) {});
-        History history(&session);
+        Modules modules(&session);
+        History history(&session, &modules);
 
         QQmlEngine engine;
         engine.addImportPath(QStringLiteral(KLADDE_QML));
@@ -154,6 +161,64 @@ private Q_SLOTS:
         }
         QVERIFY(lefts.size() >= 2);
         QVERIFY2(lefts[0] != lefts[1], "up and down on top of each other");
+    }
+
+    void aModuleSwitchReachesTheServer()
+    {
+        MemorySecretStore secrets;
+        SyncBridge sync;
+        Account account(&secrets, &sync);
+        QByteArray sent;
+        account.session()->setTransport([&](const QByteArray &verb, const QString &, const QByteArray &body, Session::Callback) {
+            if (verb == "PATCH")
+                sent = body;
+        });
+        QQmlEngine engine;
+        std::unique_ptr<QQuickItem> view(more(engine, sync, account));
+        QVERIFY(view);
+
+        QList<QQuickItem *> switches;
+        for (QQuickItem *i : itemsBelow(view.get())) {
+            if (QByteArray(i->metaObject()->className()).startsWith("KanteSwitch"))
+                switches << i;
+        }
+        QCOMPARE(switches.size(), kladde::allModules().size());
+
+        // As a tap does it: the switch flips, then says so.
+        switches.first()->setProperty("checked", false);
+        QMetaObject::invokeMethod(switches.first(), "toggled");
+        QTRY_COMPARE(sent, QByteArray(R"({"sleep":false})"));
+    }
+
+    void theLogLeavesOutWhatIsOff()
+    {
+        MemorySecretStore secrets;
+        Session session(&secrets);
+        Session::Callback modulesAnswer;
+        session.setTransport([&](const QByteArray &, const QString &, const QByteArray &, Session::Callback done) {
+            modulesAnswer = done;
+        });
+        Modules modules(&session);
+        Entry entry(&session, &modules);
+
+        QQmlEngine engine;
+        qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
+        engine.addImportPath(QStringLiteral(KLADDE_QML));
+        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        QQmlComponent component(&engine, page("LogView.qml"));
+        std::unique_ptr<QObject> view(component.create());
+        QVERIFY2(view, qPrintable(component.errorString()));
+        const auto forms = [&] { return view->property("kinds").value<QJSValue>().property(QStringLiteral("length")).toInt(); };
+        QCOMPARE(forms(), 5);
+
+        modules.reload();
+        QTRY_VERIFY(modulesAnswer);
+        ApiReply off;
+        off.status = 200;
+        off.root = {{QStringLiteral("data"),
+                     QJsonObject{{QStringLiteral("modules"), QJsonObject{{QStringLiteral("mood"), false}}}}}};
+        modulesAnswer(off);
+        QCOMPARE(forms(), 4);
     }
 
     void moreReadsTheAppsOnlyWhenShown()

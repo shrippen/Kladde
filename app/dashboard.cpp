@@ -2,15 +2,19 @@
 
 #include "api.h"
 #include "errors.h"
+#include "modules.h"
 
 #include <QJsonObject>
 
 using kladde::ApiReply;
 
-Dashboard::Dashboard(kladde::Session *session, QObject *parent)
+Dashboard::Dashboard(kladde::Session *session, const Modules *modules, QObject *parent)
     : QObject(parent)
     , m_session(session)
+    , m_modules(modules)
 {
+    connect(modules, &Modules::changed, this, &Dashboard::changed);
+
     // Signed out or in again: nothing of the last user stays on screen, and an answer still
     // under way for them is dropped (reload checks the generation).
     connect(session, &kladde::Session::generationChanged, this, [this] {
@@ -19,6 +23,16 @@ Dashboard::Dashboard(kladde::Session *session, QObject *parent)
         m_loading = false;
         Q_EMIT changed();
     });
+}
+
+QVariantList Dashboard::metrics() const
+{
+    QVariantList out;
+    for (const QVariant &tile : m_metrics) {
+        if (m_modules->shows(tile.toMap().value(QStringLiteral("kind")).toString()))
+            out << tile;
+    }
+    return out;
 }
 
 void Dashboard::reload()
