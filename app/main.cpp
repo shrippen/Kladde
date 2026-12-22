@@ -27,6 +27,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QTranslator>
@@ -51,6 +52,8 @@ static void setupIdentity()
 #ifdef KLADDE_DEMO
     // Own settings file: the demo never touches the real server address.
     QGuiApplication::setApplicationName(QStringLiteral("kladde-demo"));
+    // Every start the same: no tile sizes of the run before in a screenshot.
+    QSettings().clear();
 #else
     QGuiApplication::setApplicationName(QStringLiteral("kladde"));
 #endif

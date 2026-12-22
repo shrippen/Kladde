@@ -189,6 +189,28 @@ QJsonObject DemoBackend::home(const QString &route, const QJsonObject &request)
     return {{QStringLiteral("widgets"), m_widgets}, {QStringLiteral("tilesCustomized"), true}};
 }
 
+// As HealthLog: measured kinds month with month, the rest the last value with the one before.
+DemoBackend::Trend DemoBackend::trendOf(const QString &kind, const QList<Point> &shown) const
+{
+    const auto word = [](double now, double before) {
+        return now > before ? QStringLiteral("up") : now < before ? QStringLiteral("down") : QStringLiteral("flat");
+    };
+    constexpr int Month = 30;
+    const QDate from = m_today.addDays(1 - Month);
+    double sums[2] = {0, 0};
+    int counts[2] = {0, 0};
+    for (const Point &p : points(kind, 2 * Month)) {
+        const int month = p.at.date() >= from ? 1 : 0;
+        sums[month] += p.value;
+        ++counts[month];
+    }
+    if (kind != QLatin1String("mood") && counts[0] > 0 && counts[1] > 0) {
+        return {word(sums[1] / counts[1], sums[0] / counts[0]), Month};
+    }
+    const double last = shown.last().value;
+    return {word(last, shown.size() > 1 ? shown.at(shown.size() - 2).value : last), {}};
+}
+
 QJsonObject DemoBackend::dashboard() const
 {
     QJsonArray metrics;
@@ -206,9 +228,7 @@ QJsonObject DemoBackend::dashboard() const
         for (const Point &p : pts)
             spark << p.value;
         const Point &last = pts.last();
-        const double before = pts.size() > 1 ? pts.at(pts.size() - 2).value : last.value;
-        const QString trend = last.value > before ? QStringLiteral("up")
-                            : last.value < before ? QStringLiteral("down") : QStringLiteral("flat");
+        const Trend trend = trendOf(kind, pts);
         metrics << QJsonObject{{QStringLiteral("id"), kind},
                                {QStringLiteral("kind"), kind},
                                {QStringLiteral("titleKey"), QStringLiteral("dashboard.metric.title.") + kind},
@@ -216,7 +236,8 @@ QJsonObject DemoBackend::dashboard() const
                                {QStringLiteral("secondaryValue"), last.secondary ? QJsonValue(*last.secondary) : QJsonValue()},
                                // As HealthLog: null for all but sleep.
                                {QStringLiteral("unit"), kind == QLatin1String("sleep") ? QJsonValue(Units.value(kind)) : QJsonValue()},
-                               {QStringLiteral("trend"), trend},
+                               {QStringLiteral("trend"), trend.direction},
+                               {QStringLiteral("trendWindowDays"), trend.days},
                                {QStringLiteral("sparkline"), spark},
                                {QStringLiteral("updatedAt"), iso(last.at)},
                                {QStringLiteral("allTimeCount"), int(pts.size())}};
