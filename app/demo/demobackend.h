@@ -4,6 +4,7 @@
 
 #include <QDate>
 #include <QHash>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QList>
 
@@ -35,6 +36,7 @@ private:
     QJsonObject series(const QString &kind, int days) const;
     QJsonObject tokens() const;
     void store(const QJsonObject &measurement);
+    void storeAll(const QJsonDocument &document);
 
     QJsonObject m_health;
     QDate m_today;

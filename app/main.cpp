@@ -78,6 +78,18 @@ static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules
     engine.rootContext()->setContextProperty(QStringLiteral("sync"), &sync);
 }
 
+// German where the system speaks it, English otherwise.
+static void loadTranslation(QTranslator &translator)
+{
+#ifdef KLADDE_DEMO
+    // The screenshot tool picks the language.
+    if (const QString lang = qEnvironmentVariable("DEMO_LANG"); !lang.isEmpty())
+        QLocale::setDefault(QLocale(lang));
+#endif
+    if (translator.load(QLocale(), QStringLiteral("kladde"), QStringLiteral("_"), QStringLiteral(":/i18n")))
+        QCoreApplication::installTranslator(&translator);
+}
+
 int main(int argc, char **argv)
 {
 #ifdef Q_OS_ANDROID
@@ -88,15 +100,8 @@ int main(int argc, char **argv)
     QGuiApplication app(argc, argv);
     setupIdentity();
 
-    // German where the system speaks it, English otherwise.
     QTranslator translator;
-#ifdef KLADDE_DEMO
-    // The screenshot tool picks the language.
-    if (const QString lang = qEnvironmentVariable("DEMO_LANG"); !lang.isEmpty())
-        QLocale::setDefault(QLocale(lang));
-#endif
-    if (translator.load(QLocale(), QStringLiteral("kladde"), QStringLiteral("_"), QStringLiteral(":/i18n")))
-        QCoreApplication::installTranslator(&translator);
+    loadTranslation(translator);
 
     QCommandLineParser cli;
     cli.addHelpOption();

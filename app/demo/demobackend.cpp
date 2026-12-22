@@ -1,7 +1,6 @@
 #include "demobackend.h"
 
 #include <QJsonArray>
-#include <QJsonDocument>
 #include <QRegularExpression>
 #include <QUrlQuery>
 
@@ -234,6 +233,17 @@ void DemoBackend::store(const QJsonObject &m)
     }
 }
 
+// A manual entry: one measurement, or several as a list.
+void DemoBackend::storeAll(const QJsonDocument &document)
+{
+    if (!document.isArray()) {
+        store(document.object());
+        return;
+    }
+    for (const QJsonValue &v : document.array())
+        store(v.toObject());
+}
+
 void DemoBackend::answer(const QByteArray &verb, const QString &path, const QByteArray &body,
                          const kladde::Session::Callback &done)
 {
@@ -260,14 +270,8 @@ void DemoBackend::answer(const QByteArray &verb, const QString &path, const QByt
         const QUrlQuery q(url);
         done(ok(series(q.queryItemValue(QStringLiteral("kind")), q.queryItemValue(QStringLiteral("days")).toInt())));
     } else if (verb == "POST" && route == QLatin1String("/api/measurements")) {
-        if (document.isArray()) {
-            for (const QJsonValue &v : document.array())
-                store(v.toObject());
-            done(ok(document.array()));
-        } else {
-            store(request);
-            done(ok(request));
-        }
+        storeAll(document);
+        done(ok(document.isArray() ? QJsonValue(document.array()) : QJsonValue(request)));
     } else if (verb == "POST" && route == QLatin1String("/api/mood-entries")) {
         m_moodToday = MoodScale.indexOf(request.value(QLatin1String("mood")).toString()) + 1;
         done(ok(request));
