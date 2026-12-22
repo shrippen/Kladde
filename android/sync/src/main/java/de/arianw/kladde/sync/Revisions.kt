@@ -71,7 +71,7 @@ class Revisions(
             val now = list.map { state(record, it, list, old, record in doubtful) }
             deletes += outdated(old, now, record in doubtful)
             list.zip(now) { entry, state -> entries += entry.put(ID, state.id) }
-            sent[record] = now.distinctBy { it.id }
+            sent[record] = if (now.isEmpty() && old.isNotEmpty()) listOf(Sent.takenBack(record)) else now.distinctBy { it.id }
         }
         return Revision(deletes.toList(), entries, sent)
     }

@@ -69,9 +69,9 @@ class ReadingSource(
         val old = changed.readings.values.filter { it.time.isBefore(recent) }.map { it.id }.toSet()
 
         val times = timesOf(changed, sentOf)
-        val choice = Readings.select(around(changed, times), ranking)
-        val displaced = choice.displaced.filter { felt(it, times) }.map { it.id }.toSet()
-        return Read(choice.kept.filter { felt(it, times) }.flatMap { it.samples }, cursors.of(changes.next),
+        val choice = Readings.select(around(changed, times), ranking).only { felt(it, times) }
+        val displaced = choice.displaced.map { it.id }.toSet()
+        return Read(choice.kept.flatMap { it.samples }, cursors.of(changes.next),
             changed.gone + (displaced intersect old), old, displaced - old)
     }
 
@@ -144,11 +144,10 @@ class ReadingSource(
         val outside = around(missed, times).associateBy { it.id }
         val window = readings(types, start - MARGIN, now).associateBy { it.id }
 
-        // What lies in the margins only helps to decide.
-        val choice = Readings.select((outside + window).values, ranking)
-        val asked = { r: Reading -> !r.time.isBefore(start) || felt(r, times) }
-        val displaced = choice.displaced.filter(asked).map { it.id }
-        return Read(choice.kept.filter(asked).flatMap { it.samples }, cursors.of(token), missed.gone + displaced, missed.readings.keys)
+        // What lies in the margins helps to decide; it goes only as one side of a measurement.
+        val choice = Readings.select((outside + window).values, ranking).only { !it.time.isBefore(start) || felt(it, times) }
+        val displaced = choice.displaced.map { it.id }
+        return Read(choice.kept.flatMap { it.samples }, cursors.of(token), missed.gone + displaced, missed.readings.keys)
     }
 
     private suspend fun readings(types: Set<KClass<out Record>>, start: Instant, end: Instant): List<Reading> =

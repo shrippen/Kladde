@@ -405,11 +405,31 @@ abstract class CorrectionsTest {
         assertEquals(listOf("72.4 at 2001-03-04T08:00:20.000Z"), server.values)
     }
 
+    /** A weighing [seconds] after the start of the window of three days. */
+    private fun aroundMidnight(app: String, id: String, seconds: Long) =
+        by(app, WeightRecord(at("02T00:00").plusSeconds(seconds), null, Mass.kilograms(72.4), Metadata.manualEntryWithId(id)))
+
+    @Test
+    fun aWeighingAcrossTheStartOfTheWindowIsNotLost() {
+        sync(aroundMidnight(SCALE, "scale", -5), aroundMidnight(COPY, "copy", 20))
+        assertEquals(listOf("72.4 at 2001-03-01T23:59:55.000Z"), server.values)
+    }
+
+    @Test
+    fun aCopyBeforeTheStartOfTheWindowGoes() {
+        days = 30
+        sync(aroundMidnight(COPY, "copy", -5))
+        days = 3
+        store.resetCursor()
+        phone.records += aroundMidnight(SCALE, "scale", 10)
+        sync()
+        assertEquals(listOf("72.4 at 2001-03-02T00:00:10.000Z"), server.values)
+    }
+
     @Test
     fun aWeighingAcrossTheStartOfTheWindowCountsOnce() {
         days = 30
-        val scale = by(SCALE, WeightRecord(at("02T00:00").minusSeconds(5), null, Mass.kilograms(72.4), Metadata.manualEntryWithId("scale")))
-        sync(scale, ofCopy("02T00:00"))
+        sync(aroundMidnight(SCALE, "scale", -5), ofCopy("02T00:00"))
         days = 3 // begins on 2 March
         store.resetCursor()
         sync()
@@ -451,6 +471,15 @@ abstract class CorrectionsTest {
         sync(night("n", Triple("03T23:00", "04T05:00", light)))
         sync(night("n", Triple("03T23:00", "04T05:00", SleepSessionRecord.STAGE_TYPE_OUT_OF_BED)))
         assertEquals(emptyList<String>(), server.stages)
+    }
+
+    @Test
+    fun aNightThatLostItsStagesGetsThemBack() {
+        for (stage in listOf(light, deep, SleepSessionRecord.STAGE_TYPE_OUT_OF_BED, deep, light, deep)) {
+            sync(night("n", Triple("03T23:00", "04T05:00", stage)))
+        }
+        assertEquals(emptyList<String>(), server.refused)
+        assertEquals(listOf("4 2001-03-03T23:00:00.000Z"), server.stages)
     }
 
     @Test

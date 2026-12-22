@@ -44,20 +44,33 @@ object Readings {
      */
     val REACH: Duration = SAME.multipliedBy(5)
 
-    class Choice(val kept: List<Reading>, val displaced: List<Reading>)
+    /** [rivals]: the kept readings a displaced one is the same measurement as. */
+    class Choice(val kept: List<Reading>, val displaced: List<Reading>, private val rivals: (Reading) -> List<Reading>) {
+
+        /**
+         * What [asked] names, and always both sides of a measurement: none is taken back
+         * without the one in its place being sent, none sent beside the one it replaces.
+         */
+        fun only(asked: (Reading) -> Boolean): Choice {
+            val sent = (kept.filter(asked) + displaced.filter(asked).flatMap(rivals)).toSet()
+            return Choice(sent.toList(), displaced.filter { d -> rivals(d).any { it in sent } }, rivals)
+        }
+    }
 
     fun select(readings: Collection<Reading>, ranking: Ranking): Choice {
         val byRank = ranking.by<Reading>({ it.app }, { it.time }).thenByDescending { it.modified }.thenBy { it.id }
         val taken = mutableMapOf<Kind, TreeMap<Instant, Reading>>()
+        val rivals = { r: Reading ->
+            taken[r.kind]?.subMap(r.time - SAME, true, r.time + SAME, true)?.values.orEmpty()
+                .filter { it.app != r.app || it.time == r.time }
+        }
         val (kept, displaced) = readings.sortedWith(byRank).partition { r ->
-            val ofKind = taken.getOrPut(r.kind) { TreeMap() }
-            val near = ofKind.subMap(r.time - SAME, true, r.time + SAME, true)
-            val free = r.time !in near && near.values.none { it.app != r.app }
+            val free = rivals(r).isEmpty()
             if (free) {
-                ofKind[r.time] = r
+                taken.getOrPut(r.kind) { TreeMap() }[r.time] = r
             }
             free
         }
-        return Choice(kept, displaced)
+        return Choice(kept, displaced, rivals)
     }
 }
