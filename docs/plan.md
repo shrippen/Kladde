@@ -148,16 +148,19 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
          dieser Stand. Zuerst klären, ob er sich für den Rückblick vom Server lesen lässt
          (`externalId` in `/api/measurements` und `/api/sync/changes`), auch für Schlafphasen.
          Damit ersetzt Kladde alte Fassungen von Datensätzen, die auf dem Telefon noch da sind.
-       - **Gelöscht wird nur, was Health Connect als gelöscht meldet, nie, was bloß fehlt.** Auf einem
-         neuen Telefon oder ohne Berechtigung fehlt sonst alles. Was gelöscht wird, während Kladde
-         abgemeldet ist, bleibt darum in HealthLog stehen.
+       - **Aus bloßem Fehlen wird nie gelöscht:** Auf einem neuen Telefon oder ohne Berechtigung
+         fehlt alles. Gründe sind nur: von Health Connect als gelöscht gemeldet, durch eine neue
+         Fassung ersetzt, durch eine vorrangige App verdrängt (Schritt 4).
+       - Ändern sich die erlaubten Arten oder wird alles neu gelesen, zuerst die Änderungen zum
+         alten Lesestand holen, dann den neuen; sonst gehen Löschungen verloren.
        - Eine neue Fassung geht nur hinaus, wenn sich Wert, Zeit oder Phasen geändert haben: Sie holt
          auch einen Wert zurück, den der Nutzer in HealthLog gelöscht hat.
        - Weist der Server eine selbst gelöschte Id ab, ist das ein Fehler im Status, kein Erfolg.
        - Tests: Wert, Uhrzeit, Uhrzeit hin und zurück, zwei Uhrzeiten vertauscht, eine Reihe um
          ihren Abstand verschoben, Phasen hin und zurück, Training, zur selben Zeit neu angelegt,
          zusammengefasster Wert, Update von 0.2, Abmelden und neu anmelden,
-         neues Telefon mit leerem Health Connect, Art nicht erlaubt, unverändert neu geschrieben.
+         neues Telefon mit leerem Health Connect, Art nicht erlaubt, Art erlaubt, während eine
+         Löschung aussteht, unverändert neu geschrieben.
 4. [ ] **Keine doppelten Einzelwerte, spät gelieferte Nächte** (LF-15): App-Reihenfolge auch für
        Einzelwerte; das Verdrängte wird gelöscht und ersetzt.
 5. [ ] **Warteschlange für Eingaben** (LF-25): in `core/`, verschlüsselt, mit
