@@ -109,7 +109,7 @@ ColumnLayout {
             KanteLoader {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.margins: Kirigami.Units.largeSpacing
-                visible: dashboard.loading && dashboard.metrics.length === 0
+                visible: dashboard.metrics.length === 0 ? dashboard.loading : !arrangement.settled
             }
 
             KanteEmptyState {
@@ -122,6 +122,7 @@ ColumnLayout {
 
             KanteBento {
                 id: grid
+                visible: arrangement.settled
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.largeSpacing
 
@@ -130,7 +131,8 @@ ColumnLayout {
                 readonly property var smallKinds: dashboard.metrics.map(m => m.kind)
                     .filter(k => !arrangement.hidden.includes(k) && spanOf(k) === 1)
                     .sort((a, b) => arrangement.order.indexOf(a) - arrangement.order.indexOf(b))
-                arrangeable: true
+                // Only then: what is moved is saved as arranging ends.
+                arrangeable: picking
                 order: arrangement.order
                 onArranged: order => arrangement.setOrder(order)
 
@@ -182,7 +184,7 @@ ColumnLayout {
             KanteButton {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.bottomMargin: Kirigami.Units.largeSpacing
-                visible: !view.arranging && dashboard.metrics.length > 0
+                visible: !view.arranging && grid.visible && dashboard.metrics.length > 0
                 enabled: !arrangement.busy
                 text: qsTr("Arrange")
                 onClicked: grid.picking = true

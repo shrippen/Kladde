@@ -186,7 +186,7 @@ QJsonObject DemoBackend::home(const QString &route, const QJsonObject &request)
         return dashboard();
     }
     m_widgets = request.value(QLatin1String("widgets")).toArray(m_widgets);
-    return {{QStringLiteral("widgets"), m_widgets}};
+    return {{QStringLiteral("widgets"), m_widgets}, {QStringLiteral("tilesCustomized"), true}};
 }
 
 QJsonObject DemoBackend::dashboard() const

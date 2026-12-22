@@ -113,8 +113,9 @@ static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dash
     QObject::connect(&app, &QGuiApplication::applicationStateChanged, &dashboard, [&](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive) {
             outbox.resume();
-            dashboard.resume();
-            arrangement.reload();
+            if (dashboard.resume() == Dashboard::Resume::Asked) {
+                arrangement.reload();
+            }
         }
     });
 }

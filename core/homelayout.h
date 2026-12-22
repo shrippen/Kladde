@@ -19,6 +19,11 @@ public:
 
     static HomeLayout parse(const QJsonObject &data);
 
+    // The tiles may be the default set, which only the snapshot names.
+    bool mayBeDefault() const { return m_read && !m_chosen; }
+    // Its `tiles.defaultTiles`: at most six ids, all others are off. null: the user has chosen.
+    void setDefault(const QJsonValue &ids);
+
     // Read from the server. Saving an unread one would hide all it does not name.
     bool isRead() const { return m_read; }
     // The kinds of the metrics ("bloodPressure") in the order of their tiles, hidden ones too.
@@ -30,7 +35,7 @@ public:
     void setOrder(const QStringList &kinds);
     void setTile(const QString &kind, Tile tile);
 
-    // What PUT takes.
+    // What PUT takes, for a layout the user has changed.
     QJsonObject body() const;
 
 private:
@@ -40,6 +45,7 @@ private:
     QJsonArray m_widgets; // in their order
     QString m_token;
     bool m_read = false;
+    bool m_chosen = false; // the user has said which tiles
 };
 
 } // namespace kladde

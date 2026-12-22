@@ -17,6 +17,9 @@ const QHash<QString, QString> WidgetOfKind{
     {QStringLiteral("heartRateVariability"), QStringLiteral("hrv")},
 };
 
+// Metrics HealthLog's web page has no tile for: named in the layout once an app has sent them.
+const QStringList AppOnly{QStringLiteral("bmi")};
+
 QString widgetOf(const QString &kind)
 {
     return WidgetOfKind.value(kind, kind);
@@ -46,6 +49,7 @@ HomeLayout HomeLayout::parse(const QJsonObject &data)
     HomeLayout out;
     const QJsonValue widgets = data.value(QLatin1String("widgets"));
     out.m_read = widgets.isArray();
+    out.m_chosen = data.value(QLatin1String("tilesCustomized")).toBool();
     out.m_token = data.value(QLatin1String("updatedAt")).toString();
 
     QList<QJsonObject> sorted;
@@ -57,7 +61,25 @@ HomeLayout HomeLayout::parse(const QJsonObject &data)
     for (const QJsonObject &w : std::as_const(sorted)) {
         out.m_widgets << w;
     }
+    for (const QString &kind : AppOnly) {
+        if (out.m_read) {
+            out.ensure(kind);
+        }
+    }
     return out;
+}
+
+void HomeLayout::setDefault(const QJsonValue &ids)
+{
+    if (!ids.isArray()) {
+        return;
+    }
+    const QJsonArray on = ids.toArray();
+    for (qsizetype i = 0; i < m_widgets.size(); ++i) {
+        QJsonObject widget = m_widgets.at(i).toObject();
+        widget.insert(QStringLiteral("tileVisible"), on.contains(widget.value(QLatin1String("id"))));
+        m_widgets.replace(i, widget);
+    }
 }
 
 QStringList HomeLayout::kinds() const
@@ -111,7 +133,8 @@ QJsonObject HomeLayout::body() const
         widget.insert(QStringLiteral("order"), int(widgets.size()));
         widgets << widget;
     }
-    QJsonObject out{{QStringLiteral("version"), LayoutVersion}, {QStringLiteral("widgets"), widgets}};
+    QJsonObject out{{QStringLiteral("version"), LayoutVersion}, {QStringLiteral("widgets"), widgets},
+                    {QStringLiteral("tilesCustomized"), true}};
     if (!m_token.isEmpty()) {
         out.insert(QStringLiteral("baseUpdatedAt"), m_token);
     }
@@ -123,7 +146,6 @@ qsizetype HomeLayout::indexOf(const QString &kind) const
     return kinds().indexOf(kind);
 }
 
-// HealthLog names a tile its web page does not have (BMI) only once an app has sent it.
 qsizetype HomeLayout::ensure(const QString &kind)
 {
     const qsizetype i = indexOf(kind);

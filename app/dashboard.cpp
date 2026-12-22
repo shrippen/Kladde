@@ -91,20 +91,16 @@ void Dashboard::reload()
     }
 }
 
-void Dashboard::resume()
+Dashboard::Resume Dashboard::resume()
 {
-    if (!m_error.isEmpty()) {
-        reload();
-        return;
-    }
-    // Signed out, or the page has yet to ask for the first time.
-    if (!m_loadedAt.isValid()) {
-        return;
-    }
     const QDateTime now = m_clock();
-    if (m_loadedAt.secsTo(now) >= FreshSecs || kladde::daysAgo(m_loadedAt, now) > 0) {
-        reload();
+    // Not loaded without an error: signed out, or the page has yet to ask for the first time.
+    const bool old = m_loadedAt.isValid() && (m_loadedAt.secsTo(now) >= FreshSecs || kladde::daysAgo(m_loadedAt, now) > 0);
+    if (!old && m_error.isEmpty()) {
+        return Resume::AsIs;
     }
+    reload();
+    return Resume::Asked;
 }
 
 void Dashboard::fetch()

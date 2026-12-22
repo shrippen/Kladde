@@ -32,7 +32,8 @@ public:
 
     Q_INVOKABLE void reload();
     // The app is opened again: asks for the values unless just loaded; the days are named anew.
-    void resume();
+    enum class Resume { AsIs, Asked };
+    Resume resume();
 
     // The time as the test has it.
     void setClock(std::function<QDateTime()> clock) { m_clock = std::move(clock); }

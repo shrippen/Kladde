@@ -69,7 +69,7 @@ class TestViews : public QObject
                 if (path == QLatin1String("/api/dashboard/summary")) {
                     summaryAnswer = done;
                 } else if (path == QLatin1String("/api/dashboard/widgets") && verb == "GET") {
-                    done(answered({{QStringLiteral("widgets"), widgets}}));
+                    done(answered({{QStringLiteral("widgets"), widgets}, {QStringLiteral("tilesCustomized"), true}}));
                 } else if (path == QLatin1String("/api/dashboard/widgets")) {
                     sent = body;
                 } else if (path == QLatin1String("/api/auth/login")) {
@@ -464,6 +464,8 @@ private Q_SLOTS:
         QTRY_COMPARE(shown(), QStringLiteral("steps weight pulse"));
 
         QSignalSpy opened(home, SIGNAL(open(QString)));
+        // Held outside arranging: nothing is lifted that no one would save.
+        QVERIFY(!bento->property("arrangeable").toBool());
         const auto tap = [&](const char *key) {
             for (QQuickItem *i : itemsBelow(bento)) {
                 if (QByteArray(i->metaObject()->className()).startsWith("KanteBentoTile") && i->property("key").toString() == QLatin1String(key)) {
