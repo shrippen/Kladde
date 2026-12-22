@@ -1,6 +1,6 @@
 # Plan
 
-Stand: 1. November 2026. Anforderungen: [lastenheft.md](lastenheft.md), Quellen:
+Stand: 22. Dezember 2026. Anforderungen: [lastenheft.md](lastenheft.md), Quellen:
 [referenzen.md](referenzen.md).
 
 ## Aufbau
@@ -37,10 +37,8 @@ bleibt die Abbildung über die gemeinsame Fixture.
       Upload per WorkManager). Den Qt-Kern ohne Oberfläche im Worker zu laden, braucht eine
       eigene QCoreApplication neben der der App und ist ohne Gerät nicht prüfbar. Kotlin und
       C++ bilden gleich ab: beide prüfen gegen `tests/fixtures/pebble-day.expected.json`.
-- [ ] **Dringend (Owner, 1.11.2026): Upstream-PR bei MBombeck/HealthLog**, damit native Clients
-      und Mess-Tokens mehr Quellen als `APPLE_HEALTH`/`MANUAL`/`EXTERNAL` nennen können (z. B.
-      `HEALTH_CONNECT`). Heute landet die Uhr nur über ein Mess-Token richtig (`EXTERNAL`); mit
-      der Sitzung der App stünde sie als `APPLE_HEALTH` da. Text und Einreichung vorher freigeben.
+- [x] Upstream-PR für eine Quelle `HEALTH_CONNECT`: entfällt. HealthLog hat sie seit 1.50 mit
+      eigenem Eingang (`/api/health-connect/*`); Umstellung: LF-17, LF-18.
 - [ ] Issue bei MBombeck/HealthLog (v1.46.2): `readActivityDayKeys` (`summary-reads.ts`) fragt je
       Tag `user_id` + `measured_at` ab; Postgres wählte `measurements_live_covering_idx`
       (`user_id, type, measured_at`) und las für jeden der 365 Tage den ganzen Index des Nutzers.
@@ -120,15 +118,95 @@ Mapper ─▶ /api/measurements/batch   |   Training ─▶ /api/workouts/batch 
       (`MIGRATION_FIRST`, MAPPING-Abfrage in `read`, `migrate`).
 - [ ] C++-Abbildung (`core/mapper.cpp`) und Fixture nachziehen; Lastenheft LF-14/LF-15.
 
-## Phase 2: Anzeige und Plasma Mobile (LF-30 … LF-33)
+## 0.3: Fundament (Lastenheft Stufe 1)
 
-Hypnogramm der letzten Nacht (neuer Baustein in Kante; die Phasen liegen schon in der
-Demo-Welt). Linux-Paket für aarch64.
+Was hier und in „0.2“ oben noch offen ist und unten nicht vorkommt, bleibt offen.
 
-## Phase 3: Pebble direkt an Plasma Mobile (eigenes Repo)
+Der Abgleich bleibt auf dem bisherigen Weg (`/api/measurements/batch`, `/api/workouts/batch`). Was
+Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben Zeit mit neuer Id
+(`reconcile-external-measurement.ts`). Zwei Grenzen:
 
-Daemon aus libpebble3 (Vorlage Rockpool, Lizenz klären) für Plasma Mobile mit BlueZ und
-D-Bus; danach in Kladde eine Datenquelle, die den Daemon liest (LF-16).
+- **Dieselbe Id zu einer Zeit, die schon ein anderer gelöschter Wert hatte:** Der Server legt den
+  anderen still und weist dessen Id danach ab (`deleted_in_healthlog`). Darum bekommt eine
+  Korrektur immer eine neue Id.
+- **Zusammengefasste Werte:** Atemfrequenz wird nach rund zwei Tagen zum Tagesmittel, SpO₂
+  nach 90 Tagen zum Stundenmittel; die Originale sind dann weg. Kladde korrigiert sie nicht
+  (`folded_window`).
+
+### Schritte, je ein PR
+
+1. [ ] **Server verstehen** (LF-06, LF-07): Version, Fähigkeiten und Module in `core/`, ein Objekt
+       in `app/`, Anzeige unter „Mehr“; Prüfung der Antworten gegen den OpenAPI-Vertrag (NF-07).
+2. [ ] **Vorhandene Warteschlange verschlüsseln** (NF-02): Messwerte liegen heute im Klartext in
+       `kladde-sync.db`. Wartendes wird übernommen.
+3. [ ] **Löschen und Korrigieren** (LF-12):
+       - Einzelwerte und Schlaf: alte Id löschen, danach den neuen Stand mit neuer Id senden
+         (Datensatz und Fassung). Tagessummen und Puls-Blöcke überschreiben unter derselben Id;
+         Trainings löschen und mit derselben Id neu senden.
+       - Ein ganz gelöschter Tag verschwindet; ein Tag ohne Uhr wird nicht mit 0 überschrieben.
+       - Gesendete Ids merkt sich Kladde. Nach dem Update von 0.2 und nach neuer Anmeldung fehlt
+         dieser Stand. Zuerst klären, ob er sich für den Rückblick vom Server lesen lässt
+         (`externalId` in `/api/measurements` und `/api/sync/changes`), auch für Schlafphasen.
+         Damit ersetzt Kladde alte Fassungen von Datensätzen, die auf dem Telefon noch da sind.
+       - **Aus bloßem Fehlen wird nie gelöscht:** Auf einem neuen Telefon oder ohne Berechtigung
+         fehlt alles. Gründe sind nur: von Health Connect als gelöscht gemeldet, durch eine neue
+         Fassung ersetzt, durch eine vorrangige App verdrängt (Schritt 4).
+       - Ändern sich die erlaubten Arten oder wird alles neu gelesen, zuerst die Änderungen zum
+         alten Lesestand holen, dann den neuen; sonst gehen Löschungen verloren.
+       - Eine neue Fassung geht nur hinaus, wenn sich Wert, Zeit oder Phasen geändert haben: Sie holt
+         auch einen Wert zurück, den der Nutzer in HealthLog gelöscht hat.
+       - Weist der Server eine selbst gelöschte Id ab, ist das ein Fehler im Status, kein Erfolg.
+       - Tests: Wert, Uhrzeit, Uhrzeit hin und zurück, zwei Uhrzeiten vertauscht, eine Reihe um
+         ihren Abstand verschoben, Phasen hin und zurück, Training, zur selben Zeit neu angelegt,
+         zusammengefasster Wert, Update von 0.2, Abmelden und neu anmelden,
+         neues Telefon mit leerem Health Connect, Art nicht erlaubt, Art erlaubt, während eine
+         Löschung aussteht, unverändert neu geschrieben.
+4. [ ] **Keine doppelten Einzelwerte, spät gelieferte Nächte** (LF-15): App-Reihenfolge auch für
+       Einzelwerte; das Verdrängte wird gelöscht und ersetzt.
+5. [ ] **Warteschlange für Eingaben** (LF-25): in `core/`, verschlüsselt, mit
+       `Idempotency-Key`; Wartendes sichtbar, Abgelehntes mit Grund.
+6. [ ] **Zwischenspeicher** (LF-26, LF-27), verschlüsselt: Startseite und Verläufe mit Stand;
+       Abgleich über `/api/sync/changes`; Abmelden löscht alles, nach Rückfrage, wenn etwas wartet.
+7. [ ] **Einträge ansehen, ändern, löschen, zurückholen** (LF-60) und **alle Arten von Hand** (LF-33).
+8. [ ] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
+       Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.
+9. [ ] **Abnahme** 1 bis 4 auf dem Telefon, Demo-Welt, Screenshots, Release.
+
+Reihenfolge: 1 zuerst; 2 → 3 → 4 und 5 → 6 → 7 sind unabhängige Stränge.
+`ARCHITECTURE.md` ändert der PR, der den Baustein bringt (5).
+
+**Nur auf dem Telefon prüfbar:** echte Health-Connect-Daten, Hintergrundlauf.
+
+## Verschoben: Quelle `HEALTH_CONNECT` (LF-17, LF-18)
+
+Eigentümer, 22.12.2026: erst, wenn HealthLogs Eingang Korrekturen richtig annimmt. In 1.50.2 sperrt
+ein gelöschter Wert seinen Zeitpunkt (`@@unique` zählt gelöschte Zeilen mit): Ein neuer mit anderer
+Id wird verworfen (`same_instant_exists`), dieselbe Id auch (`deleted_in_healthlog`). Eine geänderte
+Nacht behält weggefallene Phasen.
+
+- [ ] Issue bei HealthLog (Text vorher freigeben): Korrekturen am Eingang; Kopplung mit nur einem
+      Gerät (anklickbarer Link).
+
+Beim Wiederaufnehmen zu lösen, Einzelheiten in PR 48, Runden 3 und 4:
+
+- **Stichtag:** HealthLog wählt je Tag eine Quelle und stellt „Apple Health“ vor `HEALTH_CONNECT`;
+  einen Tag dürfen nicht beide füllen. Schlaf wechselt mittags.
+- **Stichtag behalten** über Abmelden und Neuinstallation. Der älteste `HEALTH_CONNECT`-Wert taugt
+  nicht: Datei-Import und HealthLog Sync schreiben dieselbe Quelle.
+- **Korrekturen über den Stichtag hinweg** und das Löschen von Tagessummen und Puls.
+- **Kopplung:** Das Konto muss zur Anmeldung passen (`deviceId` in `/api/auth/me/devices`); ein 401
+  des neuen Wegs darf den alten nicht anhalten.
+- **Testdaten:** Der Eingang nimmt nur UUIDs, `agent.md` und `REVIEW.md` verlangen `kladde-test-`.
+
+## 0.4 bis 1.0
+
+Umfang: Lastenheft, Abschnitte 4 und 7. Jede Stufe bekommt ihren Plan, wenn sie beginnt. Vorab:
+
+- **0.4:** Probe auf dem Telefon: exakte Wecker im Ruhezustand und nach Neustart.
+- **0.5:** Hypnogramm und Wertering zuerst in Kante. Satzsammlung für Notfall und Krise vor dem Coach.
+- **1.0:** Linux-Paket für aarch64, SSO unter Linux.
+- **Danach:** Daemon aus libpebble3 (Vorlage Rockpool, Lizenz klären) mit BlueZ und D-Bus, eigenes
+  Repo; in Kladde eine Datenquelle, die ihn liest (LF-16).
 
 ## Veröffentlichung
 

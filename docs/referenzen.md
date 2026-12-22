@@ -32,6 +32,18 @@ Die `externalId` hat vier Formen:
 Mit einem `measurements:write`-Token schreibt der Server die Quelle `EXTERNAL` und weist jeden
 Eintrag ab, der selbst eine `source` nennt (422 `measurement.batch.source_not_permitted`).
 
+### Eingang für Health Connect (ab 1.50, von Kladde noch nicht genutzt)
+
+Vertrag: `docs/integrations/health-connect.md` im HealthLog-Repo, gelesen am 22.12.2026 (1.50.2).
+
+| Endpunkt | Zweck |
+|---|---|
+| `POST /api/health-connect/pair` | Einmal-Code gegen ein Geräte-Token tauschen; den Code zeigt nur die Web-App |
+| `GET /api/health-connect/state` | Was der Server haben will, welche Apps auszulassen sind, Grenzen |
+| `POST /api/health-connect/batch` | Datensätze, Tagessummen und Löschungen, höchstens 500 Einträge |
+
+Beispiel für den Ablauf: https://github.com/MBombeck/healthlog-android-sync (Apache-2.0).
+
 ## Pebble (Core Devices)
 
 - Offizielle App: https://github.com/coredevices/mobileapp, **GPL-3.0**, Kotlin Multiplatform
