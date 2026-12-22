@@ -41,6 +41,11 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Android reads oldVersion before the transaction: opened twice at once (page and
+        // background run), the other one may be done by now. Encrypting twice loses the queue.
+        if (db.version >= newVersion) {
+            return
+        }
         if (oldVersion < RELEASED_VERSION) {
             // Builds before 0.1.0: no migrations, start over.
             db.execSQL("DROP TABLE IF EXISTS pending")

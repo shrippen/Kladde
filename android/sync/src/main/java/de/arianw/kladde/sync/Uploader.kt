@@ -40,8 +40,8 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
         while (true) {
             val pending = try {
                 store.next(now)
-            } catch (_: QueueLostException) {
-                return Result(Outcome.STOPPED, uploaded, inserted, QUEUE_LOST)
+            } catch (e: Exception) {
+                return Result(Outcome.STOPPED, uploaded, inserted, unreadable(e))
             }
             if (pending == null) {
                 return if (store.pendingCount() == 0) {
@@ -87,6 +87,10 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
             dropped = describe(response)
         }
     }
+
+    /** Why the queue cannot be read, for the user. Any other error is not the queue's. */
+    private fun unreadable(e: Exception): String =
+        if (e is QueueLostException) QUEUE_LOST else keystoreError(e) ?: throw e
 
     private fun post(batch: Batch): Response = try {
         transport.postBatch(batch.target, batch.body, batch.key)
