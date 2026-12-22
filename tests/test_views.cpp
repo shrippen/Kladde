@@ -47,6 +47,26 @@ class TestViews : public QObject
         return out;
     }
 
+    static QQuickItem *tileBelow(QQuickItem *root, const char *key)
+    {
+        for (QQuickItem *i : itemsBelow(root)) {
+            if (QByteArray(i->metaObject()->className()).startsWith("KanteBentoTile") && i->property("key").toString() == QLatin1String(key)) {
+                return i;
+            }
+        }
+        return nullptr;
+    }
+
+    static QQuickItem *made(QQmlEngine &engine, const char *name)
+    {
+        QQmlComponent component(&engine, page(name));
+        auto *view = qobject_cast<QQuickItem *>(component.create());
+        if (!view) {
+            qWarning() << component.errorString();
+        }
+        return view;
+    }
+
     // Home signed in, the summary held back until the test answers.
     struct HomePage {
         MemorySecretStore secrets;
@@ -84,11 +104,7 @@ class TestViews : public QObject
             engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), &dashboard);
             engine.rootContext()->setContextProperty(QStringLiteral("arrangement"), &arrangement);
             engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
-            QQmlComponent component(&engine, page("HomeView.qml"));
-            view.reset(qobject_cast<QQuickItem *>(component.create()));
-            if (!view) {
-                qWarning() << component.errorString();
-            }
+            view.reset(made(engine, "HomeView.qml"));
         }
     };
 
@@ -114,23 +130,10 @@ class TestViews : public QObject
             engine.addImportPath(QStringLiteral(KLADDE_QML));
             engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
             engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), &dashboard);
-            QQmlComponent component(&engine, page("LogView.qml"));
-            view.reset(qobject_cast<QQuickItem *>(component.create()));
-            if (!view) {
-                qWarning() << component.errorString();
-            }
+            view.reset(made(engine, "LogView.qml"));
         }
 
-        QQuickItem *tile(const char *key) const
-        {
-            for (QQuickItem *i : itemsBelow(view.get())) {
-                if (QByteArray(i->metaObject()->className()).startsWith("KanteBentoTile")
-                    && i->property("key").toString() == QLatin1String(key)) {
-                    return i;
-                }
-            }
-            return nullptr;
-        }
+        QQuickItem *tile(const char *key) const { return tileBelow(view.get(), key); }
     };
 
     static ApiReply answered(const QJsonObject &data)
@@ -209,25 +212,14 @@ private Q_SLOTS:
     {
         // Seen on the phone, 1.11.2026: the first load took 30 s (until the time-out) on an
         // empty page, as if there was nothing.
-        MemorySecretStore secrets;
-        Session session(&secrets);
-        session.setTransport([](const QByteArray &, const QString &, const QByteArray &, Session::Callback) {});
-        Modules modules(&session);
-        kladde::Outbox outbox(&session, &secrets, {});
-        Dashboard dashboard(&session, &modules, &outbox);
-        Entry entry(&outbox, &modules);
-
-        QQmlEngine engine;
-        engine.addImportPath(QStringLiteral(KLADDE_QML));
-        engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), &dashboard);
-        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
-        engine.rootContext()->setContextProperty(QStringLiteral("arrangement"), new Arrangement(&session, &engine));
-        QQmlComponent component(&engine, page("HomeView.qml"));
-        std::unique_ptr<QObject> view(component.create());
-        QVERIFY2(view, qPrintable(component.errorString()));
-
-        QVERIFY(dashboard.loading());
-        QVERIFY(showsLoader(qobject_cast<QQuickItem *>(view.get())));
+        HomePage home;
+        QVERIFY(home.view);
+        QTRY_VERIFY(home.summaryAnswer);
+        QVERIFY(home.dashboard.loading());
+        QVERIFY(showsLoader(home.view.get()));
+        home.summaryAnswer({});
+        QTRY_VERIFY(!home.dashboard.loading());
+        QVERIFY(!showsLoader(home.view.get()));
     }
 
     void homeLaysOutATilePerMetric()
@@ -467,12 +459,7 @@ private Q_SLOTS:
         // Held outside arranging: nothing is lifted that no one would save.
         QVERIFY(!bento->property("arrangeable").toBool());
         const auto tap = [&](const char *key) {
-            for (QQuickItem *i : itemsBelow(bento)) {
-                if (QByteArray(i->metaObject()->className()).startsWith("KanteBentoTile") && i->property("key").toString() == QLatin1String(key)) {
-                    QTest::mouseClick(&window, Qt::LeftButton, {}, i->mapToScene({20, 20}).toPoint());
-                    return;
-                }
-            }
+            QTest::mouseClick(&window, Qt::LeftButton, {}, tileBelow(bento, key)->mapToScene({20, 20}).toPoint());
         };
         bento->setProperty("picking", true);
         window.grabWindow(); // lays out what has come
@@ -489,6 +476,22 @@ private Q_SLOTS:
         home->setVisible(false);
         QTRY_VERIFY(!page.sent.isEmpty());
         QVERIFY(!bento->property("picking").toBool());
+    }
+
+    // Values, but every tile hidden: the page says so instead of standing empty.
+    void homeSaysThatNoTileIsShown()
+    {
+        HomePage page({QJsonObject{{QStringLiteral("id"), QStringLiteral("pulse")}, {QStringLiteral("tileVisible"), false}}});
+        QVERIFY(page.view);
+        QTRY_VERIFY(page.summaryAnswer);
+        page.summaryAnswer(answered({{QStringLiteral("metrics"), QJsonArray{metric("pulse", 61, QDateTime::currentDateTime())}}}));
+        const auto said = [&] {
+            const auto items = itemsBelow(page.view.get());
+            return std::any_of(items.begin(), items.end(), [](QQuickItem *i) { return i->isVisible() && i->property("title") == QStringLiteral("No tile is shown"); });
+        };
+        QTRY_VERIFY(said());
+        page.arrangement.show(QStringLiteral("pulse"));
+        QTRY_VERIFY(!said());
     }
 
     void theLogKeepsWhatIsTyped()

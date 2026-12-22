@@ -69,8 +69,9 @@ HomeLayout HomeLayout::parse(const QJsonObject &data)
     return out;
 }
 
-void HomeLayout::setDefault(const QJsonValue &ids)
+void HomeLayout::setDefault(const QJsonObject &snapshot)
 {
+    const QJsonValue ids = snapshot.value(QLatin1String("tiles")).toObject().value(QLatin1String("defaultTiles"));
     if (!ids.isArray()) {
         return;
     }

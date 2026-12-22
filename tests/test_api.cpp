@@ -68,12 +68,12 @@ private Q_SLOTS:
             {"id": "boneMass", "tileVisible": true, "order": 2}]})");
         auto layout = kladde::HomeLayout::parse(untouched);
         QVERIFY(layout.mayBeDefault());
-        layout.setDefault(QJsonArray{QStringLiteral("bp"), QStringLiteral("weight")});
+        layout.setDefault(json(R"({"tiles": {"defaultTiles": ["bp", "weight"]}})"));
         QCOMPARE(layout.hidden(), QStringList({QStringLiteral("boneMass"), QStringLiteral("bmi")}));
 
         // null: chosen after all, as the tiles differ from the server's default.
         auto chosen = kladde::HomeLayout::parse(untouched);
-        chosen.setDefault(QJsonValue::Null);
+        chosen.setDefault(json(R"({"tiles": {"defaultTiles": null}})"));
         QVERIFY(chosen.hidden().isEmpty());
 
         QJsonObject marked = untouched;

@@ -120,6 +120,16 @@ ColumnLayout {
                 text: qsTr("Values arrive here from the watch and from the Log tab.")
             }
 
+            // Values, but every tile hidden: by hand, or as HealthLog shows none older than 90 days.
+            KanteEmptyState {
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.largeSpacing
+                visible: grid.visible && !view.arranging && dashboard.metrics.length > 0
+                         && dashboard.metrics.every(m => arrangement.hidden.includes(m.kind))
+                title: qsTr("No tile is shown")
+                text: qsTr("Arrange brings hidden tiles back.")
+            }
+
             KanteBento {
                 id: grid
                 visible: arrangement.settled

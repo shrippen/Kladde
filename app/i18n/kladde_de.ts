@@ -22,7 +22,7 @@
 <context>
     <name>Arrangement</name>
     <message>
-        <location filename="../arrangement.cpp" line="154"/>
+        <location filename="../arrangement.cpp" line="199"/>
         <source>The arrangement is not saved: %1</source>
         <translation>Die Anordnung ist nicht gespeichert: %1</translation>
     </message>
@@ -303,47 +303,57 @@
         <translation>Werte kommen von der Uhr und aus „Erfassen“ hierher.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="166"/>
+        <location filename="../qml/HomeView.qml" line="129"/>
+        <source>No tile is shown</source>
+        <translation>Keine Kachel eingeblendet</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="130"/>
+        <source>Arrange brings hidden tiles back.</source>
+        <translation>„Anordnen“ holt ausgeblendete Kacheln zurück.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="178"/>
         <source>%1 days</source>
         <translation>%1 Tage</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="187"/>
+        <location filename="../qml/HomeView.qml" line="199"/>
         <source>Arrange</source>
         <translation>Anordnen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="197"/>
+        <location filename="../qml/HomeView.qml" line="209"/>
         <source>Small</source>
         <translation>Klein</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="197"/>
+        <location filename="../qml/HomeView.qml" line="209"/>
         <source>Wide</source>
         <translation>Breit</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="197"/>
+        <location filename="../qml/HomeView.qml" line="209"/>
         <source>Big</source>
         <translation>Groß</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="198"/>
+        <location filename="../qml/HomeView.qml" line="210"/>
         <source>Tap a tile, then its new place. Or hold and drag it.</source>
         <translation>Tippe auf eine Kachel, dann auf ihren neuen Platz. Oder halte und ziehe sie.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="199"/>
+        <location filename="../qml/HomeView.qml" line="211"/>
         <source>Hide</source>
         <translation>Ausblenden</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="200"/>
+        <location filename="../qml/HomeView.qml" line="212"/>
         <source>Hidden</source>
         <translation>Ausgeblendet</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="209"/>
+        <location filename="../qml/HomeView.qml" line="221"/>
         <source>Done</source>
         <translation>Fertig</translation>
     </message>

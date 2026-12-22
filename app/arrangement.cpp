@@ -74,7 +74,7 @@ void Arrangement::read(Read done)
                 done({}, r);
                 return;
             }
-            layout.setDefault(r.data().toObject().value(QLatin1String("tiles")).toObject().value(QLatin1String("defaultTiles")));
+            layout.setDefault(r.data().toObject());
             done(layout, r);
         });
     });

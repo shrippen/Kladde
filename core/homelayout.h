@@ -21,8 +21,9 @@ public:
 
     // The tiles may be the default set, which only the snapshot names.
     bool mayBeDefault() const { return m_read && !m_chosen; }
-    // Its `tiles.defaultTiles`: at most six ids, all others are off. null: the user has chosen.
-    void setDefault(const QJsonValue &ids);
+    // `data` of the snapshot. `tiles.defaultTiles`: at most six ids, all others are off. null: the
+    // user has chosen.
+    void setDefault(const QJsonObject &snapshot);
 
     // Read from the server. Saving an unread one would hide all it does not name.
     bool isRead() const { return m_read; }
