@@ -8,7 +8,7 @@
 
 using kladde::ApiReply;
 
-Dashboard::Dashboard(kladde::Session *session, const Modules *modules, QObject *parent)
+Dashboard::Dashboard(kladde::Session *session, const Modules *modules, const kladde::Outbox *outbox, QObject *parent)
     : QObject(parent)
     , m_session(session)
     , m_modules(modules)
@@ -17,6 +17,7 @@ Dashboard::Dashboard(kladde::Session *session, const Modules *modules, QObject *
     // HealthLog leaves out the tiles of a module that is off. Also while loading: that answer
     // may be from before.
     connect(modules, &Modules::turnedOn, this, &Dashboard::fetch);
+    connect(outbox, &kladde::Outbox::sent, this, &Dashboard::fetch);
 
     // Signed out or in again: nothing of the last user stays on screen, and an answer still
     // under way for them is dropped.

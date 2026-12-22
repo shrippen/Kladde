@@ -20,7 +20,10 @@ Kirigami.Page {
         anchors.fill: parent
         currentIndex: tabs.currentIndex
 
-        HomeView { onOpen: kind => page.showHistory(kind) }
+        HomeView {
+            onOpen: kind => page.showHistory(kind)
+            onOpenLog: applicationWindow().tab = 1
+        }
         LogView { onSaved: applicationWindow().tab = 0 }
         HistoryView {}
         MoreView {}

@@ -7,6 +7,7 @@ import Kladde.Core
 
 // Log (Lastenheft LF-33): one value by hand, checked against plausible ranges
 // before it is sent. Blood pressure goes as systolic and diastolic, the pulse with it.
+// Above it what HealthLog does not have yet.
 QQC2.ScrollView {
     id: view
     signal saved()
@@ -37,6 +38,7 @@ QQC2.ScrollView {
         }
     }
     property var values: ({})
+    readonly property var moods: [qsTr("Awful"), qsTr("Bad"), qsTr("Okay"), qsTr("Good"), qsTr("Great")]
     property int mood: 3
     readonly property var entered: current.kind === EntryKind.Mood ? { value: mood } : values
     readonly property var invalid: entry.invalidFields(current.kind, entered)
@@ -44,7 +46,6 @@ QQC2.ScrollView {
     function choose(newKind) {
         kind = newKind
         values = {}
-        entry.reset()
     }
     function fresh() {
         const now = new Date()
@@ -53,7 +54,6 @@ QQC2.ScrollView {
         timeField.minute = now.getMinutes()
         values = {}
         noteField.text = ""
-        entry.reset()
     }
     function when() {
         const d = dateField.date || new Date()
@@ -76,6 +76,12 @@ QQC2.ScrollView {
         spacing: Kirigami.Units.largeSpacing
 
         Item { Layout.preferredHeight: Kirigami.Units.smallSpacing }
+
+        OpenEntries {
+            Layout.fillWidth: true
+            forms: view.forms
+            moods: view.moods
+        }
 
         KanteComboBox {
             id: kindBox
@@ -139,7 +145,7 @@ QQC2.ScrollView {
             KanteSectionLabel { text: qsTr("How are you?") }
             KanteSegmented {
                 Layout.fillWidth: true
-                model: [qsTr("Awful"), qsTr("Bad"), qsTr("Okay"), qsTr("Good"), qsTr("Great")]
+                model: view.moods
                 currentIndex: view.mood - 1
                 onActivated: index => view.mood = index + 1
             }
@@ -172,15 +178,8 @@ QQC2.ScrollView {
             Layout.fillWidth: true
             text: qsTr("Save")
             emphasis: KanteButton.Emphasis.Primary
-            busy: entry.busy
-            enabled: !busy && view.invalid.length === 0 && dateField.date !== null
+            enabled: view.invalid.length === 0 && dateField.date !== null
             onClicked: entry.save(view.current.kind, view.entered, view.when(), noteField.text)
-        }
-        Kirigami.InlineMessage {
-            Layout.fillWidth: true
-            type: Kirigami.MessageType.Error
-            visible: entry.error.length > 0
-            text: entry.error
         }
     }
 }

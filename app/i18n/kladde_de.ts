@@ -20,6 +20,24 @@
     </message>
 </context>
 <context>
+    <name>Entry</name>
+    <message>
+        <location filename="../entry.cpp" line="89"/>
+        <source>Entered in another account.</source>
+        <translation>In einem anderen Konto eingegeben.</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="115"/>
+        <source>Entries of an earlier start could not be read any more. Please check in HealthLog whether your last ones are there.</source>
+        <translation>Frühere Einträge ließen sich nicht mehr lesen. Bitte sieh in HealthLog nach, ob deine letzten angekommen sind.</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="118"/>
+        <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer.</source>
+        <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht.</translation>
+    </message>
+</context>
+<context>
     <name>Errors</name>
     <message>
         <location filename="../errors.cpp" line="20"/>
@@ -52,38 +70,43 @@
         <translation>Der Code stimmt nicht oder ist abgelaufen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="32"/>
-        <location filename="../errors.cpp" line="36"/>
+        <location filename="../errors.cpp" line="33"/>
+        <source>HealthLog already has a value for this time, maybe this very one.</source>
+        <translation>HealthLog hat zu dieser Zeit schon einen Wert, vielleicht genau diesen.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="35"/>
+        <location filename="../errors.cpp" line="39"/>
         <source>The sign-in has ended. Please sign in again.</source>
         <translation>Die Anmeldung ist abgelaufen. Bitte neu anmelden.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="60"/>
+        <location filename="../errors.cpp" line="63"/>
         <source>Not accepted: the e-mail, user name or password is not right.</source>
         <translation>Nicht angenommen: E-Mail, Benutzername oder Passwort stimmen nicht.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="38"/>
+        <location filename="../errors.cpp" line="41"/>
         <source>This account may not do that (%1).</source>
         <translation>Dieses Konto darf das nicht (%1).</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="40"/>
+        <location filename="../errors.cpp" line="43"/>
         <source>Not found at this address. Is it a HealthLog?</source>
         <translation>Unter dieser Adresse nicht gefunden. Ist es ein HealthLog?</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="42"/>
+        <location filename="../errors.cpp" line="45"/>
         <source>Too many attempts. Please wait a moment.</source>
         <translation>Zu viele Versuche. Bitte einen Moment warten.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="47"/>
+        <location filename="../errors.cpp" line="50"/>
         <source>The server has a problem (HTTP %1). Please try again later.</source>
         <translation>Der Server hat ein Problem (HTTP %1). Bitte später noch einmal versuchen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="48"/>
+        <location filename="../errors.cpp" line="51"/>
         <source>Error: %1</source>
         <translation>Fehler: %1</translation>
     </message>
@@ -164,17 +187,42 @@
 <context>
     <name>HomeView</name>
     <message>
-        <location filename="../qml/HomeView.qml" line="54"/>
+        <location filename="../qml/HomeView.qml" line="50"/>
+        <source>An entry was not accepted.</source>
+        <translation>Ein Eintrag wurde nicht angenommen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="51"/>
+        <source>%1 entries were not accepted.</source>
+        <translation>%1 Einträge wurden nicht angenommen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="52"/>
+        <source>An entry waits for the server.</source>
+        <translation>Ein Eintrag wartet auf den Server.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="53"/>
+        <source>%1 entries wait for the server.</source>
+        <translation>%1 Einträge warten auf den Server.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="55"/>
+        <source>Show</source>
+        <translation>Anzeigen</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="71"/>
         <source>No measurements yet</source>
         <translation>Noch keine Messwerte</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="55"/>
+        <location filename="../qml/HomeView.qml" line="72"/>
         <source>Values arrive here from the watch and from the Log tab.</source>
         <translation>Werte kommen von der Uhr und aus „Erfassen“ hierher.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="106"/>
+        <location filename="../qml/HomeView.qml" line="123"/>
         <source>Last 7 days · %1</source>
         <translation>Letzte 7 Tage · %1</translation>
     </message>
@@ -182,127 +230,127 @@
 <context>
     <name>LogView</name>
     <message>
-        <location filename="../qml/LogView.qml" line="17"/>
         <location filename="../qml/LogView.qml" line="18"/>
+        <location filename="../qml/LogView.qml" line="19"/>
         <source>Weight</source>
         <translation>Gewicht</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="19"/>
+        <location filename="../qml/LogView.qml" line="20"/>
         <source>Blood pressure</source>
         <translation>Blutdruck</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="20"/>
+        <location filename="../qml/LogView.qml" line="21"/>
         <source>Systolic</source>
         <translation>Systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="21"/>
+        <location filename="../qml/LogView.qml" line="22"/>
         <source>Diastolic</source>
         <translation>Diastolisch</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="22"/>
+        <location filename="../qml/LogView.qml" line="23"/>
         <source>Pulse (optional)</source>
         <translation>Puls (optional)</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="22"/>
-        <location filename="../qml/LogView.qml" line="24"/>
+        <location filename="../qml/LogView.qml" line="23"/>
+        <location filename="../qml/LogView.qml" line="25"/>
         <source>bpm</source>
         <translation>S/min</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="23"/>
         <location filename="../qml/LogView.qml" line="24"/>
+        <location filename="../qml/LogView.qml" line="25"/>
         <source>Pulse</source>
         <translation>Puls</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="25"/>
         <location filename="../qml/LogView.qml" line="26"/>
+        <location filename="../qml/LogView.qml" line="27"/>
         <source>Body fat</source>
         <translation>Körperfett</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="27"/>
+        <location filename="../qml/LogView.qml" line="28"/>
         <source>Mood</source>
         <translation>Stimmung</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="87"/>
+        <location filename="../qml/LogView.qml" line="93"/>
         <source>What to log</source>
         <translation>Was erfassen</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="130"/>
+        <location filename="../qml/LogView.qml" line="136"/>
         <source>Between %1 mmHg and below the systolic value</source>
         <translation>Zwischen %1 mmHg und unter dem systolischen Wert</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="131"/>
+        <location filename="../qml/LogView.qml" line="137"/>
         <source>Expected %1</source>
         <translation>Erwartet: %1</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="139"/>
+        <location filename="../qml/LogView.qml" line="145"/>
         <source>How are you?</source>
         <translation>Wie geht es dir?</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="142"/>
+        <location filename="../qml/LogView.qml" line="41"/>
         <source>Awful</source>
         <translation>Lausig</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="142"/>
+        <location filename="../qml/LogView.qml" line="41"/>
         <source>Bad</source>
         <translation>Schlecht</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="142"/>
+        <location filename="../qml/LogView.qml" line="41"/>
         <source>Okay</source>
         <translation>Okay</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="142"/>
+        <location filename="../qml/LogView.qml" line="41"/>
         <source>Good</source>
         <translation>Gut</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="142"/>
+        <location filename="../qml/LogView.qml" line="41"/>
         <source>Great</source>
         <translation>Super</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="148"/>
+        <location filename="../qml/LogView.qml" line="154"/>
         <source>When</source>
         <translation>Wann</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="154"/>
+        <location filename="../qml/LogView.qml" line="160"/>
         <source>Date</source>
         <translation>Datum</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="159"/>
+        <location filename="../qml/LogView.qml" line="165"/>
         <source>Time</source>
         <translation>Uhrzeit</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="163"/>
-        <location filename="../qml/LogView.qml" line="168"/>
+        <location filename="../qml/LogView.qml" line="169"/>
+        <location filename="../qml/LogView.qml" line="174"/>
         <source>Note</source>
         <translation>Notiz</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="167"/>
+        <location filename="../qml/LogView.qml" line="173"/>
         <source>Optional</source>
         <translation>Optional</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="173"/>
+        <location filename="../qml/LogView.qml" line="179"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
@@ -310,22 +358,22 @@
 <context>
     <name>MainPage</name>
     <message>
-        <location filename="../qml/MainPage.qml" line="31"/>
+        <location filename="../qml/MainPage.qml" line="34"/>
         <source>Home</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../qml/MainPage.qml" line="31"/>
+        <location filename="../qml/MainPage.qml" line="34"/>
         <source>Log</source>
         <translation>Erfassen</translation>
     </message>
     <message>
-        <location filename="../qml/MainPage.qml" line="31"/>
+        <location filename="../qml/MainPage.qml" line="34"/>
         <source>History</source>
         <translation>Verlauf</translation>
     </message>
     <message>
-        <location filename="../qml/MainPage.qml" line="31"/>
+        <location filename="../qml/MainPage.qml" line="34"/>
         <source>More</source>
         <translation>Mehr</translation>
     </message>
@@ -553,6 +601,74 @@
         <location filename="../qml/MoreView.qml" line="261"/>
         <source>Sign out</source>
         <translation>Abmelden</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="281"/>
+        <source>Sign out?</source>
+        <translation>Abmelden?</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="283"/>
+        <source>Sign out and delete</source>
+        <translation>Abmelden und löschen</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="290"/>
+        <source>An entry is not in HealthLog yet. Signing out deletes it from this device.</source>
+        <translation>Ein Eintrag ist noch nicht in HealthLog. Beim Abmelden wird er von diesem Gerät gelöscht.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="291"/>
+        <source>%1 entries are not in HealthLog yet. Signing out deletes them from this device.</source>
+        <translation>%1 Einträge sind noch nicht in HealthLog. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
+    </message>
+</context>
+<context>
+    <name>OpenEntries</name>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="32"/>
+        <source>Being sent …</source>
+        <translation>Wird gesendet …</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="34"/>
+        <source>Not accepted: %1</source>
+        <translation>Nicht angenommen: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="38"/>
+        <source>Waits: %1</source>
+        <translation>Wartet: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="38"/>
+        <source>Waits for the server.</source>
+        <translation>Wartet auf den Server.</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="39"/>
+        <source>It may have arrived already; taking it back here does not delete it there.</source>
+        <translation>Vielleicht ist er schon angekommen; Zurücknehmen löscht ihn dort nicht.</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="42"/>
+        <source>Not in HealthLog yet</source>
+        <translation>Noch nicht in HealthLog</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="63"/>
+        <source>Send again</source>
+        <translation>Noch einmal senden</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="70"/>
+        <source>Take back</source>
+        <translation>Zurücknehmen</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="70"/>
+        <source>Discard</source>
+        <translation>Verwerfen</translation>
     </message>
 </context>
 <context>

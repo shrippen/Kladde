@@ -19,6 +19,8 @@ namespace {
 // Error codes of the SSO callback (?error=…) become "sso.<reason>".
 const auto SsoErrorPrefix = QStringLiteral("sso.");
 
+const auto UserPath = QStringLiteral("/api/auth/me");
+
 // Refresh this long before the access token runs out, not on the first 401.
 constexpr qint64 RefreshMarginSecs = 60;
 
@@ -189,7 +191,7 @@ void Session::verifyMfa(const QString &code, const QString &method)
                 return;
             if (r.ok() && acceptTokens(r.data().toObject())) {
                 m_mfaTicket.clear();
-                setState(State::SignedIn);
+                enter();
                 return;
             }
             // A wrong code: stay at the second factor and say so.
@@ -219,7 +221,16 @@ void Session::signIn(const ApiReply &r)
         setState(State::SignedOut, QStringLiteral("kladde.no_tokens"));
         return;
     }
+    enter();
+}
+
+void Session::enter()
+{
     setState(State::SignedIn);
+    // The answer to a second factor or to the SSO may not name the user.
+    if (m_username.isEmpty()) {
+        fetchUser();
+    }
 }
 
 QUrl Session::startSso()
@@ -296,8 +307,8 @@ void Session::logout()
     }
     endGeneration();
     dropTokens();
-    m_username.clear();
     setState(State::SignedOut);
+    Q_EMIT loggedOut();
 }
 
 void Session::revoke(const QString &refreshToken, const QUrl &server)
@@ -311,13 +322,22 @@ void Session::endGeneration()
 {
     ++m_generation;
     m_refreshing = false;
-    const QList<Call> waiting = std::exchange(m_waiting, {});
-    for (const Call &c : waiting) {
-        ApiReply r;
-        r.status = 401;
-        c.done(r);
-    }
+    m_askingUser = false;
+    // Whoever signs in next may be somebody else.
+    m_username.clear();
+    ApiReply ended;
+    ended.status = 401;
+    failWaiting(std::exchange(m_waiting, {}), ended);
     Q_EMIT generationChanged();
+}
+
+void Session::failWaiting(const QList<Call> &waiting, ApiReply why)
+{
+    // They waited for a token, or had been refused with a 401: none was carried out.
+    why.neverSent = true;
+    for (const Call &c : waiting) {
+        c.done(why);
+    }
 }
 
 void Session::get(const QString &path, Callback done)
@@ -365,6 +385,10 @@ void Session::transmit(Call call)
             return;
         }
         call.done(r);
+        // The name is still missing (its own call failed): the server answers, ask again.
+        if (r.ok() && g == m_generation && m_state == State::SignedIn && m_username.isEmpty() && call.path != UserPath) {
+            fetchUser();
+        }
     });
 }
 
@@ -396,7 +420,12 @@ void Session::refresh()
 void Session::fetchUser()
 {
     // A refresh does not name the user (restart): ask who it is.
-    get(QStringLiteral("/api/auth/me"), [this, g = m_generation](const ApiReply &r) {
+    if (m_askingUser) {
+        return;
+    }
+    m_askingUser = true;
+    get(UserPath, [this, g = m_generation](const ApiReply &r) {
+        m_askingUser = false;
         if (g != m_generation || !r.ok()) {
             return;
         }
@@ -433,8 +462,7 @@ void Session::finishRefresh(const ApiReply &r)
         setState(State::SignedOut, r);
         Q_EMIT signedOutByServer();
     }
-    for (const Call &c : waiting)
-        c.done(r);
+    failWaiting(waiting, r);
 }
 
 } // namespace kladde

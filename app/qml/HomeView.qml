@@ -10,6 +10,7 @@ import "Metrics.js" as Metrics
 QQC2.ScrollView {
     id: view
     signal open(string kind)
+    signal openLog()
 
     contentWidth: availableWidth
     Component.onCompleted: dashboard.reload()
@@ -38,6 +39,22 @@ QQC2.ScrollView {
             type: Kirigami.MessageType.Error
             visible: dashboard.error.length > 0
             text: dashboard.error
+        }
+
+        // What was entered and is not in these values yet (LF-25).
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.largeSpacing
+            type: entry.refused > 0 ? Kirigami.MessageType.Error : Kirigami.MessageType.Information
+            visible: entry.refused > 0 || entry.waiting > 0
+            text: entry.refused === 1 ? qsTr("An entry was not accepted.")
+                : entry.refused > 1 ? qsTr("%1 entries were not accepted.").arg(entry.refused)
+                : entry.waiting === 1 ? qsTr("An entry waits for the server.")
+                : qsTr("%1 entries wait for the server.").arg(entry.waiting)
+            actions: Kirigami.Action {
+                text: qsTr("Show")
+                onTriggered: view.openLog()
+            }
         }
 
         // The first load: say it is coming (the summary can take seconds on a large account).

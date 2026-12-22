@@ -86,6 +86,8 @@ Q_SIGNALS:
     void stateChanged();
     // The refresh token was refused: the user has to sign in again.
     void signedOutByServer();
+    // The user signed out (logout), after generationChanged.
+    void loggedOut();
     // Signed in, out or to another server: answers still under way are stale.
     void generationChanged();
 
@@ -103,11 +105,13 @@ private:
     void transmit(Call call);
     void refresh();
     void fetchUser();
+    static void failWaiting(const QList<Call> &waiting, ApiReply why);
     void finishRefresh(const ApiReply &reply);
     // At `server`: the one the token belongs to, maybe no longer ours.
     void revoke(const QString &refreshToken, const QUrl &server);
     void endGeneration();
     void signIn(const ApiReply &reply);
+    void enter();
     bool acceptTokens(const QJsonObject &data);
     void dropTokens();
     void setState(State state, const QString &error = {}, int status = -1);
@@ -135,6 +139,7 @@ private:
     QDateTime m_accessExpires;
     QString m_refreshToken;
     bool m_refreshing = false;
+    bool m_askingUser = false;
     bool m_keychainFailed = false; // the last refresh token did not reach the keychain
     quint64 m_generation = 0;
     QList<Call> m_waiting;
