@@ -4,6 +4,7 @@
 #include <QRegularExpression>
 #include <QUrlQuery>
 
+#include <algorithm>
 #include <cmath>
 
 using kladde::ApiReply;
@@ -189,11 +190,12 @@ QJsonObject DemoBackend::home(const QString &route, const QJsonObject &request)
     return {{QStringLiteral("widgets"), m_widgets}, {QStringLiteral("tilesCustomized"), true}};
 }
 
-// As HealthLog: measured kinds month with month, the rest the last value with the one before.
+// As HealthLog: measured kinds compare the means of two months, the rest the first value shown with the last.
 DemoBackend::Trend DemoBackend::trendOf(const QString &kind, const QList<Point> &shown) const
 {
-    const auto word = [](double now, double before) {
-        return now > before ? QStringLiteral("up") : now < before ? QStringLiteral("down") : QStringLiteral("flat");
+    // A change smaller than the step reads as none.
+    const auto word = [](double change, double step) {
+        return std::abs(change) < step ? QStringLiteral("flat") : change > 0 ? QStringLiteral("up") : QStringLiteral("down");
     };
     constexpr int Month = 30;
     const QDate from = m_today.addDays(1 - Month);
@@ -205,10 +207,15 @@ DemoBackend::Trend DemoBackend::trendOf(const QString &kind, const QList<Point> 
         ++counts[month];
     }
     if (kind != QLatin1String("mood") && counts[0] > 0 && counts[1] > 0) {
-        return {word(sums[1] / counts[1], sums[0] / counts[0]), Month};
+        // In the unit HealthLog stores: sleep in minutes, here in hours.
+        const double step = kind == QLatin1String("sleep") ? 0.05 / 60 : 0.05;
+        return {word(sums[1] / counts[1] - sums[0] / counts[0], step), Month};
     }
-    const double last = shown.last().value;
-    return {word(last, shown.size() > 1 ? shown.at(shown.size() - 2).value : last), {}};
+    if (shown.size() < 2) {
+        return {QStringLiteral("unknown"), {}};
+    }
+    const double first = shown.first().value;
+    return {word(shown.last().value - first, std::max(1.0, std::abs(first) / 100)), {}};
 }
 
 QJsonObject DemoBackend::dashboard() const

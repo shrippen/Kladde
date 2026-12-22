@@ -38,6 +38,11 @@ if(KLADDE_APP)
     target_link_libraries(test_serialqueue PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_serialqueue COMMAND test_serialqueue)
 
+    qt_add_executable(test_demo test_demo.cpp ${app}/demo/demobackend.cpp)
+    target_include_directories(test_demo PRIVATE ${app}/demo)
+    target_link_libraries(test_demo PRIVATE kladde-core Qt6::Test)
+    add_test(NAME test_demo COMMAND test_demo)
+
     # Pages with their C++ objects, the QML from the sources.
     find_package(Qt6 REQUIRED COMPONENTS Quick)
     qt_add_executable(test_views test_views.cpp ${app}/arrangement.cpp ${app}/modules.cpp ${app}/entry.cpp ${app}/dashboard.cpp ${app}/history.cpp ${app}/errors.cpp
