@@ -1,10 +1,7 @@
 # Plan
 
-Stand: 1. November 2026. Anforderungen: [lastenheft.md](lastenheft.md), Quellen:
+Stand: 22. Dezember 2026. Anforderungen: [lastenheft.md](lastenheft.md), Quellen:
 [referenzen.md](referenzen.md).
-
-**Überholt, sobald das Lastenheft vom 22.12.2026 freigegeben ist:** Dessen Ausbaustufen
-(Abschnitt 7) ersetzen dann die Phasen hier.
 
 ## Aufbau
 
@@ -121,15 +118,75 @@ Mapper ─▶ /api/measurements/batch   |   Training ─▶ /api/workouts/batch 
       (`MIGRATION_FIRST`, MAPPING-Abfrage in `read`, `migrate`).
 - [ ] C++-Abbildung (`core/mapper.cpp`) und Fixture nachziehen; Lastenheft LF-14/LF-15.
 
-## Phase 2: Anzeige und Plasma Mobile (LF-30 … LF-33)
+## 0.3: Fundament (Lastenheft Stufe 1)
 
-Hypnogramm der letzten Nacht (neuer Baustein in Kante; die Phasen liegen schon in der
-Demo-Welt). Linux-Paket für aarch64.
+Was hier und in „0.2“ oben noch offen ist und unten nicht vorkommt, bleibt offen.
 
-## Phase 3: Pebble direkt an Plasma Mobile (eigenes Repo)
+### Umstellung auf `HEALTH_CONNECT` (LF-17, LF-18)
 
-Daemon aus libpebble3 (Vorlage Rockpool, Lizenz klären) für Plasma Mobile mit BlueZ und
-D-Bus; danach in Kladde eine Datenquelle, die den Daemon liest (LF-16).
+HealthLog wählt je Tag eine Quelle und stellt „Apple Health“ vor `HEALTH_CONNECT`
+(`source-priority.ts`). Ein Tag, den beide füllen, zeigte also die alte, halbe Summe. Darum teilt
+ein Stichtag die Daten: der Tag nach der Kopplung, 0 Uhr am Telefon.
+
+```
+                      Stichtag (Tag nach der Kopplung)
+ alter Weg  ────────────────┤                       /api/measurements/batch
+ (auch späte Änderungen)    ├──────────────▶ neuer  /api/health-connect/batch
+ Training   ──── bis HealthLog 1.51 ────┤           /api/workouts/batch, danach neu
+```
+
+- Tagessummen und Puls nach ihrem Tag, Einzelwerte nach ihrer Zeit, Schlaf nach dem Ende der Nacht.
+- Der Stichtag wird einmal gespeichert und nie verschoben, auch nicht bei neuer Kopplung.
+- Training bekommt einen eigenen Stichtag, sobald der Server die Details annimmt. Woran Kladde das
+  erkennt (`capabilities` in `state`), steht erst mit 1.51 fest.
+- Der neue Eingang will Rohwerte: Puls als Serie, nur älter als 90 Tage je Stunde; Schlaf als
+  Sitzung mit Phasen; Tagessummen wie bisher von Health Connect gerechnet.
+- Die Auswahl zwischen Apps bleibt in Kladde. Der Server verwirft gleiche Werte nur, wenn sie aus
+  einer anderen *Quelle* kommen, nicht aus zwei Apps in Health Connect.
+
+### Schritte, je ein PR
+
+1. [ ] **Server verstehen** (LF-06, LF-07): Version, Fähigkeiten und Module in `core/`, ein Objekt
+       in `app/`, Anzeige unter „Mehr“; Prüfung der Antworten gegen den OpenAPI-Vertrag (NF-07).
+2. [ ] **Kopplung** (LF-17): Link `healthlog-sync://pair` öffnet Kladde, Geräte-Token im
+       `TokenVault`, Zustand und Trennen unter „Mehr“. Nur ein Server, der zur Anmeldung passt.
+       Ist HealthLog Sync auch installiert, fragt Android, welche App öffnet.
+3. [ ] **Neuer Eingang** (LF-17, LF-20 bis LF-23): eigenes Ziel in der Warteschlange, Grenzen und
+       gewünschte Arten aus `state`, Ergebnis je Eintrag. Noch ohne Umstellung.
+4. [ ] **Stichtag** (LF-18): beide Wege teilen nach Tag; Tests für den Tag davor und danach,
+       Zeitumstellung, Nacht über den Stichtag, neue Kopplung.
+5. [ ] **Löschen und Korrigieren** (LF-12): Kladde merkt sich je Datensatz, was gesendet ist. Neuer
+       Weg: `deletes` und erneutes Senden. Alter Weg: `by-external-ids`. Ein ganz gelöschter Tag
+       darf kein „Uhr war aus“ mit 0 überschreiben.
+6. [ ] **Keine doppelten Einzelwerte, spät gelieferte Nächte** (LF-15): App-Reihenfolge auch für
+       Einzelwerte; die verdrängte Nacht wird gelöscht und ersetzt.
+7. [ ] **Warteschlange für Eingaben** (LF-25): in `core/`, verschlüsselt, mit
+       `Idempotency-Key`; Wartendes sichtbar, Abgelehntes mit Grund.
+8. [ ] **Zwischenspeicher** (LF-26, LF-27): Startseite und Verläufe mit Stand; Abgleich über
+       `/api/sync/changes`; Abmelden löscht alles.
+9. [ ] **Einträge ansehen, ändern, löschen, zurückholen** (LF-60) und **alle Arten von Hand** (LF-33).
+10. [ ] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
+        Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.
+11. [ ] **Abnahme** 1 bis 4 auf dem Telefon, Demo-Welt, Screenshots, Release.
+
+Reihenfolge: 1 zuerst; 2 → 3 → 4 → 5 → 6 und 7 → 8 → 9 sind unabhängige Stränge.
+`ARCHITECTURE.md` ändert der PR, der den Baustein bringt: 3 und 7 fügen je einen hinzu.
+
+**Nur auf deinem Telefon oder deiner Instanz prüfbar:** Kopplung, echte Health-Connect-Daten,
+Hintergrundlauf. Vor Schritt 4 läuft der Weg einmal mit synthetischen Daten vom März 2001 gegen
+`hl.arianw.de`.
+
+**Issues bei HealthLog, Text vorher freigeben:** Kopplung mit nur einem Gerät (anklickbarer Link).
+
+## 0.4 bis 1.0
+
+Umfang: Lastenheft, Abschnitte 4 und 7. Jede Stufe bekommt ihren Plan, wenn sie beginnt. Vorab:
+
+- **0.4:** Probe auf dem Telefon: exakte Wecker im Ruhezustand und nach Neustart.
+- **0.5:** Hypnogramm und Wertering zuerst in Kante. Satzsammlung für Notfall und Krise vor dem Coach.
+- **1.0:** Linux-Paket für aarch64, SSO unter Linux.
+- **Danach:** Daemon aus libpebble3 (Vorlage Rockpool, Lizenz klären) mit BlueZ und D-Bus, eigenes
+  Repo; in Kladde eine Datenquelle, die ihn liest (LF-16).
 
 ## Veröffentlichung
 

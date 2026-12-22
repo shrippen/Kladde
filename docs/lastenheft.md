@@ -1,6 +1,6 @@
 # Lastenheft Kladde: Begleiter für HealthLog
 
-Stand: 22. Dezember 2026, Entwurf zur Freigabe. Ersetzt die Fassung vom 1. November 2026, die
+Stand: 22. Dezember 2026, Entscheidungen des Eigentümers eingetragen (Abschnitt 9). Ersetzt die Fassung vom 1. November 2026, die
 nur den Abgleich aus Health Connect und eine kleine Anzeige beschrieb. Geprüft an Kladde 0.2.2,
 HealthLog 1.50.2 und der iOS-App 1.7.2; Quellen in [referenzen.md](referenzen.md) und Abschnitt 11.
 
@@ -35,7 +35,8 @@ im Alltag anfällt, geht ohne Browser. Einrichtung und Verwaltung des Servers bl
 | Muss | Eine Codebasis (Qt 6, Kirigami, Kante) für Android und Plasma Mobile |
 | Muss (später) | Auf Plasma Mobile kommen die Pebble-Daten direkt von der Uhr |
 | Soll | Die Akte (Labor, Dokumente, Termine, Notfallkarte) ist unterwegs lesbar |
-| Kann | Coach, betreute Profile, Rückschreiben nach Health Connect |
+| Soll | Fragen zu den eigenen Werten beantwortet der Coach des Servers |
+| Kann | Betreute Profile, Rückschreiben nach Health Connect |
 
 ## 3. Einsatz
 
@@ -74,7 +75,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | LF-14 | Muss | Schritte, Strecke, aktive Energie, Stockwerke, Puls, Ruhepuls, Schlaf mit Phasen, Training, Gewicht, Körperfett, Magermasse, Blutdruck, Blutzucker, SpO₂, HRV, Atemfrequenz, VO₂max, Körpertemperatur. | ✓ | – |
 | LF-15 | Muss | Nichts zählt doppelt. Tagessummen rechnet Health Connect nach seiner App-Reihenfolge; bei sich überschneidenden Nächten und Trainings gilt die Reihenfolge in Kladde. Offen: ein Einzelwert, den zwei Apps schreiben (dieselbe Wägung), und eine Nacht, die eine vorrangige App erst nach dem Senden liefert. | ◐ | 1 |
 | LF-16 | Muss (später) | Plasma Mobile: dieselben Daten direkt von der Pebble über einen Daemon (eigenes Projekt). | ○ | nach 1.0 |
-| LF-17 | Muss | Upload über HealthLogs Eingang für Health Connect, Quelle `HEALTH_CONNECT` statt „Apple Health“. Dafür wird das Telefon einmal gekoppelt: Kladde scannt den QR-Code aus HealthLog → Einstellungen → Integrationen, von einem zweiten Bildschirm oder aus einem Bildschirmfoto. Trainings folgen erst ab HealthLog 1.51; vorher nimmt der Eingang weder Puls noch Strecke, Schritte und Pause an. | ○ | 1 |
+| LF-17 | Muss | Upload über HealthLogs Eingang für Health Connect, Quelle `HEALTH_CONNECT` statt „Apple Health“. Dafür wird das Telefon einmal gekoppelt: Der QR-Code aus HealthLog → Einstellungen → Integrationen öffnet Kladde, von einem zweiten Bildschirm über die Kamera-App oder aus einem Bildschirmfoto. Trainings folgen erst ab HealthLog 1.51; vorher nimmt der Eingang weder Puls noch Strecke, Schritte und Pause an. | ○ | 1 |
 | LF-18 | Muss | Umstellung bestehender Installationen auf LF-17 ohne Lücke, ohne Verlust von Details und ohne doppelt gezählte Tage, Nächte oder Trainings. Bis zur Kopplung, bei Trainings bis HealthLog 1.51, läuft der alte Weg weiter; Kladde weist auf die fehlende Kopplung hin. | ○ | 1 |
 | LF-19 | Soll | Weitere Arten, sobald der Server sie anfordert: Wasser, Mahlzeiten, Körperwasser, Knochenmasse, Achtsamkeit, Zyklus. Apps, die der Server selbst anbindet, lässt Kladde aus. | ○ | 4 |
 | LF-28 | Kann | In Kladde erfasste Werte (Gewicht, Blutdruck, Blutzucker) nach Health Connect schreiben; sie kommen nie als zweiter Wert zurück. | ○ | – |
@@ -107,7 +108,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | LF-50 | Muss | Liste der Medikamente mit nächster und letzter Einnahme, Treue über 7 und 30 Tage, Vorrat. | ○ | 2 |
 | LF-51 | Muss | Dosis als genommen, ausgelassen oder verschoben eintragen; Zeitpunkt und Menge nachträglich ändern; Bedarfsmedikation eintragen. | ○ | 2 |
 | LF-52 | Muss | Lokale Erinnerung zur Dosiszeit, ohne Netz, im Ruhezustand und nach einem Neustart. Aktionen „Genommen“, „Später“, „Auslassen“ in der Benachrichtigung, ohne die App zu öffnen, über die Pebble-App auch am Handgelenk. | ○ | 2 |
-| LF-53 | Muss | Je Dosis eine Erinnerung: Eine Nachricht des Servers zur selben Dosis ersetzt die lokale. Eine anderswo eingetragene Dosis räumt die Erinnerung ab, sobald Kladde davon erfährt. | ○ | 2 |
+| LF-53 | Muss | Je Dosis genau eine Erinnerung. Eine anderswo eingetragene Dosis räumt sie spätestens beim nächsten Hintergrundlauf ab. | ○ | 2 |
 | LF-54 | Muss | Medikament anlegen, ändern, pausieren, beenden; Zeitpläne täglich, wöchentlich, im Abstand, zyklisch, bei Bedarf. | ○ | 2 |
 | LF-55 | Soll | Vorrat führen, Warnung vor dem Leerlaufen. | ○ | 2 |
 | LF-56 | Soll | Verlauf der Einnahmen als Kalender; Nebenwirkungen erfassen. | ○ | 2 |
@@ -138,7 +139,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | LF-43 | Soll | Trainings: Liste, Kalender, Einzelansicht mit Pulsverlauf. | ○ | 3 |
 | LF-44 | Soll | Tagesansicht: alles, was an einem Tag war. | ○ | 3 |
 | LF-45 | Soll | Zusammenhänge und Tagesbericht, wie der Server sie liefert. | ○ | 3 |
-| LF-46 | Kann | Coach: Fragen an die KI, die der Server eingerichtet hat. Erst nach Einwilligung, mit fester Krisenhilfe vor jeder Antwort. | ○ | – |
+| LF-46 | Soll | Coach: Fragen an die KI, die der Server eingerichtet hat, mit den Werten, auf die sich die Antwort stützt. Erst nach ausdrücklicher Einwilligung. Beschreibt eine Nachricht einen Notfall oder eine Krise, geht sie an kein Modell; Kladde zeigt eine feste Karte mit Notruf und Krisentelefon. Ohne KI auf dem Server fehlt der Coach. | ○ | 3 |
 
 ### 4.8 Akte
 
@@ -158,7 +159,7 @@ Vor allem zum Lesen. Pflegen geht, wo genannt; sonst führt ein Verweis in die W
 
 | Id | Prio | Anforderung | Stand | Stufe |
 |---|---|---|---|---|
-| LF-80 | Soll | Nachrichten des Servers über UnifiedPush (z. B. ntfy), ohne Google-Dienste, Ende-zu-Ende verschlüsselt. Ohne UnifiedPush holt der Hintergrundlauf Neues; Dosis-Erinnerungen (LF-52) hängen nie davon ab. | ○ | 2 |
+| LF-80 | Soll | Neues vom Server (fällige Vorsorge, Termine, stockende Quellen) holt der Hintergrundlauf und meldet es einmal. Kein Push-Dienst. Dosis-Erinnerungen (LF-52) hängen nicht davon ab. | ○ | 2 |
 | LF-81 | Muss | Benachrichtigungen je Art abschaltbar. Auf dem Sperrbildschirm standardmäßig ohne Medikamentennamen und Werte. | ○ | 2 |
 | LF-82 | Soll | Android-Widgets: nächste Dosis mit „Genommen“, eine Messgröße, Schnellerfassung. | ○ | 6 |
 | LF-83 | Soll | App-Sperre mit Fingerabdruck, Gesicht oder Geräte-PIN; gesperrt zeigt auch die App-Übersicht nichts. Aktionen in Benachrichtigungen bleiben möglich. | ○ | 6 |
@@ -171,8 +172,8 @@ Vor allem zum Lesen. Pflegen geht, wo genannt; sonst führt ein Verweis in die W
   Akku am Tag bei stündlichem Lauf. Erstimport eines Jahres seitenweise. Gemessen auf dem Telefon.
 - **NF-02 Datenschutz** *(geändert)*: Daten gehen nur an den eigenen Server; keine Analytics, keine
   Crash-Dienste. Lokal liegen Warteschlangen und Zwischenspeicher (LF-26), verschlüsselt, nicht in
-  Android-Backups; Abmelden löscht beide, nach Rückfrage, wenn noch etwas wartet. Der Push-Dienst
-  sieht nur Verschlüsseltes, die Update-Prüfung nennt nichts über Nutzer oder Server.
+  Android-Backups; Abmelden löscht beide, nach Rückfrage, wenn noch etwas wartet. Die
+  Update-Prüfung nennt nichts über Nutzer oder Server.
 - **NF-03 Robustheit:** Abbruch an beliebiger Stelle ohne Datenverlust.
 - **NF-04 Design:** Kante unverändert. Fehlendes (Hypnogramm, Wertering, Dosiszeile) kommt nach Kante.
 - **NF-05 Sprachen:** Deutsch und Englisch.
@@ -208,8 +209,8 @@ Jede Stufe ist ein nutzbares Release.
 | Stufe | Release | Inhalt | Warum in dieser Folge |
 |---|---|---|---|
 | 1 Fundament | 0.3 | Health-Connect-Eingang, Löschungen, offline erfassen und lesen, Module, Einträge ändern | Jede spätere Seite braucht es; je länger Daten als „Apple Health“ laufen, desto größer die Umstellung |
-| 2 Medikamente | 0.4 | Plan, Dosen, Erinnerungen, „Steht an“, Push | Größter Nutzen im Alltag; die Web-App erinnert nur mit Netz |
-| 3 Heute und Einsichten | 0.5 | Startseite, Werte, Schlaf, Training, alle Verläufe | Baut auf „Steht an“ auf |
+| 2 Medikamente | 0.4 | Plan, Dosen, Erinnerungen, „Steht an“ | Größter Nutzen im Alltag; die Web-App erinnert nur mit Netz |
+| 3 Heute und Einsichten | 0.5 | Startseite, Werte, Schlaf, Training, alle Verläufe, Coach | Baut auf „Steht an“ auf |
 | 4 Tagebuch | 0.6 | Symptome, Krankheit, Stimmung, Wasser, Zyklus, eigene Messgrößen | |
 | 5 Akte | 0.7 | Labor, Dokumente, Termine, Notfallkarte, Bericht, Suche | |
 | 6 Feinschliff | 0.8 | Widgets, App-Sperre, Update-Hinweis | |
@@ -233,35 +234,36 @@ Jede Stufe ist ein nutzbares Release.
 6. „Genommen“ in der Benachrichtigung und an der Pebble trägt genau eine Dosis ein, ohne dass die
    App aufgeht.
 7. Dosis im Web eingetragen: Die Erinnerung auf dem Telefon verschwindet spätestens
-   beim nächsten Hintergrundlauf. Sofort geht es erst, wenn HealthLog es auch über Web-Push meldet;
-   heute nur über Apples Push (Issue bei HealthLog).
+   beim nächsten Hintergrundlauf.
 8. Zeitumstellung und Reise in eine andere Zeitzone: Die Dosiszeiten stimmen mit der Web-App überein.
 
 **Stufe 3 bis 7**
 
 9. Zwanzig Stichproben (Werte, Treue, Bereiche, Schlafphasen) zeigen dasselbe wie die Web-App.
-10. Ein ausgeschaltetes Modul ist nirgends mehr zu sehen.
-11. Eine Testperson richtet die App ohne Anleitung ein und erfasst Blutdruck, Symptom und Dosis je in
+10. Coach: Vorbereitete Notfall- und Krisensätze auf Deutsch und Englisch zeigen die Karte, und keine
+    Anfrage verlässt das Telefon. Ohne Einwilligung geht nichts an den Coach.
+11. Ein ausgeschaltetes Modul ist nirgends mehr zu sehen.
+12. Eine Testperson richtet die App ohne Anleitung ein und erfasst Blutdruck, Symptom und Dosis je in
     höchstens drei Schritten ab der Startseite; Felder ausfüllen zählt als ein Schritt.
-12. Notfallkarte öffnet im Flugmodus.
-13. Der Alltag einer Woche geht ohne Browser. Was doch einen brauchte, ist notiert und entschieden.
-14. Dieselbe App läuft auf Plasma Mobile (Stufe 7).
+13. Notfallkarte öffnet im Flugmodus.
+14. Der Alltag einer Woche geht ohne Browser. Was doch einen brauchte, ist notiert und entschieden.
+15. Dieselbe App läuft auf Plasma Mobile (Stufe 7).
 
 **Jedes Release:** kein Demo-Code im APK, kein Klartext-Token, NF-08 an den neuen Seiten geprüft.
 
-## 9. Offene Entscheidungen
+## 9. Entscheidungen
 
-Der Entwurf unterstellt die Empfehlung.
+Eigentümer, 22.12.2026.
 
-| Id | Frage | Empfehlung | Alternative |
-|---|---|---|---|
-| E1 | Wer gleicht Health Connect ab? | Kladde selbst über den neuen Eingang: eine App, eine Einrichtung, eigene App-Reihenfolge | HealthLog Sync daneben, Kladdes Modul entfällt: weniger Pflege, aber zwei Apps |
-| E2 | Was passiert mit den Daten, die schon als „Apple Health“ da sind? | Stehen lassen, ab einem Stichtag neue Quelle | In HealthLog löschen und neu einlesen: einheitlich, aber riskanter |
-| E3 | Welche Module nutzt du? Zyklus, Ernährung, GLP-1, Anfälle, betreute Profile | Zyklus und Ernährung Soll, Rest Kann | Ungenutztes streichen |
-| E4 | Coach? | Nicht vor 1.0 | Stufe 3 |
-| E5 | Push | UnifiedPush, kein Firebase | Nur Hintergrundlauf |
-| E6 | Vertrieb | GitHub-APK wie bisher | Zusätzlich F-Droid oder Play Store |
-| E7 | Wann kommt Plasma Mobile, und wann die Uhr ohne Android? | Oberfläche als letzte Stufe vor 1.0, Pebble-Daemon danach: 1.0 zeigt dort Daten, liest aber keine Uhr | Daemon Teil von 1.0; oder Plasma Mobile streichen |
+| Id | Frage | Entscheidung |
+|---|---|---|
+| E1 | Wer gleicht Health Connect ab? | Kladde selbst, über den neuen Eingang |
+| E2 | Daten, die schon als „Apple Health“ da sind | Bleiben stehen; ab einem Stichtag gilt die neue Quelle |
+| E3 | Module | Zyklus und Ernährung Soll; GLP-1, Anfälle, betreute Profile Kann |
+| E4 | Coach | In 0.5 |
+| E5 | Push | Keiner, nur der Hintergrundlauf |
+| E6 | Vertrieb | Vorerst APK über GitHub |
+| E7 | Plasma Mobile | Oberfläche als letzte Stufe vor 1.0, Pebble-Daemon danach: 1.0 zeigt dort Daten, liest aber keine Uhr |
 
 ## 10. Risiken
 
@@ -271,8 +273,8 @@ Der Entwurf unterstellt die Empfehlung.
 | Kopplungscode nur mit frischer Anmeldung im Browser und nur als QR-Bild (HealthLog 1.50.2) | Mit nur einem Gerät umständlich | QR aus einem Bildschirmfoto lesen; Kopplung aus der App oder anklickbarer Link als Issue |
 | Tausch der Quelle | Doppelte oder fehlende Tage | LF-18 zuerst an synthetischen Daten vom März 2001 prüfen |
 | Android bremst Hintergrundarbeit und exakte Wecker | Verpasste Dosis | Probe auf dem Telefon vor Stufe 2; Kladde zeigt, wenn eine Berechtigung fehlt |
-| UnifiedPush mit HealthLogs Web-Push ist ungeprüft; der Server nimmt nur öffentliche HTTPS-Adressen | Kein Push bei ntfy nur im Heimnetz | Probe vor Stufe 2; sonst Hintergrundlauf |
-| Google verlangt verifizierte Entwickler auch außerhalb des Play Store | APK nur mit Umweg installierbar | Vor 1.0 klären (E6) |
+| Krisensätze, die Kladde nicht erkennt | Eine Notlage geht an ein Modell | Eigene Satzsammlung mit Tests vor 0.5; lieber einmal zu oft die Karte. Der Server weist sein Modell zusätzlich an |
+| Google verlangt verifizierte Entwickler auch außerhalb des Play Store | APK nur mit Umweg installierbar | Vor 1.0 klären |
 | Umfang für eine Person | Stillstand | Stufen einzeln nutzbar; Kann erst nach 1.0 |
 
 ## 11. Abgleich mit der iOS-App
@@ -288,7 +290,7 @@ Der Entwurf unterstellt die Empfehlung.
 | Notfallkarte in Apple Wallet | Notfallkarte in der App (LF-73) |
 | Widgets | LF-82 |
 | Apple Watch, Siri, Kurzbefehle | Nur Benachrichtigungen an der Pebble |
-| Push-Relay | UnifiedPush, kein Relay nötig |
+| Push-Relay | Nicht vorgesehen (E5) |
 | Betreute Profile | LF-08 |
 | iPad-Layout, App-Symbole, Erfolge | Nicht vorgesehen |
 
