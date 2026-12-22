@@ -17,10 +17,16 @@ if(KLADDE_APP)
     target_link_libraries(test_account PRIVATE kladde-core Qt6::Gui Qt6::Test)
     add_test(NAME test_account COMMAND test_account)
 
-    qt_add_executable(test_entry test_entry.cpp ${app}/entry.cpp ${app}/errors.cpp)
+    qt_add_executable(test_entry test_entry.cpp ${app}/entry.cpp ${app}/modules.cpp ${app}/errors.cpp)
     target_include_directories(test_entry PRIVATE ${app})
     target_link_libraries(test_entry PRIVATE kladde-core Qt6::Test)
     add_test(NAME test_entry COMMAND test_entry)
+
+    qt_add_executable(test_modules test_modules.cpp ${app}/modules.cpp ${app}/dashboard.cpp ${app}/history.cpp
+        ${app}/entry.cpp ${app}/errors.cpp)
+    target_include_directories(test_modules PRIVATE ${app})
+    target_link_libraries(test_modules PRIVATE kladde-core Qt6::Test)
+    add_test(NAME test_modules COMMAND test_modules)
 
     qt_add_executable(test_syncbridge test_syncbridge.cpp syncbridge_fake.h syncbridge_fake.cpp ${app}/syncbridge.cpp)
     target_include_directories(test_syncbridge PRIVATE ${app})
@@ -34,7 +40,7 @@ if(KLADDE_APP)
 
     # Pages with their C++ objects, the QML from the sources.
     find_package(Qt6 REQUIRED COMPONENTS Quick)
-    qt_add_executable(test_views test_views.cpp ${app}/dashboard.cpp ${app}/history.cpp ${app}/errors.cpp
+    qt_add_executable(test_views test_views.cpp ${app}/modules.cpp ${app}/entry.cpp ${app}/dashboard.cpp ${app}/history.cpp ${app}/errors.cpp
         ${app}/account.cpp ${app}/syncbridge.cpp syncbridge_fake.h syncbridge_fake.cpp)
     target_include_directories(test_views PRIVATE ${app})
     target_link_libraries(test_views PRIVATE kladde-core Qt6::Quick Qt6::Test)
@@ -51,4 +57,10 @@ endif()
 find_package(Python3 COMPONENTS Interpreter)
 if(KLADDE_APP AND Python3_FOUND)
     add_test(NAME app_resources COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/check_resources.py)
+endif()
+
+# Kladde's calls against HealthLog's API description, where HEALTHLOG_OPENAPI names it.
+if(Python3_FOUND)
+    add_test(NAME healthlog_contract COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/check_contract.py)
+    set_tests_properties(healthlog_contract PROPERTIES SKIP_RETURN_CODE 77)
 endif()

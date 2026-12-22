@@ -95,6 +95,32 @@ class SqliteQueueStoreTest {
         assertFalse(filesContain(SECRET))
     }
 
+    /** Two openings at once both see version 3; the second update must not encrypt once more. */
+    @Test
+    fun aSecondUpdateChangesNothing() {
+        createVersion3(::leaveUploaded)
+        SqliteQueueStore(context, testSeal()).use {
+            assertEquals(SECRET, it.next(now)!!.batch.body)
+            it.onUpgrade(it.writableDatabase, 3, 4)
+            assertEquals(SECRET, it.next(now)!!.batch.body)
+        }
+    }
+
+    @Test
+    fun aKeystoreErrorIsNamedWhileSomethingWaits() = runBlocking {
+        val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        var locked = false
+        SqliteQueueStore(context, Seal { if (locked) throw KeyStoreException("locked") else key }).use {
+            it.enqueue(listOf(Batch(SECRET, "a", 1)), "cursor", emptyMap(), emptyMap())
+            locked = true
+            val status = SyncRunner(it, offline).run({ _, _, _ ->
+                DayTotalSource.Read(emptyList(), null, emptyMap())
+            }, Trigger.MANUAL, now)
+            assertEquals("Android Keystore: KeyStoreException: locked", status.lastError)
+            assertEquals(1, it.pendingCount())
+        }
+    }
+
     @Test
     fun aLostKeyIsNoSuccess() = runBlocking {
         SqliteQueueStore(context, testSeal()).use {

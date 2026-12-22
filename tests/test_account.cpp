@@ -86,6 +86,31 @@ private Q_SLOTS:
         FakeSync::queueDrops = 0;
     }
 
+    void aServerTooOldIsNamed()
+    {
+        MemorySecretStore secrets;
+        SyncBridge sync;
+        Account account(&secrets, &sync);
+        account.setServer(ServerA);
+        capture(account);
+        QVERIFY(account.serverTooOld().isEmpty());
+
+        const auto check = [&](const QString &version) {
+            const qsizetype before = count(QStringLiteral("/api/version"));
+            account.checkServer();
+            QVERIFY(QTest::qWaitFor([&] { return count(QStringLiteral("/api/version")) > before; }, 5000));
+            ApiReply r;
+            r.status = 200;
+            r.root = {{QStringLiteral("data"), QJsonObject{{QStringLiteral("version"), version}}}};
+            m_pending.last().done(r);
+        };
+        check(QStringLiteral("1.49.3"));
+        QCOMPARE(account.probe(), Account::Probe::Reachable);
+        QVERIFY(account.serverTooOld().contains(QLatin1String("1.50")));
+        check(QStringLiteral("1.50.2"));
+        QVERIFY(account.serverTooOld().isEmpty());
+    }
+
     void aWrongPasswordIsNamedAsSuch()
     {
         // HealthLog refuses a wrong password with 401 and an auth.* code; at the sign-in that

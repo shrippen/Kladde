@@ -5,9 +5,12 @@
 #include <QObject>
 #include <QVariantList>
 
-// Home (Lastenheft LF-31): the latest value of every metric with its last seven days,
+class Modules;
+
+// Home (Lastenheft LF-30): the latest value of every metric with its last seven days,
 // from GET /api/dashboard/summary. A tile is a map: kind, value (formatted), unit, trend
 // (1 up, -1 down, 0 flat), good (which way is good: 1, -1, 0), sparkline, updatedAt.
+// A metric whose module is off has no tile.
 class Dashboard : public QObject
 {
     Q_OBJECT
@@ -15,9 +18,9 @@ class Dashboard : public QObject
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 public:
-    explicit Dashboard(kladde::Session *session, QObject *parent = nullptr);
+    Dashboard(kladde::Session *session, const Modules *modules, QObject *parent = nullptr);
 
-    QVariantList metrics() const { return m_metrics; }
+    QVariantList metrics() const;
     bool loading() const { return m_loading; }
     QString error() const { return m_error; }
 
@@ -27,8 +30,12 @@ Q_SIGNALS:
     void changed();
 
 private:
+    void fetch();
+
     kladde::Session *m_session;
-    QVariantList m_metrics;
+    const Modules *m_modules;
+    QVariantList m_metrics; // all the server sent
+    int m_request = 0; // the newest call; an answer to an older one is dropped
     bool m_loading = false;
     QString m_error;
 };

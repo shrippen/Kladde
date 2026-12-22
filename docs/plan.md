@@ -135,8 +135,11 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
 
 ### Schritte, je ein PR
 
-1. [ ] **Server verstehen** (LF-06, LF-07): Version, Fähigkeiten und Module in `core/`, ein Objekt
-       in `app/`, Anzeige unter „Mehr“; Prüfung der Antworten gegen den OpenAPI-Vertrag (NF-07).
+1. [x] **Server verstehen** (LF-06, LF-07): Version und Module in `core/api`, ein Objekt in `app/`
+       (`Modules`), beides unter „Mehr“; Aufrufe und Felder in `tests/contract.yaml`, geprüft gegen
+       den OpenAPI-Vertrag (NF-07). Fähigkeiten (`features`) liest die erste Funktion, die eine
+       neuere Version braucht.
+       - [ ] Vertragsprüfung in die CI (Workflow: Bestätigung des Eigentümers).
 2. [x] **Vorhandene Warteschlange verschlüsseln** (NF-02): Der Inhalt wartender Pakete in
        `kladde-sync.db` ist verschlüsselt, der Schlüssel liegt im Android Keystore. Wartendes wird
        übernommen; geht der Schlüssel verloren, liest der nächste Lauf neu.

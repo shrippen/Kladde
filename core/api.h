@@ -5,6 +5,7 @@
 #include <QList>
 #include <QLocale>
 #include <QObject>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -12,6 +13,38 @@
 
 namespace kladde {
 Q_NAMESPACE
+
+// GET /api/version: what the server is.
+struct ServerInfo {
+    QString version; // "1.50.2"; empty: no HealthLog answered
+    bool tooOld = false; // before OldestServer; an unreadable version is not called old
+};
+
+// The oldest HealthLog Kladde works with (Lastenheft 3).
+inline constexpr QLatin1StringView OldestServer("1.50");
+
+ServerInfo parseVersion(const QJsonObject &data);
+
+// HealthLog's modules Kladde shows something of. A module switched off is off for the whole
+// account; its values stay on the server.
+// Not for QML by name (no Q_ENUM_NS): its Mood would take the place of EntryKind.Mood there.
+enum class Module { Sleep, Recovery, Glucose, Mood };
+
+QList<Module> allModules();
+
+// HealthLog's name of a module: "sleep", "recovery" …
+QString moduleKey(Module module);
+
+// GET and PATCH /api/auth/me/modules: the modules that are off. One the server does not name is on.
+QSet<Module> parseModulesOff(const QJsonObject &data);
+
+enum class ModuleState { Off, On };
+
+// The body of PATCH /api/auth/me/modules for one module; the server keeps the others.
+QJsonObject moduleBody(Module module, ModuleState state);
+
+// The module a metric belongs to; none for weight, blood pressure, pulse, steps …
+std::optional<Module> moduleOf(const QString &metricKind);
 
 // One tile of GET /api/dashboard/summary.
 struct Metric {
@@ -88,10 +121,15 @@ SeriesSummary summarize(const QString &kind, const Series &series);
 // The kinds the history shows: what the Pebble brings first, then what is typed in.
 QStringList seriesKinds();
 
-// A manual entry (Lastenheft LF-30 … LF-33). One form kind can mean several measurements:
-// blood pressure is systolic and diastolic, sent as two POSTs, plus the pulse if given.
+// A manual entry (Lastenheft LF-33). One form kind can mean several measurements:
+// blood pressure is systolic and diastolic, sent as one list, with the pulse if given.
 enum class EntryKind { Weight, BloodPressure, Pulse, BodyFat, Mood };
 Q_ENUM_NS(EntryKind)
+
+QList<EntryKind> entryKinds();
+
+// The module an entry belongs to; none for the values HealthLog always takes.
+std::optional<Module> moduleOf(EntryKind kind);
 
 struct EntryField {
     QString name; // value, systolic, diastolic, pulse

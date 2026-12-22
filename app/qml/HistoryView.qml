@@ -5,7 +5,7 @@ import org.kde.kirigami as Kirigami
 import Kante
 import "Metrics.js" as Metrics
 
-// History (Lastenheft LF-32): one metric over a week, a month, half a year or a year,
+// History (Lastenheft LF-31): one metric over a week, a month, half a year or a year,
 // as a line chart with its scale, plus average, range and change.
 QQC2.ScrollView {
     id: view

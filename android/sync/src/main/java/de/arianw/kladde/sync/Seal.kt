@@ -2,12 +2,22 @@ package de.arianw.kladde.sync
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+
+/** What the status says when the Keystore failed; null for any other error. */
+internal fun keystoreError(e: Exception): String? {
+    if (e !is GeneralSecurityException && e !is ProviderException) {
+        return null
+    }
+    return "Android Keystore: ${e.javaClass.simpleName}: ${e.message ?: ""}".trimEnd(' ', ':')
+}
 
 /**
  * Encrypts what the module keeps on disk (NF-02): AES-GCM, as Base64 of IV and ciphertext.

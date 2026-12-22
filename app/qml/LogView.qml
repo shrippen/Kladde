@@ -5,7 +5,7 @@ import org.kde.kirigami as Kirigami
 import Kante
 import Kladde.Core
 
-// Log (Lastenheft LF-30, LF-33): one value by hand, checked against plausible ranges
+// Log (Lastenheft LF-33): one value by hand, checked against plausible ranges
 // before it is sent. Blood pressure goes as systolic and diastolic, the pulse with it.
 QQC2.ScrollView {
     id: view
@@ -13,7 +13,7 @@ QQC2.ScrollView {
 
     contentWidth: availableWidth
 
-    readonly property var kinds: [
+    readonly property var forms: [
         { kind: EntryKind.Weight, label: qsTr("Weight"),
           fields: [{ name: "value", label: qsTr("Weight"), unit: "kg" }] },
         { kind: EntryKind.BloodPressure, label: qsTr("Blood pressure"),
@@ -26,12 +26,26 @@ QQC2.ScrollView {
           fields: [{ name: "value", label: qsTr("Body fat"), unit: "%" }] },
         { kind: EntryKind.Mood, label: qsTr("Mood"), fields: [] }
     ]
-    readonly property var current: kinds[kindBox.currentIndex]
+    // Without the kinds whose module is off in HealthLog.
+    readonly property var kinds: forms.filter(f => entry.kinds.indexOf(f.kind) >= 0)
+    // The chosen kind, not its place in the list: what is typed belongs to it.
+    property int kind: EntryKind.Weight
+    readonly property var current: kinds.find(k => k.kind === kind) || kinds[0]
+    onKindsChanged: {
+        if (!kinds.some(k => k.kind === kind)) {
+            choose(kinds[0].kind)
+        }
+    }
     property var values: ({})
     property int mood: 3
     readonly property var entered: current.kind === EntryKind.Mood ? { value: mood } : values
     readonly property var invalid: entry.invalidFields(current.kind, entered)
 
+    function choose(newKind) {
+        kind = newKind
+        values = {}
+        entry.reset()
+    }
     function fresh() {
         const now = new Date()
         dateField.date = now
@@ -67,10 +81,9 @@ QQC2.ScrollView {
             id: kindBox
             Layout.fillWidth: true
             model: view.kinds.map(k => k.label)
-            onActivated: {
-                view.values = {}
-                entry.reset()
-            }
+            // A new list sets the box back to its first line.
+            onModelChanged: currentIndex = view.kinds.indexOf(view.current)
+            onActivated: index => view.choose(view.kinds[index].kind)
             Accessible.name: qsTr("What to log")
         }
 
