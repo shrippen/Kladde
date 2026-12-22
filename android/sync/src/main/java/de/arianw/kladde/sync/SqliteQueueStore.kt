@@ -6,9 +6,13 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteOpenHelper
 import android.util.Log
+import java.security.SecureRandom
 import java.time.Instant
 import java.time.LocalDate
+import java.util.Base64
 import javax.crypto.AEADBadTagException
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * QueueStore in the app's private SQLite database (kladde-sync.db). The bodies of the waiting
@@ -39,7 +43,6 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         db.execSQL("CREATE TABLE record_day (id TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (id, day))")
         db.execSQL("CREATE TABLE seen (kind TEXT PRIMARY KEY, at INTEGER NOT NULL)")
         db.execSQL(CREATE_SENT)
-        db.execSQL(INDEX_SENT)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -65,7 +68,6 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         // 0.2 -> 0.3: what was sent is noted from now on; the window once more fills it.
         if (oldVersion < SENT_VERSION) {
             db.execSQL(CREATE_SENT)
-            db.execSQL(INDEX_SENT)
             readAgain(db)
         }
     }
@@ -146,16 +148,42 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         }
     }
 
-    override fun sentOf(record: String): List<Sent> =
-        readableDatabase.rawQuery("SELECT base, id, content, place FROM sent WHERE record = ?", arrayOf(record)).use { c ->
-            generateSequence { if (c.moveToNext()) Sent(record, c.getString(0), c.getString(1), c.getString(2), c.getString(3)) else null }.toList()
+    override fun sentOf(record: String): List<Sent> {
+        secret // if it was lost, the contents noted with it are emptied first
+        return readableDatabase.rawQuery("SELECT base, id, content, place FROM sent WHERE record = ?", arrayOf(record)).use { c ->
+            generateSequence {
+                if (c.moveToNext()) Sent(record, c.getString(0), c.getString(1), c.getString(2), c.getString(3)) else null
+            }.toList()
         }
+    }
 
-    override fun sharedPlaces(record: String): Set<String> =
-        readableDatabase.rawQuery(
-            "SELECT DISTINCT a.place FROM sent a JOIN sent b ON a.place = b.place AND a.record <> b.record WHERE a.record = ? AND a.place <> ''",
-            arrayOf(record),
-        ).use { c -> generateSequence { if (c.moveToNext()) c.getString(0) else null }.toSet() }
+    override fun fingerprint(text: String): String {
+        val mac = Mac.getInstance(HMAC).apply { init(SecretKeySpec(secret, HMAC)) }
+        return mac.doFinal(text.toByteArray()).take(FINGERPRINT_BYTES).joinToString("") { "%02x".format(it) }
+    }
+
+    private val secret: ByteArray by lazy {
+        val kept = try {
+            value(KEY_SECRET)?.let(seal::open)
+        } catch (_: AEADBadTagException) {
+            null
+        }
+        kept?.let(Base64.getDecoder()::decode) ?: newSecret()
+    }
+
+    private fun newSecret(): ByteArray {
+        val bytes = ByteArray(SECRET_BYTES).also(SecureRandom()::nextBytes)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL("UPDATE sent SET content = ''")
+            putValue(db, KEY_SECRET, seal.close(Base64.getEncoder().encodeToString(bytes)))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return bytes
+    }
 
     private fun putSeen(db: SQLiteDatabase, seen: Map<Kind, Instant>) {
         for ((kind, at) in seen) {
@@ -320,7 +348,10 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         private const val SENT_VERSION = 5 // the table sent
         private const val VERSION = SENT_VERSION
         private const val CREATE_SENT = "CREATE TABLE sent (record TEXT NOT NULL, base TEXT NOT NULL, id TEXT NOT NULL, content TEXT NOT NULL, place TEXT NOT NULL, PRIMARY KEY (record, id))"
-        private const val INDEX_SENT = "CREATE INDEX sent_place ON sent (place)"
+        private const val KEY_SECRET = "fingerprint-secret"
+        private const val HMAC = "HmacSHA256"
+        private const val SECRET_BYTES = 32
+        private const val FINGERPRINT_BYTES = 4
         private const val KEY_ALIAS = "kladde-queue"
         private const val KEY_WIPE = "wipe"
         private const val KEY_CURSOR = "hc.changesToken"

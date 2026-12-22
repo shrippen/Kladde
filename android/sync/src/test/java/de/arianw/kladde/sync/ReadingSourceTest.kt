@@ -22,8 +22,8 @@ class ReadingSourceTest {
     private val types: Set<KClass<out Record>> = setOf(WeightRecord::class, BodyFatRecord::class)
     private val signature = "BodyFatRecord,WeightRecord"
 
-    private fun weight(id: String, kg: Double) =
-        WeightRecord(now.minusSeconds(3600), null, Mass.kilograms(kg), Metadata.manualEntryWithId(id))
+    private fun weight(id: String, kg: Double, hoursAgo: Long = 1) =
+        WeightRecord(now.minusSeconds(3600 * hoursAgo), null, Mass.kilograms(kg), Metadata.manualEntryWithId(id))
 
     @Test
     fun theFirstReadTakesTheWindowAndSetsTheCursor() = runBlocking {
@@ -48,7 +48,8 @@ class ReadingSourceTest {
         val read = ReadingSource(fake.client, types).read("$signature|token-new", zone, 2, now)
 
         assertTrue("getChangesToken" !in fake.calls)
-        assertTrue("readRecords" !in fake.calls)
+        // Around the new one: another app may have it, too.
+        assertEquals(listOf(WeightRecord::class), fake.reads)
         assertEquals(listOf("new"), read.samples.map { it.id })
         assertEquals("$signature|token-next", read.cursor)
     }
@@ -83,7 +84,7 @@ class ReadingSourceTest {
     fun recordsComeOverSeveralPages() = runBlocking {
         val fake = FakeHealthConnect()
         fake.recordsPerPage = 2
-        fake.records = (1..5).map { weight("w$it", 70.0 + it) }
+        fake.records = (1..5).map { weight("w$it", 70.0 + it, it.toLong()) }
 
         val read = ReadingSource(fake.client, types).read(null, zone, 2, now)
 
@@ -96,7 +97,7 @@ class ReadingSourceTest {
     fun changesComeOverSeveralPages() = runBlocking {
         val fake = FakeHealthConnect()
         fake.changesPerPage = 2
-        fake.changes = (1..5).map { UpsertionChange(weight("w$it", 70.0 + it)) }
+        fake.changes = (1..5).map { UpsertionChange(weight("w$it", 70.0 + it, it.toLong())) }
 
         val read = ReadingSource(fake.client, types).read("$signature|token-new", zone, 2, now)
 

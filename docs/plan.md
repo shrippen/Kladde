@@ -151,7 +151,7 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
          Lesen des Rückblicks.
        - **Aus bloßem Fehlen wird nie gelöscht:** Auf einem neuen Telefon oder ohne Berechtigung
          fehlt alles. Gründe sind nur: von Health Connect als gelöscht gemeldet, durch eine neue
-         Fassung ersetzt, durch eine vorrangige App verdrängt (Schritt 4).
+         Fassung ersetzt, durch eine vorrangige App verdrängt.
        - Ändern sich die erlaubten Arten oder wird alles neu gelesen, kommen zuerst die Änderungen
          zum alten Lesestand, dann der neue.
        - Ein Server vor 1.50 bekommt nichts; Gelesenes wartet auf dem Telefon.
@@ -160,8 +160,13 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
          als Korrektur.
        - [ ] Stand vom Server lesen (`externalId` in `/api/measurements`), wo das Telefon ihn nicht
              kennt: nach neuer Anmeldung und für Nächte aus der Zeit vor 0.3.
-4. [ ] **Keine doppelten Einzelwerte, spät gelieferte Nächte** (LF-15): App-Reihenfolge auch für
-       Einzelwerte; das Verdrängte wird gelöscht und ersetzt.
+4. [x] **Keine doppelten Einzelwerte, spät gelieferte Nächte** (LF-15, `Readings.kt`, `Sessions.kt`):
+       - App-Reihenfolge auch für Einzelwerte; das Verdrängte wird gelöscht und ersetzt, und
+         kommt wieder, wenn der vorrangige Wert geht. Ebenso bei Nächten und Trainings.
+       - Dieselbe Messung: gleiche Art, zwei Apps, höchstens eine Minute auseinander.
+       - Zwei Werte einer App zur selben Zeit: der zuletzt geschriebene; HealthLog hat dort nur
+         für einen Platz.
+       - Prüfsummen in `sent` mit geheimem Schlüssel, damit niemand den Wert errät (NF-02).
 5. [ ] **Warteschlange für Eingaben** (LF-25): in `core/`, verschlüsselt, mit
        `Idempotency-Key`; Wartendes sichtbar, Abgelehntes mit Grund.
 6. [ ] **Zwischenspeicher** (LF-26, LF-27), verschlüsselt: Startseite und Verläufe mit Stand;

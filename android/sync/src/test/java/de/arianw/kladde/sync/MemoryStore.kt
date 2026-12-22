@@ -78,10 +78,7 @@ class MemoryStore : QueueStore {
 
     override fun sentOf(record: String): List<Sent> = sent[record].orEmpty()
 
-    override fun sharedPlaces(record: String): Set<String> {
-        val others = (sent - record).values.flatten().map { it.place }.toSet()
-        return sentOf(record).map { it.place }.filter { it.isNotEmpty() && it in others }.toSet()
-    }
+    override fun fingerprint(text: String): String = "%08x".format(text.hashCode())
 
     override fun daysOf(recordId: String): Set<LocalDate> = days[recordId].orEmpty()
 

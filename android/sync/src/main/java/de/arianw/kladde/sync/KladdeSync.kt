@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.Record
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -21,6 +22,7 @@ import org.json.JSONObject
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import kotlin.reflect.KClass
 
 /**
  * What the Qt app calls through JNI (static methods, strings in and out). Everything else
@@ -36,6 +38,7 @@ object KladdeSync {
     private const val DEFAULT_INTERVAL = 60L // LF-13
     private const val MIN_INTERVAL = 15L     // WorkManager's floor
     private const val DEFAULT_BACKFILL = 30L
+    private val READINGS_LOOK: Duration = Duration.ofDays(30)
     const val PERMISSION_REQUEST = 4711
 
     /** Without these the sync has nothing to do: the watch's kinds, history, background. */
@@ -249,7 +252,7 @@ object KladdeSync {
     /**
      * Per [Ranked] kind (by key), the apps that wrote it within the backfill window, in the
      * user's order, with their names: `{"sleep": [{"app": "coredevices.coreapp", "label":
-     * "Pebble"}, …], "workouts": […]}`. A kind not allowed has none. Reads Health Connect.
+     * "Pebble"}, …], "workouts": […], "readings": […]}`. A kind not allowed has none. Reads Health Connect.
      */
     @JvmStatic
     fun appsJson(context: Context): String {
@@ -265,8 +268,8 @@ object KladdeSync {
         runBlocking {
             val granted = runCatching { client.permissionController.getGrantedPermissions() }.getOrDefault(emptySet())
             for (kind in Ranked.entries) {
-                val allowed = kind.types.all { HealthPermission.getReadPermission(it) in granted }
-                val seen = if (allowed) runCatching { appsOf(kind, client, start, now) }.getOrDefault(emptySet()) else emptySet()
+                val allowed = kind.types.filter { HealthPermission.getReadPermission(it) in granted }.toSet()
+                val seen = if (allowed.isEmpty()) emptySet() else runCatching { appsOf(kind, allowed, client, start, now) }.getOrDefault(emptySet())
                 out.put(kind.key, JSONArray(AppOrder.shown(order.of(kind).current, seen).map {
                     JSONObject().put("app", it).put("label", labelOf(context.packageManager, it))
                 }))
@@ -283,9 +286,11 @@ object KladdeSync {
         order.set(ranked, AppOrder.stored(order.of(ranked).current, apps.split(",").filter { it.isNotEmpty() }), Instant.now())
     }
 
-    private suspend fun appsOf(kind: Ranked, client: HealthConnectClient, start: Instant, now: Instant): Set<String> = when (kind) {
+    private suspend fun appsOf(kind: Ranked, allowed: Set<KClass<out Record>>, client: HealthConnectClient, start: Instant, now: Instant): Set<String> = when (kind) {
         Ranked.SLEEP -> SleepSource(client).apps(start, now)
         Ranked.WORKOUTS -> WorkoutSource(client).apps(start, now)
+        // Many a day (SpO₂): the last month tells who writes.
+        Ranked.READINGS -> ReadingSource(client, allowed).apps(maxOf(start, now - READINGS_LOOK), now)
     }
 
     /** The app's name as the launcher shows it; the package where Android does not say. */

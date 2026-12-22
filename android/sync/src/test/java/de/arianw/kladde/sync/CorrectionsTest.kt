@@ -12,6 +12,7 @@ import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Mass
 import androidx.health.connect.client.units.Pressure
@@ -59,6 +60,14 @@ abstract class CorrectionsTest {
     private fun training(id: String, from: String, to: String) =
         ExerciseSessionRecord(at(from), null, at(to), null, Metadata.manualEntryWithId(id), ExerciseSessionRecord.EXERCISE_TYPE_RUNNING)
 
+    /** [record] as written by [app] (Health Connect sets that itself), last at [modified]. */
+    private fun <T : Record> by(app: String, record: T, modified: String = "01T00:00"): T {
+        fun put(field: String, value: Any) = Metadata::class.java.getDeclaredField(field).apply { isAccessible = true }.set(record.metadata, value)
+        put("dataOrigin", DataOrigin(app))
+        put("lastModifiedTime", at(modified))
+        return record
+    }
+
     /** One run an hour later: the phone holds what it held, with [changed] (told [first] or last) and without [deleted]. */
     private fun sync(vararg changed: Record, deleted: List<String> = emptyList(), first: Boolean = false) = runBlocking {
         val ids = changed.map { it.metadata.id } + deleted
@@ -86,7 +95,7 @@ abstract class CorrectionsTest {
             }, Trigger.BACKGROUND, now,
             readings = { cursor, z, n ->
                 tell(dayKinds = false)
-                ReadingSource(phone.client, types).read(cursor, z, days, n, from::sharedPlaces)
+                ReadingSource(phone.client, types).read(cursor, z, days, n, from::sentOf)
             },
             sleep = { cursor, since, z, n -> SleepSource(phone.client).read(cursor, since, z, days, n, from::daysOf) },
             workouts = { cursor, since, z, n -> WorkoutSource(phone.client).read(cursor, since, z, days, n, from::daysOf) },
@@ -225,16 +234,15 @@ abstract class CorrectionsTest {
 
     @Test
     fun oneOfTwoReadingsAtTheSameTimeIsDeleted() {
-        // Two apps, one weighing: HealthLog holds one row for both.
         sync(weight("a", "04T07:00", 72.4), weight("b", "04T07:00", 72.4))
-        sync(deleted = listOf("b"))
+        sync(deleted = listOf("a"))
         assertEquals(listOf("72.4 at 2001-03-04T07:00:00.000Z"), server.values)
     }
 
     @Test
     fun oneOfTwoReadingsAtTheSameTimeIsMoved() {
         sync(weight("a", "04T07:00", 72.4), weight("b", "04T07:00", 72.4))
-        sync(weight("b", "04T08:00", 72.4))
+        sync(weight("a", "04T08:00", 72.4))
         assertEquals(listOf("72.4 at 2001-03-04T07:00:00.000Z", "72.4 at 2001-03-04T08:00:00.000Z"), server.values)
     }
 
@@ -256,7 +264,7 @@ abstract class CorrectionsTest {
         sync(*(ours + theirs).toTypedArray())
         phone.reads.clear()
 
-        sync(deleted = theirs.map { it.metadata.id })
+        sync(deleted = ours.map { it.metadata.id })
         assertEquals(50, server.values.size)
         assertEquals(1, phone.reads.count { it == WeightRecord::class })
     }
@@ -264,7 +272,7 @@ abstract class CorrectionsTest {
     @Test
     fun aReadingDeletedInHealthLogStaysSoWhenAnotherOfItsDayChanges() {
         sync(weight("a", "04T07:00", 72.4), weight("b", "04T07:00", 72.4), weight("c", "04T09:00", 72.0))
-        server.personDeletes("hc:b")
+        server.personDeletes("hc:a")
         sync(weight("c", "04T09:00", 71.0))
         assertEquals(listOf("71.0 at 2001-03-04T09:00:00.000Z"), server.values)
     }
@@ -274,7 +282,7 @@ abstract class CorrectionsTest {
         zone = ZoneId.of("Europe/Berlin")
         sync(weight("a", "03T22:30", 72.4), weight("b", "03T22:30", 72.4))
         zone = ZoneId.of("Asia/Tokyo")
-        sync(deleted = listOf("b"))
+        sync(deleted = listOf("a"))
         assertEquals(listOf("72.4 at 2001-03-03T22:30:00.000Z"), server.values)
     }
 
@@ -301,7 +309,76 @@ abstract class CorrectionsTest {
         assertEquals(1, server.sessions.size)
     }
 
+    // Two apps (LF-15); the order: SCALE, then COPY
+
+    private fun ofScale(time: String, kg: Double = 72.4) = by(SCALE, weight("scale", time, kg))
+
+    /** The same weighing, passed on by another app 20 seconds late. */
+    private fun ofCopy(time: String, kg: Double = 72.4) =
+        by(COPY, WeightRecord(at(time).plusSeconds(20), null, Mass.kilograms(kg), Metadata.manualEntryWithId("copy")))
+
+    @Test
+    fun aWeighingOfTwoAppsCountsOnce() {
+        sync(ofCopy("04T07:00"), ofScale("04T07:00"))
+        assertEquals(listOf("72.4 at 2001-03-04T07:00:00.000Z"), server.values)
+    }
+
+    @Test
+    fun theFirstAppsWeighingReplacesTheOtherOneSentBefore() {
+        sync(ofCopy("04T07:00", 72.0))
+        assertEquals(listOf("72.0 at 2001-03-04T07:00:20.000Z"), server.values)
+        sync(ofScale("04T07:00"))
+        assertEquals(listOf("72.4 at 2001-03-04T07:00:00.000Z"), server.values)
+        sync(ofCopy("04T07:00", 72.1))
+        assertEquals(listOf("72.4 at 2001-03-04T07:00:00.000Z"), server.values)
+    }
+
+    @Test
+    fun theOtherAppsWeighingComesBackWhenTheFirstGoes() {
+        sync(ofCopy("04T07:00", 72.0), ofScale("04T07:00"))
+        sync(deleted = listOf("scale"))
+        assertEquals(listOf("72.0 at 2001-03-04T07:00:20.000Z"), server.values)
+        sync(ofScale("04T07:00"))
+        assertEquals(listOf("72.4 at 2001-03-04T07:00:00.000Z"), server.values)
+        sync(ofScale("04T09:00"))
+        assertEquals(listOf("72.0 at 2001-03-04T07:00:20.000Z", "72.4 at 2001-03-04T09:00:00.000Z"), server.values)
+    }
+
+    @Test
+    fun twoWeighingsMinutesApartAreTwo() {
+        sync(ofCopy("04T07:05"), ofScale("04T07:00"))
+        assertEquals(2, server.values.size)
+    }
+
+    @Test
+    fun aWeighingOfTwoAppsSentBeforeThePhoneKeptCount() {
+        val old = Mapper.map(listOf(ofCopy("04T07:00"), ofScale("04T07:00")).flatMap(RecordSamples::samplesOf), zone)
+        server.postBatch(Target.MEASUREMENTS, Batches.make(old.entries, Trigger.MANUAL).single().body, "k")
+        assertEquals(2, server.values.size)
+        sync(ofCopy("04T07:00"), ofScale("04T07:00"))
+        assertEquals(listOf("72.4 at 2001-03-04T07:00:00.000Z"), server.values)
+    }
+
+    @Test
+    fun aCorrectionBesideAnotherReadingOfTheAppOutlivesReadingAgain() {
+        sync(by(SCALE, weight("a", "04T07:00", 72.4)), by(SCALE, weight("b", "04T07:00", 72.4)))
+        sync(by(SCALE, weight("a", "04T07:00", 71.9), modified = "04T10:00"), first = true)
+        store.resetCursor()
+        sync()
+        assertEquals(listOf("71.9 at 2001-03-04T07:00:00.000Z"), server.values)
+    }
+
     // Sleep
+
+    @Test
+    fun aNightOfTheFirstAppDeliveredLate() {
+        sync(by(COPY, night("late", Triple("03T23:00", "04T05:00", light))))
+        assertEquals(1, server.stages.size)
+        sync(by(RecordSamples.PEBBLE_APP, night("watch", Triple("03T23:10", "04T05:10", deep))))
+        assertEquals(listOf("4 2001-03-03T23:10:00.000Z"), server.stages)
+        sync(deleted = listOf("watch"))
+        assertEquals(listOf("3 2001-03-03T23:00:00.000Z"), server.stages)
+    }
 
     private val light = 4
     private val deep = 5
@@ -384,6 +461,13 @@ abstract class CorrectionsTest {
         assertEquals(mapOf("hc:t" to "2001-03-04T08:00:00Z"), server.sessions)
     }
 
+    @Test
+    fun aTrainingOfTheFirstAppDeliveredLate() {
+        sync(by(COPY, training("t", "04T07:00", "04T07:30")))
+        sync(by(WorkoutMapper.FREELETICS_APP, training("f", "04T07:05", "04T07:35")))
+        assertEquals(mapOf("hc:f" to "2001-03-04T07:35:00Z"), server.sessions)
+    }
+
     // Day totals and heart rate
 
     private fun steps(id: String, from: String) =
@@ -431,6 +515,11 @@ abstract class CorrectionsTest {
         phone.buckets = mapOf(at("04T07:00") to Triple(60L, 60L, 60L))
         sync(pulse("04T07:00"))
         assertEquals(listOf("stats:${Mapper.HEART_RATE_ID}:2001-03-04T07:00:00.000Z"), server.ids)
+    }
+
+    private companion object {
+        const val SCALE = "com.example.scale"
+        const val COPY = "org.example.copy"
     }
 }
 

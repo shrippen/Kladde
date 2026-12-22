@@ -25,6 +25,8 @@ class SessionGroup(val sessions: List<Session>) {
     val start: Instant get() = first.start
     val end: Instant get() = sessions.maxOf { it.end }
 
+    fun overlaps(other: SessionGroup): Boolean = other.start < end && start < other.end
+
     /** The local days it touches. */
     fun days(zone: ZoneId): Set<LocalDate> = DayWindow.range(Mapper.dayOf(start, zone), Mapper.dayOf(end, zone))
 
@@ -48,6 +50,12 @@ class Ranking(val current: List<String>, val past: List<Era> = emptyList()) {
 
     fun at(start: Instant): List<String> =
         past.filter { start.isBefore(it.until) }.minByOrNull { it.until }?.order ?: current
+
+    /** The app in force first; those not in the order last, by name (as AppOrder.shown lists them). */
+    fun <T> by(app: (T) -> String, start: (T) -> Instant): Comparator<T> = compareBy(
+        { at(start(it)).let { order -> order.indexOf(app(it)).takeIf { i -> i >= 0 } ?: order.size } },
+        { if (app(it) in at(start(it))) "" else app(it) },
+    )
 
     /** After the user set [order] at [now]; the order before stays for what began until then. */
     fun changed(order: List<String>, now: Instant): Ranking =
@@ -88,12 +96,15 @@ class SessionChanges(val days: Set<LocalDate>, val gone: Set<String> = emptySet(
  *
  * Sessions of one app and type at most [MAX_GAP] apart are one group. Where groups of two
  * apps overlap, only the one whose app comes first in the order stays; apps not in the order
- * come last, by name (as the app lists them, AppOrder.shown). HealthLog keeps the first write, so a group goes only once it ended `settle`
- * ago: by then its sections and the other apps' sessions are in.
+ * come last, by name. A group goes only once it ended `settle` ago: by then its sections and
+ * mostly the other apps' sessions are in; one that comes later takes the place of the one sent.
  */
 object Sessions {
 
     val MAX_GAP: Duration = Duration.ofMinutes(5)
+
+    /** The groups to send, and the sessions they leave no room for: one sent before is taken back. */
+    class Choice(val sent: List<SessionGroup>, val displaced: Set<String>)
 
     /**
      * The groups to send: merged, overlaps resolved, settled at [now], and touching [days]
@@ -107,23 +118,25 @@ object Sessions {
         now: Instant,
         settle: Duration,
         since: Instant? = null,
-    ): List<SessionGroup> {
-        val rank = { g: SessionGroup -> ranking.at(g.start).let { o -> o.indexOf(g.first.app).takeIf { it >= 0 } ?: o.size } }
-        val unknown = { g: SessionGroup -> if (g.first.app in ranking.at(g.start)) "" else g.first.app }
+    ): Choice {
         val kept = mutableListOf<SessionGroup>()
+        val lost = mutableListOf<SessionGroup>()
 
-        for (g in merge(sessions).sortedWith(compareBy({ rank(it) }, { unknown(it) }, { it.start }))) {
-            if (kept.none { it.start < g.end && g.start < it.end }) {
+        for (g in merge(sessions).sortedWith(ranking.by<SessionGroup>({ it.first.app }, { it.start }).thenBy { it.start })) {
+            if (kept.none { it.overlaps(g) }) {
                 kept += g
+            } else {
+                lost += g
             }
         }
 
-        return kept.filter { g ->
+        val sent = kept.filter { g ->
             val settledAt = g.end.plus(settle)
             val changed = Mapper.dayOf(g.start, zone) in days || Mapper.dayOf(g.end, zone) in days
             val newlySettled = since != null && settledAt.isAfter(since)
             !settledAt.isAfter(now) && (changed || newlySettled)
         }.sortedBy { it.start }
+        return Choice(sent, lost.filter { l -> sent.any(l::overlaps) }.flatMap { l -> l.sessions.map { it.id } }.toSet())
     }
 
     /** Sessions of one app and type, at most [MAX_GAP] apart, as one group. */

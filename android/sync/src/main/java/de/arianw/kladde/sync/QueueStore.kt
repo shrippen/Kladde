@@ -58,8 +58,12 @@ interface QueueStore {
     /** What HealthLog holds of a record (Revisions), counting what still waits here. */
     fun sentOf(record: String): List<Sent>
 
-    /** The places (Revisions.placeOf) of a record's entries where another record has one too. */
-    fun sharedPlaces(record: String): Set<String>
+    /**
+     * A short hash of an entry's content, with a secret of its own: a plain one would give the
+     * value away to whoever tries them all. If the secret is lost, the contents noted before
+     * become empty.
+     */
+    fun fingerprint(text: String): String
 
     /** The next run reads everything again, after the changes since the last one (Cursor.again). */
     fun resetCursor()

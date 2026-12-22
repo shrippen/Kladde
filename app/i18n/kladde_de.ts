@@ -4,12 +4,12 @@
 <context>
     <name>Account</name>
     <message>
-        <location filename="../account.cpp" line="106"/>
+        <location filename="../account.cpp" line="101"/>
         <source>The address must start with https://</source>
         <translation>Die Adresse muss mit https:// beginnen</translation>
     </message>
     <message>
-        <location filename="../account.cpp" line="119"/>
+        <location filename="../account.cpp" line="114"/>
         <source>No HealthLog at this address</source>
         <translation>Unter dieser Adresse antwortet kein HealthLog</translation>
     </message>
@@ -169,7 +169,7 @@
         <translation>Werte kommen von der Uhr und aus „Erfassen“ hierher.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="104"/>
+        <location filename="../qml/HomeView.qml" line="103"/>
         <source>Last 7 days · %1</source>
         <translation>Letzte 7 Tage · %1</translation>
     </message>
@@ -406,118 +406,123 @@
         <translation>nie</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="50"/>
+        <location filename="../qml/MoreView.qml" line="59"/>
         <source>Up</source>
         <translation>Hoch</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="57"/>
+        <location filename="../qml/MoreView.qml" line="66"/>
         <source>Down</source>
         <translation>Runter</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="76"/>
+        <location filename="../qml/MoreView.qml" line="85"/>
         <source>Watch sync</source>
         <translation>Uhr-Abgleich</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="82"/>
-        <location filename="../qml/MoreView.qml" line="96"/>
+        <location filename="../qml/MoreView.qml" line="91"/>
+        <location filename="../qml/MoreView.qml" line="105"/>
         <source>Health Connect</source>
         <translation>Health Connect</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="97"/>
+        <location filename="../qml/MoreView.qml" line="106"/>
         <source>No access to the watch&apos;s data</source>
         <translation>Kein Zugriff auf die Daten der Uhr</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="99"/>
+        <location filename="../qml/MoreView.qml" line="108"/>
         <source>Last upload %1</source>
         <translation>Zuletzt hochgeladen %1</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="103"/>
+        <location filename="../qml/MoreView.qml" line="112"/>
         <source>Allow access</source>
         <translation>Zugriff erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="103"/>
+        <location filename="../qml/MoreView.qml" line="112"/>
         <source>Allow more kinds</source>
         <translation>Weitere Arten erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="111"/>
+        <location filename="../qml/MoreView.qml" line="120"/>
         <source>Silent for two days</source>
         <translation>Seit zwei Tagen still</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="119"/>
+        <location filename="../qml/MoreView.qml" line="128"/>
         <source>Last run</source>
         <translation>Letzter Lauf</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="124"/>
+        <location filename="../qml/MoreView.qml" line="133"/>
         <source>Waiting</source>
         <translation>Wartend</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="129"/>
+        <location filename="../qml/MoreView.qml" line="138"/>
         <source>Sync now</source>
         <translation>Jetzt abgleichen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="136"/>
+        <location filename="../qml/MoreView.qml" line="145"/>
         <source>Every</source>
         <translation>Alle</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="137"/>
+        <location filename="../qml/MoreView.qml" line="146"/>
         <source>Minutes between background runs; Android allows 15 at the least.</source>
         <translation>Minuten zwischen zwei Läufen im Hintergrund; Android erlaubt mindestens 15.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="148"/>
+        <location filename="../qml/MoreView.qml" line="157"/>
         <source>Days to read back</source>
         <translation>Tage zurück lesen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="149"/>
+        <location filename="../qml/MoreView.qml" line="158"/>
         <source>On the first run and after reading again.</source>
         <translation>Beim ersten Lauf und nach „Alles neu lesen“.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="158"/>
+        <location filename="../qml/MoreView.qml" line="167"/>
         <source>Read everything again</source>
         <translation>Alles neu lesen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="165"/>
+        <location filename="../qml/MoreView.qml" line="174"/>
         <source>App order</source>
         <translation>App-Reihenfolge</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="172"/>
-        <source>Where two apps saw the same night or training, the upper one&apos;s goes to HealthLog. Applies to nights and trainings that begin from now on; those before keep the order they were sent by.</source>
-        <translation>Sahen zwei Apps dieselbe Nacht oder dasselbe Training, geht das der oberen an HealthLog. Gilt für Nächte und Trainings, die ab jetzt beginnen; frühere behalten die Reihenfolge, mit der sie gesendet wurden.</translation>
+        <location filename="../qml/MoreView.qml" line="181"/>
+        <source>Where two apps wrote the same night, training or reading, the upper one&apos;s goes to HealthLog. Applies to what begins from now on; what was before keeps the order it was sent by.</source>
+        <translation>Haben zwei Apps dieselbe Nacht, dasselbe Training oder denselben Wert geschrieben, geht der Eintrag der oberen an HealthLog. Gilt für alles, was ab jetzt beginnt; Früheres behält die Reihenfolge, in der es gesendet wurde.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="177"/>
+        <location filename="../qml/MoreView.qml" line="186"/>
         <source>Sleep</source>
         <translation>Schlaf</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="184"/>
+        <location filename="../qml/MoreView.qml" line="193"/>
         <source>Trainings</source>
         <translation>Training</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="192"/>
+        <location filename="../qml/MoreView.qml" line="200"/>
+        <source>Weight and other single readings</source>
+        <translation>Gewicht und andere Einzelwerte</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="208"/>
         <source>Account</source>
         <translation>Konto</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="201"/>
+        <location filename="../qml/MoreView.qml" line="217"/>
         <source>Sign out</source>
         <translation>Abmelden</translation>
     </message>
