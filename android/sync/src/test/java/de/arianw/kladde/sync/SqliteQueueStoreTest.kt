@@ -1,0 +1,121 @@
+package de.arianw.kladde.sync
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.Instant
+import javax.crypto.KeyGenerator
+
+/** A seal with a key of its own; the JVM has no Android Keystore. */
+fun testSeal(): Seal {
+    val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+    return Seal { key }
+}
+
+/** What only the database on disk has: encryption, updates from earlier versions. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class SqliteQueueStoreTest {
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val now = Instant.parse("2001-03-04T12:00:00Z")
+
+    @Before
+    fun startEmpty() {
+        context.deleteDatabase(SqliteQueueStore.NAME)
+    }
+
+    @Test
+    fun noReadingIsOnDiskInPlainText() {
+        SqliteQueueStore(context, testSeal()).use {
+            it.enqueue(listOf(Batch(SECRET, "a", 1)), "cursor", emptyMap(), emptyMap())
+            it.replace("a", Batch(SECRET, "b", 1))
+        }
+        assertFalse(filesContain(SECRET))
+    }
+
+    @Test
+    fun anUpdateKeepsWhatWaitsAndEncryptsIt() {
+        createVersion3 { db ->
+            db.execSQL("INSERT INTO pending (key, body, size, created, attempts, due) VALUES ('a', '$SECRET', 2, 0, 3, 0)")
+            db.execSQL("INSERT INTO pending (key, body, size, created, due, target) VALUES ('b', '{}', 1, 0, 0, 'WORKOUTS')")
+            db.execSQL("INSERT INTO kv VALUES ('hc.changesToken', 'cursor')")
+        }
+
+        SqliteQueueStore(context, testSeal()).use {
+            val first = it.next(now)!!
+            assertEquals(SECRET, first.batch.body)
+            assertEquals(3, first.attempts)
+            assertEquals("cursor", it.cursor())
+
+            it.done("a")
+            assertEquals("{}", it.next(now)!!.batch.body)
+            assertEquals(Target.WORKOUTS, it.next(now)!!.batch.target)
+        }
+    }
+
+    @Test
+    fun anUpdateLeavesNoPlainTextBehind() {
+        createVersion3 { db ->
+            // One waits, a longer one was uploaded: SQLite leaves its text in the freed pages.
+            db.execSQL("INSERT INTO pending (key, body, size, created, due) VALUES ('a', '$SECRET', 2, 0, 0)")
+            db.execSQL("INSERT INTO pending (key, body, size, created, due) VALUES ('b', '${SECRET.repeat(500)}', 2, 0, 0)")
+            db.execSQL("DELETE FROM pending WHERE key = 'b'")
+        }
+        SqliteQueueStore(context, testSeal()).use { it.pendingCount() }
+        assertFalse(filesContain(SECRET))
+    }
+
+    @Test
+    fun aLostKeyReadsEverythingAgain() {
+        SqliteQueueStore(context, testSeal()).use {
+            it.enqueue(listOf(Batch(SECRET, "a", 1)), "cursor", emptyMap(), emptyMap())
+            it.enqueue(Stream.SLEEP, listOf(Batch(SECRET, "b", 1)), "sleep", now, emptyMap())
+        }
+
+        SqliteQueueStore(context, testSeal()).use {
+            assertNull(it.next(now))
+            assertEquals(0, it.pendingCount())
+            assertNull(it.cursor())
+            assertNull(it.cursor(Stream.SLEEP))
+        }
+    }
+
+    /** The database as 0.2 left it. */
+    private fun createVersion3(fill: (SQLiteDatabase) -> Unit) {
+        val file = context.getDatabasePath(SqliteQueueStore.NAME)
+        file.parentFile!!.mkdirs()
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.CREATE_IF_NECESSARY or SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
+            // Some SQLite builds overwrite or cut off what is deleted; the update must not rely on it.
+            db.execSQL("PRAGMA auto_vacuum = NONE")
+            db.rawQuery("PRAGMA secure_delete = OFF", null).use { it.moveToFirst() }
+            db.execSQL("CREATE TABLE pending (key TEXT PRIMARY KEY, body TEXT NOT NULL, size INTEGER NOT NULL, created INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL, target TEXT NOT NULL DEFAULT 'MEASUREMENTS')")
+            db.execSQL("CREATE TABLE kv (name TEXT PRIMARY KEY, value TEXT)")
+            db.execSQL("CREATE TABLE record_day (id TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (id, day))")
+            db.execSQL("CREATE TABLE seen (kind TEXT PRIMARY KEY, at INTEGER NOT NULL)")
+            fill(db)
+            db.version = 3
+        }
+        assertTrue(filesContain(SECRET))
+    }
+
+    /** Looks into the database and whatever SQLite keeps beside it (journal, WAL). */
+    private fun filesContain(text: String): Boolean {
+        val dir: File = context.getDatabasePath(SqliteQueueStore.NAME).parentFile!!
+        return dir.listFiles()!!.any { text in String(it.readBytes(), Charsets.ISO_8859_1) }
+    }
+
+    private companion object {
+        const val SECRET = """{"entries":[{"value":72.5,"externalId":"kladde-test-1"}]}"""
+    }
+}

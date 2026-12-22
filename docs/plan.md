@@ -137,8 +137,9 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
 
 1. [ ] **Server verstehen** (LF-06, LF-07): Version, Fähigkeiten und Module in `core/`, ein Objekt
        in `app/`, Anzeige unter „Mehr“; Prüfung der Antworten gegen den OpenAPI-Vertrag (NF-07).
-2. [ ] **Vorhandene Warteschlange verschlüsseln** (NF-02): Messwerte liegen heute im Klartext in
-       `kladde-sync.db`. Wartendes wird übernommen.
+2. [x] **Vorhandene Warteschlange verschlüsseln** (NF-02): Der Inhalt wartender Pakete in
+       `kladde-sync.db` ist verschlüsselt, der Schlüssel liegt im Android Keystore. Wartendes wird
+       übernommen; geht der Schlüssel verloren, liest der nächste Lauf neu.
 3. [ ] **Löschen und Korrigieren** (LF-12):
        - Einzelwerte und Schlaf: alte Id löschen, danach den neuen Stand mit neuer Id senden
          (Datensatz und Fassung). Tagessummen und Puls-Blöcke überschreiben unter derselben Id;

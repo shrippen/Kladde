@@ -14,6 +14,6 @@ class UploaderSqliteTest : UploaderTest() {
     override fun newStore(): QueueStore {
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.deleteDatabase(SqliteQueueStore.NAME)
-        return SqliteQueueStore(context)
+        return SqliteQueueStore(context, testSeal())
     }
 }
