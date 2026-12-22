@@ -92,6 +92,9 @@ public:
     void retry(const QByteArray &id);
     // Sends what waits, now.
     void flush();
+    // The app is in front again: as flush, but a silent keychain keeps its pause (it may
+    // have been its own prompt that was closed).
+    void resume();
 
 Q_SIGNALS:
     void changed();
@@ -120,6 +123,7 @@ private:
     void learnAccount();
     void assign();
     QString account() const;
+    void send();
     void sendNext();
     void settle(const QByteArray &id, const ApiReply &reply, bool wasUncertain);
     Run postpone(OutboxItem &item, const ApiReply &reply, bool wasUncertain);

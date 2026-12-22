@@ -22,17 +22,17 @@
 <context>
     <name>Entry</name>
     <message>
-        <location filename="../entry.cpp" line="122"/>
+        <location filename="../entry.cpp" line="127"/>
         <source>Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.</source>
         <translation>Frühere Einträge lassen sich nicht lesen: Der Schlüsselbund des Systems gibt keinen Schlüssel dafür her. Kladde versucht es bei jedem Start wieder.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="125"/>
-        <source>Entries of an earlier start wait here, but the system keychain does not give their key right now. Nothing is lost; Kladde keeps asking.</source>
-        <translation>Hier warten frühere Einträge, aber der Schlüsselbund des Systems gibt ihren Schlüssel gerade nicht her. Nichts ist verloren; Kladde fragt weiter nach.</translation>
+        <location filename="../entry.cpp" line="130"/>
+        <source>Entries of an earlier start wait here, but the system keychain does not give their key right now. Kladde keeps asking.</source>
+        <translation>Hier warten Einträge von einem früheren Start, aber der Schlüsselbund des Systems gibt ihren Schlüssel gerade nicht her. Kladde fragt weiter nach.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="128"/>
+        <location filename="../entry.cpp" line="124"/>
         <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.</source>
         <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht, oder Kladde läuft doppelt.</translation>
     </message>

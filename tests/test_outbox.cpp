@@ -534,6 +534,18 @@ private Q_SLOTS:
         QVERIFY(app.outbox.findChildren<QTimer *>().first()->isActive());
     }
 
+    void comingBackDoesNotAskASilentKeychainAtOnce()
+    {
+        leave72();
+        m_secrets.silent = true;
+        App app(&m_secrets, m_file);
+        const int asked = m_secrets.asked;
+        for (int i = 0; i < 5; ++i) {
+            app.outbox.resume();
+        }
+        QCOMPARE(m_secrets.asked, asked);
+    }
+
     void aRenamedAccountIsTheSame()
     {
         leave72();

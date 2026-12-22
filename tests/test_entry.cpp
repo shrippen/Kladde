@@ -4,7 +4,9 @@
 #include "secretstore.h"
 
 #include <QCoreApplication>
+#include <QFile>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 
 namespace {
@@ -17,6 +19,15 @@ QVariantMap value(const char *text)
 } // namespace
 
 // EntryKind must mean the same kind in the core (validation and ranges come from there).
+// A keychain that gives nothing and takes nothing.
+class ShutSecretStore : public kladde::MemorySecretStore
+{
+public:
+    void read(const QString &, ReadDone done) override { done(answer, {}); }
+    void write(const QString &, const QString &, Done done) override { done(false); }
+    kladde::SecretRead answer = kladde::SecretRead::NoAnswer;
+};
+
 class TestEntry : public QObject
 {
     Q_OBJECT
@@ -42,6 +53,31 @@ private Q_SLOTS:
         QCOMPARE(entry.invalidFields(kladde::EntryKind::Mood, value("100")), bad);
         QCOMPARE(entry.invalidFields(kladde::EntryKind::BloodPressure, {}),
                  (QStringList{QStringLiteral("systolic"), QStringLiteral("diastolic")}));
+    }
+
+    void anEntryOnlyInMemoryIsAlwaysSaid()
+    {
+        // The queue of an earlier start, its key kept back or not to be had: neither message
+        // may hide that the new entry goes when Kladde closes.
+        for (const kladde::SecretRead answer : {kladde::SecretRead::NoAnswer, kladde::SecretRead::Missing}) {
+            QTemporaryDir dir;
+            QFile file(dir.filePath(QStringLiteral("outbox")));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("some-key\nsealed");
+            file.close();
+            ShutSecretStore secrets;
+            secrets.answer = answer;
+            kladde::Session session(&secrets);
+            Modules modules(&session);
+            kladde::Outbox outbox(&session, &secrets, file.fileName());
+            Entry entry(&outbox, &modules);
+            entry.save(kladde::EntryKind::Weight, value("72.5"), QDateTime::currentDateTime(), {});
+            QVERIFY(!outbox.kept());
+            const QString said = entry.warning();
+            QVERIFY2(said.contains(QLatin1String("lost when Kladde closes")), qPrintable(said));
+            QVERIFY2(said.contains(QLatin1String("earlier start")), qPrintable(said));
+            QVERIFY2(!said.contains(QLatin1String("Nothing is lost")), qPrintable(said));
+        }
     }
 
     void aSavedEntryIsListedUntilItArrived()

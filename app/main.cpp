@@ -109,7 +109,7 @@ static void flushWhenOpened(QGuiApplication &app, kladde::Outbox &outbox)
 {
     QObject::connect(&app, &QGuiApplication::applicationStateChanged, &outbox, [&outbox](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive) {
-            outbox.flush();
+            outbox.resume();
         }
     });
 }

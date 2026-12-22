@@ -322,6 +322,45 @@ private Q_SLOTS:
         item->setParentItem(nullptr);
     }
 
+    void signingOutAsksAboutALostQueue()
+    {
+        FakeSync::apps = Apps;
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("outbox"));
+        QFile aside(file + QStringLiteral(".some-key.unreadable"));
+        QVERIFY(aside.open(QIODevice::WriteOnly));
+        aside.write("some-key\nsealed");
+        aside.close();
+
+        MemorySecretStore secrets;
+        SyncBridge sync;
+        Account account(&secrets, &sync);
+        Modules modules(account.session());
+        kladde::Outbox outbox(account.session(), &secrets, file);
+        Entry entry(&outbox, &modules);
+        QVERIFY(entry.lost());
+
+        QQmlEngine engine;
+        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        QQuickWindow window;
+        std::unique_ptr<QQuickItem> view(more(engine, sync, account));
+        QVERIFY(view);
+        view->setParentItem(window.contentItem());
+        for (QQuickItem *i : itemsBelow(view.get())) {
+            if (i->property("text").toString() == QLatin1String("Sign out")) {
+                QMetaObject::invokeMethod(i, "clicked");
+                break;
+            }
+        }
+        // The question is open and nothing has gone.
+        const auto dialogs = view->findChildren<QObject *>();
+        QVERIFY(std::any_of(dialogs.begin(), dialogs.end(), [](QObject *o) {
+            return o->property("title").toString() == QLatin1String("Sign out?") && o->property("opened").toBool();
+        }));
+        QVERIFY(aside.exists());
+        view->setParentItem(nullptr);
+    }
+
     void moreReadsTheAppsOnlyWhenShown()
     {
         // The tabs create every page at the start; a hidden More reads nothing.

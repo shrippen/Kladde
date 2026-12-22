@@ -464,9 +464,22 @@ void Outbox::retry(const QByteArray &id)
 
 // ── Sending ──
 
+void Outbox::resume()
+{
+    if (!m_silent || !m_retry.isActive()) {
+        open();
+    }
+    send();
+}
+
 void Outbox::flush()
 {
     open();
+    send();
+}
+
+void Outbox::send()
+{
     if (m_sending || m_session->state() != Session::State::SignedIn) {
         return;
     }

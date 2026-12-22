@@ -118,16 +118,18 @@ int Entry::undecided() const
 
 QString Entry::warning() const
 {
+    // What would be lost stands first and is never hidden by the rest.
+    QStringList out;
+    if (!m_outbox->kept() && !m_outbox->items().isEmpty()) {
+        out << tr("What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.");
+    }
     if (m_outbox->lost()) {
-        return tr("Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.");
+        out << tr("Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.");
     }
     if (m_outbox->locked() && m_outbox->silent()) {
-        return tr("Entries of an earlier start wait here, but the system keychain does not give their key right now. Nothing is lost; Kladde keeps asking.");
+        out << tr("Entries of an earlier start wait here, but the system keychain does not give their key right now. Kladde keeps asking.");
     }
-    if (!m_outbox->kept() && !m_outbox->items().isEmpty()) {
-        return tr("What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.");
-    }
-    return {};
+    return out.join(QLatin1Char(' '));
 }
 
 QList<kladde::EntryKind> Entry::kinds() const
