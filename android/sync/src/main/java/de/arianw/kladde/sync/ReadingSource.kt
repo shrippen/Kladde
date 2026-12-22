@@ -18,6 +18,7 @@ import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.ChangesTokenRequest
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.reflect.KClass
 
@@ -37,34 +38,57 @@ class ReadingSource(
 
     /**
      * [gone]: records deleted since the last read. [doubtful]: changed records that may have
-     * been sent before without the phone knowing (before 0.3, or older than the window).
+     * been sent before without the phone knowing (before 0.3). [days]: of every record read.
      */
     class Read(
         val samples: List<Sample>,
         val cursor: String,
         val gone: Set<String> = emptySet(),
         val doubtful: Set<String> = emptySet(),
+        val days: Map<String, Set<LocalDate>> = emptyMap(),
     )
 
     private val reader = HealthReader(client)
     private val cursors = Cursor(types)
 
-    suspend fun read(cursor: String?, zone: ZoneId, backfillDays: Long, now: Instant): Read {
+    /** [daysOf]: the days of a record sent before. */
+    suspend fun read(cursor: String?, zone: ZoneId, backfillDays: Long, now: Instant, daysOf: (String) -> Set<LocalDate> = { emptySet() }): Read {
         val token = cursors.tokenOf(cursor)
         if (token == null) {
             val missed = changed(reader.lastChanges(cursor))
             val window = backfill(zone, backfillDays, now)
-            val known = window.samples.map { it.id }.toSet()
-            return Read(missed.records.filterKeys { it !in known }.values.flatten() + window.samples, window.cursor,
-                missed.gone, missed.records.keys)
+            return together(missed, neighbours(missed, zone, now, daysOf) + window.samples, window.cursor, missed.records.keys, zone)
         }
 
         val changes = reader.changesSince(token) ?: return backfill(zone, backfillDays, now)
         val changed = changed(changes.list)
-        val (start, _) = DayWindow.bounds(firstDay(zone, backfillDays, now), zone)
-        val old = changed.records.filterValues { samples -> samples.any { it.start.isBefore(start) } }.keys
-        return Read(changed.records.values.flatten(), cursors.of(changes.next), changed.gone, old)
+        // What 0.2 sent within the window was noted by the update's read. Older than two days
+        // and not noted: 0.2 may have sent it, or it only came late; the phone cannot tell.
+        val (recent, _) = DayWindow.bounds(Mapper.dayOf(now, zone).minusDays(1), zone)
+        val old = changed.records.filterValues { samples -> samples.any { it.start.isBefore(recent) } }.keys
+        return together(changed, neighbours(changed, zone, now, daysOf), cursors.of(changes.next), old, zone)
     }
+
+    private fun together(changed: Changed, others: List<Sample>, cursor: String, doubtful: Set<String>, zone: ZoneId): Read {
+        val byRecord = others.groupBy { it.id } + changed.records
+        val samples = byRecord.values.flatten()
+        return Read(samples, cursor, changed.gone, doubtful, daysOf(samples, zone))
+    }
+
+    /**
+     * The readings on the days a record leaves. HealthLog keeps one row for two readings of a
+     * kind at the same time (one weighing, two apps); when one goes, the other is sent again.
+     */
+    private suspend fun neighbours(changed: Changed, zone: ZoneId, now: Instant, daysOf: (String) -> Set<LocalDate>): List<Sample> {
+        val days = (changed.gone + changed.records.keys).flatMap(daysOf).toSet()
+        return days.flatMap { day ->
+            val (start, end) = DayWindow.bounds(day, zone)
+            samples(start, minOf(end, now))
+        }
+    }
+
+    private fun daysOf(samples: List<Sample>, zone: ZoneId): Map<String, Set<LocalDate>> =
+        samples.groupBy({ it.id }) { Mapper.dayOf(it.start, zone) }.mapValues { (_, days) -> days.toSet() }
 
     /** Each changed record's last state, and the deleted ones. */
     private class Changed(val records: Map<String, List<Sample>>, val gone: Set<String>)
@@ -85,19 +109,17 @@ class ReadingSource(
         return Changed(records, gone)
     }
 
-    private fun firstDay(zone: ZoneId, backfillDays: Long, now: Instant) = Mapper.dayOf(now, zone).minusDays(backfillDays - 1)
-
     private suspend fun backfill(zone: ZoneId, backfillDays: Long, now: Instant): Read {
         // The token first: what changes while we read comes again next time.
         val token = client.getChangesToken(ChangesTokenRequest(types))
-        val (start, _) = DayWindow.bounds(firstDay(zone, backfillDays, now), zone)
+        val (start, _) = DayWindow.bounds(Mapper.dayOf(now, zone).minusDays(backfillDays - 1), zone)
 
-        val samples = mutableListOf<Sample>()
-        for (type in types) {
-            samples += reader.all(type, start, now).flatMap(RecordSamples::samplesOf)
-        }
-        return Read(samples, cursors.of(token))
+        val samples = samples(start, now)
+        return Read(samples, cursors.of(token), days = daysOf(samples, zone))
     }
+
+    private suspend fun samples(start: Instant, end: Instant): List<Sample> =
+        types.flatMap { type -> reader.all(type, start, end).flatMap(RecordSamples::samplesOf) }
 
     companion object {
         val TYPES: Set<KClass<out Record>> = setOf(

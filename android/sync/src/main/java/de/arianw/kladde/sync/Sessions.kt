@@ -54,26 +54,29 @@ class Ranking(val current: List<String>, val past: List<Era> = emptyList()) {
         if (order == current) this else Ranking(order, past + Era(now, current))
 }
 
-/** What changed about sessions: the days to select again, the deleted records. */
-class SessionChanges(val days: Set<LocalDate>, val gone: Set<String>) {
+/** What changed about sessions: the days to select again, the deleted records, the [changed] or new ones. */
+class SessionChanges(val days: Set<LocalDate>, val gone: Set<String> = emptySet(), val changed: Set<String> = emptySet()) {
 
     companion object {
         /** [daysOf]: the days a session sent before lay on; a move or a deletion frees them for another app's. */
         fun of(changes: List<Change>, zone: ZoneId, daysOf: (String) -> Set<LocalDate>, rangeOf: (Record) -> Pair<Instant, Instant>?): SessionChanges {
             val days = mutableSetOf<LocalDate>()
             val gone = mutableSetOf<String>()
+            val changed = mutableSetOf<String>()
             for (change in changes) {
                 if (change is DeletionChange) {
                     days += daysOf(change.recordId)
                     gone += change.recordId
+                    changed -= change.recordId
                     continue
                 }
                 val record = (change as? UpsertionChange)?.record ?: continue
                 val (start, end) = rangeOf(record) ?: continue
                 days += DayWindow.range(Mapper.dayOf(start, zone), Mapper.dayOf(end, zone)) + daysOf(record.metadata.id)
                 gone -= record.metadata.id
+                changed += record.metadata.id
             }
-            return SessionChanges(days, gone)
+            return SessionChanges(days, gone, changed)
         }
     }
 }

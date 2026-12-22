@@ -17,6 +17,7 @@ class SessionTransportTest {
         val transport = SessionTransport(
             { stale -> asked += stale; ok(if (stale == null) "a1" else "a2") },
             { access, _, _, _ -> sent += access; Response(if (access == "a1") 401 else 200, "") },
+            { Response(200, "") },
         )
         assertEquals(200, transport.postBatch(Target.MEASUREMENTS, "{}", "k").status)
         assertEquals(listOf(null, "a1"), asked)
@@ -25,15 +26,15 @@ class SessionTransportTest {
 
     @Test
     fun aSecond401StopsTheUpload() {
-        val transport = SessionTransport({ stale -> ok(if (stale == null) "a1" else "a2") }, { _, _, _, _ -> Response(401, "") })
+        val transport = SessionTransport({ stale -> ok(if (stale == null) "a1" else "a2") }, { _, _, _, _ -> Response(401, "") }, { Response(200, "") })
         assertEquals(401, transport.postBatch(Target.MEASUREMENTS, "{}", "k").status)
     }
 
     @Test
     fun anEndedSessionIsAnAuthFailureAndNoAnswerIsRetried() {
-        val refused = SessionTransport({ TokenVault.Answer.Refused(Response(401, "")) }, { _, _, _, _ -> error("not sent") })
+        val refused = SessionTransport({ TokenVault.Answer.Refused(Response(401, "")) }, { _, _, _, _ -> error("not sent") }, { Response(200, "") })
         assertEquals(401, refused.postBatch(Target.MEASUREMENTS, "{}", "k").status)
-        val offline = SessionTransport({ TokenVault.Answer.Unavailable(Response(503, "")) }, { _, _, _, _ -> error("not sent") })
+        val offline = SessionTransport({ TokenVault.Answer.Unavailable(Response(503, "")) }, { _, _, _, _ -> error("not sent") }, { Response(200, "") })
         assertEquals(0, offline.postBatch(Target.MEASUREMENTS, "{}", "k").status)
     }
 }

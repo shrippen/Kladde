@@ -108,7 +108,7 @@ Mapper ─▶ /api/measurements/batch   |   Training ─▶ /api/workouts/batch 
       gesendet 4 h nach dem Ende; Auswahl mit Training gemeinsam in `Sessions.select`).
 - [x] Training → `/api/workouts/batch` (Sportart, Pause, Puls, Schritte, Strecke), eigener
       Changes-Token, Batches mit Ziel in derselben Warteschlange (`WorkoutSource`, `WorkoutMapper`).
-- [ ] Training: Energie (braucht `READ_*_CALORIES_BURNED`), gelöschte Sitzungen.
+- [ ] Training: Energie (braucht `READ_*_CALORIES_BURNED`).
 - [x] Berechtigungen je Art (Pflicht und optional, „Weitere Arten erlauben“).
 - [x] App-Reihenfolge für Schlaf und Training unter „Mehr“ änderbar (`AppOrder`; gezeigt nur
       Apps, die die Art im Rücklesefenster geschrieben haben; gilt für Sitzungen, die danach
@@ -154,6 +154,10 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
          Fassung ersetzt, durch eine vorrangige App verdrängt (Schritt 4).
        - Ändern sich die erlaubten Arten oder wird alles neu gelesen, kommen zuerst die Änderungen
          zum alten Lesestand, dann der neue.
+       - Ein Server vor 1.50 bekommt nichts; Gelesenes wartet auf dem Telefon.
+       - Ein korrigiertes Training verliert, was in HealthLog daran hängt (Strecke, Pulsverlauf
+         aus einer FIT-Datei). Später gelieferter Puls, Schritte und Strecke gelten darum nicht
+         als Korrektur.
        - [ ] Stand vom Server lesen (`externalId` in `/api/measurements`), wo das Telefon ihn nicht
              kennt: nach neuer Anmeldung und für Nächte aus der Zeit vor 0.3.
 4. [ ] **Keine doppelten Einzelwerte, spät gelieferte Nächte** (LF-15): App-Reihenfolge auch für
@@ -165,7 +169,8 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
 7. [ ] **Einträge ansehen, ändern, löschen, zurückholen** (LF-60) und **alle Arten von Hand** (LF-33).
 8. [ ] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
        Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.
-9. [ ] **Abnahme** 1 bis 4 auf dem Telefon, Demo-Welt, Screenshots, Release.
+9. [ ] **Abnahme** 1 bis 4 auf dem Telefon, Demo-Welt, Screenshots, Release; README und
+       Landing Page nennen HealthLog 1.50 statt 1.46.
 
 Reihenfolge: 1 zuerst; 2 → 3 → 4 und 5 → 6 → 7 sind unabhängige Stränge.
 `ARCHITECTURE.md` ändert der PR, der den Baustein bringt (5).

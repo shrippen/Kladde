@@ -31,7 +31,11 @@ enum class Replace {
  * Compares what Health Connect holds with what was sent (LF-12). Only what a source names is
  * looked at: a record that is merely missing (new phone, no permission) is never deleted.
  */
-class Revisions(private val sentOf: (String) -> List<Sent>, private val replace: Replace) {
+class Revisions(
+    private val sentOf: (String) -> List<Sent>,
+    private val replace: Replace,
+    private val ignored: Set<String> = emptySet(), // fields that are no correction when they change
+) {
 
     /**
      * [read]: the entries of each record in its present state, none if nothing of it counts.
@@ -62,7 +66,7 @@ class Revisions(private val sentOf: (String) -> List<Sent>, private val replace:
     private fun state(record: String, entry: JSONObject, all: List<JSONObject>, old: List<Sent>, doubtful: Boolean): Sent {
         val base = entry.getString(ID)
         // Entries under one id (systolic, diastolic) are deleted together, so they change together.
-        val content = hash(all.filter { it.getString(ID) == base }.joinToString())
+        val content = hash(all.filter { it.getString(ID) == base }.joinToString(transform = ::told))
         old.firstOrNull { it.base == base && it.content == content }?.let { return it }
 
         val first = old.isEmpty() && !doubtful
@@ -71,12 +75,14 @@ class Revisions(private val sentOf: (String) -> List<Sent>, private val replace:
     }
 
     private fun outdated(old: List<Sent>, now: List<Sent>, doubtful: Boolean): List<String> {
-        // A training is sent anew under its id: also when the phone does not know its state.
-        if (replace == Replace.SAME_ID) {
-            return ((old - now.toSet()) + (now - old.toSet())).map { it.id }
-        }
         val unknown = if (old.isEmpty() && doubtful) now.map { it.base } else emptyList()
-        return unknown + (old.map { it.id } - now.map { it.id }.toSet())
+        return unknown + (old - now.toSet()).map { it.id }
+    }
+
+    private fun told(entry: JSONObject): String {
+        val copy = JSONObject(entry.toString())
+        ignored.forEach(copy::remove)
+        return copy.toString()
     }
 
     companion object {
@@ -89,8 +95,10 @@ class Revisions(private val sentOf: (String) -> List<Sent>, private val replace:
         /**
          * Day totals and heart-rate buckets overwrite under their id; only one that is left
          * without a record has to be deleted. [emptied]: the days a deletion or a move touched.
+         * [kinds]: the ones read; a kind no longer allowed is missing, not deleted.
          */
-        fun ofDays(entries: List<JSONObject>, emptied: Set<LocalDate>, zone: ZoneId, sentOf: (String) -> List<Sent>): Revision {
+        fun ofDays(entries: List<JSONObject>, emptied: Set<LocalDate>, kinds: Set<Kind>, zone: ZoneId, sentOf: (String) -> List<Sent>): Revision {
+            val prefixes = kinds.map { "stats:${Mapper.idOf(it)}:" }
             val byDay = entries.groupBy { Mapper.dayOf(Instant.parse(it.getString("startDate")), zone) }
             val deletes = mutableListOf<String>()
             val sent = mutableMapOf<String, List<Sent>>()
@@ -99,7 +107,7 @@ class Revisions(private val sentOf: (String) -> List<Sent>, private val replace:
                 val record = "day:$day"
                 val now = byDay[day].orEmpty().map { it.getString(ID) }.map { Sent(record, it, it, "") }
                 val missing = sentOf(record) - now.toSet()
-                val left = if (day in emptied) missing.filter { it.belongsTo(day, zone) } else emptyList()
+                val left = if (day in emptied) missing.filter { s -> prefixes.any(s.id::startsWith) && s.belongsTo(day, zone) } else emptyList()
                 deletes += left.map { it.id }
                 sent[record] = now + (missing - left.toSet())
             }

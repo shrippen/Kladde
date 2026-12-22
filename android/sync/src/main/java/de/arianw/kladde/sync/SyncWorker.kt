@@ -29,7 +29,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val vault = KladdeSync.vault(applicationContext)
         // Only this session's token: after a sign-out and in, the rest of this run is refused.
         val session = vault.session()
-        val transport = SessionTransport({ stale -> vault.current(stale, session = session) }, http::postBatch)
+        val transport = SessionTransport({ stale -> vault.current(stale, session = session) }, http::postBatch, http::version)
         if (HealthConnectClient.getSdkStatus(applicationContext) != HealthConnectClient.SDK_AVAILABLE) {
             return Result.success()
         }
@@ -56,7 +56,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             SyncRunner(it, transport).run({ cursor, zone, now ->
                 source.read(cursor, zone, backfill, it::daysOf, now)
             }, trigger, readings = readings?.let { r ->
-                SyncRunner.ReadingReader { cursor, zone, now -> r.read(cursor, zone, backfill, now) }
+                SyncRunner.ReadingReader { cursor, zone, now -> r.read(cursor, zone, backfill, now, it::daysOf) }
             }, sleep = sleep?.let { s ->
                 SyncRunner.SleepReader { cursor, since, zone, now -> s.read(cursor, since, zone, backfill, now, it::daysOf) }
             }, workouts = workouts?.let { w ->

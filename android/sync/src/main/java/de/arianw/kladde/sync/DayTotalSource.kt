@@ -49,6 +49,7 @@ class DayTotalSource(
         val cursor: String?, // null: unchanged
         val recordDays: Map<String, Set<LocalDate>>,
         val emptied: Set<LocalDate> = emptySet(), // a record was deleted here or moved away
+        val kinds: Set<Kind> = emptySet(), // the ones read
     )
 
     private val reader = HealthReader(client)
@@ -69,14 +70,17 @@ class DayTotalSource(
             val missed = changed(reader.lastChanges(cursor), zone, daysOf, now)
             val window = backfill(zone, backfillDays, now)
             val before = missed.days - DayWindow.range(Mapper.dayOf(now, zone).minusDays(backfillDays - 1), Mapper.dayOf(now, zone))
-            return Read(aggregate(before, zone, now) + window.samples, window.cursor, missed.recordDays + window.recordDays, missed.emptied)
+            return Read(aggregate(before, zone, now) + window.samples, window.cursor, missed.recordDays + window.recordDays, missed.emptied, kinds)
         }
 
         // Expired: read the window again.
         val changes = reader.changesSince(token) ?: return backfill(zone, backfillDays, now)
         val changed = changed(changes.list, zone, daysOf, now)
-        return Read(aggregate(changed.days, zone, now), cursors.of(changes.next), changed.recordDays, changed.emptied)
+        return Read(aggregate(changed.days, zone, now), cursors.of(changes.next), changed.recordDays, changed.emptied, kinds)
     }
+
+    private val kinds: Set<Kind> =
+        TOTALS.filter { it.type in types }.map { it.kind }.toSet() + setOf(Kind.HEART_RATE).filter { HeartRateRecord::class in types }
 
     private class Changed(val days: Set<LocalDate>, val recordDays: Map<String, Set<LocalDate>>, val emptied: Set<LocalDate>)
 

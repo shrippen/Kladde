@@ -55,7 +55,7 @@ class SyncRunner(
         try {
             val read = reader.read(store.cursor(), zone, now)
             val mapped = Mapper.map(read.samples, zone)
-            val revision = Revisions.ofDays(mapped.entries, read.emptied, zone, store::sentOf)
+            val revision = Revisions.ofDays(mapped.entries, read.emptied, read.kinds, zone, store::sentOf)
             store.enqueue(batches(revision, trigger), read.cursor, read.recordDays, seenOf(read.samples), revision.sent)
         } catch (e: CancellationException) {
             throw e
@@ -68,7 +68,7 @@ class SyncRunner(
             readings?.read(store.cursor(Stream.READINGS), zone, now)?.let {
                 val revision = Revisions(store::sentOf, Replace.NEW_ID)
                     .of(entriesOf(it.samples), it.gone.associateWith { id -> listOf("hc:$id") }, it.doubtful)
-                store.enqueue(Stream.READINGS, batches(revision, trigger), it.cursor, now, seenOf(it.samples), sent = revision.sent)
+                store.enqueue(Stream.READINGS, batches(revision, trigger), it.cursor, now, seenOf(it.samples), it.days, revision.sent)
             }
         } catch (e: CancellationException) {
             throw e
@@ -92,7 +92,8 @@ class SyncRunner(
         try {
             workouts?.read(store.cursor(Stream.WORKOUTS), store.readAt(Stream.WORKOUTS), zone, now)?.let {
                 val gone = it.gone.associateWith { id -> listOf("hc:$id") } + it.absorbed.associateWith { emptyList() }
-                val revision = Revisions(store::sentOf, Replace.SAME_ID).of(it.entries.mapValues { (_, e) -> listOf(e) }, gone)
+                val revision = Revisions(store::sentOf, Replace.SAME_ID, WorkoutMapper.COUNTED)
+                    .of(it.entries.mapValues { (_, e) -> listOf(e) }, gone, it.doubtful)
                 val batches = Batches.deletes(revision.deletes, Target.WORKOUTS_GONE) + Batches.make(revision.entries, trigger, Target.WORKOUTS)
                 store.enqueue(Stream.WORKOUTS, batches, it.cursor, now, emptyMap(), it.days, revision.sent)
             }

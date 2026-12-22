@@ -45,6 +45,9 @@ object Mapper {
         Kind.FLIGHTS_CLIMBED to (FLIGHTS_ID to "count"),
     )
 
+    /** The identifier in the `stats:` ids of a kind sent as day totals or buckets. */
+    fun idOf(kind: Kind): String = if (kind == Kind.HEART_RATE) HEART_RATE_ID else DAY_TOTALS.getValue(kind).first
+
     /** A reading's HealthKit identifier and unit; the sample's value / [divisor] is in it. */
     private class Quantity(val id: String, val unit: String, val divisor: Double = 1.0)
 

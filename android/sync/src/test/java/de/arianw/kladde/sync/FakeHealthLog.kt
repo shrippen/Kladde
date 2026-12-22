@@ -25,6 +25,10 @@ class FakeHealthLog : Transport {
     val refused = mutableListOf<String>()
 
     var online = true
+    var version = "1.50.2"
+
+    /** What a person hung on a training here (a FIT file's route), by its id; gone with it. */
+    val routes = mutableSetOf<String>()
 
     /** The values held, e.g. "71.9 at 2001-03-04T07:00:00.000Z". */
     val values: List<String> get() = live().map { "${it.entry.getDouble("value")} at ${it.entry.getString("endDate")}" }.sorted()
@@ -40,6 +44,9 @@ class FakeHealthLog : Transport {
 
     fun personDeletesAll() = rows.forEach { it.deleted = Deleted.BY_PERSON }
 
+    override fun version(): Response =
+        if (online) Response(200, """{"data":{"version":"$version"}}""") else Response(0, "offline")
+
     override fun postBatch(target: Target, body: String, key: String): Response {
         if (!online) {
             return Response(0, "offline")
@@ -49,7 +56,10 @@ class FakeHealthLog : Transport {
             Target.MEASUREMENTS -> each(list) { store(it as JSONObject) }
             Target.WORKOUTS -> each(list) { trainings.putIfAbsent((it as JSONObject).getString("externalId"), it) }
             Target.MEASUREMENTS_GONE -> each(list) { id -> live().filter { it.id == id }.forEach { it.deleted = Deleted.BY_PHONE } }
-            Target.WORKOUTS_GONE -> each(list) { trainings.remove(it) }
+            Target.WORKOUTS_GONE -> each(list) {
+                trainings.remove(it)
+                routes.remove(it)
+            }
         }
         return Response(200, "{}")
     }

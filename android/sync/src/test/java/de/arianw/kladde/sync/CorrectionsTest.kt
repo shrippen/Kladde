@@ -40,6 +40,8 @@ abstract class CorrectionsTest {
     private val server = FakeHealthLog()
     private var now = at("04T12:00")
     private var types: Set<KClass<out Record>> = setOf(WeightRecord::class, BloodPressureRecord::class)
+    private var dayTypes: Set<KClass<out Record>> = setOf(StepsRecord::class, HeartRateRecord::class)
+    private var days = 3L
 
     private val store: QueueStore by lazy(::newStore)
 
@@ -68,16 +70,25 @@ abstract class CorrectionsTest {
 
     private suspend fun run(from: QueueStore = store) {
         now = now.plusSeconds(3600)
-        val totals = DayTotalSource(phone.client, setOf(StepsRecord::class, HeartRateRecord::class))
+        val totals = DayTotalSource(phone.client, dayTypes)
+        val changes = phone.changes
+        // A token tells only the changes of its own kinds; the fake tells all.
+        fun tell(dayKinds: Boolean) {
+            phone.changes = changes.filter { c ->
+                c !is UpsertionChange || (c.record is StepsRecord || c.record is HeartRateRecord) == dayKinds
+            }
+        }
         SyncRunner(from, server, zone).run(
-            { cursor, z, n -> totals.read(cursor, z, DAYS, from::daysOf, n) }, Trigger.BACKGROUND, now,
+            { cursor, z, n ->
+                tell(dayKinds = true)
+                totals.read(cursor, z, days, from::daysOf, n)
+            }, Trigger.BACKGROUND, now,
             readings = { cursor, z, n ->
-                // The fake tells every token everything; this one covers readings only.
-                phone.changes = phone.changes.filter { (it as? UpsertionChange)?.record !is StepsRecord && (it as? UpsertionChange)?.record !is HeartRateRecord }
-                ReadingSource(phone.client, types).read(cursor, z, DAYS, n)
+                tell(dayKinds = false)
+                ReadingSource(phone.client, types).read(cursor, z, days, n, from::daysOf)
             },
-            sleep = { cursor, since, z, n -> SleepSource(phone.client).read(cursor, since, z, DAYS, n, from::daysOf) },
-            workouts = { cursor, since, z, n -> WorkoutSource(phone.client).read(cursor, since, z, DAYS, n, from::daysOf) },
+            sleep = { cursor, since, z, n -> SleepSource(phone.client).read(cursor, since, z, days, n, from::daysOf) },
+            workouts = { cursor, since, z, n -> WorkoutSource(phone.client).read(cursor, since, z, days, n, from::daysOf) },
         )
     }
 
@@ -211,6 +222,44 @@ abstract class CorrectionsTest {
         assertEquals(listOf("71.9 at 2001-03-04T07:00:00.000Z"), server.values)
     }
 
+    @Test
+    fun oneOfTwoReadingsAtTheSameTimeIsDeleted() {
+        // Two apps, one weighing: HealthLog holds one row for both.
+        sync(weight("a", "04T07:00", 72.4), weight("b", "04T07:00", 72.4))
+        sync(deleted = listOf("b"))
+        assertEquals(listOf("72.4 at 2001-03-04T07:00:00.000Z"), server.values)
+    }
+
+    @Test
+    fun oneOfTwoReadingsAtTheSameTimeIsMoved() {
+        sync(weight("a", "04T07:00", 72.4), weight("b", "04T07:00", 72.4))
+        sync(weight("b", "04T08:00", 72.4))
+        assertEquals(listOf("72.4 at 2001-03-04T07:00:00.000Z", "72.4 at 2001-03-04T08:00:00.000Z"), server.values)
+    }
+
+    @Test
+    fun aReadingFromBeforeTheWindowAfterTheWindowGrew() {
+        val old = Mapper.map(RecordSamples.samplesOf(weight("a", "01T07:00", 72.4)), zone)
+        server.postBatch(Target.MEASUREMENTS, Batches.make(old.entries, Trigger.MANUAL).single().body, "k")
+        sync()
+        days = 30
+        sync(weight("a", "01T07:00", 71.9))
+        assertEquals(listOf("71.9 at 2001-03-01T07:00:00.000Z"), server.values)
+    }
+
+    @Test
+    fun aServerTooOldGetsNothing() {
+        server.version = "1.48.2"
+        sync(weight("a", "04T07:00", 72.4), training("t", "04T07:00", "04T07:30"))
+        assertEquals(emptyList<String>(), server.values)
+        assertEquals("HealthLog 1.48.2 is too old, 1.50 or newer is needed; what was read waits here", store.status().lastError)
+
+        server.version = "1.50.0"
+        sync()
+        assertEquals(1, server.values.size)
+        assertEquals(1, server.sessions.size)
+    }
+
     // Sleep
 
     private val light = 4
@@ -264,6 +313,36 @@ abstract class CorrectionsTest {
         assertEquals(mapOf("hc:t" to "2001-03-04T07:30:00Z"), server.sessions)
     }
 
+    @Test
+    fun anUnchangedTrainingKeepsItsRouteAfterSigningInAgain() {
+        sync(training("t", "04T07:00", "04T07:30"))
+        server.routes += "hc:t"
+        phone.changes = emptyList()
+        runBlocking { run(MemoryStore()) }
+        assertEquals(setOf("hc:t"), server.routes)
+    }
+
+    @Test
+    fun lateHeartRateLeavesTheTrainingAlone() {
+        sync(training("t", "04T07:00", "04T07:30"))
+        server.routes += "hc:t"
+        phone.records += HeartRateRecord(at("04T07:10"), null, at("04T07:11"), null,
+            listOf(HeartRateRecord.Sample(at("04T07:10"), 120)), Metadata.manualEntryWithId("late"))
+        store.resetCursor()
+        sync()
+        assertEquals(setOf("hc:t"), server.routes)
+    }
+
+    @Test
+    fun aTrainingSentBeforeThePhoneKeptCount() {
+        val old = training("t", "04T07:00", "04T07:30")
+        val entry = WorkoutMapper.entry(SessionGroup(listOf(Session("t", "", old.exerciseType, null, old.startTime, old.endTime))), emptyList())
+        server.postBatch(Target.WORKOUTS, Batches.make(listOf(entry), Trigger.MANUAL, Target.WORKOUTS).single().body, "k")
+        store.enqueue(Stream.WORKOUTS, emptyList(), Cursor.again("old"), now, emptyMap())
+        sync(training("t", "04T07:00", "04T08:00"))
+        assertEquals(mapOf("hc:t" to "2001-03-04T08:00:00Z"), server.sessions)
+    }
+
     // Day totals and heart rate
 
     private fun steps(id: String, from: String) =
@@ -287,6 +366,20 @@ abstract class CorrectionsTest {
     }
 
     @Test
+    fun totalsOfAKindTakenBackStay() {
+        phone.longs = mapOf(StepsRecord.COUNT_TOTAL.metricKey to 500L)
+        fun pulse(beats: Long) = HeartRateRecord(at("04T07:00"), null, at("04T07:01"), null,
+            listOf(HeartRateRecord.Sample(at("04T07:00"), beats)), Metadata.manualEntryWithId("h"))
+        sync(steps("s", "04T07:00"), pulse(60))
+        assertTrue("stats:${Mapper.STEPS_ID}:2001-03-04" in server.ids)
+
+        dayTypes = setOf(HeartRateRecord::class)
+        sync()
+        sync(pulse(61))
+        assertTrue("stats:${Mapper.STEPS_ID}:2001-03-04" in server.ids)
+    }
+
+    @Test
     fun aHeartRateBucketWithoutBeatsGoes() {
         fun pulse(vararg times: String) = HeartRateRecord(at(times.first()), null, at(times.last()).plusSeconds(1), null,
             times.map { HeartRateRecord.Sample(at(it), 60) }, Metadata.manualEntryWithId("h"))
@@ -297,10 +390,6 @@ abstract class CorrectionsTest {
         phone.buckets = mapOf(at("04T07:00") to Triple(60L, 60L, 60L))
         sync(pulse("04T07:00"))
         assertEquals(listOf("stats:${Mapper.HEART_RATE_ID}:2001-03-04T07:00:00.000Z"), server.ids)
-    }
-
-    private companion object {
-        const val DAYS = 3L
     }
 }
 

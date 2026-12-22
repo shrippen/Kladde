@@ -52,11 +52,11 @@ class SleepSource(
         }
         if (cursor == null || Cursor.isAgain(cursor)) {
             val missed = changed(reader.lastChanges(cursor))
-            return read(newToken(), SessionChanges(backfill + missed.days, missed.gone), null, zone, now)
+            return read(newToken(), SessionChanges(backfill + missed.days, missed.gone, missed.changed), null, zone, now)
         }
 
         val changes = reader.changesSince(cursor)
-            ?: return read(newToken(), SessionChanges(backfill, emptySet()), null, zone, now)
+            ?: return read(newToken(), SessionChanges(backfill), null, zone, now)
         return read(changes.next, changed(changes.list), since, zone, now)
     }
 
