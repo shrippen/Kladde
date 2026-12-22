@@ -274,12 +274,11 @@ private Q_SLOTS:
         QQmlEngine engine;
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("history"), &history);
-        QQmlComponent component(&engine, page("HistoryView.qml"));
-        std::unique_ptr<QObject> view(component.create());
-        QVERIFY2(view, qPrintable(component.errorString()));
+        const std::unique_ptr<QQuickItem> view(made(engine, "HistoryView.qml"));
+        QVERIFY(view);
 
         QVERIFY(history.loading());
-        QVERIFY(showsLoader(qobject_cast<QQuickItem *>(view.get())));
+        QVERIFY(showsLoader(view.get()));
     }
 
     void moreShowsTheAppOrder()
@@ -605,9 +604,8 @@ private Q_SLOTS:
         QVERIFY(style);
         QVERIFY(style->setProperty("kind", 1));
 
-        QQmlComponent component(&engine, page("LogView.qml"));
-        std::unique_ptr<QObject> view(component.create());
-        QVERIFY2(view, qPrintable(component.errorString()));
+        const std::unique_ptr<QQuickItem> view(made(engine, "LogView.qml"));
+        QVERIFY(view);
         auto *log = qobject_cast<QQuickItem *>(view.get());
         QQuickWindow window;
         log->setParentItem(window.contentItem());
@@ -654,9 +652,8 @@ private Q_SLOTS:
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
         engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), new Dashboard(&session, &modules, &outbox, &engine));
-        QQmlComponent component(&engine, page("LogView.qml"));
-        std::unique_ptr<QObject> view(component.create());
-        QVERIFY2(view, qPrintable(component.errorString()));
+        const std::unique_ptr<QQuickItem> view(made(engine, "LogView.qml"));
+        QVERIFY(view);
 
         const auto rows = [&] {
             QStringList out;
