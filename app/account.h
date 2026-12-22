@@ -1,5 +1,6 @@
 #pragma once
 
+#include "api.h"
 #include "session.h"
 
 #include <QObject>
@@ -23,6 +24,8 @@ class Account : public QObject
     Q_PROPERTY(bool recoveryAllowed READ recoveryAllowed NOTIFY stateChanged)
     Q_PROPERTY(Probe probe READ probe NOTIFY probeChanged)
     Q_PROPERTY(QString serverVersion READ serverVersion NOTIFY probeChanged)
+    // What to say about a server Kladde is too new for; empty when it is fine.
+    Q_PROPERTY(QString serverTooOld READ serverTooOld NOTIFY probeChanged)
     Q_PROPERTY(QString probeError READ probeError NOTIFY probeChanged)
     // The server's SSO button text ("authentik"), empty where there is no SSO sign-in.
     Q_PROPERTY(QString ssoLabel READ ssoLabel NOTIFY probeChanged)
@@ -41,7 +44,8 @@ public:
     QString error() const;
     bool recoveryAllowed() const { return m_session.mfaMethods().contains(QLatin1String("recovery")); }
     Probe probe() const { return m_probe; }
-    QString serverVersion() const { return m_version; }
+    QString serverVersion() const { return m_info.version; }
+    QString serverTooOld() const;
     QString probeError() const { return m_probeError; }
     QString ssoLabel() const { return m_ssoLabel; }
 
@@ -66,14 +70,14 @@ private Q_SLOTS:
 
 private:
     void checkSso();
-    void setProbe(Probe probe, const QString &version = {}, const QString &error = {});
+    void setProbe(Probe probe, const kladde::ServerInfo &info = {}, const QString &error = {});
     void signedIn();
 
     kladde::Session m_session;
     SyncBridge *m_sync;
     QString m_server;
     Probe m_probe = Probe::Unknown;
-    QString m_version;
+    kladde::ServerInfo m_info;
     QString m_probeError;
     QString m_ssoLabel;
     // A sign-in with password or code is under way: a 401 means wrong input, not an ended session.

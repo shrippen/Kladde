@@ -80,6 +80,7 @@ public:
     // idempotencyKey: sent as Idempotency-Key when not empty (entries a user typed in).
     void post(const QString &path, const QJsonValue &body, Callback done,
               const QByteArray &idempotencyKey = {});
+    void patch(const QString &path, const QJsonObject &body, Callback done);
 
 Q_SIGNALS:
     void stateChanged();

@@ -1,6 +1,7 @@
 #include "api.h"
 
 #include <QJsonArray>
+#include <QVersionNumber>
 
 #include <algorithm>
 #include <cmath>
@@ -27,6 +28,71 @@ QString utc(const QDateTime &t)
 }
 
 } // namespace
+
+ServerInfo parseVersion(const QJsonObject &data)
+{
+    ServerInfo info;
+    info.version = data.value(QLatin1String("version")).toString();
+
+    // "v1.51.0-beta" counts as 1.51.0.
+    QStringView number(info.version);
+    if (number.startsWith(QLatin1Char('v')))
+        number = number.mid(1);
+    const QVersionNumber version = QVersionNumber::fromString(number);
+    info.tooOld = !version.isNull() && version < QVersionNumber::fromString(OldestServer);
+    return info;
+}
+
+QList<Module> allModules()
+{
+    return {Module::Sleep, Module::Recovery, Module::Glucose, Module::Mood};
+}
+
+QString moduleKey(Module module)
+{
+    switch (module) {
+    case Module::Sleep:
+        return QStringLiteral("sleep");
+    case Module::Recovery:
+        return QStringLiteral("recovery");
+    case Module::Glucose:
+        return QStringLiteral("glucose");
+    case Module::Mood:
+        return QStringLiteral("mood");
+    }
+    Q_UNREACHABLE_RETURN({});
+}
+
+QSet<Module> parseModulesOff(const QJsonObject &data)
+{
+    const QJsonObject modules = data.value(QLatin1String("modules")).toObject();
+    QSet<Module> off;
+    for (Module m : allModules()) {
+        if (!modules.value(moduleKey(m)).toBool(true))
+            off << m;
+    }
+    return off;
+}
+
+QJsonObject moduleBody(Module module, ModuleState state)
+{
+    return {{moduleKey(module), state == ModuleState::On}};
+}
+
+std::optional<Module> moduleOf(const QString &metricKind)
+{
+    static const QHash<QString, Module> owners{
+        {QStringLiteral("sleep"), Module::Sleep},
+        {QStringLiteral("restingHeartRate"), Module::Recovery},
+        {QStringLiteral("heartRateVariability"), Module::Recovery},
+        {QStringLiteral("glucose"), Module::Glucose},
+        {QStringLiteral("mood"), Module::Mood},
+    };
+    const auto it = owners.constFind(metricKind);
+    if (it == owners.constEnd())
+        return std::nullopt;
+    return *it;
+}
 
 QList<Metric> parseDashboard(const QJsonObject &data)
 {
@@ -206,6 +272,18 @@ QStringList seriesKinds()
     return {QStringLiteral("steps"), QStringLiteral("sleep"), QStringLiteral("pulse"),
             QStringLiteral("restingHeartRate"), QStringLiteral("weight"),
             QStringLiteral("bloodPressure"), QStringLiteral("bodyFat")};
+}
+
+QList<EntryKind> entryKinds()
+{
+    return {EntryKind::Weight, EntryKind::BloodPressure, EntryKind::Pulse, EntryKind::BodyFat, EntryKind::Mood};
+}
+
+std::optional<Module> moduleOf(EntryKind kind)
+{
+    if (kind == EntryKind::Mood)
+        return Module::Mood;
+    return std::nullopt;
 }
 
 QList<EntryField> entryFields(EntryKind kind)

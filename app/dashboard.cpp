@@ -2,18 +2,26 @@
 
 #include "api.h"
 #include "errors.h"
+#include "modules.h"
 
 #include <QJsonObject>
 
 using kladde::ApiReply;
 
-Dashboard::Dashboard(kladde::Session *session, QObject *parent)
+Dashboard::Dashboard(kladde::Session *session, const Modules *modules, QObject *parent)
     : QObject(parent)
     , m_session(session)
+    , m_modules(modules)
 {
+    connect(modules, &Modules::changed, this, &Dashboard::changed);
+    // HealthLog leaves out the tiles of a module that is off. Also while loading: that answer
+    // may be from before.
+    connect(modules, &Modules::turnedOn, this, &Dashboard::fetch);
+
     // Signed out or in again: nothing of the last user stays on screen, and an answer still
-    // under way for them is dropped (reload checks the generation).
+    // under way for them is dropped.
     connect(session, &kladde::Session::generationChanged, this, [this] {
+        ++m_request;
         m_metrics.clear();
         m_error.clear();
         m_loading = false;
@@ -21,14 +29,29 @@ Dashboard::Dashboard(kladde::Session *session, QObject *parent)
     });
 }
 
+QVariantList Dashboard::metrics() const
+{
+    QVariantList out;
+    for (const QVariant &tile : m_metrics) {
+        if (m_modules->shows(tile.toMap().value(QStringLiteral("kind")).toString()))
+            out << tile;
+    }
+    return out;
+}
+
 void Dashboard::reload()
 {
-    if (m_loading)
-        return;
+    if (!m_loading) {
+        fetch();
+    }
+}
+
+void Dashboard::fetch()
+{
     m_loading = true;
     Q_EMIT changed();
-    m_session->get(QStringLiteral("/api/dashboard/summary"), [this, g = m_session->generation()](const ApiReply &r) {
-        if (g != m_session->generation())
+    m_session->get(QStringLiteral("/api/dashboard/summary"), [this, request = ++m_request](const ApiReply &r) {
+        if (request != m_request)
             return;
         m_loading = false;
         if (!r.ok()) {

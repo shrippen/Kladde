@@ -15,7 +15,9 @@ Kirigami.ScrollablePage {
     readonly property bool working: account.state === Session.SigningIn || account.state === Session.Restoring
 
     // A known server is checked at once: the SSO button shows only after the check.
-    Component.onCompleted: {
+    Component.onCompleted: checkNewServer()
+
+    function checkNewServer() {
         if (account.server.length > 0 && account.probe === Account.Unknown) {
             account.checkServer()
         }
@@ -35,7 +37,11 @@ Kirigami.ScrollablePage {
             text: account.server
             enabled: !page.needsMfa && !page.working
             inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase
-            onEditingFinished: account.server = text
+            // Checked right away: a server too old is named before the sign-in.
+            onEditingFinished: {
+                account.server = text
+                page.checkNewServer()
+            }
             Accessible.name: qsTr("Server address")
         }
         RowLayout {
@@ -60,6 +66,13 @@ Kirigami.ScrollablePage {
                       : account.probe === Account.Checking ? qsTr("Checking …")
                       : account.probeError
             }
+        }
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            type: Kirigami.MessageType.Warning
+            visible: account.serverTooOld.length > 0
+            text: account.serverTooOld
         }
 
         KanteHeading {

@@ -1,5 +1,6 @@
 #include "api.h"
 #include "entry.h"
+#include "modules.h"
 #include "secretstore.h"
 
 #include <QCoreApplication>
@@ -24,7 +25,8 @@ private Q_SLOTS:
     {
         kladde::MemorySecretStore secrets;
         kladde::Session session(&secrets);
-        Entry entry(&session);
+        Modules modules(&session);
+        Entry entry(&session, &modules);
         const QStringList bad{QStringLiteral("value")};
 
         // 100 fits weight and pulse, 3 fits body fat and mood (see kladde::entryFields).
@@ -44,7 +46,8 @@ private Q_SLOTS:
     {
         kladde::MemorySecretStore secrets;
         kladde::Session session(&secrets);
-        Entry entry(&session);
+        Modules modules(&session);
+        Entry entry(&session, &modules);
         const QLocale locale;
         const QString value = QStringLiteral("value");
 

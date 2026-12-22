@@ -87,12 +87,18 @@ void Account::restore()
         m_session.restore();
 }
 
-void Account::setProbe(Probe probe, const QString &version, const QString &error)
+void Account::setProbe(Probe probe, const kladde::ServerInfo &info, const QString &error)
 {
     m_probe = probe;
-    m_version = version;
+    m_info = info;
     m_probeError = error;
     Q_EMIT probeChanged();
+}
+
+QString Account::serverTooOld() const
+{
+    return m_info.tooOld ? tr("Kladde needs HealthLog %1 or newer. Please update the server.").arg(kladde::OldestServer)
+                         : QString();
 }
 
 void Account::checkServer()
@@ -106,9 +112,9 @@ void Account::checkServer()
     m_session.get(QStringLiteral("/api/version"), [this, server = m_server](const ApiReply &r) {
         if (server != m_server)
             return;
-        const QString version = r.data().toObject().value(QLatin1String("version")).toString();
-        if (r.ok() && !version.isEmpty()) {
-            setProbe(Probe::Reachable, version);
+        const kladde::ServerInfo info = kladde::parseVersion(r.data().toObject());
+        if (r.ok() && !info.version.isEmpty()) {
+            setProbe(Probe::Reachable, info);
             checkSso();
         } else {
             setProbe(Probe::Unreachable, {}, r.ok() ? tr("No HealthLog at this address") : Errors::describe(r));

@@ -1,0 +1,72 @@
+# What Kladde needs of HealthLog's API: every call with the fields it sends and reads.
+# check_contract.py compares it with HealthLog's OpenAPI file. "*" is an item of a list;
+# "refuses" are the fields read from an error answer.
+# A new call or field of the app or the sync module gets its line here.
+
+- {method: get, path: /api/version, reads: [data.version]}
+
+# Sign-in (core/session)
+- method: post
+  path: /api/auth/login
+  sends: [email, password]
+  reads: [data.token, data.tokenExpiresAt, data.refreshToken, data.user.username, meta.mfaRequired, meta.mfaTicket,
+          meta.methods]
+- method: post
+  path: /api/auth/mfa/verify
+  sends: [mfaTicket, method, code]
+  reads: [data.token, data.tokenExpiresAt, data.refreshToken]
+- method: post
+  path: /api/auth/refresh
+  sends: [refreshToken, revoke]
+  reads: [data.token, data.tokenExpiresAt, data.refreshToken]
+- {method: post, path: /api/auth/logout}
+- {method: get, path: /api/auth/me, reads: [data.username, data.timezone]}
+- {method: get, path: /api/auth/oidc/status, reads: [data.enabled, data.buttonLabel]}
+- {method: get, path: /api/auth/oidc/login, query: [client, code_challenge]}
+- method: post
+  path: /api/auth/oidc/native/token
+  sends: [code, codeVerifier]
+  reads: [data.token, data.tokenExpiresAt, data.refreshToken]
+
+# Modules (app/modules)
+- method: get
+  path: /api/auth/me/modules
+  reads: [data.modules.sleep, data.modules.recovery, data.modules.glucose, data.modules.mood]
+- method: patch
+  path: /api/auth/me/modules
+  sends: [sleep, recovery, glucose, mood]
+  reads: [data.modules.sleep, data.modules.recovery, data.modules.glucose, data.modules.mood]
+
+# Home and history (core/api)
+- method: get
+  path: /api/dashboard/summary
+  reads: [data.metrics.*.kind, data.metrics.*.latestValue, data.metrics.*.secondaryValue, data.metrics.*.unit,
+          data.metrics.*.trend, data.metrics.*.trendSentiment, data.metrics.*.sparkline, data.metrics.*.updatedAt,
+          data.metrics.*.allTimeCount]
+- method: get
+  path: /api/measurements/series
+  query: [kind, days]
+  reads: [data.kind, data.unit, data.points.*.at, data.points.*.value, data.points.*.secondary,
+          data.points.*.valueMin, data.points.*.valueMax, data.stats.mean, data.stats.min, data.stats.max, data.stats.count,
+          data.change.delta, data.change.sentiment, data.referenceLines.*.value, data.referenceLines.*.kind,
+          data.referenceLines.*.appliesTo, data.referenceLines.*.label]
+
+# Entries by hand (app/entry)
+- {method: post, path: /api/measurements, sends: [type, value, measuredAt, notes]}
+- {method: post, path: /api/mood-entries, sends: [mood, moodLoggedAt, note]}
+
+# The sync (android/sync) and tools/kladde-push (core/healthlogclient)
+- method: post
+  path: /api/measurements/batch
+  sends: [syncTrigger, entries.*.hkIdentifier, entries.*.value, entries.*.unit, entries.*.startDate,
+          entries.*.endDate, entries.*.externalId, entries.*.sleepStage, entries.*.valueMin, entries.*.valueMax]
+  reads: [data.processed, data.inserted, data.updated, data.duplicates, data.failed, data.skipped.*.index,
+          data.skipped.*.reason, data.entries.*.status, data.entries.*.index]
+  refuses: {422: [details.issues.*.path]}
+- method: post
+  path: /api/workouts/batch
+  sends: [workouts.*.sportType, workouts.*.startedAt, workouts.*.endedAt, workouts.*.source, workouts.*.externalId,
+          workouts.*.metadata, workouts.*.pauseDurationSec, workouts.*.avgHeartRate, workouts.*.minHeartRate,
+          workouts.*.maxHeartRate, workouts.*.stepCount, workouts.*.totalDistanceM]
+  reads: [data.inserted, data.entries.*.status, data.entries.*.index]
+  refuses: {422: [details.issues.*.path]}
