@@ -48,7 +48,7 @@ jobs:
         env:
           GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
       - name: Tools
-        run: pacman -Syu --noconfirm --needed git base-devel cmake ninja qt6-base qt6-declarative qt6-svg qt6-tools qtkeychain-qt6 kirigami python python-pipx
+        run: pacman -Syu --noconfirm --needed git base-devel cmake ninja qt6-base qt6-declarative qt6-svg qt6-tools qtkeychain-qt6 kirigami python python-pipx python-yaml
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # The container runs as root on a checkout owned by another user; git refuses it
       # until the directory is marked safe, and the check reads `git ls-files`.
@@ -76,6 +76,12 @@ jobs:
           cmake --build build
       - name: Tests
         run: ctest --test-dir build --output-on-failure
+      # Kladde's calls still exist in the oldest HealthLog it supports.
+      - name: Contract with HealthLog (oldest supported)
+        run: tests/check_contract.sh oldest
+      # Reports, does not block: a release of HealthLog must not stop a branch here.
+      - name: Contract with HealthLog (newest release)
+        run: tests/check_contract.sh newest || echo "::warning::Contract with HealthLog's newest release not met, or not checked"
       - name: kladde-push on the fixture
         run: build/tools/kladde-push --dry-run --zone Europe/Berlin tests/fixtures/pebble-day.json > /dev/null
       - name: App starts and renders
