@@ -10,6 +10,7 @@ KanteBarChart 1.0 KanteBarChart.qml
 KanteBarScope 1.0 KanteBarScope.qml
 KanteBassStaff 1.0 KanteBassStaff.qml
 KanteBento 1.0 KanteBento.qml
+KanteBentoPanel 1.0 KanteBentoPanel.qml
 KanteBentoTile 1.0 KanteBentoTile.qml
 KanteBrackets 1.0 KanteBrackets.qml
 KanteBulkBar 1.0 KanteBulkBar.qml
