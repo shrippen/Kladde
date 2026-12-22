@@ -24,8 +24,10 @@ function title(kind) {
 }
 
 // A unit in the user's language: the server and core/ write it in English.
+// Steps need none, the name says it.
 function unit(name) {
-    return name === "bpm" ? qsTr("bpm") : name
+    const units = { bpm: qsTr("bpm"), steps: "" }
+    return units[name] ?? name
 }
 
 // "kg, today 07:30", under the figure of a value.

@@ -109,12 +109,11 @@ QQC2.ScrollView {
             spacing: Kirigami.Units.largeSpacing
 
             // In full: a tile's line is cut.
-            KanteStatusLight {
+            Kirigami.InlineMessage {
                 Layout.fillWidth: true
                 visible: !sync.permitted || sync.lastError.length > 0
-                status: sync.permitted ? KanteStatusLight.State.Warn : KanteStatusLight.State.Bad
-                name: qsTr("Health Connect")
-                detail: sync.permitted ? sync.lastError : qsTr("No access to the watch's data")
+                type: sync.permitted ? Kirigami.MessageType.Warning : Kirigami.MessageType.Error
+                text: sync.permitted ? sync.lastError : qsTr("No access to the watch's data")
             }
             KanteBento {
                 Layout.fillWidth: true

@@ -189,6 +189,7 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
 Gebaut wird, wofür es Daten gibt; der Rest kommt mit seiner Funktion.
 
 - [x] Startseite: eine Kachel je Messgröße, vier Spalten auf dem Tablet.
+- [ ] Kante: Kachel ohne Tippziel; `StatTile` und die Diagrammkachel im Verlauf bilden ihr Aussehen nach.
 - [ ] Kante: Größe wählen und ausblenden beim Anordnen; Blutdruck als Spannen mit Zielband.
 - [ ] Startseite anordnen (LF-41): Reihenfolge, Größe, Ausblenden.
 - [x] Verlauf einer Messgröße, Mehr und die Auswahl unter „Erfassen“; die Formulare bleiben.

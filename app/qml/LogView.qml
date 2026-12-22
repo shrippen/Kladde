@@ -38,7 +38,8 @@ QQC2.ScrollView {
     readonly property var current: kinds.find(k => k.kind === kind) || kinds[0]
     onKindsChanged: {
         if (!kinds.some(k => k.kind === kind)) {
-            choose(kinds[0].kind)
+            kind = kinds[0].kind
+            fresh()
             picked = false
         }
     }
@@ -48,9 +49,14 @@ QQC2.ScrollView {
     readonly property var entered: current.kind === EntryKind.Mood ? { value: mood } : values
     readonly property var invalid: entry.invalidFields(current.kind, entered)
 
-    function choose(newKind) {
-        kind = newKind
-        values = {}
+    // Another kind starts empty; the same one goes on, unless nothing is typed: then it is now.
+    function open(newKind) {
+        const typed = noteField.text.length > 0 || Object.values(values).some(v => String(v).length > 0)
+        if (kind !== newKind || !typed) {
+            kind = newKind
+            fresh()
+        }
+        picked = true
     }
     // Back to the tiles; false: they are what is shown.
     function back() {
@@ -113,13 +119,10 @@ QQC2.ScrollView {
                     icon.name: Metrics.icon(modelData.metric)
                     text: modelData.label
                     figure: latest?.value ?? ""
-                    unit: latest ? Metrics.under(latest) : qsTr("no value yet")
-                    onClicked: {
-                        if (view.kind !== modelData.kind) {
-                            view.choose(modelData.kind)
-                        }
-                        view.picked = true
-                    }
+                    unit: latest ? Metrics.under(latest)
+                        : dashboard.loading ? ""
+                        : dashboard.error.length > 0 ? qsTr("not loaded") : qsTr("no value yet")
+                    onClicked: view.open(modelData.kind)
                 }
             }
         }
