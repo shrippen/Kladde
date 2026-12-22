@@ -129,16 +129,24 @@ HealthLog wählt je Tag eine Quelle und stellt „Apple Health“ vor `HEALTH_CO
 ein Stichtag die Daten: der Tag nach der Kopplung, 0 Uhr am Telefon.
 
 ```
-                      Stichtag (Tag nach der Kopplung)
- alter Weg  ────────────────┤                       /api/measurements/batch
- (auch späte Änderungen)    ├──────────────▶ neuer  /api/health-connect/batch
- Training   ──── bis HealthLog 1.51 ────┤           /api/workouts/batch, danach neu
+                      Stichtag (Tag nach der ersten Kopplung)
+ Summen, Puls,  alter Weg ──┤                    /api/measurements/batch
+ Einzelwerte                ├─────────▶ neuer    /api/health-connect/batch
+ Training       alter Weg ────── bis 1.51 ──┤    /api/workouts/batch, danach neu
+ Schlaf         alter Weg ────── bis HealthLog geänderte Nächte ersetzt ──┤
 ```
 
-- Tagessummen und Puls nach ihrem Tag, Einzelwerte nach ihrer Zeit, Schlaf nach dem Ende der Nacht.
-- Der Stichtag wird einmal gespeichert und nie verschoben, auch nicht bei neuer Kopplung.
-- Training bekommt einen eigenen Stichtag, sobald der Server die Details annimmt. Woran Kladde das
-  erkennt (`capabilities` in `state`), steht erst mit 1.51 fest.
+- Tagessummen und Puls nach ihrem Tag, Einzelwerte nach ihrer Zeit. Der alte Weg schickt auch
+  späte Änderungen an Tagen vor dem Stichtag.
+- Der Stichtag gilt je Server und Konto und wird nie verschoben, auch nicht durch Abmelden oder
+  neue Kopplung. Er liegt darum nicht in `kladde-sync.db`, die das Abmelden löscht. Nach einer
+  Neuinstallation liest Kladde ihn aus dem ältesten Wert mit Quelle `HEALTH_CONNECT` auf dem
+  Server, bevor der erste Lauf etwas sendet.
+- Ist das Telefon nicht mehr gekoppelt, warten die Daten ab dem Stichtag; sie gehen nie ersatzweise
+  über den alten Weg.
+- Training und Schlaf bekommen später je einen eigenen Stichtag. Woran Kladde die Trainingsdetails
+  erkennt (`capabilities` in `state`), steht erst mit 1.51 fest. Schlaf wechselt um 12 Uhr mittags,
+  damit keine Nacht geteilt wird.
 - Der neue Eingang will Rohwerte: Puls als Serie, nur älter als 90 Tage je Stunde; Schlaf als
   Sitzung mit Phasen; Tagessummen wie bisher von Health Connect gerechnet.
 - Die Auswahl zwischen Apps bleibt in Kladde. Der Server verwirft gleiche Werte nur, wenn sie aus
@@ -149,21 +157,35 @@ ein Stichtag die Daten: der Tag nach der Kopplung, 0 Uhr am Telefon.
 1. [ ] **Server verstehen** (LF-06, LF-07): Version, Fähigkeiten und Module in `core/`, ein Objekt
        in `app/`, Anzeige unter „Mehr“; Prüfung der Antworten gegen den OpenAPI-Vertrag (NF-07).
 2. [ ] **Kopplung** (LF-17): Link `healthlog-sync://pair` öffnet Kladde, Geräte-Token im
-       `TokenVault`, Zustand und Trennen unter „Mehr“. Nur ein Server, der zur Anmeldung passt.
+       `TokenVault`, Zustand und Trennen unter „Mehr“, Hinweis, solange die Kopplung fehlt.
+       Angenommen nur, wenn Server und Konto zur Anmeldung passen: Die `deviceId` aus der Antwort
+       steht in `/api/auth/me/devices`, sonst verwirft Kladde das Token.
        Ist HealthLog Sync auch installiert, fragt Android, welche App öffnet.
 3. [ ] **Neuer Eingang** (LF-17, LF-20 bis LF-23): eigenes Ziel in der Warteschlange, Grenzen und
-       gewünschte Arten aus `state`, Ergebnis je Eintrag. Noch ohne Umstellung.
+       gewünschte Arten aus `state`, Ergebnis je Eintrag. Je Weg eine eigene Reihenfolge: Ein
+       401 des neuen hält den alten nicht auf. Beide Warteschlangen verschlüsselt (NF-02; heute Klartext), Wartendes wird
+       übernommen. Noch ohne Umstellung.
 4. [ ] **Stichtag** (LF-18): beide Wege teilen nach Tag; Tests für den Tag davor und danach,
-       Zeitumstellung, Nacht über den Stichtag, neue Kopplung.
-5. [ ] **Löschen und Korrigieren** (LF-12): Kladde merkt sich je Datensatz, was gesendet ist. Neuer
-       Weg: `deletes` und erneutes Senden. Alter Weg: `by-external-ids`. Ein ganz gelöschter Tag
-       darf kein „Uhr war aus“ mit 0 überschreiben.
+       Zeitumstellung, Abmelden und neu anmelden, Neuinstallation, neue Kopplung, widerrufenes Token.
+5. [ ] **Löschen und Korrigieren** (LF-12): Kladde merkt sich je Datensatz, was gesendet ist.
+       Ein ganz gelöschter Tag verschwindet, ein Tag ohne Uhr wird nicht mit 0 überschrieben.
+
+       | Art | Weg | Korrektur |
+       |---|---|---|
+       | Einzelwert, nur der Wert | neu | mit derselben Id erneut senden |
+       | Einzelwert, die Zeit | neu | alte Id löschen, danach mit neuer Id senden (UUID aus Datensatz und Fassung) |
+       | Schlaf, Training, Einzelwerte vor dem Stichtag | alt | `by-external-ids` löschen, danach erneut senden |
+
+       Löschen und Senden sind zwei Stapel nacheinander: In einem schreibt der Server zuerst und
+       löscht dann. Eine gelöschte Id nimmt er nicht wieder an (`deleted_in_healthlog`).
+       Geänderte Nächte scheitern am neuen Eingang auch mit neuer Id: Eine gelöschte Phase sperrt
+       eine neue mit gleichem Ende und gleicher Art (`@@unique` in `schema.prisma`).
 6. [ ] **Keine doppelten Einzelwerte, spät gelieferte Nächte** (LF-15): App-Reihenfolge auch für
        Einzelwerte; die verdrängte Nacht wird gelöscht und ersetzt.
 7. [ ] **Warteschlange für Eingaben** (LF-25): in `core/`, verschlüsselt, mit
        `Idempotency-Key`; Wartendes sichtbar, Abgelehntes mit Grund.
 8. [ ] **Zwischenspeicher** (LF-26, LF-27): Startseite und Verläufe mit Stand; Abgleich über
-       `/api/sync/changes`; Abmelden löscht alles.
+       `/api/sync/changes`; Abmelden löscht alles außer dem Stichtag.
 9. [ ] **Einträge ansehen, ändern, löschen, zurückholen** (LF-60) und **alle Arten von Hand** (LF-33).
 10. [ ] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
         Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.
@@ -174,9 +196,11 @@ Reihenfolge: 1 zuerst; 2 → 3 → 4 → 5 → 6 und 7 → 8 → 9 sind unabhän
 
 **Nur auf deinem Telefon oder deiner Instanz prüfbar:** Kopplung, echte Health-Connect-Daten,
 Hintergrundlauf. Vor Schritt 4 läuft der Weg einmal mit synthetischen Daten vom März 2001 gegen
-`hl.arianw.de`.
+`hl.arianw.de`. Der neue Eingang nimmt nur UUIDs; dafür braucht `agent.md` neben `kladde-test-` feste
+Test-UUIDs (Bestätigung des Eigentümers).
 
-**Issues bei HealthLog, Text vorher freigeben:** Kopplung mit nur einem Gerät (anklickbarer Link).
+**Issues bei HealthLog, Text vorher freigeben:** Kopplung mit nur einem Gerät (anklickbarer
+Link); geänderte Nächte am Eingang für Health Connect.
 
 ## 0.4 bis 1.0
 

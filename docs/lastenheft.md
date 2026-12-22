@@ -75,8 +75,8 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | LF-14 | Muss | Schritte, Strecke, aktive Energie, Stockwerke, Puls, Ruhepuls, Schlaf mit Phasen, Training, Gewicht, Körperfett, Magermasse, Blutdruck, Blutzucker, SpO₂, HRV, Atemfrequenz, VO₂max, Körpertemperatur. | ✓ | – |
 | LF-15 | Muss | Nichts zählt doppelt. Tagessummen rechnet Health Connect nach seiner App-Reihenfolge; bei sich überschneidenden Nächten und Trainings gilt die Reihenfolge in Kladde. Offen: ein Einzelwert, den zwei Apps schreiben (dieselbe Wägung), und eine Nacht, die eine vorrangige App erst nach dem Senden liefert. | ◐ | 1 |
 | LF-16 | Muss (später) | Plasma Mobile: dieselben Daten direkt von der Pebble über einen Daemon (eigenes Projekt). | ○ | nach 1.0 |
-| LF-17 | Muss | Upload über HealthLogs Eingang für Health Connect, Quelle `HEALTH_CONNECT` statt „Apple Health“. Dafür wird das Telefon einmal gekoppelt: Der QR-Code aus HealthLog → Einstellungen → Integrationen öffnet Kladde, von einem zweiten Bildschirm über die Kamera-App oder aus einem Bildschirmfoto. Trainings folgen erst ab HealthLog 1.51; vorher nimmt der Eingang weder Puls noch Strecke, Schritte und Pause an. | ○ | 1 |
-| LF-18 | Muss | Umstellung bestehender Installationen auf LF-17 ohne Lücke, ohne Verlust von Details und ohne doppelt gezählte Tage, Nächte oder Trainings. Bis zur Kopplung, bei Trainings bis HealthLog 1.51, läuft der alte Weg weiter; Kladde weist auf die fehlende Kopplung hin. | ○ | 1 |
+| LF-17 | Muss | Upload über HealthLogs Eingang für Health Connect, Quelle `HEALTH_CONNECT` statt „Apple Health“. Dafür wird das Telefon einmal gekoppelt: Der QR-Code aus HealthLog → Einstellungen → Integrationen öffnet Kladde, von einem zweiten Bildschirm über die Kamera-App oder aus einem Bildschirmfoto. Trainings folgen erst ab HealthLog 1.51; vorher nimmt der Eingang weder Puls noch Strecke, Schritte und Pause an. Schlaf folgt, sobald HealthLog dort eine nachträglich geänderte Nacht richtig ersetzt. | ○ | 1 |
+| LF-18 | Muss | Umstellung bestehender Installationen auf LF-17 ohne Lücke, ohne Verlust von Details und ohne doppelt gezählte Tage, Nächte oder Trainings. Bis zur ersten Kopplung läuft der alte Weg weiter, bei Trainings und Schlaf länger (LF-17); Kladde weist auf die fehlende Kopplung hin. Abmelden und Neuinstallation ändern den Stichtag nicht. | ○ | 1 |
 | LF-19 | Soll | Weitere Arten, sobald der Server sie anfordert: Wasser, Mahlzeiten, Körperwasser, Knochenmasse, Achtsamkeit, Zyklus. Apps, die der Server selbst anbindet, lässt Kladde aus. | ○ | 4 |
 | LF-28 | Kann | In Kladde erfasste Werte (Gewicht, Blutdruck, Blutzucker) nach Health Connect schreiben; sie kommen nie als zweiter Wert zurück. | ○ | – |
 
@@ -221,7 +221,7 @@ Jede Stufe ist ein nutzbares Release.
 **Stufe 1**
 
 1. Zehn Läufe nacheinander: null Duplikate. Neue Werte stehen als „Health Connect“ in HealthLog,
-   Trainings erst ab HealthLog 1.51.
+   Trainings und Schlaf erst nach ihrem Wechsel (LF-17).
 2. Umstellung von 0.2.2: Tagessummen, Nächte und Trainings der Woche davor und danach stimmen mit
    Health Connect überein; Trainings behalten Puls, Strecke, Schritte und Pause.
 3. Ein in Health Connect gelöschtes Gewicht und Training fehlt nach dem nächsten Lauf in HealthLog.
@@ -272,6 +272,7 @@ Eigentümer, 22.12.2026.
 | HealthLog ändert sich monatlich; der Eingang für Health Connect ist „early preview“ | Funktionen brechen | LF-06, NF-07; Klärung per Issue vor dem Bau |
 | Kopplungscode nur mit frischer Anmeldung im Browser und nur als QR-Bild (HealthLog 1.50.2) | Mit nur einem Gerät umständlich | QR aus einem Bildschirmfoto lesen; Kopplung aus der App oder anklickbarer Link als Issue |
 | Tausch der Quelle | Doppelte oder fehlende Tage | LF-18 zuerst an synthetischen Daten vom März 2001 prüfen |
+| HealthLogs neuer Eingang ersetzt geänderte Nächte nicht | Schlaf bleibt „Apple Health“ | Issue bei HealthLog; der alte Weg kann es |
 | Android bremst Hintergrundarbeit und exakte Wecker | Verpasste Dosis | Probe auf dem Telefon vor Stufe 2; Kladde zeigt, wenn eine Berechtigung fehlt |
 | Krisensätze, die Kladde nicht erkennt | Eine Notlage geht an ein Modell | Eigene Satzsammlung mit Tests vor 0.5; lieber einmal zu oft die Karte. Der Server weist sein Modell zusätzlich an |
 | Google verlangt verifizierte Entwickler auch außerhalb des Play Store | APK nur mit Umweg installierbar | Vor 1.0 klären |
