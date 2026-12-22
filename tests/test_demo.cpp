@@ -68,6 +68,11 @@ private Q_SLOTS:
             nights.replace(day, 426);
         }
         QTest::newRow("sleep a little up") << daily("sleep_minutes", nights) << sleep << QStringLiteral("up") << month;
+
+        // Steps: whole days only, today is still counting.
+        QJsonArray steps = months(8000, 8000);
+        steps << 2000;
+        QTest::newRow("steps so far today") << daily("steps", steps) << QStringLiteral("steps") << QStringLiteral("flat") << month;
     }
 
     void trendsAreHealthLogs()

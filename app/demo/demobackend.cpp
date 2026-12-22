@@ -198,10 +198,16 @@ DemoBackend::Trend DemoBackend::trendOf(const QString &kind, const QList<Point> 
         return std::abs(change) < step ? QStringLiteral("flat") : change > 0 ? QStringLiteral("up") : QStringLiteral("down");
     };
     constexpr int Month = 30;
-    const QDate from = m_today.addDays(1 - Month);
+    // Steps count up during the day: only whole days compare.
+    const int open = kind == QLatin1String("steps") ? 1 : 0;
+    const QDate last = m_today.addDays(-open);
+    const QDate from = last.addDays(1 - Month);
     double sums[2] = {0, 0};
     int counts[2] = {0, 0};
-    for (const Point &p : points(kind, 2 * Month)) {
+    for (const Point &p : points(kind, 2 * Month + open)) {
+        if (p.at.date() > last) {
+            continue;
+        }
         const int month = p.at.date() >= from ? 1 : 0;
         sums[month] += p.value;
         ++counts[month];
