@@ -1,15 +1,21 @@
 #pragma once
 
+#include "api.h"
+#include "outbox.h"
 #include "session.h"
 
+#include <QDateTime>
 #include <QObject>
 #include <QVariantList>
+
+#include <functional>
 
 class Modules;
 
 // Home (Lastenheft LF-30): the latest value of every metric with its last seven days,
 // from GET /api/dashboard/summary. A tile is a map: kind, value (formatted), unit, trend
-// (1 up, -1 down, 0 flat), good (which way is good: 1, -1, 0), sparkline, updatedAt.
+// ("lower than last month", empty: unknown), sparkline, scaleMin (where its
+// scale starts), when ("today 07:30").
 // A metric whose module is off has no tile.
 class Dashboard : public QObject
 {
@@ -18,23 +24,33 @@ class Dashboard : public QObject
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 public:
-    Dashboard(kladde::Session *session, const Modules *modules, QObject *parent = nullptr);
+    Dashboard(kladde::Session *session, const Modules *modules, const kladde::Outbox *outbox, QObject *parent = nullptr);
 
     QVariantList metrics() const;
     bool loading() const { return m_loading; }
     QString error() const { return m_error; }
 
     Q_INVOKABLE void reload();
+    // The app is opened again: asks for the values unless just loaded; the days are named anew.
+    enum class Resume { AsIs, Asked };
+    Resume resume();
+
+    // The time as the test has it.
+    void setClock(std::function<QDateTime()> clock) { m_clock = std::move(clock); }
 
 Q_SIGNALS:
     void changed();
 
 private:
     void fetch();
+    QString when(const QString &kind, const QDateTime &at) const;
+    static QString trendText(const kladde::Metric &metric);
 
     kladde::Session *m_session;
     const Modules *m_modules;
     QVariantList m_metrics; // all the server sent
+    QDateTime m_loadedAt; // invalid: nothing loaded
+    std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTime(); };
     int m_request = 0; // the newest call; an answer to an older one is dropped
     bool m_loading = false;
     QString m_error;

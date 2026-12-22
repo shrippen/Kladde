@@ -20,17 +20,22 @@ Item {
 
     Rectangle { anchors.fill: parent; color: hazard.gapColor }
 
-    Repeater {
-        model: Math.ceil(hazard.width / hazard.period) + 3
-        delegate: Rectangle {
-            required property int index
-            width: hazard.stripe * 0.7071
-            height: hazard.height * 3
-            rotation: 45
-            antialiasing: true
-            color: hazard.color
-            x: (index - 1) * hazard.period + hazard.offset - width / 2 + hazard.stripe / 2
-            y: -hazard.height
+    // The march moves this track, one property per frame; the stripes keep their place on it.
+    Item {
+        x: hazard.offset
+
+        Repeater {
+            model: Math.ceil(hazard.width / hazard.period) + 3
+            delegate: Rectangle {
+                required property int index
+                width: hazard.stripe * 0.7071
+                height: hazard.height * 3
+                rotation: 45
+                antialiasing: true
+                color: hazard.color
+                x: (index - 1) * hazard.period - width / 2 + hazard.stripe / 2
+                y: -hazard.height
+            }
         }
     }
 

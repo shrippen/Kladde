@@ -4,6 +4,7 @@
 
 #include <QDate>
 #include <QHash>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QList>
@@ -21,6 +22,8 @@ public:
     void answer(const QByteArray &verb, const QString &path, const QByteArray &body,
                 const kladde::Session::Callback &done);
 
+    // The time of day now, on the day DEMO_TODAY fixes.
+    static QDateTime now();
     // "@-15m", "@date-1 23:52": the world's times relative to now / today.
     QDateTime when(const QString &text) const;
 
@@ -33,6 +36,7 @@ private:
 
     QList<Point> points(const QString &kind, int days) const;
     QJsonObject dashboard() const;
+    QJsonObject home(const QString &route, const QJsonObject &request);
     QJsonObject series(const QString &kind, int days) const;
     QJsonObject tokens() const;
     void store(const QJsonObject &measurement);
@@ -43,5 +47,6 @@ private:
     QHash<QString, QList<Point>> m_logged; // typed in during the demo
     QHash<QString, Point> m_pendingPressure; // systolic waiting for its diastolic, by time
     std::optional<int> m_moodToday;
+    QJsonArray m_widgets; // as arranged
     QJsonObject m_modules; // what was switched, e.g. {"mood": false}
 };

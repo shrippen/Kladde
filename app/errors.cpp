@@ -28,6 +28,9 @@ QString describe(int status, const QString &code)
         return tr("No connection to the server.");
     if (code.startsWith(QLatin1String("auth.mfa")))
         return tr("The code is not right or has expired.");
+    // measurement.duplicate_timestamp, mood.duplicate_timestamp
+    if (code.endsWith(QLatin1String("duplicate_timestamp")))
+        return tr("HealthLog already has a value for this time, maybe this very one.");
     if (code.startsWith(QLatin1String("auth.refresh")))
         return tr("The sign-in has ended. Please sign in again.");
     switch (status) {

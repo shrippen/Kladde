@@ -19,6 +19,10 @@ import "."
  * keyboard focus: a 1 px ring inside, also on the chosen tile (further in). Screen readers hear a radio button with name and hint.
  * Launch tile (1.59): `checkable: false` makes it a tile that opens something (a start menu,
  * Mitori): no chosen state, and screen readers hear a button with name and hint.
+ * media    (1.86) extra content shown above the name and hint, such as preview pictures: `media: Image { ... }`
+ *           (or several items in a list); the tile keeps its own name and hint styling. Not a default
+ *           property, so a tile without it is as before.
+ * barColor (1.86) a 4 px bar along the top edge, such as a state (say it in words too); none by default.
  * Kante and Kante Light cut the top right corner; System: square, platform colours.
  */
 QQC2.AbstractButton {
@@ -26,6 +30,9 @@ QQC2.AbstractButton {
 
     property string hint: ""
     property string glyph: ""
+    property color barColor: "transparent"
+    // Items for the slot above the name and hint (children of a column that takes the tile's width).
+    property alias media: mediaSlot.data
 
     checkable: true
     autoExclusive: true
@@ -48,6 +55,7 @@ QQC2.AbstractButton {
              : tile.hovered ? Qt.tint(KanteStyle.cardColor, KanteStyle.tint1Color)
              : KanteStyle.cardColor
         borderColor: tile.checked ? "transparent" : KanteStyle.frameColor
+        barColor: tile.barColor
         chamfer: KanteStyle.chamferSmall
 
         // Selection frame (2 px) and keyboard ring (1 px, further in on a chosen tile): outlines
@@ -108,6 +116,14 @@ QQC2.AbstractButton {
             font.family: KanteStyle.japaneseFamily
             font.pixelSize: Kirigami.Units.iconSizes.medium
             Accessible.ignored: true
+        }
+        ColumnLayout {
+            id: mediaSlot
+            Layout.fillWidth: true
+            // Empty: no gap from the column's spacing. By its items, not its height: a hidden
+            // column keeps its height, so a picture that loads later would never show.
+            visible: children.length > 0
+            spacing: KanteStyle.unit(6)
         }
         Item {
             Layout.fillHeight: true

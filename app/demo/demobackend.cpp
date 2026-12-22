@@ -60,8 +60,16 @@ ApiReply ok(const QJsonValue &data)
 DemoBackend::DemoBackend(const QJsonObject &world)
     : m_health(world.value(QLatin1String("health")).toObject())
 {
+    m_today = now().date();
+}
+
+QDateTime DemoBackend::now()
+{
     const QByteArray fixed = qgetenv("DEMO_TODAY");
-    m_today = fixed.isEmpty() ? QDate::currentDate() : QDate::fromString(QString::fromLatin1(fixed), Qt::ISODate);
+    if (fixed.isEmpty()) {
+        return QDateTime::currentDateTime();
+    }
+    return {QDate::fromString(QString::fromLatin1(fixed), Qt::ISODate), QTime::currentTime()};
 }
 
 QString DemoBackend::server() const
@@ -170,6 +178,17 @@ QJsonObject DemoBackend::series(const QString &kind, int days) const
     return data;
 }
 
+// The values, or how their tiles stand: PUT brings the new arrangement, GET nothing. At first
+// they stand as the values come.
+QJsonObject DemoBackend::home(const QString &route, const QJsonObject &request)
+{
+    if (route.endsWith(QLatin1String("/summary"))) {
+        return dashboard();
+    }
+    m_widgets = request.value(QLatin1String("widgets")).toArray(m_widgets);
+    return {{QStringLiteral("widgets"), m_widgets}, {QStringLiteral("tilesCustomized"), true}};
+}
+
 QJsonObject DemoBackend::dashboard() const
 {
     QJsonArray metrics;
@@ -195,7 +214,8 @@ QJsonObject DemoBackend::dashboard() const
                                {QStringLiteral("titleKey"), QStringLiteral("dashboard.metric.title.") + kind},
                                {QStringLiteral("latestValue"), last.value},
                                {QStringLiteral("secondaryValue"), last.secondary ? QJsonValue(*last.secondary) : QJsonValue()},
-                               {QStringLiteral("unit"), Units.value(kind)},
+                               // As HealthLog: null for all but sleep.
+                               {QStringLiteral("unit"), kind == QLatin1String("sleep") ? QJsonValue(Units.value(kind)) : QJsonValue()},
                                {QStringLiteral("trend"), trend},
                                {QStringLiteral("sparkline"), spark},
                                {QStringLiteral("updatedAt"), iso(last.at)},
@@ -264,8 +284,8 @@ void DemoBackend::answer(const QByteArray &verb, const QString &path, const QByt
         for (auto it = request.begin(); it != request.end(); ++it)
             m_modules.insert(it.key(), it.value());
         done(ok(QJsonObject{{QStringLiteral("modules"), m_modules}}));
-    } else if (route == QLatin1String("/api/dashboard/summary")) {
-        done(ok(dashboard()));
+    } else if (route.startsWith(QLatin1String("/api/dashboard/"))) {
+        done(ok(home(route, request)));
     } else if (route == QLatin1String("/api/measurements/series")) {
         const QUrlQuery q(url);
         done(ok(series(q.queryItemValue(QStringLiteral("kind")), q.queryItemValue(QStringLiteral("days")).toInt())));

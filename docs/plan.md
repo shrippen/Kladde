@@ -139,7 +139,7 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
        (`Modules`), beides unter „Mehr“; Aufrufe und Felder in `tests/contract.yaml`, geprüft gegen
        den OpenAPI-Vertrag (NF-07). Fähigkeiten (`features`) liest die erste Funktion, die eine
        neuere Version braucht.
-       - [ ] Vertragsprüfung in die CI (Workflow: Bestätigung des Eigentümers).
+       - [x] Vertragsprüfung in die CI (vom Eigentümer bestätigt, 22.12.2026).
 2. [x] **Vorhandene Warteschlange verschlüsseln** (NF-02): Der Inhalt wartender Pakete in
        `kladde-sync.db` ist verschlüsselt, der Schlüssel liegt im Android Keystore. Wartendes wird
        übernommen; geht der Schlüssel verloren, liest der nächste Lauf neu.
@@ -165,8 +165,17 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
              kennt: nach neuer Anmeldung und für Nächte aus der Zeit vor 0.3.
 4. [ ] **Keine doppelten Einzelwerte, spät gelieferte Nächte** (LF-15): App-Reihenfolge auch für
        Einzelwerte; das Verdrängte wird gelöscht und ersetzt.
-5. [ ] **Warteschlange für Eingaben** (LF-25): in `core/`, verschlüsselt, mit
-       `Idempotency-Key`; Wartendes sichtbar, Abgelehntes mit Grund.
+5. [x] **Warteschlange für Eingaben** (LF-25, `core/outbox`): verschlüsselt (`core/seal`, Schlüssel
+       im Schlüsselbund), mit `Idempotency-Key`; Wartendes und Abgelehntes mit Grund unter „Erfassen“.
+       - Gesendet wird, solange Kladde läuft: sofort, dann nach 30 s bis 15 min und beim Öffnen.
+       - Nur HealthLogs eigenes Nein lehnt ab; Anmeldeseite eines WLAN, Proxy oder 5xx: warten.
+       - Einträge gehören zum Konto, in dem sie eingegeben wurden, und gehen nie an ein anderes: gesendet
+         wird erst, wenn der Server in diesem Start gesagt hat, wer angemeldet ist.
+       - Jede Warteschlange hat ihren eigenen Schlüssel, keiner wird überschrieben. Gibt der
+         Schlüsselbund ihn nicht her, bleibt die Datei liegen und wird bei jedem Start neu versucht.
+       - Abmelden löscht sie, nach Rückfrage (NF-02).
+       - Offen: Ging eine Antwort verloren, löscht „Zurücknehmen“ nicht in HealthLog (Schritt 7);
+         Wartendes schon in Startseite und Verlauf (Schritt 6).
 6. [ ] **Zwischenspeicher** (LF-26, LF-27), verschlüsselt: Startseite und Verläufe mit Stand;
        Abgleich über `/api/sync/changes`; Abmelden löscht alles, nach Rückfrage, wenn etwas wartet.
 7. [ ] **Einträge ansehen, ändern, löschen, zurückholen** (LF-60) und **alle Arten von Hand** (LF-33).
@@ -174,6 +183,21 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
        Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.
 9. [ ] **Abnahme** 1 bis 4 auf dem Telefon, Demo-Welt, Screenshots, Release; README und
        Landing Page nennen HealthLog 1.50 statt 1.46.
+
+### Bento (E8)
+
+Gebaut wird, wofür es Daten gibt; der Rest kommt mit seiner Funktion.
+
+- [x] Startseite: eine Kachel je Messgröße, vier Spalten auf dem Tablet.
+- [ ] Kante: Kachel ohne Tippziel; `StatTile` und die Diagrammkachel im Verlauf bilden ihr Aussehen nach.
+- [x] Kante: Größe wählen und ausblenden beim Anordnen.
+- [ ] Kante: Blutdruck als Spannen mit Zielband.
+- [x] Startseite anordnen (LF-41): Reihenfolge und Auswahl gemeinsam mit der Web-App, Größe je Gerät.
+- [x] Verlauf einer Messgröße, Mehr und die Auswahl unter „Erfassen“; die Formulare bleiben.
+- [ ] Verlauf: Übersicht mit einer Kachel „Letzte 30 Tage“ je Messgröße; braucht je eine Abfrage,
+  darum nach dem Zwischenspeicher (Schritt 6).
+- Mit der Funktion: „Steht an“ und Medizin (0.4); Schlaf mit Hypnogramm (0.5, zuerst in Kante);
+  Wasser mit einem Tipp (0.6); „Kein Netz, Stand …“ (Schritt 6).
 
 Reihenfolge: 1 zuerst; 2 → 3 → 4 und 5 → 6 → 7 sind unabhängige Stränge.
 `ARCHITECTURE.md` ändert der PR, der den Baustein bringt (5).

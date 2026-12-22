@@ -147,13 +147,13 @@ Item {
             id: earlyRow
             spacing: KanteStyle.unit(4)
             KanteNoteMark { noteState: "early"; color: KanteStyle.mutedTextColor; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: hist.earlyText; color: KanteStyle.mutedTextColor; font: KanteStyle.labelFont() }
+            Text { text: KanteStyle.caps(hist.earlyText, font); Accessible.name: hist.earlyText; color: KanteStyle.mutedTextColor; font: KanteStyle.labelFont() }
         }
         Row {
             id: lateRow
             anchors.right: parent.right
             spacing: KanteStyle.unit(4)
-            Text { text: hist.lateText; color: KanteStyle.mutedTextColor; font: KanteStyle.labelFont() }
+            Text { text: KanteStyle.caps(hist.lateText, font); Accessible.name: hist.lateText; color: KanteStyle.mutedTextColor; font: KanteStyle.labelFont() }
             KanteNoteMark { noteState: "late"; color: KanteStyle.mutedTextColor; anchors.verticalCenter: parent.verticalCenter }
         }
     }

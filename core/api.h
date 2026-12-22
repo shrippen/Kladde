@@ -51,8 +51,10 @@ struct Metric {
     QString kind; // weight, bloodPressure, pulse, sleep, steps, mood …
     std::optional<double> latest;
     std::optional<double> secondary; // diastolic for blood pressure
-    QString unit;
+    QString unit; // empty where the name says it (steps)
     QString trend; // up, down, flat, unknown
+    // The trend compares this month with the last one; false: the first with the last sparkline value.
+    bool trendOfMonth = false;
     QString sentiment; // positive, negative, neutral, or empty
     QList<double> sparkline;
     QDateTime updatedAt;
@@ -97,10 +99,19 @@ Series parseSeries(const QJsonObject &data);
 QString formatValue(const QString &kind, double value, std::optional<double> secondary = {},
                     const QLocale &locale = QLocale());
 
+// Whether a value stands for a whole day, stamped with its start: the hour says nothing.
+bool isDayValue(const QString &kind);
+
+// How many calendar days `at` lies back, in the local time zone: 0 today, 1 yesterday.
+qint64 daysAgo(const QDateTime &at, const QDateTime &now = QDateTime::currentDateTime());
+
 // Which way is good for a metric: 1 up, -1 down, 0 neither. The server's verdict on the
 // move (`trend` 1 up, -1 down; `sentiment` positive, negative) wins; without one the
 // kind decides (steps: more is good, pulse: less is good).
 int goodDirection(const QString &kind, int trend, const QString &sentiment);
+
+// The lowest mark of a line's scale: totals start at zero, levels at 90 % of their lowest value.
+double scaleMin(const QString &kind, const QList<double> &values);
 
 // What the history shows of a series: the points drawn, their count, mean, lowest and
 // highest value as text, and the lowest mark of the scale. Blood pressure is a pair: a
@@ -113,7 +124,7 @@ struct SeriesSummary {
     QString mean;
     QString low;
     QString high;
-    double scaleMin = 0; // totals start at zero, levels at 90 % of their lowest value
+    double scaleMin = 0; // kladde::scaleMin of all values drawn
 };
 
 SeriesSummary summarize(const QString &kind, const Series &series);
@@ -143,6 +154,9 @@ QList<EntryField> entryFields(EntryKind kind);
 // Values keyed by field name. Empty when everything is in range, else the field names out
 // of range or missing (diastolic above systolic counts as out of range).
 QStringList validateEntry(EntryKind kind, const QHash<QString, double> &values);
+
+// What was typed, as a list shows it: "72,45", blood pressure "128/82"; a mood its number.
+QString entryText(EntryKind kind, const QHash<QString, double> &values, const QLocale &locale = QLocale());
 
 // The bodies for POST /api/measurements, one per measurement, measuredAt in UTC.
 QList<QJsonObject> measurementBodies(EntryKind kind, const QHash<QString, double> &values,

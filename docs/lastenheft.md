@@ -90,7 +90,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | LF-22 | Muss | Warteschlange mit Wiederholung; eine Ablehnung wirft nur die genannten Einträge aus. | ✓ | – |
 | LF-23 | Muss | Der Lesestand rückt erst vor, wenn das Gelesene sicher in der Warteschlange auf dem Telefon liegt; dort bleibt es bis zum bestätigten Upload. | ✓ | – |
 | LF-24 | Muss | Status: letzter Lauf, Wartendes und Fehler je Art, Warnung bei einer verstummten Quelle. Je Art fehlt noch. | ◐ | 1 |
-| LF-25 | Muss | Alles, was der Nutzer erfasst, ändert, löscht oder bestätigt, gilt sofort und geht ohne Netz in eine Warteschlange. Wartendes ist erkennbar und widerrufbar; Abgelehntes geht nicht still verloren, sondern wird mit Grund gezeigt. | ○ | 1 |
+| LF-25 | Muss | Alles, was der Nutzer erfasst, ändert, löscht oder bestätigt, gilt sofort und geht ohne Netz in eine Warteschlange. Wartendes ist erkennbar und widerrufbar; Abgelehntes geht nicht still verloren, sondern wird mit Grund gezeigt. Heute für das Erfassen; ändern, löschen und bestätigen folgen mit LF-60 und Stufe 2. | ◐ | 1 |
 | LF-26 | Muss | Ohne Netz lesbar, mit Zeitpunkt des Standes: Startseite und zuletzt gesehene Verläufe; der Medikamentenplan ab Stufe 2, die Notfallkarte ab Stufe 5. | ○ | 1 |
 | LF-27 | Muss | Änderungen von anderswo (Web, iPhone) erscheinen beim Öffnen und beim Hintergrundlauf. Wurde ein Eintrag zwischenzeitlich anderswo geändert, gilt der Server, und Kladde sagt es. | ○ | 1 |
 
@@ -100,7 +100,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 |---|---|---|---|---|
 | LF-30 | Muss | Startseite *(geändert)*: Satz zum Tag und Hinweise vom Server, darunter „Steht an“ (LF-40) und Kacheln mit letztem Wert und Trend, dazu die Ringe aus LF-42, sobald es sie gibt. Heute nur Kacheln. | ◐ | 3 |
 | LF-40 | Muss | „Steht an“: fällige und verpasste Dosen, Mess-Erinnerungen, Vorsorge, Termine, der Zeit nach; erledigen, verschieben oder auslassen direkt in der Zeile. | ○ | 2 |
-| LF-41 | Soll | Auswahl und Reihenfolge der Kacheln, gemeinsam mit der Web-App gespeichert. | ○ | 3 |
+| LF-41 | Soll | Auswahl und Reihenfolge der Kacheln, gemeinsam mit der Web-App gespeichert. | ✓ | 3 |
 
 ### 4.5 Medikamente
 
@@ -265,6 +265,7 @@ Eigentümer, 22.12.2026.
 | E5 | Push | Keiner, nur der Hintergrundlauf |
 | E6 | Vertrieb | Vorerst APK über GitHub |
 | E7 | Plasma Mobile | Oberfläche als letzte Stufe vor 1.0, Pebble-Daemon danach: 1.0 zeigt dort Daten, liest aber keine Uhr |
+| E8 | Design | Bento aus Kante (`KanteBento`) auf allen Seiten außer den Formularen, nach dem [Entwurf](https://claude.ai/artifact/Y89B4H4HbVXrqMS35KnxJ2), Seite „Kante-Bento“ |
 
 ## 10. Risiken
 
