@@ -1,6 +1,8 @@
 package de.arianw.kladde.sync
 
 import kotlinx.coroutines.CancellationException
+import java.security.GeneralSecurityException
+import java.security.ProviderException
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -116,7 +118,9 @@ class SyncRunner(
         if (e is SecurityException) {
             return "Health Connect: ${e.message ?: "no permission"}"
         }
-        return "Health Connect: ${e.javaClass.simpleName}: ${e.message ?: ""}".trimEnd(' ', ':')
+        // Storing what was read encrypts it: that can fail too.
+        val source = if (e is GeneralSecurityException || e is ProviderException) "Android Keystore" else "Health Connect"
+        return "$source: ${e.javaClass.simpleName}: ${e.message ?: ""}".trimEnd(' ', ':')
     }
 
     companion object {

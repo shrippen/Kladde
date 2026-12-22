@@ -3,9 +3,11 @@ package de.arianw.kladde.sync
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -13,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.security.KeyStoreException
 import java.time.Instant
 import javax.crypto.KeyGenerator
 
@@ -29,6 +32,7 @@ class SqliteQueueStoreTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val now = Instant.parse("2001-03-04T12:00:00Z")
+    private val offline = Transport { _, _, _ -> Response(0, "offline") }
 
     @Before
     fun startEmpty() {
@@ -66,14 +70,51 @@ class SqliteQueueStoreTest {
 
     @Test
     fun anUpdateLeavesNoPlainTextBehind() {
-        createVersion3 { db ->
-            // One waits, a longer one was uploaded: SQLite leaves its text in the freed pages.
-            db.execSQL("INSERT INTO pending (key, body, size, created, due) VALUES ('a', '$SECRET', 2, 0, 0)")
-            db.execSQL("INSERT INTO pending (key, body, size, created, due) VALUES ('b', '${SECRET.repeat(500)}', 2, 0, 0)")
-            db.execSQL("DELETE FROM pending WHERE key = 'b'")
-        }
+        createVersion3(::leaveUploaded)
         SqliteQueueStore(context, testSeal()).use { it.pendingCount() }
         assertFalse(filesContain(SECRET))
+    }
+
+    @Test
+    fun aWipeCutOffIsMadeUpFor() {
+        createVersion3(::leaveUploaded)
+        // The update is stored, then the process ends before the file is written anew.
+        val file = context.getDatabasePath(SqliteQueueStore.NAME).path
+        SQLiteDatabase.openDatabase(file, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.beginTransaction()
+            SqliteQueueStore(context, testSeal()).onUpgrade(db, 3, 4)
+            db.version = 4
+            db.setTransactionSuccessful()
+            db.endTransaction()
+        }
+        assertTrue(filesContain(SECRET))
+
+        SqliteQueueStore(context, testSeal()).use { it.pendingCount() }
+        assertFalse(filesContain(SECRET))
+    }
+
+    @Test
+    fun aLostKeyIsNoSuccess() = runBlocking {
+        SqliteQueueStore(context, testSeal()).use {
+            it.enqueue(listOf(Batch(SECRET, "a", 1)), "cursor", emptyMap(), emptyMap())
+        }
+        SqliteQueueStore(context, testSeal()).use {
+            val status = SyncRunner(it, offline).run({ _, _, _ ->
+                DayTotalSource.Read(emptyList(), null, emptyMap())
+            }, Trigger.MANUAL, now)
+            assertNull(status.lastSuccess)
+            assertEquals(Uploader.QUEUE_LOST, status.lastError)
+        }
+    }
+
+    @Test
+    fun aKeystoreErrorIsNamedAsSuch() = runBlocking {
+        SqliteQueueStore(context, Seal { throw KeyStoreException("locked") }).use {
+            val read = DayTotalSource.Read(listOf(Sample(Kind.STEPS, "kladde-test-1", "test.example.app", now.minusSeconds(60), now, 10.0)), "cursor", emptyMap())
+            val status = SyncRunner(it, offline).run({ _, _, _ -> read }, Trigger.MANUAL, now)
+            assertEquals("Android Keystore: KeyStoreException: locked", status.lastError)
+            assertNull(it.cursor())
+        }
     }
 
     @Test
@@ -84,11 +125,18 @@ class SqliteQueueStoreTest {
         }
 
         SqliteQueueStore(context, testSeal()).use {
-            assertNull(it.next(now))
+            assertThrows(QueueLostException::class.java) { it.next(now) }
             assertEquals(0, it.pendingCount())
             assertNull(it.cursor())
             assertNull(it.cursor(Stream.SLEEP))
         }
+    }
+
+    /** One batch waits, a longer one was uploaded: SQLite leaves its text in the freed pages. */
+    private fun leaveUploaded(db: SQLiteDatabase) {
+        db.execSQL("INSERT INTO pending (key, body, size, created, due) VALUES ('a', '$SECRET', 2, 0, 0)")
+        db.execSQL("INSERT INTO pending (key, body, size, created, due) VALUES ('b', '${SECRET.repeat(500)}', 2, 0, 0)")
+        db.execSQL("DELETE FROM pending WHERE key = 'b'")
     }
 
     /** The database as 0.2 left it. */

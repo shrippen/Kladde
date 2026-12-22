@@ -7,11 +7,19 @@ import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-/** One background or manual sync (LF-13). Retries come from the queue's own backoff. */
+/**
+ * One background or manual sync (LF-13). Retries come from the queue's own backoff. The
+ * periodic and the manual one are separate jobs: the second waits for the first, or one could
+ * store a cursor the other has just reset.
+ */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = oneAtATime.withLock { sync() }
+
+    private suspend fun sync(): Result {
         val credentials = Credentials(applicationContext)
         if (!credentials.complete()) {
             return Result.success()
@@ -57,5 +65,6 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     companion object {
         const val KEY_TRIGGER = "trigger"
+        private val oneAtATime = Mutex()
     }
 }

@@ -3,7 +3,9 @@ package de.arianw.kladde.sync
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteOpenHelper
+import android.util.Log
 import java.time.Instant
 import java.time.LocalDate
 import javax.crypto.AEADBadTagException
@@ -15,16 +17,20 @@ import javax.crypto.AEADBadTagException
 class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(KEY_ALIAS)) :
     SQLiteOpenHelper(context, NAME, null, VERSION), QueueStore {
 
-    /** Set by the update that encrypts: its plain text is still in the file's free space. */
-    private var wipe = false
-
+    /** After the update that encrypts, the plain text is still in the file's free space. */
     override fun onOpen(db: SQLiteDatabase) {
-        if (!wipe) {
+        val due = db.rawQuery("SELECT 1 FROM kv WHERE name = ?", arrayOf(KEY_WIPE)).use { it.moveToFirst() }
+        if (!due) {
             return
         }
-        // Writes the file anew without them; not possible inside onUpgrade's transaction.
-        db.execSQL("VACUUM")
-        wipe = false
+        try {
+            // Writes the file anew without it; not possible inside onUpgrade's transaction.
+            db.execSQL("VACUUM")
+            db.delete("kv", "name = ?", arrayOf(KEY_WIPE))
+        } catch (e: SQLiteException) {
+            // Disk full or a run at work: the queue is usable, the next opening tries again.
+            Log.w("Kladde", "old queue text not wiped yet: ${e.javaClass.simpleName}")
+        }
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -51,7 +57,7 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         // 0.2 -> 0.3: what waits is kept, encrypted from now on.
         if (oldVersion < SEALED_VERSION) {
             sealAll(db)
-            wipe = true
+            putValue(db, KEY_WIPE, "due")
         }
     }
 
@@ -141,7 +147,7 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
                 seal.open(c.getString(0))
             } catch (_: AEADBadTagException) {
                 startOver()
-                return null
+                throw QueueLostException()
             }
             val target = Target.entries.firstOrNull { it.name == c.getString(5) } ?: Target.MEASUREMENTS
             Pending(Batch(body, c.getString(1), c.getInt(2), target), c.getInt(3))
@@ -257,6 +263,7 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         private const val SEALED_VERSION = 4 // pending.body encrypted
         private const val VERSION = SEALED_VERSION
         private const val KEY_ALIAS = "kladde-queue"
+        private const val KEY_WIPE = "wipe"
         private const val KEY_CURSOR = "hc.changesToken"
         private const val TARGET_COLUMN = "target TEXT NOT NULL DEFAULT 'MEASUREMENTS'"
     }
