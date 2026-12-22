@@ -101,26 +101,48 @@ struct App {
         , outbox(&atServer(session), keys ? keys : secrets, file)
     {
         session.setTransport([this](const QByteArray &verb, const QString &path, const QByteArray &body, Session::Callback done) {
-            if (path == QLatin1String("/api/auth/login")) {
-                done(reply(200, {{QStringLiteral("data"), QJsonObject{
-                    {QStringLiteral("token"), QStringLiteral("a")}, {QStringLiteral("refreshToken"), QStringLiteral("r")},
-                    {QStringLiteral("user"), QJsonObject{{QStringLiteral("id"), id()}, {QStringLiteral("username"), user}}}}}}));
-            } else if (path == QLatin1String("/api/auth/refresh")) {
-                ++renewals;
-                done(refresh);
-            } else if (path == QLatin1String("/api/auth/me")) {
-                ++asked;
-                done(namelessAnswers ? reply(200) : user.isEmpty() ? offline() : reply(200, {{QStringLiteral("data"), QJsonObject{{QStringLiteral("id"), id()}, {QStringLiteral("username"), user}}}}));
-            } else if (path == QLatin1String("/api/version")) {
-                done(reply(200, {{QStringLiteral("data"), QJsonObject{}}}));
-            } else if (verb == "POST" && path == QLatin1String("/api/measurements")) {
-                sent << QJsonDocument::fromJson(body).object().value(QLatin1String("value")).toInt();
-                if (hold)
-                    held = done;
-                else
-                    done(answer(sent.last()));
+            if (verb == "POST" && path == QLatin1String("/api/measurements")) {
+                take(body, done);
+                return;
             }
+            serveAccount(path, done);
         });
+    }
+
+    void take(const QByteArray &entry, const Session::Callback &done)
+    {
+        sent << QJsonDocument::fromJson(entry).object().value(QLatin1String("value")).toInt();
+        if (hold) {
+            held = done;
+            return;
+        }
+        done(answer(sent.last()));
+    }
+
+    // Everything but the entries: who is signed in, and the version.
+    void serveAccount(const QString &path, const Session::Callback &done)
+    {
+        const QJsonObject who{{QStringLiteral("id"), id()}, {QStringLiteral("username"), user}};
+        if (path == QLatin1String("/api/auth/login")) {
+            done(reply(200, {{QStringLiteral("data"), QJsonObject{
+                {QStringLiteral("token"), QStringLiteral("a")}, {QStringLiteral("refreshToken"), QStringLiteral("r")},
+                {QStringLiteral("user"), who}}}}));
+            return;
+        }
+        if (path == QLatin1String("/api/auth/refresh")) {
+            ++renewals;
+            done(refresh);
+            return;
+        }
+        if (path == QLatin1String("/api/auth/me")) {
+            ++asked;
+            const ApiReply named = user.isEmpty() ? offline() : reply(200, {{QStringLiteral("data"), who}});
+            done(namelessAnswers ? reply(200) : named);
+            return;
+        }
+        if (path == QLatin1String("/api/version")) {
+            done(reply(200, {{QStringLiteral("data"), QJsonObject{}}}));
+        }
     }
 
     // The app knows its server before anything else (Account).
