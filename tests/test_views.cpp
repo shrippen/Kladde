@@ -413,6 +413,7 @@ private Q_SLOTS:
         QObject *view = log.view.get();
         QMetaObject::invokeMethod(log.tile("pulse"), "clicked");
         view->setProperty("values", QVariantMap{{QStringLiteral("value"), QStringLiteral("62")}});
+        view->setProperty("touched", true);
 
         // Back to the tiles and in again: the 62 is still there. Another kind starts empty.
         const auto typed = [&] { return QQmlProperty::read(view, QStringLiteral("values")).value<QVariantMap>().size(); };
@@ -447,6 +448,40 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(view, "back", Q_RETURN_ARG(QVariant, was));
         QMetaObject::invokeMethod(log.tile("weight"), "clicked");
         QVERIFY(time->property("hour").toInt() != other);
+    }
+
+    // A mood and yesterday chosen, a look at the tiles: both still stand. Another kind lets go of both.
+    void theLogKeepsWhatIsChosen()
+    {
+        LogPage log;
+        QVERIFY(log.view);
+        QQuickItem *view = log.view.get();
+        QQuickItem *moods = nullptr;
+        QQuickItem *date = nullptr;
+        for (QQuickItem *i : itemsBelow(view)) {
+            const QByteArray name = i->metaObject()->className();
+            if (name.startsWith("KanteSegmented")) {
+                moods = i;
+            } else if (name.startsWith("KanteDateField")) {
+                date = i;
+            }
+        }
+        QVERIFY(moods && date);
+        const QDate yesterday = QDate::currentDate().addDays(-1);
+        const auto day = [&] { return QQmlProperty::read(date, QStringLiteral("date")).toDateTime().date(); };
+
+        QMetaObject::invokeMethod(log.tile("mood"), "clicked");
+        QMetaObject::invokeMethod(moods, "activated", Q_ARG(int, 0));
+        date->setProperty("date", yesterday.startOfDay());
+        QMetaObject::invokeMethod(date, "dateEdited", Q_ARG(QVariant, yesterday.startOfDay()));
+        view->setProperty("picked", false);
+        QMetaObject::invokeMethod(log.tile("mood"), "clicked");
+        QCOMPARE(day(), yesterday);
+        QCOMPARE(view->property("mood").toInt(), 1);
+
+        QMetaObject::invokeMethod(log.tile("weight"), "clicked");
+        QCOMPARE(day(), QDate::currentDate());
+        QCOMPARE(view->property("mood").toInt(), 3);
     }
 
     void theLogTellsLoadingFromNoValue()

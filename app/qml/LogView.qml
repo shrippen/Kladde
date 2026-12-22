@@ -45,14 +45,16 @@ QQC2.ScrollView {
     }
     property var values: ({})
     readonly property var moods: [qsTr("Awful"), qsTr("Bad"), qsTr("Okay"), qsTr("Good"), qsTr("Great")]
-    property int mood: 3
+    readonly property int usualMood: 3
+    property int mood: usualMood
+    // Something was typed or chosen in the form.
+    property bool touched: false
     readonly property var entered: current.kind === EntryKind.Mood ? { value: mood } : values
     readonly property var invalid: entry.invalidFields(current.kind, entered)
 
-    // Another kind starts empty; the same one goes on, unless nothing is typed: then it is now.
+    // Another kind starts empty; the same one goes on, unless nothing is chosen: then it is now.
     function open(newKind) {
-        const typed = noteField.text.length > 0 || Object.values(values).some(v => String(v).length > 0)
-        if (kind !== newKind || !typed) {
+        if (kind !== newKind || !touched) {
             kind = newKind
             fresh()
         }
@@ -75,6 +77,8 @@ QQC2.ScrollView {
         timeField.minute = now.getMinutes()
         values = {}
         noteField.text = ""
+        mood = usualMood
+        touched = false
     }
     function when() {
         const d = dateField.date || new Date()
@@ -83,6 +87,15 @@ QQC2.ScrollView {
     }
 
     Component.onCompleted: fresh()
+    // An empty form left open overnight is as of now.
+    Connections {
+        target: Qt.application
+        function onStateChanged() {
+            if (Qt.application.state === Qt.ApplicationActive && !view.touched) {
+                view.fresh()
+            }
+        }
+    }
     Connections {
         target: entry
         function onSaved() {
@@ -175,6 +188,7 @@ QQC2.ScrollView {
                                 else
                                     delete v[field.modelData.name]
                                 view.values = v
+                                view.touched = true
                             }
                         }
                         QQC2.Label {
@@ -201,7 +215,10 @@ QQC2.ScrollView {
                     Layout.fillWidth: true
                     model: view.moods
                     currentIndex: view.mood - 1
-                    onActivated: index => view.mood = index + 1
+                    onActivated: index => {
+                        view.mood = index + 1
+                        view.touched = true
+                    }
                 }
             }
 
@@ -212,12 +229,14 @@ QQC2.ScrollView {
                     id: dateField
                     Layout.fillWidth: true
                     Accessible.name: qsTr("Date")
+                    onDateEdited: view.touched = true
                 }
                 KanteTimeField {
                     id: timeField
                     // Material pads more than Kante counts on.
                     Layout.preferredWidth: implicitWidth + Kirigami.Units.gridUnit
                     Accessible.name: qsTr("Time")
+                    onTimeEdited: view.touched = true
                 }
             }
 
@@ -227,6 +246,7 @@ QQC2.ScrollView {
                 Layout.fillWidth: true
                 placeholderText: qsTr("Optional")
                 Accessible.name: qsTr("Note")
+                onTextEdited: view.touched = true
             }
 
             KanteButton {
