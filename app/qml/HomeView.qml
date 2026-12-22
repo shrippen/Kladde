@@ -67,7 +67,7 @@ QQC2.ScrollView {
             text: entry.warning
             actions: Kirigami.Action {
                 visible: entry.lost
-                text: qsTr("Delete them")
+                text: qsTr("Delete the earlier entries")
                 onTriggered: entry.discardLost()
             }
         }

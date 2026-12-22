@@ -78,6 +78,7 @@ public:
     }
     void write(const QString &key, const QString &value, Done done) override
     {
+        ++asked;
         if (silent)
             done(false);
         else
@@ -530,8 +531,8 @@ private Q_SLOTS:
         leave72();
         m_secrets.silent = true;
         App app(&m_secrets, m_file);
-        QVERIFY(app.outbox.findChildren<QTimer *>().size() == 1);
-        QVERIFY(app.outbox.findChildren<QTimer *>().first()->isActive());
+        const auto timers = app.outbox.findChildren<QTimer *>();
+        QVERIFY(std::any_of(timers.begin(), timers.end(), [](QTimer *t) { return t->isActive(); }));
     }
 
     void comingBackDoesNotAskASilentKeychainAtOnce()
@@ -544,6 +545,40 @@ private Q_SLOTS:
             app.outbox.resume();
         }
         QCOMPARE(m_secrets.asked, asked);
+    }
+
+    void aCancelledPromptIsNotShownAgainAtOnce()
+    {
+        // Cancelled with nothing here: no key read, none written.
+        m_secrets.cancelled = true;
+        m_secrets.silent = true;
+        App app(&m_secrets, m_file);
+        const int asked = m_secrets.asked;
+        for (int i = 0; i < 5; ++i) {
+            app.outbox.resume();
+        }
+        QCOMPARE(m_secrets.asked, asked);
+    }
+
+    void comingBackOftenDoesNotPutOffTheQuestion()
+    {
+        leave72();
+        m_secrets.silent = true;
+        App app(&m_secrets, m_file);
+        app.signIn();
+        app.answer = [](int) { return offline(); };
+        constexpr int PauseMs = 100;
+        for (QTimer *timer : app.outbox.findChildren<QTimer *>()) {
+            if (timer->isActive()) {
+                timer->start(PauseMs);
+            }
+        }
+        const int asked = m_secrets.asked;
+        for (int i = 0; i < 10; ++i) {
+            app.outbox.resume();
+            QTest::qWait(PauseMs / 2);
+        }
+        QVERIFY(m_secrets.asked > asked);
     }
 
     void aRenamedAccountIsTheSame()

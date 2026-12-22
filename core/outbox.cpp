@@ -89,8 +89,17 @@ Outbox::Outbox(Session *session, SecretStore *secrets, const QString &file, QObj
     m_retry.setInterval(FirstRetryMs);
     connect(&m_retry, &QTimer::timeout, this, [this] {
         const int next = std::min(m_retry.interval() * 2, LongestRetryMs);
-        flush();
+        resume();
         m_retry.setInterval(next);
+    });
+    m_askAgain.setSingleShot(true);
+    m_askAgain.setInterval(FirstRetryMs);
+    connect(&m_askAgain, &QTimer::timeout, this, [this] {
+        m_askAgain.setInterval(std::min(m_askAgain.interval() * 2, LongestRetryMs));
+        // Without anything to keep, no prompt out of the blue.
+        if (locked() || !m_items.isEmpty()) {
+            open();
+        }
     });
 
     connect(session, &Session::generationChanged, this, &Outbox::sessionChanged);
@@ -175,11 +184,9 @@ QByteArray Outbox::contents(const QString &file) const
 
 void Outbox::unlock(SecretRead result, const QByteArray &key)
 {
-    m_silent = result == SecretRead::NoAnswer;
+    setSilent(result == SecretRead::NoAnswer);
     if (m_silent) {
         m_opening = false;
-        // Also with nothing new to send: these entries wait for the key.
-        m_retry.start();
         Q_EMIT changed();
         return;
     }
@@ -193,6 +200,17 @@ void Outbox::unlock(SecretRead result, const QByteArray &key)
     startAnew();
 }
 
+void Outbox::setSilent(bool silent)
+{
+    m_silent = silent;
+    if (silent) {
+        m_askAgain.start();
+        return;
+    }
+    m_askAgain.stop();
+    m_askAgain.setInterval(FirstRetryMs);
+}
+
 void Outbox::startAnew()
 {
     const QByteArray fresh = newSealKey();
@@ -202,7 +220,7 @@ void Outbox::startAnew()
             return;
         }
         self->m_opening = false;
-        self->m_silent = !ok;
+        self->setSilent(!ok);
         if (ok) {
             self->m_key = fresh;
             self->load();
@@ -466,7 +484,7 @@ void Outbox::retry(const QByteArray &id)
 
 void Outbox::resume()
 {
-    if (!m_silent || !m_retry.isActive()) {
+    if (!m_askAgain.isActive()) {
         open();
     }
     send();
@@ -568,7 +586,7 @@ Outbox::Run Outbox::postpone(OutboxItem &item, const ApiReply &reply, bool wasUn
 void Outbox::later()
 {
     const bool waits = std::any_of(m_items.begin(), m_items.end(), [](const OutboxItem &i) { return i.state == State::Waiting; });
-    if (waits || (m_silent && locked())) {
+    if (waits) {
         m_retry.start();
     }
 }

@@ -113,6 +113,7 @@ private:
     void recover(const QString &file);
     void unlock(SecretRead result, const QByteArray &key);
     void startAnew();
+    void setSilent(bool silent);
     void load();
     void save();
     void setAside();
@@ -145,6 +146,8 @@ private:
     QSet<QByteArray> m_passed; // tried in this run, wait for the next
     bool m_sending = false;
     QTimer m_retry{this};
+    // The pause of a keychain that did not answer; apart from the server's.
+    QTimer m_askAgain{this};
 };
 
 } // namespace kladde

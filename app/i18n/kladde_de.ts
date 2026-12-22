@@ -223,8 +223,8 @@
     </message>
     <message>
         <location filename="../qml/HomeView.qml" line="70"/>
-        <source>Delete them</source>
-        <translation>Einträge löschen</translation>
+        <source>Delete the earlier entries</source>
+        <translation>Frühere Einträge löschen</translation>
     </message>
     <message>
         <location filename="../qml/HomeView.qml" line="86"/>
@@ -687,8 +687,8 @@
     </message>
     <message>
         <location filename="../qml/OpenEntries.qml" line="55"/>
-        <source>Delete them</source>
-        <translation>Einträge löschen</translation>
+        <source>Delete the earlier entries</source>
+        <translation>Frühere Einträge löschen</translation>
     </message>
     <message>
         <location filename="../qml/OpenEntries.qml" line="74"/>
