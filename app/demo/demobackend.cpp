@@ -178,6 +178,17 @@ QJsonObject DemoBackend::series(const QString &kind, int days) const
     return data;
 }
 
+// The values, or how their tiles stand: PUT brings the new arrangement, GET nothing. At first
+// they stand as the values come.
+QJsonObject DemoBackend::home(const QString &route, const QJsonObject &request)
+{
+    if (route.endsWith(QLatin1String("/summary"))) {
+        return dashboard();
+    }
+    m_widgets = request.value(QLatin1String("widgets")).toArray(m_widgets);
+    return {{QStringLiteral("widgets"), m_widgets}};
+}
+
 QJsonObject DemoBackend::dashboard() const
 {
     QJsonArray metrics;
@@ -273,8 +284,8 @@ void DemoBackend::answer(const QByteArray &verb, const QString &path, const QByt
         for (auto it = request.begin(); it != request.end(); ++it)
             m_modules.insert(it.key(), it.value());
         done(ok(QJsonObject{{QStringLiteral("modules"), m_modules}}));
-    } else if (route == QLatin1String("/api/dashboard/summary")) {
-        done(ok(dashboard()));
+    } else if (route.startsWith(QLatin1String("/api/dashboard/"))) {
+        done(ok(home(route, request)));
     } else if (route == QLatin1String("/api/measurements/series")) {
         const QUrlQuery q(url);
         done(ok(series(q.queryItemValue(QStringLiteral("kind")), q.queryItemValue(QStringLiteral("days")).toInt())));

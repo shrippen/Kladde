@@ -190,8 +190,9 @@ Gebaut wird, wofür es Daten gibt; der Rest kommt mit seiner Funktion.
 
 - [x] Startseite: eine Kachel je Messgröße, vier Spalten auf dem Tablet.
 - [ ] Kante: Kachel ohne Tippziel; `StatTile` und die Diagrammkachel im Verlauf bilden ihr Aussehen nach.
-- [ ] Kante: Größe wählen und ausblenden beim Anordnen; Blutdruck als Spannen mit Zielband.
-- [ ] Startseite anordnen (LF-41): Reihenfolge, Größe, Ausblenden.
+- [x] Kante: Größe wählen und ausblenden beim Anordnen.
+- [ ] Kante: Blutdruck als Spannen mit Zielband.
+- [x] Startseite anordnen (LF-41): Reihenfolge und Auswahl gemeinsam mit der Web-App, Größe je Gerät.
 - [x] Verlauf einer Messgröße, Mehr und die Auswahl unter „Erfassen“; die Formulare bleiben.
 - [ ] Verlauf: Übersicht mit einer Kachel „Letzte 30 Tage“ je Messgröße; braucht je eine Abfrage,
   darum nach dem Zwischenspeicher (Schritt 6).

@@ -16,9 +16,10 @@ Kirigami.Page {
         applicationWindow().tab = 2
     }
 
-    // Android's Back key: an open form goes first; false: nothing was open here.
+    // Android's Back key: an open form or arranging goes first; false: neither was on.
     function back() {
-        return applicationWindow().tab === 1 && log.back()
+        const tab = applicationWindow().tab
+        return tab === 0 && home.back() || tab === 1 && log.back()
     }
 
     StackLayout {
@@ -26,6 +27,7 @@ Kirigami.Page {
         currentIndex: tabs.currentIndex
 
         HomeView {
+            id: home
             onOpen: kind => page.showHistory(kind)
             onOpenLog: applicationWindow().tab = 1
         }

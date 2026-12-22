@@ -1,3 +1,4 @@
+#include "arrangement.h"
 #include "dashboard.h"
 #include "entry.h"
 #include "history.h"
@@ -6,7 +7,9 @@
 
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QSettings>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 
 using kladde::ApiReply;
@@ -63,6 +66,7 @@ class TestModules : public QObject
         Modules modules{&session};
         kladde::Outbox outbox{&session, &secrets, {}};
         Dashboard dashboard{&session, &modules, &outbox};
+        Arrangement arrangement{&session};
         History history{&session, &modules};
         Entry entry{&outbox, &modules};
 
@@ -103,7 +107,102 @@ class TestModules : public QObject
         }
     };
 
+    static ApiReply layout(const char *token, const QStringList &ids, const QString &hidden = {}, int status = 200)
+    {
+        QJsonArray widgets;
+        for (const QString &id : ids) {
+            widgets << QJsonObject{{QStringLiteral("id"), id},
+                                   {QStringLiteral("tileVisible"), id != hidden},
+                                   {QStringLiteral("order"), int(widgets.size())}};
+        }
+        return answer({{QStringLiteral("widgets"), widgets}, {QStringLiteral("updatedAt"), QLatin1String(token)}}, status);
+    }
+
+    // "token: id id -id", a hidden one with a minus.
+    static QString sentLayout(const Call &call)
+    {
+        const QJsonObject body = QJsonDocument::fromJson(call.body).object();
+        QStringList out{body.value(QLatin1String("baseUpdatedAt")).toString() + QLatin1Char(':')};
+        for (const QJsonValue &w : body.value(QLatin1String("widgets")).toArray()) {
+            out << (w[QLatin1String("tileVisible")].toBool() ? QString() : QStringLiteral("-")) + w[QLatin1String("id")].toString();
+        }
+        return out.join(QLatin1Char(' '));
+    }
+
+    QTemporaryDir m_settings;
+
 private Q_SLOTS:
+    void initTestCase()
+    {
+        QCoreApplication::setOrganizationName(QStringLiteral("kladde-test"));
+        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, m_settings.path());
+    }
+
+    void theArrangementIsSavedOnTopOfANewerOne()
+    {
+        const QString path = QStringLiteral("/api/dashboard/widgets");
+        const QStringList ids{QStringLiteral("weight"), QStringLiteral("bp"), QStringLiteral("steps")};
+        Fixture f;
+        f.signIn();
+        f.next("GET", path).done(layout("t1", ids));
+        QCOMPARE(f.arrangement.order(), QStringList({QStringLiteral("weight"), QStringLiteral("bloodPressure"), QStringLiteral("steps")}));
+
+        // Shown at once, sent in one go.
+        f.arrangement.setOrder({QStringLiteral("steps"), QStringLiteral("weight")});
+        f.arrangement.hide(QStringLiteral("bloodPressure"));
+        QCOMPARE(f.arrangement.order().constFirst(), QStringLiteral("steps"));
+        QCOMPARE(f.arrangement.hidden(), QStringList{QStringLiteral("bloodPressure")});
+        f.arrangement.save();
+        const Call first = f.next("PUT", path);
+        QCOMPARE(sentLayout(first), QStringLiteral("t1: steps -bp weight"));
+
+        // Meanwhile the web added a tile: it stays, and so do the changes made here.
+        first.done(layout("", {}, {}, 409));
+        f.next("GET", path).done(layout("t2", QStringList{QStringLiteral("sleep")} + ids));
+        const Call second = f.next("PUT", path);
+        QCOMPARE(sentLayout(second), QStringLiteral("t2: sleep steps -bp weight"));
+        QVERIFY(f.arrangement.busy());
+        second.done(layout("t3", {QStringLiteral("sleep"), QStringLiteral("steps"), QStringLiteral("bp"), QStringLiteral("weight")},
+                           QStringLiteral("bp")));
+        QVERIFY(!f.arrangement.busy());
+        QVERIFY(f.arrangement.error().isEmpty());
+
+        // Nothing changed since: nothing sent.
+        f.arrangement.save();
+        QVERIFY(!f.arrangement.busy());
+    }
+
+    // Never read: a save of the few known tiles would hide all others on the web.
+    void theArrangementIsReadBeforeItIsSaved()
+    {
+        const QString path = QStringLiteral("/api/dashboard/widgets");
+        Fixture f;
+        f.signIn();
+        f.next("GET", path).done({});
+        QVERIFY(f.arrangement.order().isEmpty());
+
+        f.arrangement.hide(QStringLiteral("steps"));
+        f.arrangement.save();
+        f.next("GET", path).done({});
+        QVERIFY(!f.arrangement.error().isEmpty());
+        QCOMPARE(f.arrangement.hidden(), QStringList{QStringLiteral("steps")});
+
+        f.arrangement.save();
+        f.next("GET", path).done(layout("t1", {QStringLiteral("steps"), QStringLiteral("medications")}));
+        QCOMPARE(sentLayout(f.next("PUT", path)), QStringLiteral("t1: -steps medications"));
+    }
+
+    void theSizeStaysOnTheDevice()
+    {
+        {
+            Fixture f;
+            f.arrangement.setSize(QStringLiteral("weight"), 2);
+            QVERIFY(f.calls.isEmpty());
+        }
+        Fixture again;
+        QCOMPARE(again.arrangement.sizes().value(QStringLiteral("weight")).toInt(), 2);
+    }
+
     // Loaded in the evening, opened again the next morning: "today" is yesterday then.
     void homeNamesTheDayAnew()
     {

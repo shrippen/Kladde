@@ -1,4 +1,5 @@
 #include "account.h"
+#include "arrangement.h"
 #include "dashboard.h"
 #include "entry.h"
 #include "history.h"
@@ -45,6 +46,51 @@ class TestViews : public QObject
         }
         return out;
     }
+
+    // Home signed in, the summary held back until the test answers.
+    struct HomePage {
+        MemorySecretStore secrets;
+        Session session{&secrets};
+        Session::Callback summaryAnswer;
+        QJsonArray widgets; // what is arranged on the server
+        QByteArray sent; // the arrangement saved
+        Modules modules{&session};
+        kladde::Outbox outbox{&session, &secrets, {}};
+        Dashboard dashboard{&session, &modules, &outbox};
+        Arrangement arrangement{&session};
+        Entry entry{&outbox, &modules};
+        QQmlEngine engine;
+        std::unique_ptr<QQuickItem> view;
+
+        explicit HomePage(const QJsonArray &arranged = {})
+            : widgets(arranged)
+        {
+            session.setTransport([this](const QByteArray &verb, const QString &path, const QByteArray &body, Session::Callback done) {
+                if (path == QLatin1String("/api/dashboard/summary")) {
+                    summaryAnswer = done;
+                } else if (path == QLatin1String("/api/dashboard/widgets") && verb == "GET") {
+                    done(answered({{QStringLiteral("widgets"), widgets}}));
+                } else if (path == QLatin1String("/api/dashboard/widgets")) {
+                    sent = body;
+                } else if (path == QLatin1String("/api/auth/login")) {
+                    done(answered({{QStringLiteral("token"), QStringLiteral("access")},
+                                   {QStringLiteral("tokenExpiresAt"),
+                                    QDateTime::currentDateTimeUtc().addDays(1).toString(Qt::ISODateWithMs)},
+                                   {QStringLiteral("refreshToken"), QStringLiteral("refresh")}}));
+                }
+            });
+            session.login(QStringLiteral("weber"), QStringLiteral("pw"));
+            engine.addImportPath(QStringLiteral(KLADDE_QML));
+            engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), &dashboard);
+            engine.rootContext()->setContextProperty(QStringLiteral("arrangement"), &arrangement);
+            engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+            QQmlComponent component(&engine, page("HomeView.qml"));
+            view.reset(qobject_cast<QQuickItem *>(component.create()));
+            if (!view) {
+                qWarning() << component.errorString();
+            }
+        }
+    };
 
     // The log page signed out, its two kinds of calls held back.
     struct LogPage {
@@ -175,6 +221,7 @@ private Q_SLOTS:
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), &dashboard);
         engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        engine.rootContext()->setContextProperty(QStringLiteral("arrangement"), new Arrangement(&session, &engine));
         QQmlComponent component(&engine, page("HomeView.qml"));
         std::unique_ptr<QObject> view(component.create());
         QVERIFY2(view, qPrintable(component.errorString()));
@@ -185,39 +232,16 @@ private Q_SLOTS:
 
     void homeLaysOutATilePerMetric()
     {
-        MemorySecretStore secrets;
-        Session session(&secrets);
-        Session::Callback answer;
-        session.setTransport([&](const QByteArray &, const QString &path, const QByteArray &, Session::Callback done) {
-            if (path == QLatin1String("/api/dashboard/summary")) {
-                answer = done;
-            } else if (path == QLatin1String("/api/auth/login")) {
-                done(answered({{QStringLiteral("token"), QStringLiteral("access")},
-                               {QStringLiteral("tokenExpiresAt"),
-                                QDateTime::currentDateTimeUtc().addDays(1).toString(Qt::ISODateWithMs)},
-                               {QStringLiteral("refreshToken"), QStringLiteral("refresh")}}));
-            }
-        });
-        session.login(QStringLiteral("weber"), QStringLiteral("pw"));
-        Modules modules(&session);
-        kladde::Outbox outbox(&session, &secrets, {});
-        Dashboard dashboard(&session, &modules, &outbox);
-        Entry entry(&outbox, &modules);
-
-        QQmlEngine engine;
-        engine.addImportPath(QStringLiteral(KLADDE_QML));
-        engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), &dashboard);
-        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
-        QQmlComponent component(&engine, page("HomeView.qml"));
-        std::unique_ptr<QObject> view(component.create());
-        QVERIFY2(view, qPrintable(component.errorString()));
-        auto *home = qobject_cast<QQuickItem *>(view.get());
+        HomePage page;
+        QVERIFY(page.view);
+        QQuickItem *home = page.view.get();
+        const Dashboard &dashboard = page.dashboard;
         constexpr int PhoneWidth = 400;
         home->setSize({PhoneWidth, 2 * PhoneWidth});
 
         const QDateTime noon(QDate::currentDate(), QTime(12, 0));
-        QTRY_VERIFY(answer);
-        answer(answered({{QStringLiteral("metrics"),
+        QTRY_VERIFY(page.summaryAnswer);
+        page.summaryAnswer(answered({{QStringLiteral("metrics"),
                           QJsonArray{metric("steps", 8412, noon), metric("bloodPressure", 128, noon.addDays(-1)),
                                      metric("weight", 72.5, noon), metric("pulse", 61, noon)}}}));
 
@@ -404,6 +428,65 @@ private Q_SLOTS:
         QCOMPARE(kind(), int(kladde::EntryKind::Pulse));
         QVERIFY(view->property("picked").toBool());
         QVERIFY(!log.tile("mood"));
+    }
+
+    void homeIsArrangedByTaps()
+    {
+        QJsonArray widgets;
+        for (const char *id : {"steps", "weight", "pulse"}) {
+            widgets << QJsonObject{{QStringLiteral("id"), QLatin1String(id)}, {QStringLiteral("tileVisible"), true},
+                                   {QStringLiteral("order"), int(widgets.size())}};
+        }
+        HomePage page(widgets);
+        QVERIFY(page.view);
+        QQuickItem *home = page.view.get();
+        Arrangement &arrangement = page.arrangement;
+        const QDateTime noon(QDate::currentDate(), QTime(12, 0));
+        QTRY_VERIFY(page.summaryAnswer);
+        page.summaryAnswer(answered({{QStringLiteral("metrics"), QJsonArray{metric("pulse", 61, noon), metric("weight", 72.5, noon),
+                                                                             metric("steps", 8412, noon)}}}));
+
+        QQuickWindow window;
+        window.resize(400, 1000);
+        home->setParentItem(window.contentItem());
+        home->setSize(window.size());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        QQuickItem *bento = nullptr;
+        for (QQuickItem *i : itemsBelow(home)) {
+            if (QByteArray(i->metaObject()->className()).startsWith("KanteBento_")) {
+                bento = i;
+            }
+        }
+        QVERIFY(bento);
+        const auto shown = [&] { return QQmlProperty::read(bento, QStringLiteral("shownKeys")).value<QStringList>().join(QLatin1Char(' ')); };
+        QTRY_COMPARE(shown(), QStringLiteral("steps weight pulse"));
+
+        QSignalSpy opened(home, SIGNAL(open(QString)));
+        const auto tap = [&](const char *key) {
+            for (QQuickItem *i : itemsBelow(bento)) {
+                if (QByteArray(i->metaObject()->className()).startsWith("KanteBentoTile") && i->property("key").toString() == QLatin1String(key)) {
+                    QTest::mouseClick(&window, Qt::LeftButton, {}, i->mapToScene({20, 20}).toPoint());
+                    return;
+                }
+            }
+        };
+        bento->setProperty("picking", true);
+        window.grabWindow(); // lays out what has come
+        tap("steps");
+        tap("weight");
+        QCOMPARE(opened.size(), 0);
+        QTRY_COMPARE(shown(), QStringLiteral("weight steps pulse"));
+
+        arrangement.hide(QStringLiteral("steps"));
+        QTRY_COMPARE(shown(), QStringLiteral("weight pulse"));
+        QVERIFY(page.sent.isEmpty());
+
+        // Done, or leaving the page: sent once.
+        home->setVisible(false);
+        QTRY_VERIFY(!page.sent.isEmpty());
+        QVERIFY(!bento->property("picking").toBool());
     }
 
     void theLogKeepsWhatIsTyped()

@@ -1,4 +1,5 @@
 #include "api.h"
+#include "homelayout.h"
 
 #include <QJsonDocument>
 #include <QTest>
@@ -30,6 +31,31 @@ private Q_SLOTS:
             units << m.unit;
         }
         QCOMPARE(units, QStringList({QStringLiteral("kg"), QStringLiteral("mmHg"), QString(), QStringLiteral("h"), QString()}));
+    }
+
+    void homeLayoutKeepsWhatIsNotOurs()
+    {
+        // As the server sends it: any order, tiles of the web alone, fields the app does not know.
+        auto layout = kladde::HomeLayout::parse(json(R"({"version": 1, "updatedAt": "2001-03-01T10:00:00.000Z", "hero": "score", "widgets": [
+            {"id": "pulse", "visible": true, "tileVisible": true, "order": 7},
+            {"id": "weight", "visible": true, "tileVisible": false, "order": 0, "pinned": true},
+            {"id": "medications", "visible": true, "order": 3},
+            {"id": "bp", "visible": false, "tileVisible": true, "order": 1}]})"));
+        QVERIFY(layout.isRead());
+        QCOMPARE(layout.kinds(), QStringList({QStringLiteral("weight"), QStringLiteral("bloodPressure"),
+                                              QStringLiteral("medications"), QStringLiteral("pulse")}));
+        QCOMPARE(layout.hidden(), QStringList{QStringLiteral("weight")});
+
+        layout.setOrder({QStringLiteral("pulse"), QStringLiteral("weight"), QStringLiteral("bloodPressure")});
+        layout.setTile(QStringLiteral("bmi"), kladde::HomeLayout::Tile::Hidden);
+        QCOMPARE(layout.body(), json(R"({"version": 1, "baseUpdatedAt": "2001-03-01T10:00:00.000Z", "widgets": [
+            {"id": "pulse", "visible": true, "tileVisible": true, "order": 0},
+            {"id": "weight", "visible": true, "tileVisible": false, "order": 1, "pinned": true},
+            {"id": "medications", "visible": true, "order": 2},
+            {"id": "bp", "visible": false, "tileVisible": true, "order": 3},
+            {"id": "bmi", "visible": false, "tileVisible": false, "order": 4}]})"));
+
+        QVERIFY(!kladde::HomeLayout::parse({}).isRead());
     }
 
     void daysAgoCountsCalendarDays()
