@@ -133,6 +133,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
     }
 
     companion object {
+        /** Raise together with OldestServer in core/api.h. */
         private val MIN_VERSION = 1 to 50
         private val VERSION = Regex(""""version"\s*:\s*"v?(\d+)\.(\d+)[^"]*""")
 

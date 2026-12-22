@@ -20,7 +20,7 @@ struct ServerInfo {
     bool tooOld = false; // before OldestServer; an unreadable version is not called old
 };
 
-// The oldest HealthLog Kladde works with (Lastenheft 3).
+// The oldest HealthLog Kladde works with (Lastenheft 3); the sync holds it as MIN_VERSION (Uploader.kt).
 inline constexpr QLatin1StringView OldestServer("1.50");
 
 ServerInfo parseVersion(const QJsonObject &data);
