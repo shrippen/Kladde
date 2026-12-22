@@ -61,8 +61,8 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | LF-03 | Kann | Zertifikat-Pinning. | ○ | – |
 | LF-04 | Muss | Assistent beim ersten Start *(geändert)*: Server, Anmeldung, Health Connect, Benachrichtigungen, Rückblick. Pflicht zuerst, Optionales überspringbar. Er erscheint aus dem Zustand (keine Anmeldung), nicht aus einer Markierung. | ◐ | 1 |
 | LF-05 | Soll | Anmeldung über die Anmeldeseite des Servers, damit auch Passkeys gehen. | ○ | 1 |
-| LF-06 | Muss | Kladde liest Version und Fähigkeiten des Servers (`/api/version`). Fehlt eine, ist die Funktion ausgeblendet; unter „Mehr“ steht, welche Version sie braucht. Ein zu alter Server wird beim Anmelden genannt. | ○ | 1 |
-| LF-07 | Muss | Module: Was in HealthLog aus ist, fehlt überall, auch in Widgets und Erinnerungen. Module sind in Kladde schaltbar. | ○ | 1 |
+| LF-06 | Muss | Kladde liest Version und Fähigkeiten des Servers (`/api/version`). Fehlt eine, ist die Funktion ausgeblendet; unter „Mehr“ steht, welche Version sie braucht. Ein zu alter Server wird beim Anmelden genannt. | ◐ | 1 |
+| LF-07 | Muss | Module: Was in HealthLog aus ist, fehlt überall, auch in Widgets und Erinnerungen. Module sind in Kladde schaltbar. | ◐ | 1 |
 | LF-08 | Kann | Betreute Profile: Profil wechseln, das aktive ist auf jeder Seite sichtbar. Der Abgleich aus Health Connect geht immer ins eigene Konto. | ○ | – |
 
 ### 4.2 Abgleich aus Health Connect

@@ -21,7 +21,7 @@ class Pending(val batch: Batch, val attempts: Int)
  * each day-total record went into, and what the status page shows.
  *
  * [enqueue] stores batches and the new cursor in one transaction: once the cursor moved,
- * the data is either uploaded or still in the queue, never lost (LF-17, LF-23).
+ * the data is either uploaded or still in the queue, never lost (LF-23).
  */
 interface QueueStore {
 
