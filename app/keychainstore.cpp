@@ -13,7 +13,10 @@ void KeychainStore::read(const QString &key, ReadDone done)
     auto *job = new QKeychain::ReadPasswordJob(Service);
     job->setKey(key);
     QObject::connect(job, &QKeychain::Job::finished, job, [done](QKeychain::Job *j) {
-        done(j->error() == QKeychain::NoError, static_cast<QKeychain::ReadPasswordJob *>(j)->textData());
+        const kladde::SecretRead result = j->error() == QKeychain::NoError ? kladde::SecretRead::Found
+            : j->error() == QKeychain::EntryNotFound ? kladde::SecretRead::Missing
+                                                     : kladde::SecretRead::NoAnswer;
+        done(result, static_cast<QKeychain::ReadPasswordJob *>(j)->textData());
     });
     job->start();
 }

@@ -26,13 +26,15 @@ SessionVault::SessionVault(QObject *parent)
 void SessionVault::read(const QString &key, ReadDone done)
 {
     if (QSettings().value(VaultKey).toString() != key) {
-        done(false, {});
+        done(kladde::SecretRead::Missing, {});
         return;
     }
     m_calls.run([] {
         return QJniObject::callStaticMethod<jstring>(Sync, "refreshToken", "(Landroid/content/Context;)Ljava/lang/String;",
                                                      context().object()).toString();
-    }, [done = std::move(done)](const QString &token) { done(!token.isEmpty(), token); });
+    }, [done = std::move(done)](const QString &token) {
+        done(token.isEmpty() ? kladde::SecretRead::Missing : kladde::SecretRead::Found, token);
+    });
 }
 
 void SessionVault::write(const QString &key, const QString &value, Done done)

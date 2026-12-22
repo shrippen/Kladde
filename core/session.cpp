@@ -153,8 +153,8 @@ void Session::dropTokens()
 void Session::restore()
 {
     setState(State::Restoring);
-    m_secrets->read(secretKey(), [this](bool ok, const QString &value) {
-        if (!ok || value.isEmpty()) {
+    m_secrets->read(secretKey(), [this](SecretRead result, const QString &value) {
+        if (result != SecretRead::Found || value.isEmpty()) {
             setState(State::SignedOut);
             return;
         }
@@ -301,8 +301,8 @@ void Session::logout()
     // The store may hold a newer token than ours (Android: the background job renewed);
     // ours is spent then, and a spent one coming back revokes every token of the user.
     if (!m_refreshToken.isEmpty() && !m_refreshing) {
-        m_secrets->read(secretKey(), [this, ours = m_refreshToken, server = m_server](bool ok, const QString &kept) {
-            revoke(ok && !kept.isEmpty() ? kept : ours, server);
+        m_secrets->read(secretKey(), [this, ours = m_refreshToken, server = m_server](SecretRead result, const QString &kept) {
+            revoke(result == SecretRead::Found && !kept.isEmpty() ? kept : ours, server);
         });
     }
     endGeneration();
@@ -430,7 +430,10 @@ void Session::fetchUser()
             return;
         }
         m_username = r.data().toObject().value(QLatin1String("username")).toString();
-        Q_EMIT stateChanged();
+        // Nothing new, nothing said: a listener that asks again would do so without end.
+        if (!m_username.isEmpty()) {
+            Q_EMIT stateChanged();
+        }
     });
 }
 

@@ -56,6 +56,18 @@ QQC2.ScrollView {
                 onTriggered: view.openLog()
             }
         }
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.largeSpacing
+            type: Kirigami.MessageType.Warning
+            visible: entry.warning.length > 0
+            text: entry.warning
+            actions: Kirigami.Action {
+                visible: entry.lost
+                text: qsTr("Understood")
+                onTriggered: entry.dismissLost()
+            }
+        }
 
         // The first load: say it is coming (the summary can take seconds on a large account).
         KanteLoader {

@@ -13,7 +13,7 @@ ColumnLayout {
     property var forms: []
     property var moods: []
 
-    visible: entry.open.length > 0
+    visible: entry.open.length > 0 || entry.warning.length > 0
     spacing: Kirigami.Units.smallSpacing
 
     function title(item) {
@@ -33,18 +33,28 @@ ColumnLayout {
         case Entry.Refused:
             return qsTr("Not accepted: %1").arg(item.note)
         case Entry.Foreign:
-            return item.note
+            return qsTr("Entered in another account.")
+        case Entry.Unassigned:
+            return qsTr("Entered before Kladde knew the account. Send it to the one signed in now?")
         }
         const why = item.note.length > 0 ? qsTr("Waits: %1").arg(item.note) : qsTr("Waits for the server.")
         return item.certain ? why : why + " " + qsTr("It may have arrived already; taking it back here does not delete it there.")
     }
 
-    KanteSectionLabel { text: qsTr("Not in HealthLog yet") }
+    KanteSectionLabel {
+        visible: entry.open.length > 0
+        text: qsTr("Not in HealthLog yet")
+    }
     Kirigami.InlineMessage {
         Layout.fillWidth: true
         type: Kirigami.MessageType.Warning
         visible: entry.warning.length > 0
         text: entry.warning
+        actions: Kirigami.Action {
+            visible: entry.lost
+            text: qsTr("Understood")
+            onTriggered: entry.dismissLost()
+        }
     }
     Repeater {
         model: entry.open
@@ -61,9 +71,9 @@ ColumnLayout {
             trailing: Row {
                 KanteToolButton {
                     icon.name: "view-refresh"
-                    text: qsTr("Send again")
+                    text: row.modelData.state === Entry.Refused ? qsTr("Send again") : qsTr("Send")
                     display: QQC2.AbstractButton.IconOnly
-                    visible: row.modelData.state === Entry.Refused
+                    visible: row.modelData.state === Entry.Refused || row.modelData.state === Entry.Unassigned
                     onClicked: entry.retry(row.modelData.id)
                 }
                 KanteToolButton {

@@ -27,10 +27,14 @@ class Entry : public QObject
     // Of these: held up and going by itself; and those the user has to decide about.
     Q_PROPERTY(int waiting READ waiting NOTIFY openChanged)
     Q_PROPERTY(int refused READ refused NOTIFY openChanged)
-    // What is wrong with the queue itself; empty when it is fine.
+    // What is wrong with the queue itself; empty when it is fine. A loss stays until the user
+    // has dismissed it.
     Q_PROPERTY(QString warning READ warning NOTIFY openChanged)
+    Q_PROPERTY(bool lost READ lost NOTIFY openChanged)
+    // Entries lie here that cannot be read right now; signing out would delete them.
+    Q_PROPERTY(bool locked READ locked NOTIFY openChanged)
 public:
-    enum State { Sending, Waiting, Refused, Foreign };
+    enum State { Sending, Waiting, Refused, Foreign, Unassigned };
     Q_ENUM(State)
 
     Entry(kladde::Outbox *outbox, const Modules *modules, QObject *parent = nullptr);
@@ -40,6 +44,8 @@ public:
     int waiting() const;
     int refused() const;
     QString warning() const;
+    bool lost() const { return m_outbox->lost(); }
+    bool locked() const { return m_outbox->locked(); }
 
     // The field names (value, systolic, diastolic, pulse) that are missing or out of range.
     Q_INVOKABLE QStringList invalidFields(kladde::EntryKind kind, const QVariantMap &values) const;
@@ -49,8 +55,9 @@ public:
 
     // Takes one back that is not in HealthLog yet.
     Q_INVOKABLE void discard(const QString &id);
-    // Sends a refused one once more.
+    // Sends a refused one once more, an unassigned one to the account signed in.
     Q_INVOKABLE void retry(const QString &id);
+    Q_INVOKABLE void dismissLost() { m_outbox->dismissLost(); }
 
 Q_SIGNALS:
     void kindsChanged();

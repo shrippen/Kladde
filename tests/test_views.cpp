@@ -14,6 +14,7 @@
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QTemporaryDir>
 #include <QTest>
 
 using kladde::ApiReply;
@@ -278,6 +279,47 @@ private Q_SLOTS:
             }
         }
         QTRY_COMPARE(rows(), QStringList{QStringLiteral("Mood: Good")});
+    }
+
+    void aLostQueueIsSaidWithoutEntries()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("outbox"));
+        QFile broken(file);
+        QVERIFY(broken.open(QIODevice::WriteOnly));
+        broken.write("not a queue");
+        broken.close();
+
+        MemorySecretStore secrets;
+        Session session(&secrets);
+        Modules modules(&session);
+        kladde::Outbox outbox(&session, &secrets, file);
+        Entry entry(&outbox, &modules);
+        QVERIFY(entry.lost());
+
+        QQmlEngine engine;
+        qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
+        qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
+        engine.addImportPath(QStringLiteral(KLADDE_QML));
+        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        QQmlComponent component(&engine, page("LogView.qml"));
+        QQuickWindow window;
+        std::unique_ptr<QObject> view(component.create());
+        QVERIFY2(view, qPrintable(component.errorString()));
+        auto *item = qobject_cast<QQuickItem *>(view.get());
+        item->setParentItem(window.contentItem());
+
+        const auto said = [&] {
+            for (QQuickItem *i : itemsBelow(item)) {
+                if (i->isVisible() && i->property("text").toString().startsWith(QLatin1String("Entries of an earlier start could not")))
+                    return true;
+            }
+            return false;
+        };
+        QTRY_VERIFY(said());
+        entry.dismissLost();
+        QTRY_VERIFY(!said());
+        item->setParentItem(nullptr);
     }
 
     void moreReadsTheAppsOnlyWhenShown()

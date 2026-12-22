@@ -22,19 +22,19 @@
 <context>
     <name>Entry</name>
     <message>
-        <location filename="../entry.cpp" line="89"/>
-        <source>Entered in another account.</source>
-        <translation>In einem anderen Konto eingegeben.</translation>
-    </message>
-    <message>
-        <location filename="../entry.cpp" line="115"/>
+        <location filename="../entry.cpp" line="117"/>
         <source>Entries of an earlier start could not be read any more. Please check in HealthLog whether your last ones are there.</source>
         <translation>Frühere Einträge ließen sich nicht mehr lesen. Bitte sieh in HealthLog nach, ob deine letzten angekommen sind.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="118"/>
-        <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer.</source>
-        <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht.</translation>
+        <location filename="../entry.cpp" line="120"/>
+        <source>Entries of an earlier start wait here, but the system keychain does not give their key right now. Nothing is lost; Kladde keeps asking.</source>
+        <translation>Hier warten frühere Einträge, aber der Schlüsselbund des Systems gibt ihren Schlüssel gerade nicht her. Nichts ist verloren; Kladde fragt weiter nach.</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="123"/>
+        <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.</source>
+        <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht, oder Kladde läuft doppelt.</translation>
     </message>
 </context>
 <context>
@@ -212,17 +212,22 @@
         <translation>Anzeigen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="71"/>
+        <location filename="../qml/HomeView.qml" line="67"/>
+        <source>Understood</source>
+        <translation>Verstanden</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="83"/>
         <source>No measurements yet</source>
         <translation>Noch keine Messwerte</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="72"/>
+        <location filename="../qml/HomeView.qml" line="84"/>
         <source>Values arrive here from the watch and from the Log tab.</source>
         <translation>Werte kommen von der Uhr und aus „Erfassen“ hierher.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="123"/>
+        <location filename="../qml/HomeView.qml" line="135"/>
         <source>Last 7 days · %1</source>
         <translation>Letzte 7 Tage · %1</translation>
     </message>
@@ -614,11 +619,16 @@
     </message>
     <message>
         <location filename="../qml/MoreView.qml" line="290"/>
+        <source>Entries that are not in HealthLog yet may lie here, but cannot be read right now. Signing out deletes them from this device.</source>
+        <translation>Hier liegen vielleicht Einträge, die noch nicht in HealthLog sind, sich aber gerade nicht lesen lassen. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="292"/>
         <source>An entry is not in HealthLog yet. Signing out deletes it from this device.</source>
         <translation>Ein Eintrag ist noch nicht in HealthLog. Beim Abmelden wird er von diesem Gerät gelöscht.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="291"/>
+        <location filename="../qml/MoreView.qml" line="293"/>
         <source>%1 entries are not in HealthLog yet. Signing out deletes them from this device.</source>
         <translation>%1 Einträge sind noch nicht in HealthLog. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
     </message>
@@ -636,37 +646,57 @@
         <translation>Nicht angenommen: %1</translation>
     </message>
     <message>
+        <location filename="../qml/OpenEntries.qml" line="36"/>
+        <source>Entered in another account.</source>
+        <translation>In einem anderen Konto eingegeben.</translation>
+    </message>
+    <message>
         <location filename="../qml/OpenEntries.qml" line="38"/>
+        <source>Entered before Kladde knew the account. Send it to the one signed in now?</source>
+        <translation>Eingegeben, bevor Kladde das Konto kannte. An das jetzt angemeldete senden?</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="40"/>
         <source>Waits: %1</source>
         <translation>Wartet: %1</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="38"/>
+        <location filename="../qml/OpenEntries.qml" line="40"/>
         <source>Waits for the server.</source>
         <translation>Wartet auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="39"/>
+        <location filename="../qml/OpenEntries.qml" line="41"/>
         <source>It may have arrived already; taking it back here does not delete it there.</source>
         <translation>Vielleicht ist er schon angekommen; Zurücknehmen löscht ihn dort nicht.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="42"/>
+        <location filename="../qml/OpenEntries.qml" line="46"/>
         <source>Not in HealthLog yet</source>
         <translation>Noch nicht in HealthLog</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="63"/>
+        <location filename="../qml/OpenEntries.qml" line="55"/>
+        <source>Understood</source>
+        <translation>Verstanden</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="74"/>
         <source>Send again</source>
         <translation>Noch einmal senden</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="70"/>
+        <location filename="../qml/OpenEntries.qml" line="74"/>
+        <source>Send</source>
+        <translation>Senden</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="81"/>
         <source>Take back</source>
         <translation>Zurücknehmen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="70"/>
+        <location filename="../qml/OpenEntries.qml" line="81"/>
         <source>Discard</source>
         <translation>Verwerfen</translation>
     </message>

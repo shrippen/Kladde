@@ -56,6 +56,8 @@ Entry::State shown(OutboxItem::State state)
         return Entry::Refused;
     case OutboxItem::State::Foreign:
         return Entry::Foreign;
+    case OutboxItem::State::Unassigned:
+        return Entry::Unassigned;
     case OutboxItem::State::Waiting:
         break;
     }
@@ -86,7 +88,7 @@ QVariantList Entry::open() const
             {QStringLiteral("value"), kladde::entryText(kind, numbersIn(item.about.value(ValuesKey).toObject()))},
             {QStringLiteral("at"), QDateTime::fromString(item.about.value(AtKey).toString(), Qt::ISODateWithMs)},
             {QStringLiteral("state"), int(state)},
-            {QStringLiteral("note"), state == Foreign ? tr("Entered in another account.") : Errors::describe(item.problemStatus, item.problem)},
+            {QStringLiteral("note"), Errors::describe(item.problemStatus, item.problem)},
             {QStringLiteral("certain"), !item.uncertain},
         };
     }
@@ -106,7 +108,7 @@ int Entry::waiting() const
 
 int Entry::refused() const
 {
-    return count({Refused, Foreign});
+    return count({Refused, Foreign, Unassigned});
 }
 
 QString Entry::warning() const
@@ -114,8 +116,11 @@ QString Entry::warning() const
     if (m_outbox->lost()) {
         return tr("Entries of an earlier start could not be read any more. Please check in HealthLog whether your last ones are there.");
     }
+    if (m_outbox->locked()) {
+        return tr("Entries of an earlier start wait here, but the system keychain does not give their key right now. Nothing is lost; Kladde keeps asking.");
+    }
     if (!m_outbox->kept() && !m_outbox->items().isEmpty()) {
-        return tr("What waits here is lost when Kladde closes: the system keychain or the storage did not answer.");
+        return tr("What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.");
     }
     return {};
 }

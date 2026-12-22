@@ -261,7 +261,7 @@ QQC2.ScrollView {
             text: qsTr("Sign out")
             emphasis: KanteButton.Emphasis.Destructive
             onClicked: {
-                if (entry.open.length > 0) {
+                if (entry.open.length > 0 || entry.locked) {
                     signOutDialog.open()
                 } else {
                     account.logout()
@@ -286,7 +286,9 @@ QQC2.ScrollView {
         QQC2.Label {
             width: parent.width
             wrapMode: Text.Wrap
-            text: entry.open.length === 1
+            text: entry.locked
+                  ? qsTr("Entries that are not in HealthLog yet may lie here, but cannot be read right now. Signing out deletes them from this device.")
+                  : entry.open.length === 1
                   ? qsTr("An entry is not in HealthLog yet. Signing out deletes it from this device.")
                   : qsTr("%1 entries are not in HealthLog yet. Signing out deletes them from this device.").arg(entry.open.length)
         }
