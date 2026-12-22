@@ -1,8 +1,10 @@
 #pragma once
 
+#include "api.h"
 #include "outbox.h"
 #include "session.h"
 
+#include <QDateTime>
 #include <QObject>
 #include <QVariantList>
 
@@ -10,7 +12,8 @@ class Modules;
 
 // Home (Lastenheft LF-30): the latest value of every metric with its last seven days,
 // from GET /api/dashboard/summary. A tile is a map: kind, value (formatted), unit, trend
-// (1 up, -1 down, 0 flat), good (which way is good: 1, -1, 0), sparkline, updatedAt.
+// ("lower than last month", empty: unknown), sparkline, scaleMin (where its
+// scale starts), when ("today 07:30").
 // A metric whose module is off has no tile.
 class Dashboard : public QObject
 {
@@ -32,6 +35,8 @@ Q_SIGNALS:
 
 private:
     void fetch();
+    static QString when(const QDateTime &at);
+    static QString trendText(const kladde::Metric &metric);
 
     kladde::Session *m_session;
     const Modules *m_modules;

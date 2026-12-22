@@ -41,7 +41,7 @@
 - method: get
   path: /api/dashboard/summary
   reads: [data.metrics.*.kind, data.metrics.*.latestValue, data.metrics.*.secondaryValue, data.metrics.*.unit,
-          data.metrics.*.trend, data.metrics.*.trendSentiment, data.metrics.*.sparkline, data.metrics.*.updatedAt,
+          data.metrics.*.trend, data.metrics.*.trendWindowDays, data.metrics.*.trendSentiment, data.metrics.*.sparkline, data.metrics.*.updatedAt,
           data.metrics.*.allTimeCount]
 - method: get
   path: /api/measurements/series

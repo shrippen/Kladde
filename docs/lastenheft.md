@@ -265,6 +265,7 @@ Eigentümer, 22.12.2026.
 | E5 | Push | Keiner, nur der Hintergrundlauf |
 | E6 | Vertrieb | Vorerst APK über GitHub |
 | E7 | Plasma Mobile | Oberfläche als letzte Stufe vor 1.0, Pebble-Daemon danach: 1.0 zeigt dort Daten, liest aber keine Uhr |
+| E8 | Design | Bento aus Kante (`KanteBento`) auf allen Seiten außer den Formularen, nach dem [Entwurf](https://claude.ai/artifact/Y89B4H4HbVXrqMS35KnxJ2), Seite „Kante-Bento“ |
 
 ## 10. Risiken
 

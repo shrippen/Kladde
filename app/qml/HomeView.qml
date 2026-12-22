@@ -5,8 +5,8 @@ import org.kde.kirigami as Kirigami
 import Kante
 import "Metrics.js" as Metrics
 
-// Home (Lastenheft LF-30): one tile per metric, newest value, change and the last seven
-// days. Tapping a tile opens its history.
+// Home (Lastenheft LF-30): a bento with a tile per metric, newest value, when it was taken
+// and the last seven days. Tapping a tile opens its history.
 QQC2.ScrollView {
     id: view
     signal open(string kind)
@@ -87,56 +87,46 @@ QQC2.ScrollView {
             text: qsTr("Values arrive here from the watch and from the Log tab.")
         }
 
-        GridLayout {
+        KanteBento {
+            id: bento
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.largeSpacing
-            columns: Math.max(1, Math.floor(view.availableWidth / Kirigami.Units.gridUnit / 11))
-            columnSpacing: Kirigami.Units.largeSpacing
-            rowSpacing: Kirigami.Units.largeSpacing
+
+            // These need the width; the others stand in pairs.
+            readonly property var wideKinds: ["sleep", "bloodPressure"]
+            readonly property var smallKinds: dashboard.metrics.map(m => m.kind).filter(k => !wideKinds.includes(k))
+
+            // On a phone the last small tile fills the row it would be alone in.
+            function span(kind) {
+                const alone = columns === 2 && smallKinds.length % 2 === 1 && kind === smallKinds[smallKinds.length - 1]
+                return alone || wideKinds.includes(kind) ? 2 : 1
+            }
 
             Repeater {
                 model: dashboard.metrics
 
-                KanteCard {
-                    id: card
+                KanteBentoTile {
+                    id: tile
                     required property var modelData
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: tile.implicitHeight + 2 * Kirigami.Units.largeSpacing
-                    interactive: true
-                    Accessible.role: Accessible.Button
-                    Accessible.name: Metrics.title(modelData.kind) + ": " + modelData.value + " " + modelData.unit
+                    readonly property bool drawn: modelData.sparkline.length > 1
+                    key: modelData.kind
+                    columnSpan: bento.span(modelData.kind)
+                    icon.name: Metrics.icon(modelData.kind)
+                    text: Metrics.title(modelData.kind)
+                    figure: modelData.value
+                    // Steps count themselves: their unit is the name.
+                    unit: [modelData.kind === "steps" ? "" : modelData.unit, modelData.when].filter(p => p.length > 0).join(", ")
+                    // What the line shows: HealthLog sends the last days that have a value.
+                    hint: [drawn ? qsTr("%1 days").arg(modelData.sparkline.length) : "", modelData.trend]
+                          .filter(p => p.length > 0).join(" · ")
+                    onClicked: view.open(modelData.kind)
 
-                    TapHandler { onTapped: view.open(card.modelData.kind) }
-
-                    ColumnLayout {
-                        id: tile
-                        anchors.fill: parent
-                        anchors.margins: Kirigami.Units.largeSpacing
-                        spacing: Kirigami.Units.smallSpacing
-
-                        KanteKpi {
-                            Layout.fillWidth: true
-                            // The unit in the label: the figure is set in capitals, mmHg is not MMHG.
-                            label: card.modelData.unit && card.modelData.kind !== "steps"
-                                   ? Metrics.title(card.modelData.kind) + " · " + card.modelData.unit
-                                   : Metrics.title(card.modelData.kind)
-                            value: card.modelData.value
-                            trend: card.modelData.trend
-                            good: card.modelData.good
-                        }
-                        KanteSparkline {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: Kirigami.Units.gridUnit * 2
-                            visible: card.modelData.sparkline.length > 1
-                            values: card.modelData.sparkline
-                        }
-                        QQC2.Label {
-                            Layout.fillWidth: true
-                            visible: !isNaN(card.modelData.updatedAt)
-                            color: KanteStyle.mutedTextColor
-                            font: KanteStyle.smallFont
-                            text: qsTr("Last 7 days · %1").arg(card.modelData.updatedAt.toLocaleString(Qt.locale(), Locale.ShortFormat))
-                        }
+                    KanteSparkline {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: KanteStyle.unit(32)
+                        visible: tile.drawn
+                        values: tile.modelData.sparkline
+                        minValue: tile.modelData.scaleMin
                     }
                 }
             }

@@ -20,6 +20,49 @@
     </message>
 </context>
 <context>
+    <name>Dashboard</name>
+    <message>
+        <location filename="../dashboard.cpp" line="21"/>
+        <source>today %1</source>
+        <translation>heute %1</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="24"/>
+        <source>yesterday %1</source>
+        <translation>gestern %1</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="33"/>
+        <source>higher than last month</source>
+        <translation>höher als im Vormonat</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="33"/>
+        <source>rising</source>
+        <translation>steigend</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="36"/>
+        <source>lower than last month</source>
+        <translation>niedriger als im Vormonat</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="36"/>
+        <source>falling</source>
+        <translation>fallend</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="39"/>
+        <source>as last month</source>
+        <translation>wie im Vormonat</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="39"/>
+        <source>steady</source>
+        <translation>gleichbleibend</translation>
+    </message>
+</context>
+<context>
     <name>Entry</name>
     <message>
         <location filename="../entry.cpp" line="127"/>
@@ -237,9 +280,9 @@
         <translation>Werte kommen von der Uhr und aus „Erfassen“ hierher.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="138"/>
-        <source>Last 7 days · %1</source>
-        <translation>Letzte 7 Tage · %1</translation>
+        <location filename="../qml/HomeView.qml" line="120"/>
+        <source>%1 days</source>
+        <translation>%1 Tage</translation>
     </message>
 </context>
 <context>

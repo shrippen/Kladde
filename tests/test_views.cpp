@@ -14,6 +14,9 @@
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -38,6 +41,43 @@ class TestViews : public QObject
         QList<QQuickItem *> out;
         for (QQuickItem *child : root->childItems()) {
             out << child << itemsBelow(child);
+        }
+        return out;
+    }
+
+    static ApiReply answered(const QJsonObject &data)
+    {
+        ApiReply r;
+        r.status = 200;
+        r.root = {{QStringLiteral("data"), data}};
+        return r;
+    }
+
+    // A card of GET /api/dashboard/summary. Blood pressure stands for one without a previous month.
+    static QJsonObject metric(const char *kind, double value, const QDateTime &at)
+    {
+        const bool monthly = qstrcmp(kind, "bloodPressure") != 0;
+        return {{QStringLiteral("kind"), QLatin1String(kind)},
+                {QStringLiteral("latestValue"), value},
+                {QStringLiteral("secondaryValue"), 82},
+                {QStringLiteral("unit"), QStringLiteral("u")},
+                {QStringLiteral("trend"), QStringLiteral("down")},
+                {QStringLiteral("trendWindowDays"), monthly ? QJsonValue(30) : QJsonValue()},
+                {QStringLiteral("sparkline"), QJsonArray{10, 12, 11}},
+                {QStringLiteral("updatedAt"), at.toUTC().toString(Qt::ISODate)}};
+    }
+
+    // "name width in cells: figure, line under it, hint" of every tile.
+    static QStringList tiles(QQuickItem *view)
+    {
+        QStringList out;
+        for (QQuickItem *i : itemsBelow(view)) {
+            if (!QByteArray(i->metaObject()->className()).startsWith("KanteBentoTile")) {
+                continue;
+            }
+            out << QStringLiteral("%1 %2: %3, %4, %5")
+                       .arg(i->property("text").toString()).arg(i->property("columnSpan").toInt())
+                       .arg(i->property("figure").toString(), i->property("unit").toString(), i->property("hint").toString());
         }
         return out;
     }
@@ -99,6 +139,69 @@ private Q_SLOTS:
 
         QVERIFY(dashboard.loading());
         QVERIFY(showsLoader(qobject_cast<QQuickItem *>(view.get())));
+    }
+
+    void homeLaysOutATilePerMetric()
+    {
+        MemorySecretStore secrets;
+        Session session(&secrets);
+        Session::Callback answer;
+        session.setTransport([&](const QByteArray &, const QString &path, const QByteArray &, Session::Callback done) {
+            if (path == QLatin1String("/api/dashboard/summary")) {
+                answer = done;
+            } else if (path == QLatin1String("/api/auth/login")) {
+                done(answered({{QStringLiteral("token"), QStringLiteral("access")},
+                               {QStringLiteral("tokenExpiresAt"),
+                                QDateTime::currentDateTimeUtc().addDays(1).toString(Qt::ISODateWithMs)},
+                               {QStringLiteral("refreshToken"), QStringLiteral("refresh")}}));
+            }
+        });
+        session.login(QStringLiteral("weber"), QStringLiteral("pw"));
+        Modules modules(&session);
+        kladde::Outbox outbox(&session, &secrets, {});
+        Dashboard dashboard(&session, &modules, &outbox);
+        Entry entry(&outbox, &modules);
+
+        QQmlEngine engine;
+        engine.addImportPath(QStringLiteral(KLADDE_QML));
+        engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), &dashboard);
+        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        QQmlComponent component(&engine, page("HomeView.qml"));
+        std::unique_ptr<QObject> view(component.create());
+        QVERIFY2(view, qPrintable(component.errorString()));
+        auto *home = qobject_cast<QQuickItem *>(view.get());
+        constexpr int PhoneWidth = 400;
+        home->setSize({PhoneWidth, 2 * PhoneWidth});
+
+        const QDateTime noon(QDate::currentDate(), QTime(12, 0));
+        QTRY_VERIFY(answer);
+        answer(answered({{QStringLiteral("metrics"),
+                          QJsonArray{metric("steps", 8412, noon), metric("bloodPressure", 128, noon.addDays(-1)),
+                                     metric("weight", 72.5, noon), metric("pulse", 61, noon)}}}));
+
+        const QString time = QLocale().toString(QTime(12, 0), QLocale::ShortFormat);
+        QTRY_COMPARE(tiles(home), QStringList({
+            QStringLiteral("Steps 1: %1, today %2, 3 days · lower than last month").arg(QLocale().toString(8412), time),
+            QStringLiteral("Blood pressure 2: 128/82, u, yesterday %1, 3 days · falling").arg(time),
+            QStringLiteral("Weight 1: %1, u, today %2, 3 days · lower than last month").arg(QLocale().toString(72.5), time),
+            // The odd one fills its row.
+            QStringLiteral("Pulse 2: 61, u, today %1, 3 days · lower than last month").arg(time),
+        }));
+
+        QStringList scales;
+        for (const QVariant &m : dashboard.metrics()) {
+            scales << m.toMap().value(QStringLiteral("scaleMin")).toString();
+        }
+        QCOMPARE(scales, QStringList({QStringLiteral("0"), QStringLiteral("9"), QStringLiteral("9"), QStringLiteral("9")}));
+
+        QSignalSpy opened(home, SIGNAL(open(QString)));
+        for (QQuickItem *i : itemsBelow(home)) {
+            if (i->property("key").toString() == QLatin1String("weight")) {
+                QMetaObject::invokeMethod(i, "clicked");
+            }
+        }
+        QCOMPARE(opened.size(), 1);
+        QCOMPARE(opened.constFirst().constFirst().toString(), QStringLiteral("weight"));
     }
 
     void historyShowsItIsLoading()
@@ -242,6 +345,51 @@ private Q_SLOTS:
         QCOMPARE(box->property("currentIndex").toInt(), 2);
     }
 
+    // 0.2.2 cut the first digit: "17:41" read "7:41".
+    void theLogShowsTheWholeTime()
+    {
+        MemorySecretStore secrets;
+        Session session(&secrets);
+        Modules modules(&session);
+        kladde::Outbox outbox(&session, &secrets, {});
+        Entry entry(&outbox, &modules);
+
+        QQmlEngine engine;
+        qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
+        qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
+        engine.addImportPath(QStringLiteral(KLADDE_QML));
+        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        // The app's look: its figures are wider than the system font's.
+        QObject *style = engine.singletonInstance<QObject *>("Kante", "KanteStyle");
+        QVERIFY(style);
+        QVERIFY(style->setProperty("kind", 1));
+
+        QQmlComponent component(&engine, page("LogView.qml"));
+        std::unique_ptr<QObject> view(component.create());
+        QVERIFY2(view, qPrintable(component.errorString()));
+        auto *log = qobject_cast<QQuickItem *>(view.get());
+        QQuickWindow window;
+        log->setParentItem(window.contentItem());
+        constexpr int PhoneWidth = 400;
+        log->setSize({PhoneWidth, 2 * PhoneWidth});
+        window.show();
+
+        QQuickItem *time = nullptr;
+        for (QQuickItem *i : itemsBelow(log)) {
+            if (QByteArray(i->metaObject()->className()).startsWith("KanteTimeField")) {
+                time = i;
+            }
+        }
+        QVERIFY(time);
+        QVERIFY(time->setProperty("hour", 17) && time->setProperty("minute", 41));
+        for (QQuickItem *i : itemsBelow(time)) {
+            if (QByteArray(i->metaObject()->className()).startsWith("KanteTextField")) {
+                QTRY_COMPARE_GE(i->width() - i->property("leftPadding").toReal() - i->property("rightPadding").toReal(),
+                                i->property("contentWidth").toReal());
+            }
+        }
+    }
+
     void theLogListsWhatWaits()
     {
         MemorySecretStore secrets;
@@ -355,7 +503,7 @@ private Q_SLOTS:
         // The question is open and nothing has gone.
         const auto dialogs = view->findChildren<QObject *>();
         QVERIFY(std::any_of(dialogs.begin(), dialogs.end(), [](QObject *o) {
-            return o->property("title").toString() == QLatin1String("Sign out?") && o->property("opened").toBool();
+            return o->property("title").toString() == QLatin1String("Sign out?") && o->property("visible").toBool();
         }));
         QVERIFY(aside.exists());
         view->setParentItem(nullptr);

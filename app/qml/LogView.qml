@@ -161,7 +161,7 @@ QQC2.ScrollView {
             }
             KanteTimeField {
                 id: timeField
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 6
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 8
                 Accessible.name: qsTr("Time")
             }
         }

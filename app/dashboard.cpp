@@ -8,6 +8,39 @@
 
 using kladde::ApiReply;
 
+// "today 07:30", "yesterday 21:10", else the date.
+QString Dashboard::when(const QDateTime &at)
+{
+    if (!at.isValid()) {
+        return {};
+    }
+    const QLocale locale;
+    const QString time = locale.toString(at.toLocalTime().time(), QLocale::ShortFormat);
+    const qint64 days = kladde::daysAgo(at);
+    if (days == 0) {
+        return tr("today %1").arg(time);
+    }
+    if (days == 1) {
+        return tr("yesterday %1").arg(time);
+    }
+    return locale.toString(at.toLocalTime().date(), QLocale::ShortFormat);
+}
+
+// HealthLog compares month with month where it can; else the direction is that of the line.
+QString Dashboard::trendText(const kladde::Metric &metric)
+{
+    if (metric.trend == QLatin1String("up")) {
+        return metric.trendOfMonth ? tr("higher than last month") : tr("rising");
+    }
+    if (metric.trend == QLatin1String("down")) {
+        return metric.trendOfMonth ? tr("lower than last month") : tr("falling");
+    }
+    if (metric.trend == QLatin1String("flat")) {
+        return metric.trendOfMonth ? tr("as last month") : tr("steady");
+    }
+    return {};
+}
+
 Dashboard::Dashboard(kladde::Session *session, const Modules *modules, const kladde::Outbox *outbox, QObject *parent)
     : QObject(parent)
     , m_session(session)
@@ -68,16 +101,14 @@ void Dashboard::fetch()
             QVariantList spark;
             for (double v : m.sparkline)
                 spark << v;
-            const int trend = m.trend == QLatin1String("up") ? 1 : m.trend == QLatin1String("down") ? -1 : 0;
-            const int good = kladde::goodDirection(m.kind, trend, m.sentiment);
             m_metrics << QVariantMap{
                 {QStringLiteral("kind"), m.kind},
                 {QStringLiteral("value"), kladde::formatValue(m.kind, *m.latest, m.secondary)},
                 {QStringLiteral("unit"), m.unit},
-                {QStringLiteral("trend"), trend},
-                {QStringLiteral("good"), good},
+                {QStringLiteral("trend"), trendText(m)},
                 {QStringLiteral("sparkline"), spark},
-                {QStringLiteral("updatedAt"), m.updatedAt},
+                {QStringLiteral("scaleMin"), kladde::scaleMin(m.kind, m.sparkline)},
+                {QStringLiteral("when"), when(m.updatedAt)},
             };
         }
         Q_EMIT changed();
