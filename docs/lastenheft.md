@@ -18,8 +18,9 @@ HealthLog 1.50.2 und der iOS-App 1.7.2; Quellen in [referenzen.md](referenzen.md
   und erfasst fünf Arten von Einträgen. Medikamente, Tagebuch und Akte fehlen.
 
 Seit HealthLog 1.50 hat der Server einen eigenen Eingang für Health Connect (Quelle
-`HEALTH_CONNECT`). Kladdes Umweg über „Apple Health“ und der geplante Upstream-PR für eine eigene
-Quelle sind damit überholt.
+`HEALTH_CONNECT`). Der geplante Upstream-PR für eine eigene Quelle ist damit überholt. Kladde bleibt
+vorerst beim Umweg über „Apple Health“, weil der neue Eingang Korrekturen nicht richtig annimmt
+(LF-17).
 
 ## 2. Zweck und Ziele
 
@@ -58,7 +59,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | LF-01 | Muss | Anmeldung mit Serveradresse, Benutzer, Passwort und zweitem Faktor (TOTP, Wiederherstellungscode) oder SSO im Browser mit PKCE. SSO geht bisher nur auf Android. | ◐ | 7 |
 | LF-02 | Muss | Tokens nur im Android Keystore, in KWallet oder Secret Service. | ✓ | – |
 | LF-03 | Kann | Zertifikat-Pinning. | ○ | – |
-| LF-04 | Muss | Assistent beim ersten Start *(geändert)*: Server, Anmeldung, Health Connect mit Kopplung (LF-17), Benachrichtigungen, Rückblick. Pflicht zuerst, Optionales überspringbar. Er erscheint aus dem Zustand (keine Anmeldung), nicht aus einer Markierung. | ◐ | 1 |
+| LF-04 | Muss | Assistent beim ersten Start *(geändert)*: Server, Anmeldung, Health Connect, Benachrichtigungen, Rückblick. Pflicht zuerst, Optionales überspringbar. Er erscheint aus dem Zustand (keine Anmeldung), nicht aus einer Markierung. | ◐ | 1 |
 | LF-05 | Soll | Anmeldung über die Anmeldeseite des Servers, damit auch Passkeys gehen. | ○ | 1 |
 | LF-06 | Muss | Kladde liest Version und Fähigkeiten des Servers (`/api/version`). Fehlt eine, ist die Funktion ausgeblendet; unter „Mehr“ steht, welche Version sie braucht. Ein zu alter Server wird beim Anmelden genannt. | ○ | 1 |
 | LF-07 | Muss | Module: Was in HealthLog aus ist, fehlt überall, auch in Widgets und Erinnerungen. Module sind in Kladde schaltbar. | ○ | 1 |
@@ -75,8 +76,8 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | LF-14 | Muss | Schritte, Strecke, aktive Energie, Stockwerke, Puls, Ruhepuls, Schlaf mit Phasen, Training, Gewicht, Körperfett, Magermasse, Blutdruck, Blutzucker, SpO₂, HRV, Atemfrequenz, VO₂max, Körpertemperatur. | ✓ | – |
 | LF-15 | Muss | Nichts zählt doppelt. Tagessummen rechnet Health Connect nach seiner App-Reihenfolge; bei sich überschneidenden Nächten und Trainings gilt die Reihenfolge in Kladde. Offen: ein Einzelwert, den zwei Apps schreiben (dieselbe Wägung), und eine Nacht, die eine vorrangige App erst nach dem Senden liefert. | ◐ | 1 |
 | LF-16 | Muss (später) | Plasma Mobile: dieselben Daten direkt von der Pebble über einen Daemon (eigenes Projekt). | ○ | nach 1.0 |
-| LF-17 | Muss | Upload über HealthLogs Eingang für Health Connect, Quelle `HEALTH_CONNECT` statt „Apple Health“. Dafür wird das Telefon einmal gekoppelt: Der QR-Code aus HealthLog → Einstellungen → Integrationen öffnet Kladde, von einem zweiten Bildschirm über die Kamera-App oder aus einem Bildschirmfoto. Trainings folgen erst ab HealthLog 1.51; vorher nimmt der Eingang weder Puls noch Strecke, Schritte und Pause an. Schlaf folgt, sobald HealthLog dort eine nachträglich geänderte Nacht richtig ersetzt. | ○ | 1 |
-| LF-18 | Muss | Umstellung bestehender Installationen auf LF-17 ohne Lücke, ohne Verlust von Details und ohne doppelt gezählte Tage, Nächte oder Trainings. Bis zur ersten Kopplung läuft der alte Weg weiter, bei Trainings und Schlaf länger (LF-17); Kladde weist auf die fehlende Kopplung hin. Abmelden und Neuinstallation ändern den Stichtag nicht. | ○ | 1 |
+| LF-17 | Muss (später) | Upload über HealthLogs Eingang für Health Connect, Quelle `HEALTH_CONNECT` statt „Apple Health“. Dafür wird das Telefon einmal gekoppelt: Der QR-Code aus HealthLog → Einstellungen → Integrationen öffnet Kladde, von einem zweiten Bildschirm über die Kamera-App oder aus einem Bildschirmfoto. Voraussetzung: Der Eingang ersetzt gelöschte und geänderte Werte, Nächte und Trainings richtig und nimmt die Details der Trainings an (angekündigt für 1.51). Bis dahin gilt der bisherige Weg. | ○ | – |
+| LF-18 | Muss (später) | Umstellung bestehender Installationen auf LF-17 ohne Lücke, ohne Verlust von Details und ohne doppelt gezählte Tage, Nächte oder Trainings. Abmelden und Neuinstallation ändern den Stichtag nicht. | ○ | – |
 | LF-19 | Soll | Weitere Arten, sobald der Server sie anfordert: Wasser, Mahlzeiten, Körperwasser, Knochenmasse, Achtsamkeit, Zyklus. Apps, die der Server selbst anbindet, lässt Kladde aus. | ○ | 4 |
 | LF-28 | Kann | In Kladde erfasste Werte (Gewicht, Blutdruck, Blutzucker) nach Health Connect schreiben; sie kommen nie als zweiter Wert zurück. | ○ | – |
 
@@ -208,7 +209,7 @@ Jede Stufe ist ein nutzbares Release.
 
 | Stufe | Release | Inhalt | Warum in dieser Folge |
 |---|---|---|---|
-| 1 Fundament | 0.3 | Health-Connect-Eingang, Löschungen, offline erfassen und lesen, Module, Einträge ändern | Jede spätere Seite braucht es; je länger Daten als „Apple Health“ laufen, desto größer die Umstellung |
+| 1 Fundament | 0.3 | Löschungen und Korrekturen, offline erfassen und lesen, Module, Einträge ändern | Jede spätere Seite braucht es |
 | 2 Medikamente | 0.4 | Plan, Dosen, Erinnerungen, „Steht an“ | Größter Nutzen im Alltag; die Web-App erinnert nur mit Netz |
 | 3 Heute und Einsichten | 0.5 | Startseite, Werte, Schlaf, Training, alle Verläufe, Coach | Baut auf „Steht an“ auf |
 | 4 Tagebuch | 0.6 | Symptome, Krankheit, Stimmung, Wasser, Zyklus, eigene Messgrößen | |
@@ -220,10 +221,10 @@ Jede Stufe ist ein nutzbares Release.
 
 **Stufe 1**
 
-1. Zehn Läufe nacheinander: null Duplikate. Neue Werte stehen als „Health Connect“ in HealthLog,
-   Trainings und Schlaf erst nach ihrem Wechsel (LF-17).
-2. Umstellung von 0.2.2: Tagessummen, Nächte und Trainings der Woche davor und danach stimmen mit
-   Health Connect überein; Trainings behalten Puls, Strecke, Schritte und Pause.
+1. Zehn Läufe nacheinander: null Duplikate.
+2. In Health Connect geändert: der Wert einer Wägung, die Uhrzeit einer zweiten, die Phasen einer
+   Nacht; eine dritte Wägung gelöscht und zur selben Zeit neu angelegt. Nach dem nächsten Lauf
+   zeigt HealthLog genau den neuen Stand.
 3. Ein in Health Connect gelöschtes Gewicht und Training fehlt nach dem nächsten Lauf in HealthLog.
 4. Flugmodus: fünf Einträge erfassen, einen ändern, einen löschen, App beenden, Netz an: Alles
    kommt genau einmal an.
@@ -257,8 +258,8 @@ Eigentümer, 22.12.2026.
 
 | Id | Frage | Entscheidung |
 |---|---|---|
-| E1 | Wer gleicht Health Connect ab? | Kladde selbst, über den neuen Eingang |
-| E2 | Daten, die schon als „Apple Health“ da sind | Bleiben stehen; ab einem Stichtag gilt die neue Quelle |
+| E1 | Wer gleicht Health Connect ab? | Kladde selbst. Der neue Eingang ist verschoben, bis er Korrekturen richtig annimmt (LF-17) |
+| E2 | Daten, die schon als „Apple Health“ da sind | Bleiben stehen; nach der Umstellung gilt ab einem Stichtag die neue Quelle |
 | E3 | Module | Zyklus und Ernährung Soll; GLP-1, Anfälle, betreute Profile Kann |
 | E4 | Coach | In 0.5 |
 | E5 | Push | Keiner, nur der Hintergrundlauf |
@@ -270,9 +271,9 @@ Eigentümer, 22.12.2026.
 | Risiko | Folge | Gegenmaßnahme |
 |---|---|---|
 | HealthLog ändert sich monatlich; der Eingang für Health Connect ist „early preview“ | Funktionen brechen | LF-06, NF-07; Klärung per Issue vor dem Bau |
-| Kopplungscode nur mit frischer Anmeldung im Browser und nur als QR-Bild (HealthLog 1.50.2) | Mit nur einem Gerät umständlich | QR aus einem Bildschirmfoto lesen; Kopplung aus der App oder anklickbarer Link als Issue |
-| Tausch der Quelle | Doppelte oder fehlende Tage | LF-18 zuerst an synthetischen Daten vom März 2001 prüfen |
-| HealthLogs neuer Eingang ersetzt geänderte Nächte nicht | Schlaf bleibt „Apple Health“ | Issue bei HealthLog; der alte Weg kann es |
+| Kopplungscode nur mit frischer Anmeldung im Browser und nur als QR-Bild (HealthLog 1.50.2) | Mit nur einem Gerät umständlich | Vor LF-17: QR aus einem Bildschirmfoto lesen; anklickbarer Link als Issue |
+| Tausch der Quelle | Doppelte oder fehlende Tage; je später, desto mehr alte Daten | Stichtag (LF-18), vorher an synthetischen Daten prüfen |
+| HealthLogs neuer Eingang nimmt Korrekturen nicht richtig an | Daten heißen weiter „Apple Health“ | Issue bei HealthLog; der bisherige Weg kann es |
 | Android bremst Hintergrundarbeit und exakte Wecker | Verpasste Dosis | Probe auf dem Telefon vor Stufe 2; Kladde zeigt, wenn eine Berechtigung fehlt |
 | Krisensätze, die Kladde nicht erkennt | Eine Notlage geht an ein Modell | Eigene Satzsammlung mit Tests vor 0.5; lieber einmal zu oft die Karte. Der Server weist sein Modell zusätzlich an |
 | Google verlangt verifizierte Entwickler auch außerhalb des Play Store | APK nur mit Umweg installierbar | Vor 1.0 klären |
