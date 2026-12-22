@@ -61,6 +61,8 @@ public:
     // (generationChanged: drop what is under way).
     quint64 generation() const { return m_generation; }
     QString username() const { return m_username; }
+    // Stays when the user is renamed; empty until the server has said it.
+    QString userId() const { return m_userId; }
     QStringList mfaMethods() const { return m_mfaMethods; }
     // The last problem as an error code (the server's meta.errorCode, kladde.no_tokens,
     // kladde.keychain) or text, with the HTTP status (0: no answer, -1: not from the server).
@@ -112,6 +114,7 @@ private:
     void endGeneration();
     void signIn(const ApiReply &reply);
     void enter();
+    void nameUser(const QJsonObject &user);
     bool acceptTokens(const QJsonObject &data);
     void dropTokens();
     void setState(State state, const QString &error = {}, int status = -1);
@@ -128,6 +131,7 @@ private:
     QString m_deviceId;
     State m_state = State::SignedOut;
     QString m_username;
+    QString m_userId;
     QStringList m_mfaMethods;
     QString m_mfaTicket;
     Renewer m_renewer;

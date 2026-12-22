@@ -287,7 +287,7 @@ private Q_SLOTS:
         const QString file = dir.filePath(QStringLiteral("outbox"));
         QFile broken(file);
         QVERIFY(broken.open(QIODevice::WriteOnly));
-        broken.write("not a queue");
+        broken.write("some-key\nnot a queue");
         broken.close();
 
         MemorySecretStore secrets;
@@ -311,13 +311,13 @@ private Q_SLOTS:
 
         const auto said = [&] {
             for (QQuickItem *i : itemsBelow(item)) {
-                if (i->isVisible() && i->property("text").toString().startsWith(QLatin1String("Entries of an earlier start could not")))
+                if (i->isVisible() && i->property("text").toString().startsWith(QLatin1String("Entries of an earlier start cannot")))
                     return true;
             }
             return false;
         };
         QTRY_VERIFY(said());
-        entry.dismissLost();
+        entry.discardLost();
         QTRY_VERIFY(!said());
         item->setParentItem(nullptr);
     }

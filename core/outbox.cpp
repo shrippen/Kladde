@@ -2,7 +2,9 @@
 
 #include "seal.h"
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QPointer>
@@ -20,7 +22,7 @@ namespace {
 
 using State = OutboxItem::State;
 
-const auto KeyName = QStringLiteral("outbox-key");
+const auto KeyEntry = QStringLiteral("outbox-key-");
 
 constexpr QLatin1StringView UnreadableSuffix(".unreadable");
 constexpr QLatin1StringView SignInSuffix(".signin");
@@ -34,7 +36,48 @@ QByteArray newId()
     return QUuid::createUuid().toByteArray(QUuid::WithoutBraces);
 }
 
+QList<OutboxItem> parseItems(const QByteArray &plain)
+{
+    QList<OutboxItem> out;
+    for (const QJsonValue &v : QJsonDocument::fromJson(plain).array()) {
+        out << OutboxItem::fromJson(v.toObject());
+    }
+    return out;
+}
+
 } // namespace
+
+OutboxItem OutboxItem::fromJson(const QJsonObject &o)
+{
+    OutboxItem item;
+    item.id = o.value(QLatin1String("id")).toString().toLatin1();
+    item.path = o.value(QLatin1String("path")).toString();
+    item.body = o.value(QLatin1String("body"));
+    item.about = o.value(QLatin1String("about")).toObject();
+    item.account = o.value(QLatin1String("account")).toString();
+    item.signIn = o.value(QLatin1String("signIn")).toString().toLatin1();
+    item.uncertain = o.value(QLatin1String("uncertain")).toBool();
+    item.state = o.value(QLatin1String("refused")).toBool() ? State::Refused : State::Waiting;
+    item.problemStatus = o.value(QLatin1String("problemStatus")).toInt();
+    item.problem = o.value(QLatin1String("problem")).toString();
+    return item;
+}
+
+QJsonObject OutboxItem::toJson() const
+{
+    return {
+        {QStringLiteral("id"), QString::fromLatin1(id)},
+        {QStringLiteral("path"), path},
+        {QStringLiteral("body"), body},
+        {QStringLiteral("about"), about},
+        {QStringLiteral("account"), account},
+        {QStringLiteral("signIn"), QString::fromLatin1(signIn)},
+        {QStringLiteral("uncertain"), uncertain},
+        {QStringLiteral("refused"), state == State::Refused},
+        {QStringLiteral("problemStatus"), problemStatus},
+        {QStringLiteral("problem"), problem},
+    };
+}
 
 Outbox::Outbox(Session *session, SecretStore *secrets, const QString &file, QObject *parent)
     : QObject(parent)
@@ -96,43 +139,73 @@ void Outbox::open()
     }
 
     m_opening = true;
-    m_secrets->read(KeyName, [self = QPointer(this)](SecretRead result, const QString &value) {
+    m_keyName = keyName(m_file);
+    if (m_keyName.isEmpty()) {
+        startAnew();
+        return;
+    }
+    m_secrets->read(keyEntry(m_keyName), [self = QPointer(this)](SecretRead result, const QString &value) {
         if (self) {
             self->unlock(result, QByteArray::fromBase64(value.toLatin1()));
         }
     });
 }
 
+QString Outbox::keyEntry(const QByteArray &name) const
+{
+    return KeyEntry + QString::fromLatin1(name);
+}
+
+QByteArray Outbox::keyName(const QString &file) const
+{
+    QFile in(file);
+    return in.open(QIODevice::ReadOnly) ? in.readLine().trimmed() : QByteArray();
+}
+
+// The sealed queue, empty when nothing waits.
+QByteArray Outbox::contents(const QString &file) const
+{
+    QFile in(file);
+    if (!in.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    in.readLine();
+    return in.readAll();
+}
+
 void Outbox::unlock(SecretRead result, const QByteArray &key)
 {
+    m_silent = result == SecretRead::NoAnswer;
+    if (m_silent) {
+        m_opening = false;
+        // Also with nothing new to send: these entries wait for the key.
+        m_retry.start();
+        Q_EMIT changed();
+        return;
+    }
     if (result == SecretRead::Found && key.size() == SealKeyBytes) {
         m_opening = false;
         m_key = key;
         load();
         return;
     }
-    // The key may still be there: a new one would make the queue unreadable for good, so
-    // it stays as it is and the next run asks again.
-    if (result == SecretRead::NoAnswer) {
-        m_opening = false;
-        Q_EMIT changed();
-        return;
-    }
     setAside();
-    createKey();
+    startAnew();
 }
 
-void Outbox::createKey()
+void Outbox::startAnew()
 {
     const QByteArray fresh = newSealKey();
-    m_secrets->write(KeyName, QString::fromLatin1(fresh.toBase64()), [self = QPointer(this), fresh](bool ok) {
+    m_keyName = newId();
+    m_secrets->write(keyEntry(m_keyName), QString::fromLatin1(fresh.toBase64()), [self = QPointer(this), fresh](bool ok) {
         if (!self) {
             return;
         }
         self->m_opening = false;
+        self->m_silent = !ok;
         if (ok) {
             self->m_key = fresh;
-            self->save();
+            self->load();
         }
         Q_EMIT self->changed();
     });
@@ -140,70 +213,107 @@ void Outbox::createKey()
 
 void Outbox::setAside()
 {
-    if (QFile::exists(m_file)) {
-        QFile::remove(m_file + UnreadableSuffix);
-        QFile::rename(m_file, m_file + UnreadableSuffix);
+    if (contents(m_file).isEmpty()) {
+        QFile::remove(m_file);
+        return;
     }
+    QFile::rename(m_file, m_file + QLatin1Char('.') + QString::fromLatin1(keyName(m_file)) + UnreadableSuffix);
+}
+
+QStringList Outbox::asides() const
+{
+    if (m_file.isEmpty()) {
+        return {};
+    }
+    const QFileInfo queue(m_file);
+    QStringList out;
+    const QStringList names = queue.dir().entryList({queue.fileName() + QStringLiteral(".*") + UnreadableSuffix}, QDir::Files);
+    for (const QString &name : names) {
+        out << queue.dir().filePath(name);
+    }
+    return out;
+}
+
+// Its key may be there again: the prompt was only cancelled last time.
+void Outbox::recover(const QString &file)
+{
+    const QByteArray name = keyName(file);
+    m_secrets->read(keyEntry(name), [this, self = QPointer(this), file, name](SecretRead result, const QString &value) {
+        if (!self || result != SecretRead::Found || !QFile::exists(file)) {
+            return;
+        }
+        const std::optional<QByteArray> plain = unseal(QByteArray::fromBase64(value.toLatin1()), contents(file));
+        if (!plain) {
+            return;
+        }
+        QList<OutboxItem> before = parseItems(*plain);
+        // After a crash just before the file went they are in both.
+        before.removeIf([this](const OutboxItem &i) { return find(i.id) != nullptr; });
+        m_items = before + m_items;
+        assign();
+        save();
+        // Only once they are safe in the queue of today.
+        if (!m_writeFailed) {
+            QFile::remove(file);
+            m_secrets->remove(keyEntry(name), [](bool) {});
+        }
+        Q_EMIT changed();
+        flush();
+    });
 }
 
 bool Outbox::locked() const
 {
-    return m_lock.isOpen() && !m_opening && m_key.isEmpty() && QFile::exists(m_file);
+    return m_key.isEmpty() && !m_file.isEmpty() && !contents(m_file).isEmpty();
 }
 
 bool Outbox::lost() const
 {
-    return !m_file.isEmpty() && QFile::exists(m_file + UnreadableSuffix);
+    return !asides().isEmpty();
 }
 
-void Outbox::dismissLost()
+void Outbox::discardLost()
 {
-    QFile::remove(m_file + UnreadableSuffix);
+    for (const QString &file : asides()) {
+        m_secrets->remove(keyEntry(keyName(file)), [](bool) {});
+        QFile::remove(file);
+    }
     Q_EMIT changed();
 }
 
 void Outbox::clear()
 {
     m_items.clear();
-    if (m_lock.isOpen()) {
+    discardLost();
+    if (m_key.isEmpty()) {
         QFile::remove(m_file);
-        QFile::remove(m_file + UnreadableSuffix);
     }
+    save();
     Q_EMIT changed();
 }
 
 void Outbox::load()
 {
-    QFile file(m_file);
-    if (file.open(QIODevice::ReadOnly)) {
-        const std::optional<QByteArray> plain = unseal(m_key, file.readAll());
-        file.close();
+    const QByteArray sealed = contents(m_file);
+    if (!sealed.isEmpty()) {
+        const std::optional<QByteArray> plain = unseal(m_key, sealed);
         if (!plain) {
+            // Damaged: it keeps its key, the new queue gets another.
+            m_key.clear();
+            m_opening = true;
             setAside();
-        }
-
-        QList<OutboxItem> before;
-        for (const QJsonValue &v : QJsonDocument::fromJson(plain.value_or(QByteArray())).array()) {
-            const QJsonObject o = v.toObject();
-            OutboxItem item;
-            item.id = o.value(QLatin1String("id")).toString().toLatin1();
-            item.path = o.value(QLatin1String("path")).toString();
-            item.body = o.value(QLatin1String("body"));
-            item.about = o.value(QLatin1String("about")).toObject();
-            item.account = o.value(QLatin1String("account")).toString();
-            item.signIn = o.value(QLatin1String("signIn")).toString().toLatin1();
-            item.uncertain = o.value(QLatin1String("uncertain")).toBool();
-            item.state = o.value(QLatin1String("refused")).toBool() ? State::Refused : State::Waiting;
-            item.problemStatus = o.value(QLatin1String("problemStatus")).toInt();
-            item.problem = o.value(QLatin1String("problem")).toString();
-            before << item;
+            startAnew();
+            return;
         }
         // What was entered while the keychain was asked comes after.
-        m_items = before + m_items;
+        m_items = parseItems(*plain) + m_items;
     }
     assign();
     save();
     Q_EMIT changed();
+    for (const QString &file : asides()) {
+        recover(file);
+    }
     flush();
 }
 
@@ -212,32 +322,20 @@ void Outbox::save()
     if (m_key.isEmpty()) {
         return;
     }
-    // No file, nothing waiting: a lost key then loses nothing.
-    if (m_items.isEmpty()) {
-        m_writeFailed = QFile::exists(m_file) && !QFile::remove(m_file);
-        return;
-    }
 
-    QJsonArray items;
-    for (const OutboxItem &item : std::as_const(m_items)) {
-        items << QJsonObject{
-            {QStringLiteral("id"), QString::fromLatin1(item.id)},
-            {QStringLiteral("path"), item.path},
-            {QStringLiteral("body"), item.body},
-            {QStringLiteral("about"), item.about},
-            {QStringLiteral("account"), item.account},
-            {QStringLiteral("signIn"), QString::fromLatin1(item.signIn)},
-            {QStringLiteral("uncertain"), item.uncertain},
-            {QStringLiteral("refused"), item.state == State::Refused},
-            {QStringLiteral("problemStatus"), item.problemStatus},
-            {QStringLiteral("problem"), item.problem},
-        };
+    QByteArray sealed;
+    if (!m_items.isEmpty()) {
+        QJsonArray items;
+        for (const OutboxItem &item : std::as_const(m_items)) {
+            items << item.toJson();
+        }
+        sealed = seal(m_key, QJsonDocument(items).toJson(QJsonDocument::Compact));
     }
-    const QByteArray sealed = seal(m_key, QJsonDocument(items).toJson(QJsonDocument::Compact));
+    const QByteArray all = m_keyName + '\n' + sealed;
 
     // Whole or not at all: a crash while writing leaves the last queue.
     QSaveFile file(m_file);
-    m_writeFailed = sealed.isEmpty() || !file.open(QIODevice::WriteOnly) || file.write(sealed) != sealed.size()
+    m_writeFailed = (sealed.isEmpty() && !m_items.isEmpty()) || !file.open(QIODevice::WriteOnly) || file.write(all) != all.size()
         || !file.commit();
 }
 
@@ -245,8 +343,9 @@ void Outbox::save()
 
 QString Outbox::account() const
 {
-    const QString name = m_session->username();
-    return name.isEmpty() ? QString() : m_session->server().toString() + QLatin1Char(' ') + name;
+    // The id, not the name: an admin can rename a user.
+    const QString id = m_session->userId();
+    return id.isEmpty() ? QString() : m_session->server().toString() + QLatin1Char(' ') + id;
 }
 
 void Outbox::newSignIn()
@@ -456,7 +555,7 @@ Outbox::Run Outbox::postpone(OutboxItem &item, const ApiReply &reply, bool wasUn
 void Outbox::later()
 {
     const bool waits = std::any_of(m_items.begin(), m_items.end(), [](const OutboxItem &i) { return i.state == State::Waiting; });
-    if (waits) {
+    if (waits || (m_silent && locked())) {
         m_retry.start();
     }
 }

@@ -52,8 +52,8 @@ ColumnLayout {
         text: entry.warning
         actions: Kirigami.Action {
             visible: entry.lost
-            text: qsTr("Understood")
-            onTriggered: entry.dismissLost()
+            text: qsTr("Delete them")
+            onTriggered: entry.discardLost()
         }
     }
     Repeater {

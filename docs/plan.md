@@ -172,6 +172,8 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
        - Nur HealthLogs eigenes Nein lehnt ab; Anmeldeseite eines WLAN, Proxy oder 5xx: warten.
        - Einträge gehören zum Konto, in dem sie eingegeben wurden, und gehen nie an ein anderes: gesendet
          wird erst, wenn der Server in diesem Start gesagt hat, wer angemeldet ist.
+       - Jede Warteschlange hat ihren eigenen Schlüssel, keiner wird überschrieben. Gibt der
+         Schlüsselbund ihn nicht her, bleibt die Datei liegen und wird bei jedem Start neu versucht.
        - Abmelden löscht sie, nach Rückfrage (NF-02).
        - Offen: Ging eine Antwort verloren, löscht „Zurücknehmen“ nicht in HealthLog (Schritt 7);
          Wartendes schon in Startseite und Verlauf (Schritt 6).

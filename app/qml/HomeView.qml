@@ -45,10 +45,13 @@ QQC2.ScrollView {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.largeSpacing
-            type: entry.refused > 0 ? Kirigami.MessageType.Error : Kirigami.MessageType.Information
-            visible: entry.refused > 0 || entry.waiting > 0
+            type: entry.refused > 0 ? Kirigami.MessageType.Error
+                : entry.undecided > 0 ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
+            visible: entry.refused > 0 || entry.undecided > 0 || entry.waiting > 0
             text: entry.refused === 1 ? qsTr("An entry was not accepted.")
                 : entry.refused > 1 ? qsTr("%1 entries were not accepted.").arg(entry.refused)
+                : entry.undecided === 1 ? qsTr("An entry needs your decision.")
+                : entry.undecided > 1 ? qsTr("%1 entries need your decision.").arg(entry.undecided)
                 : entry.waiting === 1 ? qsTr("An entry waits for the server.")
                 : qsTr("%1 entries wait for the server.").arg(entry.waiting)
             actions: Kirigami.Action {
@@ -64,8 +67,8 @@ QQC2.ScrollView {
             text: entry.warning
             actions: Kirigami.Action {
                 visible: entry.lost
-                text: qsTr("Understood")
-                onTriggered: entry.dismissLost()
+                text: qsTr("Delete them")
+                onTriggered: entry.discardLost()
             }
         }
 

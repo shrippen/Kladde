@@ -27,8 +27,10 @@ class Entry : public QObject
     // Of these: held up and going by itself; and those the user has to decide about.
     Q_PROPERTY(int waiting READ waiting NOTIFY openChanged)
     Q_PROPERTY(int refused READ refused NOTIFY openChanged)
-    // What is wrong with the queue itself; empty when it is fine. A loss stays until the user
-    // has dismissed it.
+    // Never sent: of another account or an earlier sign-in, the user decides.
+    Q_PROPERTY(int undecided READ undecided NOTIFY openChanged)
+    // What is wrong with the queue itself; empty when it is fine. A loss stays until the queue
+    // can be read again or the user deletes it.
     Q_PROPERTY(QString warning READ warning NOTIFY openChanged)
     Q_PROPERTY(bool lost READ lost NOTIFY openChanged)
     // Entries lie here that cannot be read right now; signing out would delete them.
@@ -43,6 +45,7 @@ public:
     QVariantList open() const;
     int waiting() const;
     int refused() const;
+    int undecided() const;
     QString warning() const;
     bool lost() const { return m_outbox->lost(); }
     bool locked() const { return m_outbox->locked(); }
@@ -57,7 +60,7 @@ public:
     Q_INVOKABLE void discard(const QString &id);
     // Sends a refused one once more, an unassigned one to the account signed in.
     Q_INVOKABLE void retry(const QString &id);
-    Q_INVOKABLE void dismissLost() { m_outbox->dismissLost(); }
+    Q_INVOKABLE void discardLost() { m_outbox->discardLost(); }
 
 Q_SIGNALS:
     void kindsChanged();

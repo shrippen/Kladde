@@ -9,6 +9,7 @@
 #include <QJsonArray>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QDir>
 #include <QTest>
 
 #include <memory>
@@ -65,7 +66,12 @@ class MoodySecretStore : public MemorySecretStore
 public:
     void read(const QString &key, ReadDone done) override
     {
-        if (silent)
+        ++asked;
+        if (holds)
+            held = [this, key, done] { MemorySecretStore::read(key, done); };
+        else if (cancelled)
+            done(kladde::SecretRead::Missing, {});
+        else if (silent)
             done(kladde::SecretRead::NoAnswer, {});
         else
             MemorySecretStore::read(key, std::move(done));
@@ -78,6 +84,12 @@ public:
             MemorySecretStore::write(key, value, std::move(done));
     }
     bool silent = false;
+    // libsecret says "no such entry" when the user cancels the prompt that unlocks it.
+    bool cancelled = false;
+    // The answer is still to come (`held`).
+    bool holds = false;
+    std::function<void()> held;
+    int asked = 0;
 };
 
 // One start of the app: a session and its queue; `answer` is what HealthLog says to an entry.
@@ -91,13 +103,13 @@ struct App {
             if (path == QLatin1String("/api/auth/login")) {
                 done(reply(200, {{QStringLiteral("data"), QJsonObject{
                     {QStringLiteral("token"), QStringLiteral("a")}, {QStringLiteral("refreshToken"), QStringLiteral("r")},
-                    {QStringLiteral("user"), QJsonObject{{QStringLiteral("username"), user}}}}}}));
+                    {QStringLiteral("user"), QJsonObject{{QStringLiteral("id"), id()}, {QStringLiteral("username"), user}}}}}}));
             } else if (path == QLatin1String("/api/auth/refresh")) {
                 ++renewals;
                 done(refresh);
             } else if (path == QLatin1String("/api/auth/me")) {
                 ++asked;
-                done(namelessAnswers ? reply(200) : user.isEmpty() ? offline() : reply(200, {{QStringLiteral("data"), QJsonObject{{QStringLiteral("username"), user}}}}));
+                done(namelessAnswers ? reply(200) : user.isEmpty() ? offline() : reply(200, {{QStringLiteral("data"), QJsonObject{{QStringLiteral("id"), id()}, {QStringLiteral("username"), user}}}}));
             } else if (path == QLatin1String("/api/version")) {
                 done(reply(200, {{QStringLiteral("data"), QJsonObject{}}}));
             } else if (verb == "POST" && path == QLatin1String("/api/measurements")) {
@@ -144,6 +156,9 @@ struct App {
     QString user;
     std::function<ApiReply(int)> answer = [](int) { return created(); };
     ApiReply refresh = offline();
+    // The server's own name for the account; it stays when the user is renamed.
+    QString userId;
+    QString id() const { return !userId.isEmpty() ? userId : user.isEmpty() ? QString() : QStringLiteral("id-") + user; }
     bool namelessAnswers = false;
     int asked = 0;
     int renewals = 0;
@@ -166,12 +181,30 @@ class TestOutbox : public QObject
     QString m_file;
     MoodySecretStore m_secrets;
 
+    // The keychain's name for the queue's key: the first line of its file.
+    QString keyEntry() const
+    {
+        QFile file(m_file);
+        return file.open(QIODevice::ReadOnly) ? QStringLiteral("outbox-key-") + QString::fromLatin1(file.readLine().trimmed()) : QString();
+    }
+
+    // Writes an entry that waits on disk.
+    void leave72()
+    {
+        App app(&m_secrets, m_file);
+        app.signIn();
+        app.answer = [](int) { return offline(); };
+        app.add(72);
+        QTRY_COMPARE(app.open(), QStringList{QStringLiteral("72 Waiting")});
+    }
+
 private Q_SLOTS:
     void init()
     {
         m_file = m_dir.filePath(QStringLiteral("outbox"));
-        QFile::remove(m_file);
-        QFile::remove(m_file + QStringLiteral(".unreadable"));
+        QDir dir(m_dir.path());
+        for (const QString &name : dir.entryList(QDir::Files))
+            dir.remove(name);
         m_secrets = {};
     }
 
@@ -374,7 +407,11 @@ private Q_SLOTS:
         QTRY_VERIFY(app.held);
         app.session.logout();
         QCOMPARE(app.open(), QStringList());
-        QVERIFY(!QFile::exists(m_file));
+        // Only the name of the key is left.
+        QFile file(m_file);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        file.readLine();
+        QVERIFY(file.atEnd());
         // The late answer finds nothing.
         app.held(refusal(422, "x"));
         QCOMPARE(app.open(), QStringList());
@@ -412,16 +449,17 @@ private Q_SLOTS:
     {
         QFile file(m_file);
         QVERIFY(file.open(QIODevice::WriteOnly));
-        file.write("not sealed with this key, long enough to be");
+        file.write("mine\nnot sealed with this key, long enough to be");
         file.close();
-        m_secrets.write(QStringLiteral("outbox-key"), QString::fromLatin1(kladde::newSealKey().toBase64()), [](bool) {});
+        m_secrets.write(QStringLiteral("outbox-key-mine"), QString::fromLatin1(kladde::newSealKey().toBase64()), [](bool) {});
         App app(&m_secrets, m_file);
         QVERIFY(app.outbox.lost());
         app.add(72);
         QVERIFY(app.outbox.kept());
-        // Said until the user has seen it.
-        app.outbox.dismissLost();
+        // Said until the user deletes it; the new queue stays.
+        app.outbox.discardLost();
         QVERIFY(!app.outbox.lost());
+        QCOMPARE(app.open(), QStringList{QStringLiteral("72 Waiting")});
     }
 
     void withoutItsKeyTheQueueStartsAnew()
@@ -430,7 +468,7 @@ private Q_SLOTS:
             App app(&m_secrets, m_file);
             app.add(72);
         }
-        m_secrets.remove(QStringLiteral("outbox-key"), [](bool) {});
+        m_secrets.remove(keyEntry(), [](bool) {});
         {
             App app(&m_secrets, m_file);
             QVERIFY(app.outbox.lost());
@@ -450,10 +488,74 @@ private Q_SLOTS:
             app.add(72);
             QTRY_COMPARE(app.open(), QStringList());
         }
-        m_secrets.remove(QStringLiteral("outbox-key"), [](bool) {});
+        m_secrets.remove(keyEntry(), [](bool) {});
         App app(&m_secrets, m_file);
         QVERIFY(!app.outbox.lost());
         QVERIFY(app.outbox.kept());
+    }
+
+    void aCancelledPromptLosesNothing()
+    {
+        leave72();
+        m_secrets.cancelled = true;
+        {
+            App app(&m_secrets, m_file);
+            QVERIFY(app.outbox.lost());
+            app.add(73);
+        }
+        // Cancelled a second time: neither queue goes.
+        App(&m_secrets, m_file).add(74);
+        m_secrets.cancelled = false;
+        App app(&m_secrets, m_file);
+        QStringList open = app.open();
+        open.sort();
+        QCOMPARE(open, QStringList({QStringLiteral("72 Waiting"), QStringLiteral("73 Waiting"), QStringLiteral("74 Waiting")}));
+        QVERIFY(!app.outbox.lost());
+    }
+
+    void whileTheKeychainIsAskedTheQueueIsLocked()
+    {
+        leave72();
+        m_secrets.holds = true;
+        App app(&m_secrets, m_file);
+        QVERIFY(app.outbox.locked());
+        m_secrets.holds = false;
+        m_secrets.held();
+        QVERIFY(!app.outbox.locked());
+        QCOMPARE(app.open(), QStringList{QStringLiteral("72 Waiting")});
+    }
+
+    void aLockedQueueIsAskedForAgain()
+    {
+        leave72();
+        m_secrets.silent = true;
+        App app(&m_secrets, m_file);
+        QVERIFY(app.outbox.findChildren<QTimer *>().size() == 1);
+        QVERIFY(app.outbox.findChildren<QTimer *>().first()->isActive());
+    }
+
+    void aRenamedAccountIsTheSame()
+    {
+        leave72();
+        App app(&m_secrets, m_file);
+        app.userId = QStringLiteral("id-weber");
+        app.signIn(QStringLiteral("wagner"));
+        QTRY_COMPARE(app.sent, QList<int>{72});
+        QTRY_COMPARE(app.open(), QStringList());
+    }
+
+    void signingOutInASecondWindowDeletesToo()
+    {
+        App one(&m_secrets, m_file);
+        one.answer = [](int) { return offline(); };
+        one.signIn();
+        one.add(72);
+        QTRY_COMPARE(one.open(), QStringList{QStringLiteral("72 Waiting")});
+        App two(&m_secrets, m_file);
+        two.signIn();
+        QVERIFY(two.outbox.locked());
+        two.session.logout();
+        QTRY_VERIFY(!QFile::exists(m_file));
     }
 
     void aSecondWindowOverwritesNothing()
@@ -538,8 +640,8 @@ private Q_SLOTS:
         }
         // The keychain answers only after the sign-in is back.
         LaterSecretStore keys;
-        m_secrets.read(QStringLiteral("outbox-key"), [&](kladde::SecretRead, const QString &key) {
-            keys.write(QStringLiteral("outbox-key"), key, [](bool) {});
+        m_secrets.read(keyEntry(), [&](kladde::SecretRead, const QString &key) {
+            keys.write(keyEntry(), key, [](bool) {});
         });
         App app(&m_secrets, m_file, &keys);
         app.user = QStringLiteral("weber");
@@ -625,7 +727,7 @@ private Q_SLOTS:
                 return {504, {}};
             return {200, {{QStringLiteral("data"), QJsonObject{
                 {QStringLiteral("token"), QStringLiteral("a")}, {QStringLiteral("refreshToken"), QStringLiteral("r")},
-                {QStringLiteral("user"), QJsonObject{{QStringLiteral("username"), QStringLiteral("weber")}}}}}}};
+                {QStringLiteral("user"), QJsonObject{{QStringLiteral("id"), QStringLiteral("w")}, {QStringLiteral("username"), QStringLiteral("weber")}}}}}}};
         });
         Session session(&m_secrets);
         session.setServer(server.url());

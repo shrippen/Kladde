@@ -36,6 +36,9 @@ struct OutboxItem {
     int problemStatus = 0;
     QString problem;
 
+    static OutboxItem fromJson(const QJsonObject &o);
+    QJsonObject toJson() const;
+
 private:
     friend class Outbox;
     // Whose entry it is. Empty until the server has named the user; until then the sign-in
@@ -55,8 +58,12 @@ private:
 // Nothing is sent before the server has said in this start who is signed in: an entry goes
 // only to the account it was entered in.
 //
-// Files: `file` (sealed, only while something waits), .signin (which sign-in this is, a
-// random number), .lock (one running Kladde writes), .unreadable (a queue whose key is gone).
+// Files: `file` (first line: the name of its key; then, while something waits, the sealed
+// queue), .signin (which sign-in this is, a random number), .lock (one running Kladde
+// writes), .<key name>.unreadable (a queue whose key was not to be had: tried at every start).
+//
+// Every queue has a key of its own and no key is ever written over: "no such key" may only
+// mean that the user cancelled the keychain's prompt (libsecret).
 class Outbox : public QObject
 {
     Q_OBJECT
@@ -67,11 +74,15 @@ public:
     QList<OutboxItem> items() const;
     // Whether what waits survives a restart: not while the keychain or the disk refuses.
     bool kept() const { return m_file.isEmpty() || (!m_key.isEmpty() && !m_writeFailed); }
-    // Entries of an earlier start lie here, but the keychain does not give the key now.
+    // Entries of an earlier start lie here and are not read: the keychain is still being
+    // asked or does not answer, or another running Kladde holds them.
     bool locked() const;
-    // A queue could not be read any more, its key is gone; until the user has seen it.
+    // The keychain did not answer when it was last asked.
+    bool silent() const { return m_silent; }
+    // A queue lies aside because its key was not found or it is damaged.
     bool lost() const;
-    void dismissLost();
+    // Deletes it for good.
+    void discardLost();
 
     void add(const QString &path, const QJsonValue &body, const QJsonObject &about);
     // Takes it back; not while it is being sent.
@@ -92,8 +103,13 @@ private:
 
     bool lock();
     void open();
+    QString keyEntry(const QByteArray &name) const;
+    QByteArray keyName(const QString &file) const;
+    QByteArray contents(const QString &file) const;
+    QStringList asides() const;
+    void recover(const QString &file);
     void unlock(SecretRead result, const QByteArray &key);
-    void createKey();
+    void startAnew();
     void load();
     void save();
     void setAside();
@@ -114,7 +130,9 @@ private:
     SecretStore *m_secrets;
     QString m_file;
     QByteArray m_key;
+    QByteArray m_keyName;
     bool m_opening = false;
+    bool m_silent = false;
     bool m_writeFailed = false;
     QFile m_lock; // open while this Kladde holds the queue
 
@@ -122,7 +140,7 @@ private:
     QByteArray m_signIn;
     QSet<QByteArray> m_passed; // tried in this run, wait for the next
     bool m_sending = false;
-    QTimer m_retry;
+    QTimer m_retry{this};
 };
 
 } // namespace kladde

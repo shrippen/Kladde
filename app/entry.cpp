@@ -108,15 +108,20 @@ int Entry::waiting() const
 
 int Entry::refused() const
 {
-    return count({Refused, Foreign, Unassigned});
+    return count({Refused});
+}
+
+int Entry::undecided() const
+{
+    return count({Foreign, Unassigned});
 }
 
 QString Entry::warning() const
 {
     if (m_outbox->lost()) {
-        return tr("Entries of an earlier start could not be read any more. Please check in HealthLog whether your last ones are there.");
+        return tr("Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.");
     }
-    if (m_outbox->locked()) {
+    if (m_outbox->locked() && m_outbox->silent()) {
         return tr("Entries of an earlier start wait here, but the system keychain does not give their key right now. Nothing is lost; Kladde keeps asking.");
     }
     if (!m_outbox->kept() && !m_outbox->items().isEmpty()) {

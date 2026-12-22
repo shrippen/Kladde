@@ -113,6 +113,16 @@ void Session::raw(const QByteArray &verb, const QString &path, const QByteArray 
     });
 }
 
+void Session::nameUser(const QJsonObject &user)
+{
+    const QString id = user.value(QLatin1String("id")).toString();
+    if (id.isEmpty()) {
+        return;
+    }
+    m_userId = id;
+    m_username = user.value(QLatin1String("username")).toString();
+}
+
 bool Session::acceptTokens(const QJsonObject &data)
 {
     const QString access = data.value(QLatin1String("token")).toString();
@@ -122,9 +132,7 @@ bool Session::acceptTokens(const QJsonObject &data)
     m_accessToken = access;
     m_accessExpires = QDateTime::fromString(data.value(QLatin1String("tokenExpiresAt")).toString(), Qt::ISODateWithMs);
     m_refreshToken = refresh;
-    const QString name = data.value(QLatin1String("user")).toObject().value(QLatin1String("username")).toString();
-    if (!name.isEmpty())
-        m_username = name;
+    nameUser(data.value(QLatin1String("user")).toObject());
     // The old refresh token is spent now: the new one has to reach the keychain.
     m_keychainFailed = false;
     // A failure shows (stays signed in, but not across a restart). The store may answer at
@@ -228,7 +236,7 @@ void Session::enter()
 {
     setState(State::SignedIn);
     // The answer to a second factor or to the SSO may not name the user.
-    if (m_username.isEmpty()) {
+    if (m_userId.isEmpty()) {
         fetchUser();
     }
 }
@@ -325,6 +333,7 @@ void Session::endGeneration()
     m_askingUser = false;
     // Whoever signs in next may be somebody else.
     m_username.clear();
+    m_userId.clear();
     ApiReply ended;
     ended.status = 401;
     failWaiting(std::exchange(m_waiting, {}), ended);
@@ -386,7 +395,7 @@ void Session::transmit(Call call)
         }
         call.done(r);
         // The name is still missing (its own call failed): the server answers, ask again.
-        if (r.ok() && g == m_generation && m_state == State::SignedIn && m_username.isEmpty() && call.path != UserPath) {
+        if (r.ok() && g == m_generation && m_state == State::SignedIn && m_userId.isEmpty() && call.path != UserPath) {
             fetchUser();
         }
     });
@@ -429,9 +438,9 @@ void Session::fetchUser()
         if (g != m_generation || !r.ok()) {
             return;
         }
-        m_username = r.data().toObject().value(QLatin1String("username")).toString();
+        nameUser(r.data().toObject());
         // Nothing new, nothing said: a listener that asks again would do so without end.
-        if (!m_username.isEmpty()) {
+        if (!m_userId.isEmpty()) {
             Q_EMIT stateChanged();
         }
     });
@@ -447,7 +456,7 @@ void Session::finishRefresh(const ApiReply &r)
             setState(State::SignedIn);
         for (Call &c : waiting)
             transmit(std::move(c));
-        if (m_username.isEmpty()) {
+        if (m_userId.isEmpty()) {
             fetchUser();
         }
         return;

@@ -22,17 +22,17 @@
 <context>
     <name>Entry</name>
     <message>
-        <location filename="../entry.cpp" line="117"/>
-        <source>Entries of an earlier start could not be read any more. Please check in HealthLog whether your last ones are there.</source>
-        <translation>Frühere Einträge ließen sich nicht mehr lesen. Bitte sieh in HealthLog nach, ob deine letzten angekommen sind.</translation>
+        <location filename="../entry.cpp" line="122"/>
+        <source>Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.</source>
+        <translation>Frühere Einträge lassen sich nicht lesen: Der Schlüsselbund des Systems gibt keinen Schlüssel dafür her. Kladde versucht es bei jedem Start wieder.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="120"/>
+        <location filename="../entry.cpp" line="125"/>
         <source>Entries of an earlier start wait here, but the system keychain does not give their key right now. Nothing is lost; Kladde keeps asking.</source>
         <translation>Hier warten frühere Einträge, aber der Schlüsselbund des Systems gibt ihren Schlüssel gerade nicht her. Nichts ist verloren; Kladde fragt weiter nach.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="123"/>
+        <location filename="../entry.cpp" line="128"/>
         <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.</source>
         <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht, oder Kladde läuft doppelt.</translation>
     </message>
@@ -187,47 +187,57 @@
 <context>
     <name>HomeView</name>
     <message>
-        <location filename="../qml/HomeView.qml" line="50"/>
+        <location filename="../qml/HomeView.qml" line="51"/>
         <source>An entry was not accepted.</source>
         <translation>Ein Eintrag wurde nicht angenommen.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="51"/>
+        <location filename="../qml/HomeView.qml" line="52"/>
         <source>%1 entries were not accepted.</source>
         <translation>%1 Einträge wurden nicht angenommen.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="52"/>
+        <location filename="../qml/HomeView.qml" line="53"/>
+        <source>An entry needs your decision.</source>
+        <translation>Ein Eintrag wartet auf deine Entscheidung.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="54"/>
+        <source>%1 entries need your decision.</source>
+        <translation>%1 Einträge warten auf deine Entscheidung.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="55"/>
         <source>An entry waits for the server.</source>
         <translation>Ein Eintrag wartet auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="53"/>
+        <location filename="../qml/HomeView.qml" line="56"/>
         <source>%1 entries wait for the server.</source>
         <translation>%1 Einträge warten auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="55"/>
+        <location filename="../qml/HomeView.qml" line="58"/>
         <source>Show</source>
         <translation>Anzeigen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="67"/>
-        <source>Understood</source>
-        <translation>Verstanden</translation>
+        <location filename="../qml/HomeView.qml" line="70"/>
+        <source>Delete them</source>
+        <translation>Einträge löschen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="83"/>
+        <location filename="../qml/HomeView.qml" line="86"/>
         <source>No measurements yet</source>
         <translation>Noch keine Messwerte</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="84"/>
+        <location filename="../qml/HomeView.qml" line="87"/>
         <source>Values arrive here from the watch and from the Log tab.</source>
         <translation>Werte kommen von der Uhr und aus „Erfassen“ hierher.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="135"/>
+        <location filename="../qml/HomeView.qml" line="138"/>
         <source>Last 7 days · %1</source>
         <translation>Letzte 7 Tage · %1</translation>
     </message>
@@ -677,8 +687,8 @@
     </message>
     <message>
         <location filename="../qml/OpenEntries.qml" line="55"/>
-        <source>Understood</source>
-        <translation>Verstanden</translation>
+        <source>Delete them</source>
+        <translation>Einträge löschen</translation>
     </message>
     <message>
         <location filename="../qml/OpenEntries.qml" line="74"/>
