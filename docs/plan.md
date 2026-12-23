@@ -67,8 +67,8 @@ Aufbau nach der iOS-App ([ios-aufbau.md](ios-aufbau.md)).
 - [x] Vault (Review #6): Aufrufe der App in einer eigenen Warteschlange abseits des UI-Threads,
       ein verspätet zurückgegebenes Refresh-Token ersetzt nie das lebende, Widerruf beim Server,
       zu dem das Token gehört.
-- [ ] Web-Login mit PKCE für Passwort und Passkey (`healthlog://login-callback`), SSO unter
-      Linux, Health-Connect-Rechte im Ablauf.
+- [x] Web-Login mit PKCE für Passwort und Passkey (`healthlog://login-callback`, Android).
+- [ ] Browser-Anmeldung unter Linux, Health-Connect-Rechte im Ablauf.
 - [x] Start (Kacheln mit letzten 7 Tagen), Erfassen (Gewicht, Blutdruck mit Puls, Puls,
       Körperfett, Stimmung; Bereiche geprüft), Verlauf (Woche bis Jahr, Achse, Kennzahlen),
       Mehr (Sync-Status, Konto). Deutsch und Englisch.

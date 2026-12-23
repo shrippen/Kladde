@@ -7,8 +7,27 @@ namespace Errors {
 
 namespace {
 
-// Session's codes for the SSO callback's ?error=…
+// Session's codes for the ?error=… of a sign-in in the browser: the SSO's and the page's.
 constexpr QLatin1StringView SsoPrefix("sso.");
+constexpr QLatin1StringView PagePrefix("browser.");
+
+QString describeBrowser(const QString &code)
+{
+    auto tr = [](const char *text) { return QCoreApplication::translate("Errors", text); };
+    if (code == QLatin1String("sso.oidc_link_required")) {
+        return tr("Link this account with the SSO once in HealthLog's web app (sign in there with the password), then try again.");
+    }
+    if (code.endsWith(QLatin1String(".code_expired"))) {
+        return tr("The way back from the browser took too long. Please try again.");
+    }
+    if (code.startsWith(SsoPrefix)) {
+        return tr("The SSO sign-in did not work (%1).").arg(code.mid(SsoPrefix.size()));
+    }
+    if (code == QLatin1String("browser.rate_limited")) {
+        return tr("Too many attempts. Please wait a moment.");
+    }
+    return tr("The sign-in in the browser did not work (%1). Please try again.").arg(code.mid(PagePrefix.size()));
+}
 
 } // namespace
 
@@ -21,10 +40,8 @@ QString describe(int status, const QString &code)
         return tr("The sign-in is not kept for the next start: the system keychain did not answer.");
     if (code == QLatin1String("kladde.no_tokens"))
         return tr("The server answered without a sign-in.");
-    if (code == QLatin1String("sso.oidc_link_required"))
-        return tr("Link this account with the SSO once in HealthLog's web app (sign in there with the password), then try again.");
-    if (code.startsWith(SsoPrefix))
-        return tr("The SSO sign-in did not work (%1).").arg(code.mid(SsoPrefix.size()));
+    if (code.startsWith(SsoPrefix) || code.startsWith(PagePrefix))
+        return describeBrowser(code);
     if (status == 0)
         return tr("No connection to the server.");
     if (code.startsWith(QLatin1String("auth.mfa")))
