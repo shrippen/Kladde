@@ -77,6 +77,10 @@ class MemoryStore : QueueStore {
 
     override fun pendingCount(): Int = rows.values.sumOf { it.batch.size }
 
+    override fun eachPending(action: (Batch) -> Unit) {
+        rows.values.sortedBy { it.order }.forEach { action(it.batch) }
+    }
+
     override fun lastSeen(): Map<Kind, Instant> = seen.toMap()
 
     override fun setStatus(status: SyncStatus) {

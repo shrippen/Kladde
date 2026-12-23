@@ -1,6 +1,7 @@
 package de.arianw.kladde.sync
 
 import kotlinx.coroutines.CancellationException
+import org.json.JSONObject
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -47,7 +48,7 @@ class SyncRunner(
         workouts: WorkoutReader? = null,
     ): SyncStatus {
         val before = store.status()
-        var error: String? = null
+        val failed = linkedMapOf<Topic, String>()
 
         try {
             val read = reader.read(store.cursor(), zone, now)
@@ -56,7 +57,7 @@ class SyncRunner(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = describe(e)
+            fail(failed, Topic.DAY_TOTALS, e)
         }
 
         // Each source apart: one failing must not hold the others back.
@@ -68,7 +69,7 @@ class SyncRunner(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = error ?: describe(e)
+            fail(failed, Topic.READINGS, e)
         }
 
         try {
@@ -79,19 +80,20 @@ class SyncRunner(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = error ?: describe(e)
+            fail(failed, setOf(Topic.SLEEP), e)
         }
 
         try {
             workouts?.read(store.cursor(Stream.WORKOUTS), store.readAt(Stream.WORKOUTS), zone, now)?.let {
-                store.enqueue(Stream.WORKOUTS, Batches.make(it.entries, trigger, Target.WORKOUTS), it.cursor, now, emptyMap())
+                store.enqueue(Stream.WORKOUTS, Batches.make(it.entries, trigger, Target.WORKOUTS), it.cursor, now, lastOf(it.entries))
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = error ?: describe(e)
+            fail(failed, setOf(Topic.WORKOUTS), e)
         }
 
+        val error = failed.values.firstOrNull()
         val upload = Uploader(store, transport).flush(now)
         val ok = error == null && upload.outcome == Uploader.Outcome.EMPTY && upload.error == null
         val status = SyncStatus(
@@ -99,9 +101,21 @@ class SyncRunner(
             lastSuccess = if (ok) now else before.lastSuccess,
             lastError = error ?: upload.error,
             uploaded = upload.uploaded,
+            errors = upload.refused + failed,
         )
         store.setStatus(status)
         return status
+    }
+
+    private fun seenOf(samples: List<Sample>): Map<Kind, Instant> =
+        samples.groupBy { it.kind }.mapValues { (_, list) -> list.maxOf { it.end } }
+
+    /** Trainings are no samples: when the last one ended. */
+    private fun lastOf(workouts: List<JSONObject>): Map<Kind, Instant> =
+        workouts.maxOfOrNull { Instant.parse(it.getString("endedAt")) }?.let { mapOf(Kind.WORKOUT to it) } ?: emptyMap()
+
+    private fun fail(failed: MutableMap<Topic, String>, topics: Set<Topic>, e: Exception) {
+        topics.associateWithTo(failed) { describe(e) }
     }
 
     /**
@@ -109,9 +123,6 @@ class SyncRunner(
      * (IllegalStateException, RemoteException …): the cursor did not move, the next run reads
      * again; what is queued is uploaded anyway.
      */
-    private fun seenOf(samples: List<Sample>): Map<Kind, Instant> =
-        samples.groupBy { it.kind }.mapValues { (_, list) -> list.maxOf { it.end } }
-
     private fun describe(e: Exception): String {
         if (e is SecurityException) {
             return "Health Connect: ${e.message ?: "no permission"}"

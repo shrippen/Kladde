@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
 
@@ -102,8 +103,7 @@ class SqliteQueueStore(context: Context) :
             if (!c.moveToFirst() || !QueueStore.isDue(Instant.ofEpochMilli(c.getLong(4)), now)) {
                 return null
             }
-            val target = Target.entries.firstOrNull { it.name == c.getString(5) } ?: Target.MEASUREMENTS
-            Pending(Batch(c.getString(0), c.getString(1), c.getInt(2), target), c.getInt(3))
+            Pending(Batch(c.getString(0), c.getString(1), c.getInt(2), targetOf(c.getString(5))), c.getInt(3))
         }
 
     override fun done(key: String) {
@@ -156,6 +156,16 @@ class SqliteQueueStore(context: Context) :
             if (it.moveToFirst()) it.getInt(0) else 0
         }
 
+    override fun eachPending(action: (Batch) -> Unit) {
+        readableDatabase.rawQuery("SELECT body, key, size, target FROM pending ORDER BY rowid", null).use { c ->
+            while (c.moveToNext()) {
+                action(Batch(c.getString(0), c.getString(1), c.getInt(2), targetOf(c.getString(3))))
+            }
+        }
+    }
+
+    private fun targetOf(name: String) = Target.entries.firstOrNull { it.name == name } ?: Target.MEASUREMENTS
+
     override fun lastSeen(): Map<Kind, Instant> =
         readableDatabase.rawQuery("SELECT kind, at FROM seen", null).use { c ->
             val out = mutableMapOf<Kind, Instant>()
@@ -172,6 +182,7 @@ class SqliteQueueStore(context: Context) :
         putValue(db, "status.lastSuccess", status.lastSuccess?.toString())
         putValue(db, "status.lastError", status.lastError)
         putValue(db, "status.uploaded", status.uploaded.toString())
+        putValue(db, "status.errors", JSONObject(status.errors.mapKeys { it.key.name }).toString())
     }
 
     override fun status(): SyncStatus = SyncStatus(
@@ -179,7 +190,13 @@ class SqliteQueueStore(context: Context) :
         lastSuccess = value("status.lastSuccess")?.let(Instant::parse),
         lastError = value("status.lastError"),
         uploaded = value("status.uploaded")?.toIntOrNull() ?: 0,
+        errors = errorsOf(value("status.errors")),
     )
+
+    private fun errorsOf(json: String?): Map<Topic, String> {
+        val all = JSONObject(json ?: return emptyMap())
+        return Topic.entries.filter { all.has(it.name) }.associateWith { all.getString(it.name) }
+    }
 
     private fun value(name: String): String? =
         readableDatabase.rawQuery("SELECT value FROM kv WHERE name = ?", arrayOf(name)).use {

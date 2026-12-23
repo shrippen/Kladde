@@ -193,6 +193,7 @@ void Account::signedIn()
 {
     // From here on a 401 means the session ended, not a wrong password.
     const SyncBridge::Start start = m_signingIn ? SyncBridge::Start::Fresh : SyncBridge::Start::Resume;
+    m_fresh = m_signingIn;
     m_signingIn = false;
     if (!m_sync->available()) {
         return;

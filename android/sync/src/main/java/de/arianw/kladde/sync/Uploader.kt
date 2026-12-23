@@ -30,20 +30,23 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
 
     enum class Outcome { EMPTY, RETRY_LATER, AUTH_FAILED, STOPPED }
 
-    class Result(val outcome: Outcome, val uploaded: Int, val inserted: Int, val error: String?)
+    class Result(val outcome: Outcome, val uploaded: Int, val inserted: Int, val error: String?,
+        /** Dropped for good, by kind. */
+        val refused: Map<Topic, String> = emptyMap())
 
     fun flush(now: Instant): Result {
         var uploaded = 0
         var inserted = 0
         var dropped: String? = null
+        val refused = mutableMapOf<Topic, String>()
 
         while (true) {
             val pending = store.next(now)
             if (pending == null) {
                 return if (store.pendingCount() == 0) {
-                    Result(Outcome.EMPTY, uploaded, inserted, dropped)
+                    Result(Outcome.EMPTY, uploaded, inserted, dropped, refused)
                 } else {
-                    Result(Outcome.RETRY_LATER, uploaded, inserted, dropped ?: WAITING)
+                    Result(Outcome.RETRY_LATER, uploaded, inserted, dropped ?: WAITING, refused)
                 }
             }
             val response = post(pending.batch)
@@ -59,20 +62,20 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
                 }
                 store.replace(pending.batch.key, rest, keepAttempts = true)
                 store.retryAt(rest.key, now.plus(backoff(pending.attempts)))
-                return Result(Outcome.RETRY_LATER, uploaded, inserted, "HealthLog: ${rest.size} entries failed, retrying")
+                return Result(Outcome.RETRY_LATER, uploaded, inserted, "HealthLog: ${rest.size} entries failed, retrying", refused)
             }
 
             if (retryable(response.status)) {
                 store.retryAt(pending.batch.key, now.plus(backoff(pending.attempts)))
-                return Result(Outcome.RETRY_LATER, uploaded, inserted, describe(response))
+                return Result(Outcome.RETRY_LATER, uploaded, inserted, describe(response), refused)
             }
 
             if (response.status == HTTP_UNAUTHORIZED || response.status == HTTP_FORBIDDEN) {
-                return Result(Outcome.AUTH_FAILED, uploaded, inserted, describe(response))
+                return Result(Outcome.AUTH_FAILED, uploaded, inserted, describe(response), refused)
             }
 
             if (response.status != HTTP_UNPROCESSABLE) {
-                return Result(Outcome.STOPPED, uploaded, inserted, describe(response))
+                return Result(Outcome.STOPPED, uploaded, inserted, describe(response), refused)
             }
 
             // Refused for good: keep what the server did not name, drop the rest.
@@ -81,6 +84,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
             val rest = if (named.isEmpty()) null else Batches.without(pending.batch, named)
             store.replace(pending.batch.key, rest?.takeIf { it.size < pending.batch.size })
             dropped = describe(response)
+            Topic.countOf(pending.batch, named.takeIf { rest != null }).keys.associateWithTo(refused) { describe(response) }
         }
     }
 

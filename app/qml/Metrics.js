@@ -29,7 +29,13 @@ function title(kind) {
         waistCircumference: qsTr("Waist"),
         waistToHeight: qsTr("Waist to height"),
         gripStrength: qsTr("Grip strength"),
-        pain: qsTr("Pain")
+        pain: qsTr("Pain"),
+        distance: qsTr("Distance"),
+        activeEnergy: qsTr("Active energy"),
+        flightsClimbed: qsTr("Floors climbed"),
+        workouts: qsTr("Trainings"),
+        respiratoryRate: qsTr("Breathing rate"),
+        vo2Max: qsTr("VO₂max")
     }
     return titles[kind] || kind
 }

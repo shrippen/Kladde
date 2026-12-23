@@ -49,6 +49,10 @@ void SyncBridge::requestPermissions()
 {
 }
 
+void SyncBridge::requestNotifications()
+{
+}
+
 void SyncBridge::startSync()
 {
     ++FakeSync::syncs;
@@ -56,6 +60,7 @@ void SyncBridge::startSync()
 
 void SyncBridge::resync()
 {
+    ++FakeSync::resyncs;
 }
 
 void SyncBridge::refresh()

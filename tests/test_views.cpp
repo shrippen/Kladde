@@ -309,6 +309,38 @@ private Q_SLOTS:
         QVERIFY(shown > 0);
     }
 
+    // The setup after the sign-in: "Skip" without access, "Done" with it.
+    void theSetupGoesOnAfterTheSignIn()
+    {
+        FakeSync::status = "{}";
+        FakeSync::permissions = R"({"available": true, "missing": ["READ_STEPS"]})";
+        SyncBridge sync;
+        sync.refresh();
+        QQmlEngine engine;
+        engine.addImportPath(QStringLiteral(KLADDE_QML));
+        engine.rootContext()->setContextProperty(QStringLiteral("sync"), &sync);
+        QQmlComponent component(&engine, page("WatchSetupPage.qml"));
+        const std::unique_ptr<QObject> view(component.create());
+        QVERIFY2(view, qPrintable(component.errorString()));
+        QSignalSpy finished(view.get(), SIGNAL(finished()));
+
+        const auto button = [&view](const QString &text) {
+            const QList<QQuickItem *> all = itemsBelow(qobject_cast<QQuickItem *>(view.get()));
+            const auto it = std::find_if(all.begin(), all.end(), [&](QQuickItem *i) { return i->inherits("QQuickAbstractButton") && i->property("text") == text; });
+            return it == all.end() ? nullptr : *it;
+        };
+        QVERIFY(button(QStringLiteral("Skip")));
+        FakeSync::permissions = R"({"available": true, "missing": []})";
+        FakeSync::syncs = 0;
+        sync.refresh();
+        QQuickItem *done = button(QStringLiteral("Done"));
+        QVERIFY(done);
+        QMetaObject::invokeMethod(done, "click");
+        QCOMPARE(finished.size(), 1);
+        QCOMPARE(FakeSync::syncs, 1);
+        FakeSync::status.clear();
+    }
+
     void aModuleSwitchReachesTheServer()
     {
         MemorySecretStore secrets;

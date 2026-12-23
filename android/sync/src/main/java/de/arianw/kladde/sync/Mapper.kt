@@ -66,6 +66,13 @@ object Mapper {
         Kind.BODY_TEMPERATURE to Quantity("HKQuantityTypeIdentifierBodyTemperature", "degC"),
     )
 
+    /** The identifier a kind's entries go out with. */
+    fun identifier(kind: Kind): String = when (kind) {
+        Kind.HEART_RATE -> HEART_RATE_ID
+        Kind.SLEEP_STAGE -> SLEEP_ID
+        else -> DAY_TOTALS[kind]?.first ?: READINGS.getValue(kind).id
+    }
+
     private class Bucket(var sum: Double = 0.0, var min: Double = 0.0, var max: Double = 0.0, var count: Int = 0)
 
     fun map(samples: List<Sample>, zone: ZoneId): Result {

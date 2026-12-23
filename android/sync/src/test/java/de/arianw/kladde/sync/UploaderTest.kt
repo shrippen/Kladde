@@ -305,6 +305,47 @@ abstract class UploaderTest {
         assertEquals(emptySet<Kind>(), SyncRunner.silentKinds(emptyMap()))
     }
 
+    /** What the status page says of each kind (LF-24). */
+    @Test
+    fun theStatusIsByKind() = runBlocking {
+        val store = newStore()
+        val t = Instant.parse("2026-11-01T06:30:00Z")
+        val steps = Sample(Kind.STEPS, "s1", "p", t, t.plusSeconds(600), 300.0)
+        val pressure = listOf(Sample(Kind.BLOOD_PRESSURE_SYSTOLIC, "b1", "p", t, t, 128.0), Sample(Kind.BLOOD_PRESSURE_DIASTOLIC, "b1", "p", t, t, 82.0))
+        val training = JSONObject().put("externalId", "w1").put("endedAt", t.toString())
+        suspend fun run(answer: Response) = SyncRunner(store, { _, _, _ -> answer }, ZoneId.of("UTC")).run({ _, _, _ ->
+            DayTotalSource.Read(listOf(steps), "t1", emptyMap())
+        }, Trigger.MANUAL, now, readings = { _, _, _ -> ReadingSource.Read(pressure, "r1") },
+            sleep = { _, _, _, _ -> throw IllegalStateException("busy") },
+            workouts = { _, _, _, _ -> WorkoutSource.Read(listOf(training), "w1") })
+        fun lines() = KladdeSync.kindsJson(store).let { all -> (0 until all.length()).map { all.getJSONObject(it) } }
+            .map { "${it.getString("kind")} ${it.getInt("waiting")} ${it.opt("error")}" }
+
+        run(Response(0, "offline"))
+        // No night came yet: its failed source is the error of the run, not a line here.
+        assertEquals(listOf("steps 1 null", "workouts 1 null", "bloodPressure 2 null"), lines())
+        assertEquals("Health Connect: IllegalStateException: busy", store.status().errors[Topic.SLEEP])
+
+        // Refused for good: the error stands at the kind it names.
+        val waiting = mutableListOf<String>()
+        store.eachPending { waiting += it.key }
+        waiting.forEach(store::done)
+        store.enqueue(Batches.make(Mapper.map(pressure + steps, ZoneId.of("UTC")).entries, Trigger.MANUAL), null, emptyMap(), emptyMap())
+        val refused = Uploader(store) { _, body, _ ->
+            if (JSONObject(body).getJSONArray("entries").length() == 3) {
+                Response(422, """{"details":{"issues":[{"path":"entries.0.value"}]}}""")
+            } else {
+                ok(2)
+            }
+        }.flush(now).refused
+        assertEquals(mapOf(Topic.BLOOD_PRESSURE to "HTTP 422"), refused)
+    }
+
+    @Test
+    fun everyKindHasALine() {
+        assertEquals(Kind.entries.toSet(), Topic.entries.flatMap { it.kinds }.toSet())
+    }
+
     @Test
     fun readingsAreQueuedWithTheirOwnCursor() = runBlocking {
         val store = newStore()

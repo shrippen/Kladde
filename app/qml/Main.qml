@@ -51,8 +51,15 @@ Kirigami.ApplicationWindow {
     function show() {
         pageStack.clear()
         pageStack.push(signedIn ? mainPage : setupPage)
+        if (signedIn && account.fresh && (android || sync.available)) {
+            pageStack.push(watchSetupPage)
+        }
     }
 
     Component { id: setupPage; SetupPage {} }
     Component { id: mainPage; MainPage {} }
+    Component {
+        id: watchSetupPage
+        WatchSetupPage { onFinished: root.pageStack.pop() }
+    }
 }

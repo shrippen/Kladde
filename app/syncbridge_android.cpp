@@ -83,7 +83,7 @@ void SyncBridge::forget()
     m_lastError.clear();
     m_uploaded = 0;
     m_pending = 0;
-    m_silent.clear();
+    applyKinds({});
     Q_EMIT changed();
 }
 
@@ -91,6 +91,13 @@ void SyncBridge::requestPermissions()
 {
     QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
         QJniObject::callStaticMethod<void>(Sync, "requestPermissions", "(Landroid/app/Activity;)V", context().object());
+    });
+}
+
+void SyncBridge::requestNotifications()
+{
+    QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
+        QJniObject::callStaticMethod<void>(Sync, "requestNotifications", "(Landroid/app/Activity;)V", context().object());
     });
 }
 

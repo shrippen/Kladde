@@ -73,6 +73,22 @@ void SyncBridge::syncNow()
     refresh();
 }
 
+void SyncBridge::begin(int days)
+{
+    const bool other = days != m_backfill;
+    setBackfillDays(days);
+    if (!m_permitted) {
+        return;
+    }
+    // A run since the sign-in may have read back the days set before.
+    if (other) {
+        resync();
+        refresh();
+    } else {
+        syncNow();
+    }
+}
+
 void SyncBridge::applyStatus(const QByteArray &status, const QByteArray &permissions)
 {
     const QJsonObject s = QJsonDocument::fromJson(status).object();
@@ -83,11 +99,8 @@ void SyncBridge::applyStatus(const QByteArray &status, const QByteArray &permiss
     m_uploaded = s.value(QLatin1String("uploaded")).toInt();
     m_pending = s.value(QLatin1String("pending")).toInt();
     m_running = s.value(QLatin1String("running")).toBool();
-    m_silent.clear();
-    for (const QJsonValue &k : s.value(QLatin1String("kinds")).toArray()) {
-        if (k.toObject().value(QLatin1String("silent")).toBool())
-            m_silent << k.toObject().value(QLatin1String("kind")).toString();
-    }
+    applyKinds(s.value(QLatin1String("kinds")).toArray());
+    m_notifies = p.value(QLatin1String("notifications")).toBool();
     // The required kinds or nothing; an optional kind left out is read once allowed.
     m_permitted = p.value(QLatin1String("available")).toBool()
         && p.value(QLatin1String("missing")).toArray().isEmpty();
@@ -111,6 +124,22 @@ void SyncBridge::applyStatus(const QByteArray &status, const QByteArray &permiss
         m_watch.start();
     }
     Q_EMIT changed();
+}
+
+void SyncBridge::applyKinds(const QJsonArray &kinds)
+{
+    m_silent.clear();
+    m_kinds.clear();
+    for (const QJsonValue &k : kinds) {
+        QVariantMap kind = k.toObject().toVariantMap();
+        const auto seen = QStringLiteral("lastSeen");
+        kind[seen] = QDateTime::fromString(kind.value(seen).toString(), Qt::ISODateWithMs);
+        kind[QStringLiteral("error")] = kind.value(QStringLiteral("error")).toString();
+        if (kind.value(QStringLiteral("silent")).toBool()) {
+            m_silent << kind.value(QStringLiteral("kind")).toString();
+        }
+        m_kinds << kind;
+    }
 }
 
 QString SyncBridge::keyOf(Ranked kind)

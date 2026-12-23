@@ -2,6 +2,7 @@
 
 #include <QDateTime>
 #include <QHash>
+#include <QJsonArray>
 #include <QObject>
 #include <QString>
 #include <QTimer>
@@ -30,6 +31,11 @@ class SyncBridge : public QObject
     Q_PROPERTY(int uploaded READ uploaded NOTIFY changed)
     Q_PROPERTY(int pending READ pending NOTIFY changed)
     Q_PROPERTY(QStringList silentKinds READ silentKinds NOTIFY changed)
+    // What the sync has of each kind, each {kind, lastSeen, waiting, error, silent}: the time of
+    // its newest value, how many wait, what went wrong with it alone (LF-24).
+    Q_PROPERTY(QVariantList kinds READ kinds NOTIFY changed)
+    // Android lets Kladde show notifications.
+    Q_PROPERTY(bool notifies READ notifies NOTIFY changed)
     Q_PROPERTY(int intervalMinutes READ intervalMinutes WRITE setIntervalMinutes NOTIFY changed)
     Q_PROPERTY(int backfillDays READ backfillDays WRITE setBackfillDays NOTIFY changed)
     // The apps that wrote sleep or trainings lately, in the user's order, each {app, label}:
@@ -62,6 +68,8 @@ public:
     int uploaded() const { return m_uploaded; }
     int pending() const { return m_pending; }
     QStringList silentKinds() const { return m_silent; }
+    QVariantList kinds() const { return m_kinds; }
+    bool notifies() const { return m_notifies; }
     int intervalMinutes() const { return m_interval; }
     void setIntervalMinutes(int minutes);
     int backfillDays() const { return m_backfill; }
@@ -76,6 +84,9 @@ public:
     Q_INVOKABLE void forget();
 
     Q_INVOKABLE void requestPermissions();
+    Q_INVOKABLE void requestNotifications();
+    // The first run after a sign-in, once the user chose how far it reads back.
+    Q_INVOKABLE void begin(int days);
     Q_INVOKABLE void syncNow();
     // Read the backfill window again (after a wrong time zone, a new phone …).
     Q_INVOKABLE void resync();
@@ -104,6 +115,7 @@ private:
     void startSync();
     // Takes KladdeSync's statusJson and permissionsJson (see there).
     void applyStatus(const QByteArray &status, const QByteArray &permissions);
+    void applyKinds(const QJsonArray &kinds);
     void storeOrder(Ranked kind, const QStringList &apps);
     // The kind's name in KladdeSync (Ranked.key): "sleep", "workouts".
     static QString keyOf(Ranked kind);
@@ -121,6 +133,8 @@ private:
     int m_uploaded = 0;
     int m_pending = 0;
     QStringList m_silent;
+    QVariantList m_kinds;
+    bool m_notifies = false;
     QHash<Ranked, QVariantList> m_apps;
     // The read permissions granted at the last refresh, none before the first; a new one
     // may bring new apps.

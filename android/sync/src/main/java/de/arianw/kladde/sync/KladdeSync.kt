@@ -1,8 +1,11 @@
 package de.arianw.kladde.sync
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.work.Constraints
@@ -36,6 +39,8 @@ object KladdeSync {
     private const val DEFAULT_INTERVAL = 60L // LF-13
     private const val MIN_INTERVAL = 15L     // WorkManager's floor
     private const val DEFAULT_BACKFILL = 30L
+    private const val KEY_ASKED = "askedToNotify"
+    private const val NOTIFICATIONS = Manifest.permission.POST_NOTIFICATIONS
     const val PERMISSION_REQUEST = 4711
 
     /** Without these the sync has nothing to do: the watch's kinds, history, background. */
@@ -144,18 +149,35 @@ object KladdeSync {
     }
 
     /**
-     * JSON: {"granted": [...], "missing": [...], "optional": [...]}, missing the required ones
+     * JSON: {"granted": [...], "missing": [...], "optional": [...], "notifications": bool}, missing the required ones
      * still to allow, optional the others; blocks briefly, call off the UI thread.
      */
     @JvmStatic
     fun permissionsJson(context: Context): String {
+        val notifications = context.checkSelfPermission(NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         if (!available(context)) {
-            return JSONObject().put("available", false).toString()
+            return JSONObject().put("available", false).put("notifications", notifications).toString()
         }
         val granted = runBlocking {
             HealthConnectClient.getOrCreate(context).permissionController.getGrantedPermissions()
         }
-        return permissionState(granted).put("available", true).toString()
+        return permissionState(granted).put("available", true).put("notifications", notifications).toString()
+    }
+
+    /**
+     * Asks whether Kladde may notify (LF-04). Refused twice, Android asks no more: then the
+     * app's page in the settings opens.
+     */
+    @JvmStatic
+    fun requestNotifications(activity: Activity) {
+        val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_ASKED, false) && !activity.shouldShowRequestPermissionRationale(NOTIFICATIONS)) {
+            activity.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName))
+            return
+        }
+        prefs.edit().putBoolean(KEY_ASKED, true).apply()
+        activity.requestPermissions(arrayOf(NOTIFICATIONS), PERMISSION_REQUEST)
     }
 
     fun permissionState(granted: Set<String>): JSONObject = JSONObject()
@@ -201,8 +223,6 @@ object KladdeSync {
     @JvmStatic
     fun statusJson(context: Context): String = SqliteQueueStore(context).use { store ->
         val status = store.status()
-        val seen = store.lastSeen()
-        val silent = SyncRunner.silentKinds(seen)
         JSONObject()
             .put("lastRun", status.lastRun?.toString() ?: JSONObject.NULL)
             .put("lastSuccess", status.lastSuccess?.toString() ?: JSONObject.NULL)
@@ -210,14 +230,33 @@ object KladdeSync {
             .put("uploaded", status.uploaded)
             .put("pending", store.pendingCount())
             .put("running", running(context))
-            .put("kinds", JSONArray(Kind.entries.map { kind ->
-                JSONObject()
-                    .put("kind", kind.name)
-                    .put("lastSeen", seen[kind]?.toString() ?: JSONObject.NULL)
-                    .put("silent", kind in silent)
-            }))
+            .put("kinds", kindsJson(store))
             .put("now", Instant.now().toString())
             .toString()
+    }
+
+    /** Per kind: when it last brought data, what waits, what went wrong. Nothing of it: left out. */
+    fun kindsJson(store: QueueStore): JSONArray {
+        val seen = store.lastSeen()
+        val silent = SyncRunner.silentKinds(seen)
+        val errors = store.status().errors
+        val waiting = mutableMapOf<Topic, Int>()
+        store.eachPending { batch ->
+            Topic.countOf(batch).forEach { (topic, count) -> waiting.merge(topic, count, Int::plus) }
+        }
+        return JSONArray(Topic.entries.mapNotNull { topic ->
+            val last = topic.kinds.mapNotNull { seen[it] }.maxOrNull()
+            // A source that could not be read names kinds the user may never have had.
+            if (last == null && topic !in waiting) {
+                return@mapNotNull null
+            }
+            JSONObject()
+                .put("kind", topic.key)
+                .put("lastSeen", last?.toString() ?: JSONObject.NULL)
+                .put("waiting", waiting[topic] ?: 0)
+                .put("error", errors[topic] ?: JSONObject.NULL)
+                .put("silent", topic.kinds.any { it in silent })
+        })
     }
 
     /** A run under way, or one asked for with "sync now" that has not started yet. */

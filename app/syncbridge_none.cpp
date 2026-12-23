@@ -38,6 +38,10 @@ void SyncBridge::requestPermissions()
 {
 }
 
+void SyncBridge::requestNotifications()
+{
+}
+
 void SyncBridge::startSync()
 {
 }

@@ -58,6 +58,9 @@ interface QueueStore {
 
     fun pendingCount(): Int
 
+    /** Every batch waiting, one by one, for the count per kind. */
+    fun eachPending(action: (Batch) -> Unit)
+
     /** When each kind last brought data; the status page warns about a silent kind (LF-24). */
     fun lastSeen(): Map<Kind, Instant>
 
@@ -82,4 +85,6 @@ data class SyncStatus(
     val lastSuccess: Instant? = null,
     val lastError: String? = null,
     val uploaded: Int = 0,
+    /** What went wrong with one kind alone: its source not read, entries HealthLog refused. */
+    val errors: Map<Topic, String> = emptyMap(),
 )
