@@ -26,6 +26,12 @@ Cache::Cache(Session *session, SecretStore *secrets, const QString &file, QObjec
     // Another sign-in, or none: what was the last user's goes (NF-02).
     connect(session, &Session::generationChanged, this, &Cache::clear);
     connect(session, &Session::signedOutByServer, this, &Cache::clear);
+    // Also a start that finds no sign-in: refused in a background run.
+    connect(session, &Session::stateChanged, this, [this] {
+        if (m_session->state() == Session::State::SignedOut) {
+            clear();
+        }
+    });
     open();
 }
 
@@ -93,21 +99,25 @@ void Cache::get(const QString &path, const Done &done)
         done(*answer);
     }
 
-    m_session->get(path, [this, self = QPointer(this), path, done, id = m_asked, g = m_session->generation()](const ApiReply &reply) {
-        const bool foreign = reply.ok() && reply.verdict() != Verdict::Done;
-        if (self && reply.ok() && !foreign && g == m_session->generation()) {
+    m_session->get(path, [this, self = QPointer(this), path, done, id = m_asked, epoch = m_epoch](const ApiReply &r) {
+        const ApiReply reply = r.trusted();
+        if (self && reply.ok() && epoch == m_epoch) {
             m_waiting.removeIf([id](const Waiting &w) { return w.id == id; });
-            keep(path, reply);
+            store(path, reply);
         }
-        done({foreign ? ApiReply() : reply, {}});
+        done({reply, {}});
     });
 }
 
 void Cache::keep(const QString &path, const ApiReply &reply)
 {
-    if (reply.verdict() != Verdict::Done) {
-        return;
+    if (m_session->isOpen() && reply.trusted().ok()) {
+        store(path, reply);
     }
+}
+
+void Cache::store(const QString &path, const ApiReply &reply)
+{
     m_entries.insert(path, {QDateTime::currentDateTimeUtc(), reply.data().toObject()});
     save();
 }
@@ -144,6 +154,7 @@ void Cache::save()
 
 void Cache::clear()
 {
+    ++m_epoch;
     m_entries.clear();
     m_waiting.clear();
     if (!m_file.isEmpty()) {

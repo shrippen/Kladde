@@ -59,6 +59,7 @@ private:
     void open();
     void load(const QByteArray &key);
     void startAnew();
+    void store(const QString &path, const ApiReply &reply);
     void save();
     void clear();
 
@@ -68,6 +69,7 @@ private:
     QByteArray m_key;
     QHash<QString, Entry> m_entries;
     QList<Waiting> m_waiting;
+    int m_epoch = 0; // counts what was cleared; an answer asked for before is not kept
     bool m_opening = false;
     quint64 m_asked = 0;
 };

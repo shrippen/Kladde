@@ -30,6 +30,7 @@ class History : public QObject
     Q_PROPERTY(int changeTrend READ changeTrend NOTIFY changed)
     Q_PROPERTY(int changeGood READ changeGood NOTIFY changed)
     Q_PROPERTY(int count READ count NOTIFY changed)
+    Q_PROPERTY(QString asOf READ asOf NOTIFY changed)
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 public:
@@ -53,6 +54,8 @@ public:
     int changeGood() const { return m_changeGood; }
     int count() const { return m_count; }
     bool loading() const { return m_loading; }
+    // "As of …" while the values shown are those of an earlier answer; empty where error() says it.
+    QString asOf() const;
     // Values of an earlier time stay, and it says of which.
     QString error() const;
 
@@ -72,6 +75,7 @@ private:
     QString m_kind = QStringLiteral("steps");
     int m_days = 30;
     int m_request = 0;
+    bool m_kept = false; // of an earlier answer
     QDateTime m_loadedAt; // when the server sent what is shown; invalid: nothing of this range
     QVariantList m_series;
     QStringList m_labels;

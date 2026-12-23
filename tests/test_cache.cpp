@@ -96,6 +96,35 @@ private Q_SLOTS:
         QCOMPARE(app.got.mid(2), (QStringList{QStringLiteral("kept 72"), QStringLiteral("new 73"), QStringLiteral("kept 73")}));
     }
 
+    // Refused in a background run: the next start finds no sign-in and nobody signs out.
+    void aStartWithoutASignInLeavesNothing()
+    {
+        MemorySecretStore secrets;
+        App first(&secrets, m_file);
+        first.ask();
+        first.answer(answered(72));
+        QVERIFY(QFile::exists(m_file));
+
+        App next(&secrets, m_file);
+        next.session.restore();
+        QTRY_COMPARE(next.session.state(), Session::State::SignedOut);
+        QVERIFY(!QFile::exists(m_file));
+        next.ask();
+        next.answer(noConnection());
+        QCOMPARE(next.got, QStringList{QStringLiteral("failed")});
+    }
+
+    // The server refuses the sign-in while an answer is still under way.
+    void aLateAnswerIsNotKept()
+    {
+        MemorySecretStore secrets;
+        App app(&secrets, m_file);
+        app.ask();
+        Q_EMIT app.session.signedOutByServer();
+        app.answer(answered(72));
+        QVERIFY(!QFile::exists(m_file));
+    }
+
     // A Wi-Fi's own page answers 200 to everything.
     void aForeignAnswerChangesNothing()
     {

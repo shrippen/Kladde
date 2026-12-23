@@ -181,7 +181,7 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
        - [x] HealthLogs letzte Antworten verschlüsselt (`core/cache`): Startseite, gesehene Verläufe,
              Module und Anordnung stehen beim Start sofort da, ohne Netz mit Stand. Jeder Wechsel der
              Anmeldung löscht sie.
-       - [x] Änderungen von anderswo beim Öffnen: Startseite, Anordnung und Verlauf fragen neu.
+       - [x] Änderungen von anderswo beim Öffnen: Startseite, Anordnung, Module und Verlauf fragen neu.
              `/api/sync/changes` braucht es dafür nicht; es nennt nur Einzelwerte, die Startseite
              zeigt Zusammenfassungen.
        - [ ] Beim Hintergrundlauf (LF-27): `android/sync` liest sie nicht; der Stand ohne Netz ist

@@ -22,7 +22,7 @@
 <context>
     <name>Arrangement</name>
     <message>
-        <location filename="../arrangement.cpp" line="215"/>
+        <location filename="../arrangement.cpp" line="218"/>
         <source>The arrangement is not saved: %1</source>
         <translation>Die Anordnung ist nicht gespeichert: %1</translation>
     </message>
@@ -179,6 +179,14 @@
     </message>
 </context>
 <context>
+    <name>History</name>
+    <message>
+        <location filename="../history.cpp" line="156"/>
+        <source>As of %1</source>
+        <translation>Stand: %1</translation>
+    </message>
+</context>
+<context>
     <name>HistoryView</name>
     <message>
         <location filename="../qml/HistoryView.qml" line="29"/>
@@ -206,12 +214,12 @@
         <translation>Jahr</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="101"/>
+        <location filename="../qml/HistoryView.qml" line="109"/>
         <source>Systolic</source>
         <translation>Systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="101"/>
+        <location filename="../qml/HistoryView.qml" line="109"/>
         <source>Diastolic</source>
         <translation>Diastolisch</translation>
     </message>
@@ -226,27 +234,27 @@
         <translation>Einen längeren Zeitraum oder einen anderen Messwert wählen.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="121"/>
+        <location filename="../qml/HistoryView.qml" line="129"/>
         <source>Average</source>
         <translation>Durchschnitt</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="127"/>
+        <location filename="../qml/HistoryView.qml" line="135"/>
         <source>Change</source>
         <translation>Veränderung</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="127"/>
+        <location filename="../qml/HistoryView.qml" line="135"/>
         <source>Change, systolic</source>
         <translation>Veränderung, systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="134"/>
+        <location filename="../qml/HistoryView.qml" line="142"/>
         <source>Lowest</source>
         <translation>Niedrigster</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="139"/>
+        <location filename="../qml/HistoryView.qml" line="147"/>
         <source>Highest</source>
         <translation>Höchster</translation>
     </message>

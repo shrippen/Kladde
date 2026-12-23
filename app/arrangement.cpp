@@ -69,14 +69,14 @@ void Arrangement::read(From from, Read done)
         }
         HomeLayout layout = a.reply.ok() ? HomeLayout::parse(a.reply.data().toObject()) : HomeLayout();
         if (!layout.mayBeDefault()) {
-            done(layout, a.reply);
+            done(layout, a.reply, a.keptAt.isValid() ? From::Cache : From::Server);
             return;
         }
         // The default set of a kept layout is the kept one.
         if (a.keptAt.isValid()) {
             if (const auto snapshot = m_cache->kept(SnapshotPath)) {
                 layout.setDefault(snapshot->reply.data().toObject());
-                done(layout, a.reply);
+                done(layout, a.reply, From::Cache);
             }
             return;
         }
@@ -85,12 +85,12 @@ void Arrangement::read(From from, Read done)
                 return;
             }
             if (!r.ok()) {
-                done({}, r);
+                done({}, r, From::Server);
                 return;
             }
             m_cache->keep(SnapshotPath, r);
             layout.setDefault(r.data().toObject());
-            done(layout, r);
+            done(layout, r, From::Server);
         });
     });
 }
@@ -101,9 +101,10 @@ void Arrangement::reload()
     if (m_busy || !m_session->isOpen()) {
         return;
     }
-    read(From::Cache, [this](const HomeLayout &layout, const ApiReply &) {
+    read(From::Cache, [this](const HomeLayout &layout, const ApiReply &, From from) {
         if (layout.isRead()) {
             m_layout = layout;
+            m_from = from;
         }
         m_settled = true;
         Q_EMIT changed();
@@ -151,7 +152,7 @@ void Arrangement::save()
     m_busy = true;
     m_error.clear();
     Q_EMIT changed();
-    if (m_layout.isRead()) {
+    if (m_layout.isRead() && m_from == From::Server) {
         put(Retry::Yes);
         return;
     }
@@ -160,19 +161,21 @@ void Arrangement::save()
 
 void Arrangement::readThenPut()
 {
-    read(From::Server, [this](const HomeLayout &layout, const ApiReply &r) {
+    read(From::Server, [this](const HomeLayout &layout, const ApiReply &r, From) {
         if (!layout.isRead()) {
             fail(r);
             return;
         }
         m_layout = layout;
+        m_from = From::Server;
         put(Retry::No);
     });
 }
 
 void Arrangement::put(Retry onConflict)
 {
-    m_session->put(Path, wanted().body(), [=, this, order = m_order, tiles = m_tiles, request = ++m_request](const ApiReply &r) {
+    m_session->put(Path, wanted().body(), [=, this, order = m_order, tiles = m_tiles, request = ++m_request](const ApiReply &reply) {
+        const ApiReply r = reply.trusted();
         if (request != m_request) {
             return;
         }

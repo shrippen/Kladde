@@ -55,7 +55,7 @@ private:
     using Tiles = QHash<QString, kladde::HomeLayout::Tile>;
 
     // The layout as the web shows it; unread if anything of it is missing.
-    using Read = std::function<void(const kladde::HomeLayout &, const kladde::ApiReply &)>;
+    using Read = std::function<void(const kladde::HomeLayout &, const kladde::ApiReply &, From)>;
 
     kladde::HomeLayout wanted() const;
     void ask(From from, const kladde::Cache::Done &done);
@@ -69,6 +69,7 @@ private:
     kladde::Session *m_session;
     kladde::Cache *m_cache;
     kladde::HomeLayout m_layout; // the server's
+    From m_from = From::Cache; // of m_layout: a kept one may be days old
     // What the user changed since, laid over it: also over a newer one.
     QStringList m_order;
     Tiles m_tiles;

@@ -95,6 +95,7 @@ void History::reload()
             m_error = a.reply.ok() ? QString() : Errors::describe(a.reply);
         }
         if (a.reply.ok()) {
+            m_kept = kept;
             m_loadedAt = kept ? a.keptAt : QDateTime::currentDateTimeUtc();
             take(kladde::parseSeries(a.reply.data().toObject()));
         } else if (!m_loadedAt.isValid()) {
@@ -145,4 +146,12 @@ void History::take(const kladde::Series &s)
         m_changeTrend = 0;
         m_changeGood = kladde::goodDirection(m_kind, 0, {});
     }
+}
+
+QString History::asOf() const
+{
+    if (!m_kept || !m_error.isEmpty() || !m_loadedAt.isValid()) {
+        return {};
+    }
+    return tr("As of %1").arg(QLocale().toString(m_loadedAt.toLocalTime(), QLocale::ShortFormat));
 }

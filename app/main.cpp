@@ -114,7 +114,7 @@ static QString dataFile(const QString &name)
 // Coming back to the app sends what waits (Android stops its timers in the background) and
 // brings Home and History up to date.
 static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dashboard &dashboard, Arrangement &arrangement,
-                              History &history)
+                              History &history, Modules &modules)
 {
     QObject::connect(&app, &QGuiApplication::applicationStateChanged, &dashboard, [&](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive) {
@@ -122,6 +122,15 @@ static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dash
             if (dashboard.resume() == Dashboard::Resume::Asked) {
                 arrangement.reload();
                 history.reload();
+                modules.reload();
+                return;
+            }
+            // Home is fresh; what failed beside it is asked again.
+            if (!history.error().isEmpty()) {
+                history.reload();
+            }
+            if (!modules.error().isEmpty()) {
+                modules.reload();
             }
         }
     });
@@ -182,7 +191,7 @@ int main(int argc, char **argv)
     Dashboard dashboard(account.session(), &cache, &modules, &outbox);
     Arrangement arrangement(account.session(), &cache);
     History history(account.session(), &cache, &modules);
-    refreshWhenOpened(app, outbox, dashboard, arrangement, history);
+    refreshWhenOpened(app, outbox, dashboard, arrangement, history, modules);
     Entry entry(&outbox, &modules);
 
     QQmlApplicationEngine engine;

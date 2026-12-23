@@ -82,6 +82,11 @@ Verdict ApiReply::verdict() const
     return passes ? Verdict::Later : Verdict::Refused;
 }
 
+ApiReply ApiReply::trusted() const
+{
+    return ok() && verdict() != Verdict::Done ? ApiReply() : *this;
+}
+
 QNetworkRequest apiRequest(const QUrl &url)
 {
     QNetworkRequest req(url);

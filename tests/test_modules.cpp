@@ -500,6 +500,69 @@ private Q_SLOTS:
         QCOMPARE(f.arrangement.hidden(), QStringList{QStringLiteral("weight")});
     }
 
+    // The kept arrangement may be days old: the web's own is read before anything is saved.
+    void aKeptArrangementIsNeverSaved()
+    {
+        MemorySecretStore secrets;
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("cache"));
+        const QStringList ids{QStringLiteral("weight"), QStringLiteral("steps"), QStringLiteral("bmi")};
+        {
+            Fixture f(&secrets, file);
+            f.signIn();
+            f.next("GET", LayoutPath).done(layout("", ids));
+        }
+        Fixture f(&secrets, file);
+        f.session.restore();
+        f.next("POST", QStringLiteral("/api/auth/refresh")).done(tokens());
+        f.next("GET", LayoutPath).done({});
+        f.arrangement.hide(QStringLiteral("steps"));
+        f.arrangement.save();
+        QVERIFY(std::none_of(f.calls.begin(), f.calls.end(), [](const Call &c) { return c.verb == "PUT"; }));
+        f.next("GET", LayoutPath).done(layout("web", ids, QStringLiteral("weight")));
+        QCOMPARE(sentLayout(f.next("PUT", LayoutPath)), QStringLiteral("web: -weight -steps bmi"));
+    }
+
+    // A proxy's own page answers 200: that is no yes.
+    void aForeignYesSavesNoArrangement()
+    {
+        Fixture f;
+        f.signIn();
+        f.next("GET", LayoutPath).done(layout("t1", {QStringLiteral("weight"), QStringLiteral("steps")}));
+        f.arrangement.hide(QStringLiteral("steps"));
+        f.arrangement.save();
+        ApiReply page;
+        page.status = 200;
+        f.next("PUT", LayoutPath).done(page);
+        QVERIFY(!f.arrangement.error().isEmpty());
+        QCOMPARE(f.arrangement.hidden(), QStringList{QStringLiteral("steps")});
+    }
+
+    // Kept values say from the start that they are kept, not only once the server has failed.
+    void theHistoryNamesTheTimeOfItsValues()
+    {
+        MemorySecretStore secrets;
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("cache"));
+        const auto series = QStringLiteral("/api/measurements/series");
+        const ApiReply one = answer({{QStringLiteral("stats"), QJsonObject{{QStringLiteral("count"), 1}}}});
+        {
+            Fixture f(&secrets, file);
+            f.signIn();
+            f.history.reload();
+            f.next("GET", series).done(one);
+            QCOMPARE(f.history.asOf(), QString());
+        }
+        Fixture f(&secrets, file);
+        f.session.restore();
+        f.next("POST", QStringLiteral("/api/auth/refresh")).done(tokens());
+        f.history.reload();
+        QVERIFY(f.history.loading() && f.history.error().isEmpty());
+        QVERIFY2(f.history.asOf().startsWith(QStringLiteral("As of ")), qPrintable(f.history.asOf()));
+        f.next("GET", series).done(one);
+        QCOMPARE(f.history.asOf(), QString());
+    }
+
     // The user has not chosen: which tiles that means is kept too.
     void theDefaultTilesAreKept()
     {

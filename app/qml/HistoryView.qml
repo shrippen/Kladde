@@ -86,7 +86,15 @@ QQC2.ScrollView {
                             font: KanteStyle.smallFont
                             color: KanteStyle.mutedTextColor
                         }
-                        Item { Layout.fillWidth: true }
+                        // Between them while HealthLog is still asked: of when these are.
+                        QQC2.Label {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            text: history.asOf
+                            font: KanteStyle.smallFont
+                            color: KanteStyle.mutedTextColor
+                        }
                         QQC2.Label {
                             text: history.labels.length > 0 ? history.labels[history.labels.length - 1] : ""
                             font: KanteStyle.smallFont
