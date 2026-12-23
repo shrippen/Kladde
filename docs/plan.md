@@ -114,6 +114,10 @@ Mapper ─▶ /api/measurements/batch   |   Training ─▶ /api/workouts/batch 
       Apps, die die Art im Rücklesefenster geschrieben haben; gilt für Sitzungen, die danach
       beginnen, frühere behalten ihren Gewinner: `Ranking`).
 - [ ] Status je Art.
+- [x] Benachrichtigung, wenn der Abgleich stillsteht (LF-81, `StallNotice`): drei Tage ohne
+      vollständigen Abgleich oder beendete Sitzung.
+- [ ] Danach im Assistenten (`WatchSetupPage.qml`, mit deutscher Übersetzung) den Satz „Diese
+      Version schickt noch keine“ streichen.
 - [ ] Umstellung der Tagessummen mit 0.4 entfernen, wenn kein Nutzer mehr 0.1/0.2 hat
       (`MIGRATION_FIRST`, MAPPING-Abfrage in `read`, `migrate`).
 - [ ] C++-Abbildung (`core/mapper.cpp`) und Fixture nachziehen; Lastenheft LF-14/LF-15.

@@ -161,7 +161,7 @@ Vor allem zum Lesen. Pflegen geht, wo genannt; sonst führt ein Verweis in die W
 | Id | Prio | Anforderung | Stand | Stufe |
 |---|---|---|---|---|
 | LF-80 | Soll | Neues vom Server (fällige Vorsorge, Termine, stockende Quellen) holt der Hintergrundlauf und meldet es einmal. Kein Push-Dienst. Dosis-Erinnerungen (LF-52) hängen nicht davon ab. | ○ | 2 |
-| LF-81 | Muss | Benachrichtigungen je Art abschaltbar. Auf dem Sperrbildschirm standardmäßig ohne Medikamentennamen und Werte. | ○ | 2 |
+| LF-81 | Muss | Benachrichtigungen je Art abschaltbar. Auf dem Sperrbildschirm standardmäßig ohne Medikamentennamen und Werte. | ◐ | 2 |
 | LF-82 | Soll | Android-Widgets: nächste Dosis mit „Genommen“, eine Messgröße, Schnellerfassung. | ○ | 6 |
 | LF-83 | Soll | App-Sperre mit Fingerabdruck, Gesicht oder Geräte-PIN; gesperrt zeigt auch die App-Übersicht nichts. Aktionen in Benachrichtigungen bleiben möglich. | ○ | 6 |
 | LF-84 | Soll | Hinweis auf eine neue Version von Kladde; abschaltbar. | ○ | 6 |

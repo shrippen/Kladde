@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stall_channel">Abgleich steht still</string>
-    <string name="stall_channel_about">Wenn seit Tagen nichts bei HealthLog ankam oder du dich neu anmelden musst.</string>
+    <string name="stall_channel_about">Wenn seit Tagen kein Abgleich vollständig gelang oder du dich neu anmelden musst.</string>
     <string name="stall_signed_out">Neu anmelden</string>
     <string name="stall_signed_out_text">HealthLog hat die Sitzung beendet. Kladde gleicht wieder ab, sobald du dich anmeldest.</string>
     <string name="stall_no_success">Abgleich steht still</string>
-    <string name="stall_no_success_text">Seit mehr als drei Tagen gelang kein Abgleich. Öffne Kladde, um den Grund zu sehen.</string>
+    <string name="stall_no_success_text">Seit mehr als drei Tagen gelang kein Abgleich vollständig. Öffne Kladde, um den Grund zu sehen.</string>
 </resources>

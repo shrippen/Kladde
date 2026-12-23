@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import de.arianw.kladde.R
 import java.time.Duration
 import java.time.Instant
 
@@ -15,8 +16,8 @@ enum class Stall { SIGNED_OUT, NO_SUCCESS }
 enum class SessionState { OPEN, ENDED }
 
 /**
- * Tells the user once per stall that nothing reaches HealthLog any more, e.g. the server ended
- * the session while the app was closed. A success or a new sign-in takes the notice back. It
+ * Tells the user once per stall that no sync succeeds any more, e.g. the server ended the
+ * session while the app was closed. A success or a new sign-in takes the notice back. It
  * names neither values nor the server: it may show on the lock screen.
  */
 class StallNotice(private val context: Context) {
