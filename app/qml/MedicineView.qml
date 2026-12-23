@@ -87,10 +87,10 @@ QQC2.ScrollView {
         }
         QQC2.Label {
             Layout.fillWidth: true
-            visible: medications.list.length > 0 && medications.today.length === 0 && !medications.loading
+            visible: medications.list.length > 0 && !medications.loading && (!medications.known || medications.today.length === 0)
             wrapMode: Text.Wrap
             color: KanteStyle.mutedTextColor
-            text: qsTr("No dose planned today.")
+            text: medications.known ? qsTr("No dose planned today.") : qsTr("Kladde does not have all of today's doses. It needs a connection to HealthLog.")
         }
         Repeater {
             model: medications.today

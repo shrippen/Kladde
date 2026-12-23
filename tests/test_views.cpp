@@ -292,6 +292,7 @@ private Q_SLOTS:
         QTRY_VERIFY(modulesAnswer);
         modulesAnswer(answered({{QStringLiteral("modules"), QJsonObject{{QStringLiteral("medications"), false}}}}));
         QCOMPARE(main->property("title").toString(), QStringLiteral("Home"));
+        QCOMPARE(window->property("tab").toString(), QStringLiteral("home"));
     }
 
     // The page says of each dose how it stands, and of a medication what HealthLog knows.

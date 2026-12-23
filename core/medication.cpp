@@ -35,7 +35,8 @@ bool isOpen(DoseState state)
 std::optional<int> rateOf(const QJsonValue &period)
 {
     const QJsonObject o = period.toObject();
-    return o.value(QLatin1String("totalExpected")).toInt() > 0 ? whole(o.value(QLatin1String("rate"))) : std::nullopt;
+    const int counted = o.value(QLatin1String("taken")).toInt() + o.value(QLatin1String("missed")).toInt();
+    return counted > 0 ? whole(o.value(QLatin1String("rate"))) : std::nullopt;
 }
 
 } // namespace
@@ -66,9 +67,15 @@ QList<Medication> parseMedications(const QJsonArray &data)
     return out;
 }
 
-QList<Dose> parseDoses(const QJsonObject &data)
+bool DosePlan::covers(const QDate &day) const
 {
-    QList<Dose> out;
+    return from.isValid() && to.isValid() && from <= day.startOfDay() && to >= day.endOfDay();
+}
+
+DosePlan parseDoses(const QJsonObject &data)
+{
+    DosePlan plan{{}, moment(data.value(QLatin1String("from"))), moment(data.value(QLatin1String("to")))};
+    QList<Dose> &out = plan.doses;
     for (const QJsonValue &v : data.value(QLatin1String("medications")).toArray()) {
         const QJsonObject medication = v.toObject();
         for (const QJsonValue &slot : medication.value(QLatin1String("slots")).toArray()) {
@@ -90,7 +97,7 @@ QList<Dose> parseDoses(const QJsonObject &data)
         }
     }
     std::stable_sort(out.begin(), out.end(), [](const Dose &a, const Dose &b) { return a.at < b.at; });
-    return out;
+    return plan;
 }
 
 DoseState stateAt(const Dose &dose, const QDateTime &now)
@@ -119,6 +126,15 @@ QList<Dose> dosesOfToday(const QList<Dose> &doses, const QDateTime &now)
         }
     }
     return out;
+}
+
+QDateTime nextDose(const Medication &medication, const QList<Dose> &doses, const QDateTime &now)
+{
+    if (!medication.nextDueAt.isValid() || medication.nextDueAt >= now) {
+        return medication.nextDueAt;
+    }
+    const auto next = std::find_if(doses.begin(), doses.end(), [&](const Dose &d) { return d.medication == medication.id && isOpen(stateAt(d, now)); });
+    return next == doses.end() ? QDateTime() : next->at;
 }
 
 QHash<QString, Adherence> parseAdherence(const QJsonArray &data)

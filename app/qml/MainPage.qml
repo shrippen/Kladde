@@ -19,6 +19,8 @@ Kirigami.Page {
         { key: "more", label: qsTr("More"), icon: "application-menu" }
     ].filter(t => t.key !== "medicine" || medications.available)
     readonly property var open: shown.find(t => t.key === applicationWindow().tab) ?? shown[0]
+    // The open tab went with its module: the window is told which one stands there now.
+    onOpenChanged: applicationWindow().tab = open.key
 
     // Home's tiles open the history of their kind; one without a history (BMI) opens nothing.
     function showHistory(kind) {

@@ -30,6 +30,8 @@ class Medications : public QObject
     // name, amount, active, asNeeded, next, last, week, month (percent, -1: none),
     // days, doses (left, -1: not counted), low.
     Q_PROPERTY(QVariantList list READ list NOTIFY changed)
+    // Whether `today` is all of today: an old answer ends some days ahead, a failed one says nothing.
+    Q_PROPERTY(bool known READ known NOTIFY changed)
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
     // HealthLog's module is on.
@@ -42,6 +44,7 @@ public:
     bool loading() const { return m_open > 0; }
     QString error() const;
     bool available() const;
+    bool known() const;
 
     Q_INVOKABLE void reload();
 
@@ -58,7 +61,7 @@ private:
     const Modules *m_modules;
     std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTime(); };
     QList<kladde::Medication> m_list;
-    QList<kladde::Dose> m_doses;
+    kladde::DosePlan m_plan;
     QHash<QString, kladde::Adherence> m_adherence;
     QDateTime m_loadedAt; // of the oldest answer shown
     QString m_error;

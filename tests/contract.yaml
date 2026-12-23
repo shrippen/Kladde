@@ -56,8 +56,8 @@
           data.medications.*.slots.*.takenAt, data.medications.*.slots.*.takenLate]
 - method: get
   path: /api/medications/compliance
-  reads: [data.*.medicationId, data.*.applicable, data.*.compliance7.totalExpected, data.*.compliance7.rate,
-          data.*.compliance30.totalExpected, data.*.compliance30.rate]
+  reads: [data.*.medicationId, data.*.applicable, data.*.compliance7.taken, data.*.compliance7.missed, data.*.compliance7.rate,
+          data.*.compliance30.taken, data.*.compliance30.missed, data.*.compliance30.rate]
 
 # Units (app/accountunits)
 - {method: get, path: /api/auth/me/unit-preference, reads: [data.unitPreference]}

@@ -34,7 +34,8 @@ class TestMedications : public QObject
         const QJsonObject slot{{QStringLiteral("slotInstant"), kladde::utc(m_dose)}, {QStringLiteral("state"), QStringLiteral("upcoming")},
                                {QStringLiteral("dueAt"), kladde::utc(m_dose.addSecs(-3600))}, {QStringLiteral("overdueSince"), kladde::utc(m_dose.addSecs(3600))},
                                {QStringLiteral("missedAfter"), kladde::utc(m_dose.addSecs(4 * 3600))}};
-        return answer({{QStringLiteral("medications"), QJsonArray{QJsonObject{{QStringLiteral("medicationId"), QStringLiteral("a")}, {QStringLiteral("slots"), QJsonArray{slot}}}}}});
+        return answer({{QStringLiteral("from"), kladde::utc(m_dose.addDays(-2))}, {QStringLiteral("to"), kladde::utc(m_dose.addDays(8))},
+                       {QStringLiteral("medications"), QJsonArray{QJsonObject{{QStringLiteral("medicationId"), QStringLiteral("a")}, {QStringLiteral("slots"), QJsonArray{slot}}}}}});
     }
 
     // All three calls; the list's path is the start of the others'.
@@ -65,6 +66,48 @@ private Q_SLOTS:
         QCOMPARE(stateOf(f), int(DoseState::Due));
         now = m_dose.addSecs(2 * 3600);
         QCOMPARE(stateOf(f), int(DoseState::Overdue));
+    }
+
+    // "No dose today" is only said when HealthLog's answer reaches over the whole day.
+    void whatIsNotKnownIsNotSaid()
+    {
+        Fixture f;
+        QDateTime now = m_dose;
+        f.medications.setClock([&now] { return now; });
+        f.signIn();
+        QVERIFY(!f.medications.known());
+        load(f);
+        QVERIFY(f.medications.known());
+        now = m_dose.addDays(7);
+        QVERIFY(f.medications.known());
+        now = m_dose.addDays(8);
+        QVERIFY(!f.medications.known());
+    }
+
+    // The next dose HealthLog named goes by, and the one after it is the next.
+    void theNextDoseMovesWithTheClock()
+    {
+        Fixture f;
+        QDateTime now = m_dose.addSecs(-2 * 3600);
+        f.medications.setClock([&now] { return now; });
+        f.signIn();
+        const auto slot = [](const QDateTime &at) {
+            return QJsonObject{{QStringLiteral("slotInstant"), kladde::utc(at)}, {QStringLiteral("state"), QStringLiteral("upcoming")},
+                               {QStringLiteral("dueAt"), kladde::utc(at)}, {QStringLiteral("overdueSince"), kladde::utc(at.addSecs(3600))},
+                               {QStringLiteral("missedAfter"), kladde::utc(at.addSecs(4 * 3600))}};
+        };
+        f.next("GET", m_slots).done(answer({{QStringLiteral("medications"), QJsonArray{QJsonObject{
+            {QStringLiteral("medicationId"), QStringLiteral("a")}, {QStringLiteral("slots"), QJsonArray{slot(m_dose), slot(m_dose.addDays(1))}}}}}}));
+        f.next("GET", m_compliance).done(list({}));
+        f.next("GET", m_list).done(list({QJsonObject{{QStringLiteral("id"), QStringLiteral("a")}, {QStringLiteral("name"), QStringLiteral("Ramipril")},
+                                                     {QStringLiteral("nextDueAt"), kladde::utc(m_dose)}}}));
+        const auto next = [&f] { return f.medications.list().value(0).toMap().value(QStringLiteral("next")).toString(); };
+        const QString eight = QLocale().toString(QTime(8, 0), QLocale::ShortFormat);
+        QCOMPARE(next(), QStringLiteral("today %1").arg(eight));
+        now = m_dose.addSecs(6 * 3600); // missed
+        QCOMPARE(next(), QStringLiteral("tomorrow %1").arg(eight));
+        now = m_dose.addDays(10);
+        QCOMPARE(next(), QString());
     }
 
     // LF-26: the plan is there without a connection, and says of when it is.

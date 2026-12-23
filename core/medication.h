@@ -47,8 +47,16 @@ struct Dose {
     DoseState state = DoseState::Upcoming; // as HealthLog answered; stateAt() for now
 };
 
-// GET /api/medications/resolved-slots, by time.
-QList<Dose> parseDoses(const QJsonObject &data);
+// GET /api/medications/resolved-slots: the doses by time, and from when to when HealthLog looked.
+struct DosePlan {
+    QList<Dose> doses;
+    QDateTime from;
+    QDateTime to;
+
+    // Whether it holds all of this day: without it, no dose does not mean none planned.
+    bool covers(const QDate &day) const;
+};
+DosePlan parseDoses(const QJsonObject &data);
 
 // An answer of a while ago moves on with the clock; what is taken, skipped or missed stays.
 DoseState stateAt(const Dose &dose, const QDateTime &now);
@@ -56,7 +64,12 @@ DoseState stateAt(const Dose &dose, const QDateTime &now);
 // The doses of this day, and those of earlier ones that can still be taken.
 QList<Dose> dosesOfToday(const QList<Dose> &doses, const QDateTime &now);
 
-// How much of the plan was taken, in percent; none without a dose expected.
+// The next dose of a medication: the one HealthLog named, or once that has gone by the first
+// still open; invalid where neither is known.
+QDateTime nextDose(const Medication &medication, const QList<Dose> &doses, const QDateTime &now);
+
+// How much of the plan was taken, in percent; none where nothing was taken or missed (all
+// skipped: HealthLog sends 100 then).
 struct Adherence {
     std::optional<int> week;
     std::optional<int> month;

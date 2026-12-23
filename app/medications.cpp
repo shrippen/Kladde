@@ -25,7 +25,7 @@ Medications::Medications(kladde::Session *session, kladde::Cache *cache, const M
     connect(session, &kladde::Session::generationChanged, this, [this] {
         ++m_request;
         m_list.clear();
-        m_doses.clear();
+        m_plan = {};
         m_adherence.clear();
         m_loadedAt = {};
         m_error.clear();
@@ -41,6 +41,11 @@ bool Medications::available() const
     return m_modules->isOn(Module::Medications);
 }
 
+bool Medications::known() const
+{
+    return m_plan.covers(m_clock().date());
+}
+
 void Medications::reload()
 {
     if (!available()) {
@@ -51,7 +56,7 @@ void Medications::reload()
     m_error.clear();
     m_loadedAt = {};
     ask(QStringLiteral("/api/medications"), [this](const QJsonValue &data) { m_list = kladde::parseMedications(data.toArray()); });
-    ask(QStringLiteral("/api/medications/resolved-slots"), [this](const QJsonValue &data) { m_doses = kladde::parseDoses(data.toObject()); });
+    ask(QStringLiteral("/api/medications/resolved-slots"), [this](const QJsonValue &data) { m_plan = kladde::parseDoses(data.toObject()); });
     ask(QStringLiteral("/api/medications/compliance"), [this](const QJsonValue &data) { m_adherence = kladde::parseAdherence(data.toArray()); });
     m_minute.start();
     Q_EMIT changed();
@@ -89,7 +94,7 @@ QVariantList Medications::today() const
     const QDateTime now = m_clock();
     const QLocale locale;
     QVariantList out;
-    const QList<kladde::Dose> doses = kladde::dosesOfToday(m_doses, now);
+    const QList<kladde::Dose> doses = kladde::dosesOfToday(m_plan.doses, now);
     for (const kladde::Dose &d : doses) {
         const auto m = std::find_if(m_list.begin(), m_list.end(), [&d](const kladde::Medication &m) { return m.id == d.medication; });
         if (m == m_list.end()) {
@@ -120,7 +125,7 @@ QVariantList Medications::list() const
             {QStringLiteral("amount"), m.dose},
             {QStringLiteral("active"), m.active},
             {QStringLiteral("asNeeded"), m.asNeeded},
-            {QStringLiteral("next"), Moments::near(m.nextDueAt, now)},
+            {QStringLiteral("next"), Moments::near(kladde::nextDose(m, m_plan.doses, now), now)},
             {QStringLiteral("last"), Moments::near(m.lastTakenAt, now)},
             {QStringLiteral("week"), taken.week.value_or(None)},
             {QStringLiteral("month"), taken.month.value_or(None)},

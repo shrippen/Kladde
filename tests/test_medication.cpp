@@ -54,7 +54,7 @@ private Q_SLOTS:
             {"medicationId": "a", "slots": [{"slotInstant": "2001-03-05T18:00:00.000Z", "state": "upcoming"}]},
             {"medicationId": "b", "slots": [
                 {"slotInstant": "2001-03-05T08:00:00.000Z", "state": "taken", "takenLate": true, "takenAt": "2001-03-05T10:00:00.000Z"},
-                {"slotInstant": "2001-03-05T12:00:00.000Z", "state": "something new"}]}]})").object());
+                {"slotInstant": "2001-03-05T12:00:00.000Z", "state": "something new"}]}]})").object()).doses;
         QCOMPARE(doses.size(), 2);
         QCOMPARE(doses[0].medication, QStringLiteral("b"));
         QCOMPARE(doses[0].state, DoseState::Taken);
@@ -107,9 +107,12 @@ private Q_SLOTS:
     void adherenceNeedsAPlan()
     {
         const auto taken = parseAdherence(json(R"([
-            {"medicationId": "a", "applicable": true, "compliance7": {"totalExpected": 0, "rate": 0}, "compliance30": {"totalExpected": 20, "rate": 95}},
-            {"medicationId": "b", "applicable": false, "compliance7": {"totalExpected": 7, "rate": 0}}])").array());
-        QCOMPARE(taken.size(), 1);
+            {"medicationId": "a", "applicable": true, "compliance7": {"taken": 0, "missed": 0, "rate": 0}, "compliance30": {"totalExpected": 20, "taken": 19, "missed": 1, "rate": 95}},
+            {"medicationId": "b", "applicable": false, "compliance7": {"taken": 0, "missed": 7, "rate": 0}},
+            {"medicationId": "c", "applicable": true, "compliance7": {"totalExpected": 7, "taken": 0, "skipped": 7, "missed": 0, "rate": 100}}])").array());
+        QCOMPARE(taken.size(), 2);
+        // All skipped: HealthLog's 100 stands for nothing taken.
+        QVERIFY(!taken[QStringLiteral("c")].week);
         QVERIFY(!taken[QStringLiteral("a")].week);
         QCOMPARE(taken[QStringLiteral("a")].month, 95);
     }
