@@ -36,11 +36,28 @@
 # Modules (app/modules)
 - method: get
   path: /api/auth/me/modules
-  reads: [data.modules.sleep, data.modules.recovery, data.modules.glucose, data.modules.mood]
+  reads: [data.modules.sleep, data.modules.recovery, data.modules.glucose, data.modules.mood,
+          data.modules.medications]
 - method: patch
   path: /api/auth/me/modules
-  sends: [sleep, recovery, glucose, mood]
-  reads: [data.modules.sleep, data.modules.recovery, data.modules.glucose, data.modules.mood]
+  sends: [sleep, recovery, glucose, mood, medications]
+  reads: [data.modules.sleep, data.modules.recovery, data.modules.glucose, data.modules.mood,
+          data.modules.medications]
+
+# Medication (core/medication)
+- method: get
+  path: /api/medications
+  reads: [data.*.id, data.*.name, data.*.dose, data.*.active, data.*.asNeeded, data.*.lastTakenAt, data.*.nextDueAt,
+          data.*.stockDosesRemaining, data.*.runwayDays, data.*.lowStockTriggerDays]
+- method: get
+  path: /api/medications/resolved-slots
+  reads: [data.medications.*.medicationId, data.medications.*.slots.*.slotInstant, data.medications.*.slots.*.state,
+          data.medications.*.slots.*.dueAt, data.medications.*.slots.*.overdueSince, data.medications.*.slots.*.missedAfter,
+          data.medications.*.slots.*.takenAt, data.medications.*.slots.*.takenLate]
+- method: get
+  path: /api/medications/compliance
+  reads: [data.*.medicationId, data.*.applicable, data.*.compliance7.totalExpected, data.*.compliance7.rate,
+          data.*.compliance30.totalExpected, data.*.compliance30.rate]
 
 # Units (app/accountunits)
 - {method: get, path: /api/auth/me/unit-preference, reads: [data.unitPreference]}

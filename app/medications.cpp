@@ -1,0 +1,133 @@
+#include "medications.h"
+
+#include "errors.h"
+#include "modules.h"
+#include "moments.h"
+
+#include <QLocale>
+
+#include <algorithm>
+
+using kladde::Module;
+
+Medications::Medications(kladde::Session *session, kladde::Cache *cache, const Modules *modules, QObject *parent)
+    : QObject(parent)
+    , m_cache(cache)
+    , m_modules(modules)
+{
+    using namespace std::chrono_literals;
+    m_minute.setInterval(1min);
+    connect(&m_minute, &QTimer::timeout, this, &Medications::changed);
+
+    connect(modules, &Modules::changed, this, &Medications::changed);
+    connect(modules, &Modules::turnedOn, this, &Medications::reload);
+    // Nothing of the last user stays on screen.
+    connect(session, &kladde::Session::generationChanged, this, [this] {
+        ++m_request;
+        m_list.clear();
+        m_doses.clear();
+        m_adherence.clear();
+        m_loadedAt = {};
+        m_error.clear();
+        m_open = 0;
+        m_minute.stop();
+        Q_EMIT changed();
+    });
+    connect(session, &kladde::Session::opened, this, &Medications::reload);
+}
+
+bool Medications::available() const
+{
+    return m_modules->isOn(Module::Medications);
+}
+
+void Medications::reload()
+{
+    if (!available()) {
+        return;
+    }
+    ++m_request;
+    m_open = 0;
+    m_error.clear();
+    m_loadedAt = {};
+    ask(QStringLiteral("/api/medications"), [this](const QJsonValue &data) { m_list = kladde::parseMedications(data.toArray()); });
+    ask(QStringLiteral("/api/medications/resolved-slots"), [this](const QJsonValue &data) { m_doses = kladde::parseDoses(data.toObject()); });
+    ask(QStringLiteral("/api/medications/compliance"), [this](const QJsonValue &data) { m_adherence = kladde::parseAdherence(data.toArray()); });
+    m_minute.start();
+    Q_EMIT changed();
+}
+
+void Medications::ask(const QString &path, const Take &take)
+{
+    ++m_open;
+    m_cache->get(path, [this, take, request = m_request](const kladde::Cache::Answer &a) {
+        if (request != m_request) {
+            return;
+        }
+        const bool kept = a.keptAt.isValid();
+        if (kept) {
+            m_loadedAt = m_loadedAt.isValid() ? std::min(m_loadedAt, a.keptAt) : a.keptAt;
+        } else {
+            --m_open;
+        }
+        if (a.reply.ok()) {
+            take(a.reply.data());
+        } else {
+            m_error = Errors::describe(a.reply);
+        }
+        Q_EMIT changed();
+    });
+}
+
+QString Medications::error() const
+{
+    return m_error.isEmpty() || !m_loadedAt.isValid() ? m_error : Errors::describeKept(m_error, m_loadedAt);
+}
+
+QVariantList Medications::today() const
+{
+    const QDateTime now = m_clock();
+    const QLocale locale;
+    QVariantList out;
+    const QList<kladde::Dose> doses = kladde::dosesOfToday(m_doses, now);
+    for (const kladde::Dose &d : doses) {
+        const auto m = std::find_if(m_list.begin(), m_list.end(), [&d](const kladde::Medication &m) { return m.id == d.medication; });
+        if (m == m_list.end()) {
+            continue; // the list is still on its way
+        }
+        out << QVariantMap{
+            {QStringLiteral("time"), locale.toString(d.at.toLocalTime().time(), QLocale::ShortFormat)},
+            {QStringLiteral("day"), kladde::daysAgo(d.at, now) == 0 ? QString() : Moments::near(d.at, now)},
+            {QStringLiteral("name"), m->name},
+            {QStringLiteral("amount"), m->dose},
+            {QStringLiteral("state"), int(kladde::stateAt(d, now))},
+            {QStringLiteral("taken"), Moments::near(d.takenAt, now)},
+            {QStringLiteral("late"), d.takenLate},
+        };
+    }
+    return out;
+}
+
+QVariantList Medications::list() const
+{
+    constexpr int None = -1;
+    const QDateTime now = m_clock();
+    QVariantList out;
+    for (const kladde::Medication &m : m_list) {
+        const kladde::Adherence taken = m_adherence.value(m.id);
+        out << QVariantMap{
+            {QStringLiteral("name"), m.name},
+            {QStringLiteral("amount"), m.dose},
+            {QStringLiteral("active"), m.active},
+            {QStringLiteral("asNeeded"), m.asNeeded},
+            {QStringLiteral("next"), Moments::near(m.nextDueAt, now)},
+            {QStringLiteral("last"), Moments::near(m.lastTakenAt, now)},
+            {QStringLiteral("week"), taken.week.value_or(None)},
+            {QStringLiteral("month"), taken.month.value_or(None)},
+            {QStringLiteral("days"), m.daysLeft.value_or(None)},
+            {QStringLiteral("doses"), m.dosesLeft.value_or(None)},
+            {QStringLiteral("low"), m.runsLow},
+        };
+    }
+    return out;
+}

@@ -3,12 +3,22 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import Kante
 
-// The four tabs, as the iOS app's tab bar (without medication, which Kladde does not do):
-// Home, Log, History, More.
+// The tabs, as the iOS app's tab bar: Home, Medication (while HealthLog's module is on), Log,
+// History, More.
 Kirigami.Page {
-    id: page
-    title: tabs.model[tabs.currentIndex]
+    id: main
+    title: open.label
     padding: 0
+
+    readonly property var order: ["home", "medicine", "log", "history", "more"]
+    readonly property var shown: [
+        { key: "home", label: qsTr("Home"), icon: "go-home" },
+        { key: "medicine", label: qsTr("Medication"), icon: "view-calendar-list" },
+        { key: "log", label: qsTr("Log"), icon: "list-add" },
+        { key: "history", label: qsTr("History"), icon: "office-chart-line" },
+        { key: "more", label: qsTr("More"), icon: "application-menu" }
+    ].filter(t => t.key !== "medicine" || medications.available)
+    readonly property var open: shown.find(t => t.key === applicationWindow().tab) ?? shown[0]
 
     // Home's tiles open the history of their kind; one without a history (BMI) opens nothing.
     function showHistory(kind) {
@@ -16,7 +26,7 @@ Kirigami.Page {
             return
         }
         history.kind = kind
-        applicationWindow().tab = 2
+        applicationWindow().tab = "history"
     }
 
     function showEntries(kind) {
@@ -31,34 +41,38 @@ Kirigami.Page {
     // Android's Back key: an open form or arranging goes first; false: neither was on.
     function back() {
         const tab = applicationWindow().tab
-        return tab === 0 && home.back() || tab === 1 && log.back()
+        return tab === "home" && home.back() || tab === "log" && log.back()
     }
 
     StackLayout {
         anchors.fill: parent
-        currentIndex: tabs.currentIndex
+        currentIndex: main.order.indexOf(main.open.key)
 
         HomeView {
             id: home
-            onOpen: kind => page.showHistory(kind)
-            onOpenLog: applicationWindow().tab = 1
+            onOpen: kind => main.showHistory(kind)
+            onOpenLog: applicationWindow().tab = "log"
         }
+        MedicineView {}
         LogView {
             id: log
-            onSaved: applicationWindow().tab = 0
-            onOpenEntries: kind => page.showEntries(kind)
+            onSaved: applicationWindow().tab = "home"
+            onOpenEntries: kind => main.showEntries(kind)
         }
         HistoryView {
-            onOpenEntries: kind => page.showEntries(kind)
+            onOpenEntries: kind => main.showEntries(kind)
         }
         MoreView {}
     }
 
     footer: KanteTabBar {
         id: tabs
-        model: [qsTr("Home"), qsTr("Log"), qsTr("History"), qsTr("More")]
-        icons: ["go-home", "list-add", "office-chart-line", "application-menu"]
-        currentIndex: applicationWindow().tab
-        onActivated: index => applicationWindow().tab = index
+        // Five names do not fit on a phone: there only the open tab has its own.
+        readonly property bool narrow: main.width < Kirigami.Units.gridUnit * 30
+        model: main.shown.map(t => narrow && t !== main.open ? "" : t.label)
+        names: main.shown.map(t => t.label)
+        icons: main.shown.map(t => t.icon)
+        currentIndex: main.shown.indexOf(main.open)
+        onActivated: index => applicationWindow().tab = main.shown[index].key
     }
 }

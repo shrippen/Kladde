@@ -7,14 +7,15 @@ Code.
 ## Navigation
 
 Tab-Leiste: **Home**, **Meds**, **Log** (Aktion in der Mitte, öffnet ein Blatt mit Messwert,
-Medikament, Stimmung), **Insights**, **More**. Kladde übernimmt die Reihenfolge; Meds kommt
-später (nicht im Lastenheft).
+Medikament, Stimmung), **Insights**, **More**. Kladde übernimmt die Reihenfolge; Meds
+heißt dort „Medikamente“ und fehlt, solange das Modul in HealthLog aus ist.
 
 | iOS | Kladde (Kirigami) | Lastenheft |
 |---|---|---|
 | Onboarding: Server-URL, Anmeldung, HealthKit, Benachrichtigungen | Einrichtung: Server, Anmeldung, Health Connect | LF-01, LF-10 |
 | Home: Heute-Kopf, Kacheln mit Wert, Einheit, Sparkline, Trend; Sync-Status | Home | LF-30, LF-24 |
 | Log: Messwert-Blatt (zuletzt genutzte Arten), Stimmung | Log-Aktion | LF-33 |
+| Meds: Dosen von heute, Liste der Medikamente | Medikamente | LF-50 |
 | Insights: Übersicht plus eine Seite je Messart; Diagramm mit Tag … Jahr, Alle | Verlauf | LF-31, LF-32 |
 | More → Einstellungen: Konto, Server & Sync, Diagnose | Mehr | LF-24 |
 

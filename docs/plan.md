@@ -252,11 +252,26 @@ Beim Wiederaufnehmen zu lösen, Einzelheiten in PR 48, Runden 3 und 4:
   des neuen Wegs darf den alten nicht anhalten.
 - **Testdaten:** Der Eingang nimmt nur UUIDs, `agent.md` und `REVIEW.md` verlangen `kladde-test-`.
 
-## 0.4 bis 1.0
+## 0.4: Medikamente (Lastenheft Stufe 2)
+
+HealthLog rechnet Fälligkeit, Treue und Reichweite aus; Kladde zeigt sie und rechnet keinen Plan
+nach. Je Punkt ein PR.
+
+1. [x] **Lesen** (LF-50, LF-26): Seite „Medikamente“ mit den Dosen von heute und der Liste, auch
+       ohne Netz (`core/medication`, `app/medications`). Der Tab fehlt, wenn das Modul aus ist.
+2. [ ] **Eintragen** (LF-51): genommen, ausgelassen, bei Bedarf, über die Warteschlange
+       (`core/outbox`); Zeitpunkt nachträglich.
+3. [ ] **„Steht an“** auf der Startseite (LF-40), zuerst mit Dosen.
+4. [ ] **Demo-Welt:** Medikamente für Mara (Repo `shrippen.github.io`), dann `sync-demo.py`. Bis
+       dahin ist das Modul in der Demo aus.
+5. [ ] **Probe auf dem Telefon:** exakte Wecker im Ruhezustand und nach Neustart.
+6. [ ] **Erinnern** (LF-52, LF-53, LF-81), nach der Probe.
+7. [ ] **Anlegen und ändern** (LF-54), **Vorrat** (LF-55), **Kalender** (LF-56).
+
+## 0.5 bis 1.0
 
 Umfang: Lastenheft, Abschnitte 4 und 7. Jede Stufe bekommt ihren Plan, wenn sie beginnt. Vorab:
 
-- **0.4:** Probe auf dem Telefon: exakte Wecker im Ruhezustand und nach Neustart.
 - **0.5:** Hypnogramm und Wertering zuerst in Kante. Satzsammlung für Notfall und Krise vor dem Coach.
 - **1.0:** Linux-Paket für aarch64, SSO unter Linux.
 - **Danach:** Daemon aus libpebble3 (Vorlage Rockpool, Lizenz klären) mit BlueZ und D-Bus, eigenes

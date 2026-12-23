@@ -1,0 +1,139 @@
+#include "medication.h"
+
+#include <algorithm>
+
+namespace kladde {
+
+namespace {
+
+QDateTime moment(const QJsonValue &v)
+{
+    return QDateTime::fromString(v.toString(), Qt::ISODateWithMs);
+}
+
+std::optional<int> whole(const QJsonValue &v)
+{
+    return v.isDouble() ? std::optional(v.toInt()) : std::nullopt;
+}
+
+std::optional<DoseState> stateOf(const QString &name)
+{
+    static const QHash<QString, DoseState> states{
+        {QStringLiteral("upcoming"), DoseState::Upcoming}, {QStringLiteral("due"), DoseState::Due},
+        {QStringLiteral("overdue"), DoseState::Overdue},   {QStringLiteral("taken"), DoseState::Taken},
+        {QStringLiteral("skipped"), DoseState::Skipped},   {QStringLiteral("missed"), DoseState::Missed},
+    };
+    const auto it = states.constFind(name);
+    return it == states.cend() ? std::nullopt : std::optional(*it);
+}
+
+bool isOpen(DoseState state)
+{
+    return state == DoseState::Upcoming || state == DoseState::Due || state == DoseState::Overdue;
+}
+
+std::optional<int> rateOf(const QJsonValue &period)
+{
+    const QJsonObject o = period.toObject();
+    return o.value(QLatin1String("totalExpected")).toInt() > 0 ? whole(o.value(QLatin1String("rate"))) : std::nullopt;
+}
+
+} // namespace
+
+QList<Medication> parseMedications(const QJsonArray &data)
+{
+    QList<Medication> out;
+    for (const QJsonValue &v : data) {
+        const QJsonObject o = v.toObject();
+        Medication m;
+        m.id = o.value(QLatin1String("id")).toString();
+        m.name = o.value(QLatin1String("name")).toString();
+        if (m.id.isEmpty() || m.name.isEmpty()) {
+            continue;
+        }
+        m.dose = o.value(QLatin1String("dose")).toString();
+        m.active = o.value(QLatin1String("active")).toBool(true);
+        m.asNeeded = o.value(QLatin1String("asNeeded")).toBool();
+        m.lastTakenAt = moment(o.value(QLatin1String("lastTakenAt")));
+        m.nextDueAt = moment(o.value(QLatin1String("nextDueAt")));
+        m.dosesLeft = whole(o.value(QLatin1String("stockDosesRemaining")));
+        m.daysLeft = whole(o.value(QLatin1String("runwayDays")));
+        const std::optional<int> trigger = whole(o.value(QLatin1String("lowStockTriggerDays")));
+        m.runsLow = trigger && m.daysLeft && *m.daysLeft <= *trigger;
+        out << m;
+    }
+    std::stable_partition(out.begin(), out.end(), [](const Medication &m) { return m.active; });
+    return out;
+}
+
+QList<Dose> parseDoses(const QJsonObject &data)
+{
+    QList<Dose> out;
+    for (const QJsonValue &v : data.value(QLatin1String("medications")).toArray()) {
+        const QJsonObject medication = v.toObject();
+        for (const QJsonValue &slot : medication.value(QLatin1String("slots")).toArray()) {
+            const QJsonObject o = slot.toObject();
+            const std::optional<DoseState> state = stateOf(o.value(QLatin1String("state")).toString());
+            Dose d;
+            d.at = moment(o.value(QLatin1String("slotInstant")));
+            if (!state || !d.at.isValid()) {
+                continue;
+            }
+            d.medication = medication.value(QLatin1String("medicationId")).toString();
+            d.dueAt = moment(o.value(QLatin1String("dueAt")));
+            d.overdueSince = moment(o.value(QLatin1String("overdueSince")));
+            d.missedAfter = moment(o.value(QLatin1String("missedAfter")));
+            d.takenAt = moment(o.value(QLatin1String("takenAt")));
+            d.takenLate = o.value(QLatin1String("takenLate")).toBool();
+            d.state = *state;
+            out << d;
+        }
+    }
+    std::stable_sort(out.begin(), out.end(), [](const Dose &a, const Dose &b) { return a.at < b.at; });
+    return out;
+}
+
+DoseState stateAt(const Dose &dose, const QDateTime &now)
+{
+    const bool timed = dose.dueAt.isValid() && dose.overdueSince.isValid() && dose.missedAfter.isValid();
+    if (!isOpen(dose.state) || !timed) {
+        return dose.state;
+    }
+    if (now < dose.dueAt) {
+        return DoseState::Upcoming;
+    }
+    if (now <= dose.overdueSince) {
+        return DoseState::Due;
+    }
+    return now <= dose.missedAfter ? DoseState::Overdue : DoseState::Missed;
+}
+
+QList<Dose> dosesOfToday(const QList<Dose> &doses, const QDateTime &now)
+{
+    QList<Dose> out;
+    for (const Dose &d : doses) {
+        const DoseState state = stateAt(d, now);
+        const bool open = state == DoseState::Due || state == DoseState::Overdue;
+        if (daysAgo(d.at, now) == 0 || open) {
+            out << d;
+        }
+    }
+    return out;
+}
+
+QHash<QString, Adherence> parseAdherence(const QJsonArray &data)
+{
+    QHash<QString, Adherence> out;
+    for (const QJsonValue &v : data) {
+        const QJsonObject o = v.toObject();
+        // Without a plan HealthLog sends zeros that mean nothing.
+        if (!o.value(QLatin1String("applicable")).toBool()) {
+            continue;
+        }
+        out.insert(o.value(QLatin1String("medicationId")).toString(),
+                   {rateOf(o.value(QLatin1String("compliance7"))), rateOf(o.value(QLatin1String("compliance30")))});
+    }
+    return out;
+}
+
+} // namespace kladde

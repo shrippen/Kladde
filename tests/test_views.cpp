@@ -5,6 +5,7 @@
 #include "entry.h"
 #include "errors.h"
 #include "history.h"
+#include "medications.h"
 #include "modules.h"
 #include "secretstore.h"
 #include "syncbridge.h"
@@ -237,7 +238,12 @@ private Q_SLOTS:
         SyncBridge sync;
         Account account(&secrets, &sync);
         Session &session = *account.session();
-        session.setTransport([](const QByteArray &, const QString &, const QByteArray &, Session::Callback) {});
+        Session::Callback modulesAnswer;
+        session.setTransport([&modulesAnswer](const QByteArray &, const QString &path, const QByteArray &, Session::Callback done) {
+            if (path == QLatin1String("/api/auth/me/modules")) {
+                modulesAnswer = done;
+            }
+        });
         kladde::Cache cache(&session, &secrets, {});
         Modules modules(&session, &cache);
         AccountUnits units(&session, &cache);
@@ -247,18 +253,21 @@ private Q_SLOTS:
         Entry entry(&outbox, &modules, &units, &cache);
         History history(&session, &cache, &modules, &units, &outbox);
 
+        Medications medications(&session, &cache, &modules);
+
         qmlRegisterUncreatableType<SyncBridge>("Kladde.Core", 1, 0, "SyncBridge", QStringLiteral("test"));
         QQmlEngine engine;
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         const QList<std::pair<const char *, QObject *>> objects{
             {"sync", &sync}, {"account", &account}, {"modules", &modules}, {"dashboard", &dashboard},
-            {"arrangement", &arrangement}, {"entry", &entry}, {"history", &history}};
+            {"arrangement", &arrangement}, {"entry", &entry}, {"history", &history},
+            {"medications", &medications}};
         for (const auto &[name, object] : objects) {
             engine.rootContext()->setContextProperty(QLatin1String(name), object);
         }
         // The window the page asks for its tab.
         QQmlComponent component(&engine);
-        component.setData("import QtQuick\nItem { id: window; property int tab: 0\n"
+        component.setData("import QtQuick\nItem { id: window; property string tab: \"home\"\n"
                           "function applicationWindow() { return window }\n"
                           "property Item page: MainPage {} }", page("Window.qml"));
         const std::unique_ptr<QObject> window(component.create());
@@ -266,11 +275,72 @@ private Q_SLOTS:
         QObject *main = window->property("page").value<QObject *>();
         const auto open = [&](const char *kind) {
             QMetaObject::invokeMethod(main, "showHistory", Q_ARG(QVariant, QString::fromLatin1(kind)));
-            return QStringLiteral("%1 %2").arg(window->property("tab").toInt()).arg(history.kind());
+            return QStringLiteral("%1 %2").arg(window->property("tab").toString()).arg(history.kind());
         };
 
-        QCOMPARE(open("bmi"), QStringLiteral("0 steps"));
-        QCOMPARE(open("mood"), QStringLiteral("2 mood"));
+        QCOMPARE(open("bmi"), QStringLiteral("home steps"));
+        QCOMPARE(open("mood"), QStringLiteral("history mood"));
+
+        // The pages reach it too.
+        QMetaObject::invokeMethod(firstBelow(qobject_cast<QQuickItem *>(main), "HomeView"), "open", Q_ARG(QString, QStringLiteral("weight")));
+        QCOMPARE(history.kind(), QStringLiteral("weight"));
+
+        // Switched off in HealthLog, the open tab goes; Home takes its place.
+        window->setProperty("tab", QStringLiteral("medicine"));
+        QCOMPARE(main->property("title").toString(), QStringLiteral("Medication"));
+        modules.reload();
+        QTRY_VERIFY(modulesAnswer);
+        modulesAnswer(answered({{QStringLiteral("modules"), QJsonObject{{QStringLiteral("medications"), false}}}}));
+        QCOMPARE(main->property("title").toString(), QStringLiteral("Home"));
+    }
+
+    // The page says of each dose how it stands, and of a medication what HealthLog knows.
+    void theMedicationPageNamesDosesAndSupply()
+    {
+        MemorySecretStore secrets;
+        Session session(&secrets);
+        QMap<QString, Session::Callback> asked;
+        session.setTransport([&asked](const QByteArray &, const QString &path, const QByteArray &, Session::Callback done) { asked[path] = done; });
+        kladde::Cache cache(&session, &secrets, {});
+        Modules modules(&session, &cache);
+        Medications medications(&session, &cache, &modules);
+        const QDateTime noon(QDate(2001, 3, 5), QTime(12, 0));
+        medications.setClock([noon] { return noon; });
+
+        qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
+        QQmlEngine engine;
+        engine.addImportPath(QStringLiteral(KLADDE_QML));
+        engine.rootContext()->setContextProperty(QStringLiteral("medications"), &medications);
+        const std::unique_ptr<QQuickItem> view(made(engine, "MedicineView.qml"));
+        QVERIFY(view);
+
+        medications.reload();
+        QTRY_COMPARE(asked.size(), 3);
+        const auto dose = [](const QDateTime &at, const char *state) {
+            return QJsonObject{{QStringLiteral("slotInstant"), kladde::utc(at)}, {QStringLiteral("state"), QLatin1String(state)}};
+        };
+        asked.value(QStringLiteral("/api/medications/resolved-slots"))(answered({{QStringLiteral("medications"), QJsonArray{QJsonObject{
+            {QStringLiteral("medicationId"), QStringLiteral("a")},
+            {QStringLiteral("slots"), QJsonArray{dose(noon.addSecs(-4 * 3600), "missed"), dose(noon, "due")}}}}}}));
+        ApiReply list;
+        list.status = 200;
+        list.root = {{QStringLiteral("data"), QJsonArray{QJsonObject{
+            {QStringLiteral("id"), QStringLiteral("a")}, {QStringLiteral("name"), QStringLiteral("Ramipril")}, {QStringLiteral("dose"), QStringLiteral("5 mg")},
+            {QStringLiteral("runwayDays"), 4}, {QStringLiteral("lowStockTriggerDays"), 7}}}}};
+        asked.value(QStringLiteral("/api/medications"))(list);
+
+        QStringList rows;
+        for (QQuickItem *i : itemsBelow(view.get())) {
+            const QByteArray type(i->metaObject()->className());
+            if (type.startsWith("KantePill")) {
+                rows << i->property("text").toString();
+            } else if (type.startsWith("KanteListRow")) {
+                rows << i->property("text").toString() + QLatin1String(" | ") + i->property("subtitle").toString();
+            }
+        }
+        rows.sort();
+        QCOMPARE(rows, QStringList({QStringLiteral("Ramipril | 5 mg"), QStringLiteral("Ramipril | 5 mg"),
+                                    QStringLiteral("Ramipril · 5 mg | Supply for 4 days, running low"), QStringLiteral("due"), QStringLiteral("missed")}));
     }
 
     void moreShowsTheAppOrder()

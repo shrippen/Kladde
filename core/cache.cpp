@@ -63,7 +63,7 @@ void Cache::load(const QByteArray &key)
         const QJsonObject entry = it.value().toObject();
         const QDateTime at = QDateTime::fromString(entry.value(QLatin1String("at")).toString(), Qt::ISODateWithMs);
         if (at.isValid() && !m_entries.contains(it.key())) {
-            m_entries.insert(it.key(), {at, entry.value(QLatin1String("data")).toObject()});
+            m_entries.insert(it.key(), {at, entry.value(QLatin1String("data"))});
         }
     }
     save();
@@ -128,7 +128,7 @@ void Cache::put(const QString &name, const QJsonObject &data)
 
 void Cache::store(const QString &path, const ApiReply &reply, quint64 asked)
 {
-    m_entries.insert(path, {QDateTime::currentDateTimeUtc(), reply.data().toObject(), asked});
+    m_entries.insert(path, {QDateTime::currentDateTimeUtc(), reply.data(), asked});
     save();
 }
 

@@ -6,6 +6,7 @@
 #include "entries.h"
 #include "entry.h"
 #include "history.h"
+#include "medications.h"
 #include "modules.h"
 #include "outbox.h"
 #include "syncbridge.h"
@@ -64,7 +65,7 @@ static void setupIdentity()
 
 // Makes the C++ objects QML's only way to the core.
 static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules &modules, Dashboard &dashboard,
-                        Arrangement &arrangement, History &history, Entry &entry, Entries &entries, SyncBridge &sync)
+                        Arrangement &arrangement, History &history, Entry &entry, Entries &entries, Medications &medications, SyncBridge &sync)
 {
     registerTypes();
 
@@ -75,6 +76,7 @@ static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules
     engine.rootContext()->setContextProperty(QStringLiteral("history"), &history);
     engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
     engine.rootContext()->setContextProperty(QStringLiteral("entries"), &entries);
+    engine.rootContext()->setContextProperty(QStringLiteral("medications"), &medications);
     engine.rootContext()->setContextProperty(QStringLiteral("sync"), &sync);
 }
 
@@ -101,7 +103,7 @@ static QString dataFile(const QString &name)
 // Coming back to the app sends what waits (Android stops its timers in the background) and
 // brings Home and History up to date.
 static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dashboard &dashboard, Arrangement &arrangement,
-                              History &history, Modules &modules, AccountUnits &units)
+                              History &history, Modules &modules, AccountUnits &units, Medications &medications)
 {
     QObject::connect(&app, &QGuiApplication::applicationStateChanged, &dashboard, [&](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive) {
@@ -111,10 +113,14 @@ static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dash
                 history.reload();
                 modules.reload();
                 units.reload();
+                medications.reload();
                 return;
             }
             // Home is fresh; what failed beside it is asked again.
             units.resume();
+            if (!medications.error().isEmpty()) {
+                medications.reload();
+            }
             if (!history.error().isEmpty()) {
                 history.reload();
             }
@@ -189,12 +195,13 @@ int main(int argc, char **argv)
     Dashboard dashboard(account.session(), &cache, &modules, &units, &outbox);
     Arrangement arrangement(account.session(), &cache);
     History history(account.session(), &cache, &modules, &units, &outbox);
-    refreshWhenOpened(app, outbox, dashboard, arrangement, history, modules, units);
+    Medications medications(account.session(), &cache, &modules);
+    refreshWhenOpened(app, outbox, dashboard, arrangement, history, modules, units, medications);
     Entry entry(&outbox, &modules, &units, &cache);
     Entries entries(account.session(), &cache, &units, &outbox);
 
     QQmlApplicationEngine engine;
-    exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, entries, sync);
+    exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, entries, medications, sync);
 #ifdef Q_OS_ANDROID
     // Kirigami's style modules sit in the resources there.
     engine.addImportPath(QStringLiteral("qrc:/qt/qml"));
