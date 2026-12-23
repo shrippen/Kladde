@@ -897,8 +897,8 @@
     </message>
     <message>
         <location filename="../qml/MedicineView.qml" line="109"/>
-        <source>HealthLog&apos;s daily plan has no dose for today.</source>
-        <translation>HealthLogs Tagesplan hat heute keine Dosis.</translation>
+        <source>Nothing open in HealthLog&apos;s daily plan for today.</source>
+        <translation>In HealthLogs Tagesplan ist heute nichts offen.</translation>
     </message>
     <message>
         <location filename="../qml/MedicineView.qml" line="164"/>

@@ -35,7 +35,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 
 #### Neu
 - Eine Benachrichtigung, wenn seit mehr als drei Tagen kein Abgleich vollständig gelang oder HealthLog die Sitzung beendet hat. Einmal je Stillstand, ohne Werte auf dem Sperrbildschirm und in Android abschaltbar. Sie braucht die Berechtigung für Benachrichtigungen; ohne sie bleibt Kladde still.
-- Eine Seite für Medikamente: die Dosen von heute und wie sie stehen, jedes Medikament mit nächster und letzter Einnahme, der Treue zum Plan über 7 und 30 Tage und dem Vorrat. Sie geht ohne Netz und ist da, solange das Modul in HealthLog an ist.
+- Eine Seite für Medikamente: die Dosen von heute und wie sie stehen, jedes Medikament mit nächster und letzter Einnahme, der Treue zum Plan über 7 und 30 Tage und dem Vorrat. Medikamente im Abstand zur letzten Einnahme stehen nur in der Liste, mit einem Satz, sobald sie fällig sind; ihre Dosen trägst du weiter in HealthLog ein. Die Seite geht ohne Netz und ist da, solange das Modul in HealthLog an ist.
 - Trage eine Dosis als genommen oder ausgelassen ein, jetzt oder zu einer früheren Uhrzeit, auch Medikamente bei Bedarf. Es zählt sofort und geht an HealthLog, sobald es eine Verbindung gibt.
 - Die Stimmung hat einen Verlauf: Ein Tipp auf ihre Kachel auf Start öffnet ihn.
 - Der Verlauf zeigt die Zielbereiche und Grenzen, die HealthLog zu einem Wert nennt, als gestrichelte Linien.

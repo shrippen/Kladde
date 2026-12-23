@@ -106,7 +106,7 @@ QQC2.ScrollView {
             visible: medications.list.length > 0 && !medications.loading && (!medications.known || medications.today.length === 0)
             wrapMode: Text.Wrap
             color: KanteStyle.mutedTextColor
-            text: medications.known ? qsTr("HealthLog's daily plan has no dose for today.") : qsTr("Kladde does not have all of today's doses.")
+            text: medications.known ? qsTr("Nothing open in HealthLog's daily plan for today.") : qsTr("Kladde does not have all of today's doses.")
         }
         Repeater {
             model: medications.today
