@@ -157,6 +157,26 @@ private Q_SLOTS:
         QCOMPARE(QQmlProperty::read(form, QStringLiteral("values")).value<QVariantMap>().value(QStringLiteral("value")).toString(), QStringLiteral("82"));
     }
 
+    // The least waist HealthLog takes, 40 cm, stands as 15.7 in, which are 39.88 cm: unchanged it can be saved.
+    void anEntryAtTheLimitCanBeSaved()
+    {
+        LogPage log;
+        log.units.reload();
+        QTRY_VERIFY(log.modulesAnswer);
+        log.modulesAnswer(answered({{QStringLiteral("unitPreference"), QStringLiteral("imperial")}}));
+        const std::unique_ptr<QQuickItem> list(made(log.engine, "EntriesPage.qml"));
+        QVERIFY(list);
+        log.entries.open(kladde::EntryKind::Waist);
+        log.modulesAnswer(answered({{QStringLiteral("measurements"), QJsonArray{QJsonObject{
+            {QStringLiteral("id"), QStringLiteral("kladde-test-1")}, {QStringLiteral("value"), 40},
+            {QStringLiteral("measuredAt"), QStringLiteral("2001-03-05T06:30:00.000Z")}, {QStringLiteral("source"), QStringLiteral("MANUAL")}}}}}));
+        QMetaObject::invokeMethod(list.get(), "edit", Q_ARG(QVariant, log.entries.rows().value(0)));
+        QQuickItem *form = firstBelow(list.get(), "EntryForm");
+        QVERIFY(form);
+        QCOMPARE(QQmlProperty::read(form, QStringLiteral("values")).value<QVariantMap>().value(QStringLiteral("value")).toString(), QStringLiteral("15.7"));
+        QVERIFY(form->property("complete").toBool());
+    }
+
     // Tapped, an entry opens in the form with its values; the Back key closes the form first.
     void anEntryOpensInItsForm()
     {

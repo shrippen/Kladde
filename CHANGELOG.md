@@ -12,7 +12,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 #### New
 - A notification when no sync has fully succeeded for more than three days, or when HealthLog ended your session. Once per stall, without values on the lock screen, and it can be switched off in Android. It needs the permission for notifications; without it Kladde stays quiet.
 - Mood has a history: tapping its tile on Home opens it.
-- The history draws your targets from HealthLog, or the clinical limits where you set none, as dashed lines.
+- The history draws the target ranges and limits HealthLog gives for a value as dashed lines.
 - Values stand in the units you chose in HealthLog: kg or lb, cm or in, °C or °F, mg/dL or mmol/L. You type them in these units too.
 - Workouts carry the active energy their own app wrote, if you allow active calories. Workouts already sent stay as they are.
 
@@ -34,7 +34,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 #### Neu
 - Eine Benachrichtigung, wenn seit mehr als drei Tagen kein Abgleich vollständig gelang oder HealthLog die Sitzung beendet hat. Einmal je Stillstand, ohne Werte auf dem Sperrbildschirm und in Android abschaltbar. Sie braucht die Berechtigung für Benachrichtigungen; ohne sie bleibt Kladde still.
 - Die Stimmung hat einen Verlauf: Ein Tipp auf ihre Kachel auf Start öffnet ihn.
-- Der Verlauf zeigt deine Ziele aus HealthLog als gestrichelte Linien, ohne eigene Ziele die klinischen Grenzen.
+- Der Verlauf zeigt die Zielbereiche und Grenzen, die HealthLog zu einem Wert nennt, als gestrichelte Linien.
 - Werte stehen in den Einheiten, die du in HealthLog gewählt hast: kg oder lb, cm oder in, °C oder °F, mg/dL oder mmol/L. So tippst du sie auch ein.
 - Trainings bringen die aktive Energie mit, die ihre eigene App geschrieben hat, wenn du aktive Kalorien erlaubst. Schon gesendete Trainings bleiben, wie sie sind.
 

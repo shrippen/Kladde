@@ -13,6 +13,7 @@ AccountUnits::AccountUnits(kladde::Session *session, kladde::Cache *cache, QObje
     // Another user, another choice.
     connect(session, &kladde::Session::generationChanged, this, [this] {
         ++m_request;
+        m_failed = false;
         m_answers = {};
         set({});
     });

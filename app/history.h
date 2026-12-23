@@ -23,7 +23,7 @@ class History : public QObject
     Q_PROPERTY(int days READ days WRITE setDays NOTIFY kindChanged)
     Q_PROPERTY(QVariantList series READ series NOTIFY changed)
     Q_PROPERTY(QStringList labels READ labels NOTIFY changed)
-    // The account's target or the clinical limits as HealthLog gives them, for KanteLineChart
+    // The target range or limits HealthLog gives for the metric, for KanteLineChart
     // (thresholds): value, label, series (the line it is for).
     Q_PROPERTY(QVariantList limits READ limits NOTIFY changed)
     Q_PROPERTY(QString unit READ unit NOTIFY changed)

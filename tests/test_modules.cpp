@@ -331,6 +331,14 @@ private Q_SLOTS:
         f.calls.clear();
         f.units.resume();
         QVERIFY(f.calls.isEmpty());
+
+        // Signed out there is nobody to ask for.
+        f.units.reload();
+        f.next("GET", SystemPath).done(answer({}, 500));
+        f.session.logout();
+        f.calls.clear();
+        f.units.resume();
+        QVERIFY(f.calls.isEmpty());
     }
 
     void aModuleTheOperatorBlocksSaysSo()
