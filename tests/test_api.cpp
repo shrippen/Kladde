@@ -160,6 +160,33 @@ private Q_SLOTS:
         QVERIFY(s.referenceLines[0].upper);
     }
 
+    // GET /api/mood/analytics: every day of five years; the range and its figures are Kladde's.
+    void moodDaysOfARange()
+    {
+        const auto data = json(R"({"entries": [
+              {"date": "2001-03-01", "score": 1, "samples": 1},
+              {"date": "2001-03-05", "score": 3.5, "samples": 2},
+              {"date": "bad", "score": 2, "samples": 1},
+              {"date": "2001-03-06", "score": 5, "samples": 1}],
+            "summary": {"count": 4, "min": 1, "max": 5}})");
+        const Series s = parseMoodDays(data, QDate(2001, 3, 5));
+        QCOMPARE(s.kind, QStringLiteral("mood"));
+        QCOMPARE(s.unit, unitOf(QStringLiteral("mood")));
+        QCOMPARE(s.points.size(), 2);
+        QCOMPARE(s.points[0].at, QDate(2001, 3, 5).startOfDay());
+        QCOMPARE(s.points[0].value, 3.5);
+        QCOMPARE(s.count, 2);
+        QCOMPARE(s.mean, 4.25);
+        QCOMPARE(s.min, 3.5);
+        QCOMPARE(s.max, 5.0);
+        QVERIFY(!s.change);
+
+        const Series none = parseMoodDays(json(R"({"entries": []})"), QDate(2001, 3, 5));
+        QVERIFY(none.points.isEmpty());
+        QCOMPARE(none.count, 0);
+        QCOMPARE(none.mean, 0.0);
+    }
+
     void entryRanges()
     {
         QVERIFY(validateEntry(EntryKind::Weight, {{QStringLiteral("value"), 72.4}}).isEmpty());

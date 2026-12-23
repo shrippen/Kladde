@@ -81,30 +81,6 @@ void HealthLogClient::setToken(const QString &token)
     m_token = token;
 }
 
-QNetworkReply *HealthLogClient::get(const QString &path)
-{
-    QNetworkRequest req = apiRequest(m_server.resolved(QUrl(path)));
-    req.setRawHeader("Authorization", "Bearer " + m_token.toUtf8());
-    return m_nam->get(req);
-}
-
-void HealthLogClient::fetchMe()
-{
-    QNetworkReply *reply = get(QStringLiteral("/api/auth/me"));
-    connect(reply, &QNetworkReply::finished, this, [this, reply] {
-        reply->deleteLater();
-        const ApiReply r = readReply(reply);
-        const QString tz = r.data().toObject().value(QLatin1String("timezone")).toString();
-        const QTimeZone zone(tz.toUtf8());
-        if (r.status == HttpOk && zone.isValid()) {
-            Q_EMIT meReceived(true, zone, {});
-            return;
-        }
-        // A measurements:write token does not reach /api/auth/me (403 auth.scope.insufficient).
-        Q_EMIT meReceived(false, {}, r.error());
-    });
-}
-
 void HealthLogClient::postBatch(const Batch &batch)
 {
     QNetworkRequest req = apiRequest(m_server.resolved(QUrl(QStringLiteral("/api/measurements/batch"))));

@@ -12,6 +12,7 @@ import java.time.ZoneId
  *
  *   Health Connect ──read──▶ samples ──Mapper──▶ batches ──QueueStore──▶ Uploader ──▶ HealthLog
  *                     cursor ───────────────────────────────┘ (same transaction)
+ *                 ├──read──▶ sleep (SleepSource, own cursor) ──Mapper──▶ batches ─────┤
  *                 ├──read──▶ readings (ReadingSource, own cursor) ──Mapper──▶ batches ┤
  *                 └──read──▶ trainings (WorkoutSource, own cursor) ──▶ workout batches ┘
  */
@@ -143,10 +144,10 @@ class SyncRunner(
      */
     private fun describe(e: Exception): String {
         if (e is SecurityException) {
-            return "Health Connect: ${e.message ?: "no permission"}"
+            return SyncError.permission(e.message)
         }
         // Storing what was read encrypts it: that can fail too.
-        return keystoreError(e) ?: "Health Connect: ${e.javaClass.simpleName}: ${e.message ?: ""}".trimEnd(' ', ':')
+        return keystoreError(e) ?: SyncError.healthConnect(e)
     }
 
     companion object {

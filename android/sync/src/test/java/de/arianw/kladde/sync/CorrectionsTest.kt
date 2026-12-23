@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.health.connect.client.changes.Change
 import androidx.health.connect.client.changes.DeletionChange
 import androidx.health.connect.client.changes.UpsertionChange
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.BloodPressureRecord
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
@@ -12,8 +13,8 @@ import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
-import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Mass
 import androidx.health.connect.client.units.Pressure
 import androidx.test.core.app.ApplicationProvider
@@ -64,9 +65,8 @@ abstract class CorrectionsTest {
 
     /** [record] as written by [app] (Health Connect sets that itself), last at [modified]. */
     private fun <T : Record> by(app: String, record: T, modified: String = "01T00:00"): T {
-        fun put(field: String, value: Any) = Metadata::class.java.getDeclaredField(field).apply { isAccessible = true }.set(record.metadata, value)
-        put("dataOrigin", DataOrigin(app))
-        put("lastModifiedTime", at(modified))
+        FixtureRecords.withOrigin(record.metadata, app)
+        Metadata::class.java.getDeclaredField("lastModifiedTime").apply { isAccessible = true }.set(record.metadata, at(modified))
         return record
     }
 
@@ -107,7 +107,7 @@ abstract class CorrectionsTest {
             },
             workouts = { cursor, since, z, n ->
                 tell(WorkoutSource.TYPES)
-                WorkoutSource(phone.client).read(cursor, since, z, days, n, from::daysOf)
+                WorkoutSource(phone.client, allowed = WorkoutSource.OPTIONAL_STATS).read(cursor, since, z, days, n, from::daysOf)
             },
         )
     }
@@ -311,7 +311,7 @@ abstract class CorrectionsTest {
         server.version = "1.48.2"
         sync(weight("a", "04T07:00", 72.4), training("t", "04T07:00", "04T07:30"))
         assertEquals(emptyList<String>(), server.values)
-        assertEquals("HealthLog 1.48.2 is too old, 1.50 or newer is needed; what was read waits here", store.status().lastError)
+        assertEquals("sync.too_old|1.48.2|1.50", store.status().lastError)
 
         server.version = "1.50.0"
         sync()
@@ -603,6 +603,16 @@ abstract class CorrectionsTest {
         server.routes += "hc:t"
         phone.records += HeartRateRecord(at("04T07:10"), null, at("04T07:11"), null,
             listOf(HeartRateRecord.Sample(at("04T07:10"), 120)), Metadata.manualEntryWithId("late"))
+        store.resetCursor()
+        sync()
+        assertEquals(setOf("hc:t"), server.routes)
+    }
+
+    @Test
+    fun energyReadSinceAnUpdateLeavesASentTrainingAlone() {
+        sync(training("t", "04T07:00", "04T07:30"))
+        server.routes += "hc:t"
+        phone.records += ActiveCaloriesBurnedRecord(at("04T07:00"), null, at("04T07:30"), null, Energy.kilocalories(312.0), Metadata.manualEntryWithId("k"))
         store.resetCursor()
         sync()
         assertEquals(setOf("hc:t"), server.routes)

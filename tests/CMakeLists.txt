@@ -31,9 +31,11 @@ if(KLADDE_APP)
         add_test(NAME ${name} COMMAND ${name})
     endforeach()
 
-    qt_add_executable(test_syncbridge test_syncbridge.cpp syncbridge_fake.h syncbridge_fake.cpp ${app}/syncbridge.cpp)
+    qt_add_executable(test_syncbridge test_syncbridge.cpp syncbridge_fake.h syncbridge_fake.cpp ${app}/syncbridge.cpp ${app}/errors.cpp)
     target_include_directories(test_syncbridge PRIVATE ${app})
-    target_link_libraries(test_syncbridge PRIVATE Qt6::Core Qt6::Gui Qt6::Test)
+    target_link_libraries(test_syncbridge PRIVATE kladde-core Qt6::Gui Qt6::Test)
+    target_compile_definitions(test_syncbridge PRIVATE
+        KLADDE_SYNC_ERRORS="${PROJECT_SOURCE_DIR}/android/sync/src/main/java/de/arianw/kladde/sync/SyncError.kt")
     add_test(NAME test_syncbridge COMMAND test_syncbridge)
 
     qt_add_executable(test_serialqueue test_serialqueue.cpp ${app}/serialqueue.h ${app}/serialqueue.cpp)

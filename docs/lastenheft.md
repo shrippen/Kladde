@@ -71,7 +71,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 |---|---|---|---|---|
 | LF-10 | Muss | Berechtigungen je Datentyp, mit der Erklärung, die Health Connect verlangt. | ✓ | – |
 | LF-11 | Muss | Erstimport der Historie, Rückblick einstellbar. | ✓ | – |
-| LF-12 | Muss | Danach nur Änderungen, **mit** Löschungen und Korrekturen *(geändert)*: Was in Health Connect gelöscht oder geändert ist, ist es nach dem nächsten Lauf auch in HealthLog. Ausnahme: Einzelwerte, die HealthLog schon zu einem Mittel zusammengefasst hat (Atemfrequenz nach rund zwei Tagen, SpO₂ nach 90 Tagen), später gelieferter Puls, Schritte und Strecke eines Trainings, und was gelöscht wird, während Kladde abgemeldet ist oder 30 Tage nicht lief. Offen: was vor 0.3 oder vor einer neuen Anmeldung gesendet und dazwischen korrigiert wurde. | ◐ | 1 |
+| LF-12 | Muss | Danach nur Änderungen, **mit** Löschungen und Korrekturen *(geändert)*: Was in Health Connect gelöscht oder geändert ist, ist es nach dem nächsten Lauf auch in HealthLog. Ausnahme: Einzelwerte, die HealthLog schon zu einem Mittel zusammengefasst hat (Atemfrequenz nach rund zwei Tagen, SpO₂ nach 90 Tagen), später gelieferter Puls, Schritte, Strecke und Energie eines Trainings, und was gelöscht wird, während Kladde abgemeldet ist oder 30 Tage nicht lief. Offen: was vor 0.3 oder vor einer neuen Anmeldung gesendet und dazwischen korrigiert wurde. | ◐ | 1 |
 | LF-13 | Muss | Hintergrundlauf mit einstellbarem Abstand, dazu „Jetzt abgleichen“. | ✓ | – |
 | LF-14 | Muss | Schritte, Strecke, aktive Energie, Stockwerke, Puls, Ruhepuls, Schlaf mit Phasen, Training, Gewicht, Körperfett, Magermasse, Blutdruck, Blutzucker, SpO₂, HRV, Atemfrequenz, VO₂max, Körpertemperatur. | ✓ | – |
 | LF-15 | Muss | Nichts zählt doppelt. Tagessummen rechnet Health Connect nach seiner App-Reihenfolge; bei sich überschneidenden Nächten und Trainings und bei Einzelwerten zweier Apps, höchstens eine Minute auseinander, gilt die Reihenfolge in Kladde, auch wenn die vorrangige App erst nach dem Senden liefert. Offen: eine Nacht oder ein Training, das vor 0.3 oder vor einer neuen Anmeldung gesendet wurde und das eine später gelieferte vorrangige App verdrängt; beim erneuten Lesen ein Einzelwert aus einer Reihe mehrerer Apps, die am Anfang des Rückblicks länger als fünf Minuten keine Lücke hat. | ◐ | 1 |
@@ -134,7 +134,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 
 | Id | Prio | Anforderung | Stand | Stufe |
 |---|---|---|---|---|
-| LF-31 | Muss | Verlauf je Messgröße *(geändert)*: jede, zu der es Daten gibt, von Tag bis „alles“; Achsen, Legende, Wert beim Antippen, Zielbereich des Servers. Heute sieben Messgrößen, Woche bis Jahr. | ◐ | 3 |
+| LF-31 | Muss | Verlauf je Messgröße *(geändert)*: jede, zu der es Daten gibt, von Tag bis „alles“; Achsen, Legende, Wert beim Antippen, Zielbereich des Servers. Heute dreizehn Messgrößen, Woche bis Jahr. | ◐ | 3 |
 | LF-32 | Muss | Schlaf der Nacht als Hypnogramm (Wach, REM, Leicht, Tief) mit Dauer je Phase; Schlafrhythmus. | ○ | 3 |
 | LF-42 | Soll | Werte des Servers (Gesundheit, Schlaf, Bereitschaft, Erholung, Belastung) als Ring, je mit einer Seite: Bestandteile und Verlauf. | ○ | 3 |
 | LF-43 | Soll | Trainings: Liste, Kalender, Einzelansicht mit Pulsverlauf. | ○ | 3 |
@@ -161,7 +161,7 @@ Vor allem zum Lesen. Pflegen geht, wo genannt; sonst führt ein Verweis in die W
 | Id | Prio | Anforderung | Stand | Stufe |
 |---|---|---|---|---|
 | LF-80 | Soll | Neues vom Server (fällige Vorsorge, Termine, stockende Quellen) holt der Hintergrundlauf und meldet es einmal. Kein Push-Dienst. Dosis-Erinnerungen (LF-52) hängen nicht davon ab. | ○ | 2 |
-| LF-81 | Muss | Benachrichtigungen je Art abschaltbar. Auf dem Sperrbildschirm standardmäßig ohne Medikamentennamen und Werte. | ○ | 2 |
+| LF-81 | Muss | Benachrichtigungen je Art abschaltbar. Auf dem Sperrbildschirm standardmäßig ohne Medikamentennamen und Werte. | ◐ | 2 |
 | LF-82 | Soll | Android-Widgets: nächste Dosis mit „Genommen“, eine Messgröße, Schnellerfassung. | ○ | 6 |
 | LF-83 | Soll | App-Sperre mit Fingerabdruck, Gesicht oder Geräte-PIN; gesperrt zeigt auch die App-Übersicht nichts. Aktionen in Benachrichtigungen bleiben möglich. | ○ | 6 |
 | LF-84 | Soll | Hinweis auf eine neue Version von Kladde; abschaltbar. | ○ | 6 |

@@ -116,7 +116,7 @@ class SqliteQueueStoreTest {
             val status = SyncRunner(it, offline).run({ _, _, _ ->
                 DayTotalSource.Read(emptyList(), null, emptyMap())
             }, Trigger.MANUAL, now)
-            assertEquals("Android Keystore: KeyStoreException: locked", status.lastError)
+            assertEquals("sync.keystore|KeyStoreException: locked", status.lastError)
             assertEquals(1, it.pendingCount())
         }
     }
@@ -129,8 +129,8 @@ class SqliteQueueStoreTest {
             val weight = JSONObject().put("hkIdentifier", Mapper.identifier(Kind.WEIGHT))
             it.enqueue(Batches.make(listOf(weight, weight), Trigger.MANUAL, max = 1), "cursor", emptyMap(), emptyMap())
             val result = Uploader(it) { _, _, _ -> locked = true; Response(422, "{}") }.flush(now)
-            assertEquals("Android Keystore: KeyStoreException: locked", result.error)
-            assertEquals(mapOf(Topic.WEIGHT to "HTTP 422"), result.refused)
+            assertEquals("sync.keystore|KeyStoreException: locked", result.error)
+            assertEquals(mapOf(Topic.WEIGHT to "sync.http|422|"), result.refused)
         }
     }
 
@@ -145,6 +145,7 @@ class SqliteQueueStoreTest {
             }, Trigger.MANUAL, now)
             assertNull(status.lastSuccess)
             assertEquals(Uploader.QUEUE_LOST, status.lastError)
+            assertEquals("sync.queue_lost", status.lastError)
         }
     }
 
@@ -153,7 +154,7 @@ class SqliteQueueStoreTest {
         SqliteQueueStore(context, Seal { throw KeyStoreException("locked") }).use {
             val read = DayTotalSource.Read(listOf(Sample(Kind.STEPS, "kladde-test-1", "test.example.app", now.minusSeconds(60), now, 10.0)), "cursor", emptyMap())
             val status = SyncRunner(it, offline).run({ _, _, _ -> read }, Trigger.MANUAL, now)
-            assertEquals("Android Keystore: KeyStoreException: locked", status.lastError)
+            assertEquals("sync.keystore|KeyStoreException: locked", status.lastError)
             assertNull(it.cursor())
         }
     }

@@ -24,7 +24,7 @@ App; sahen zwei dieselbe Nacht, gilt die erste in Kladdes Reihenfolge (Pebble-Ap
 | Herzfrequenz | Puls | 10-Minuten-Blöcke mit Mittel, Minimum und Maximum |
 | Ruhepuls, Gewicht, Körperfett, Magermasse, Blutdruck, Blutzucker, Sauerstoffsättigung, HRV (RMSSD), Atemfrequenz, VO₂max, Körpertemperatur | dasselbe | ein Eintrag je Messung, von jeder App |
 | Schlaf mit Phasen | Schlaf | Minuten je Phase (wach, Kern, tief, REM); gesendet vier Stunden nach dem Ende der Nacht, damit die der Uhr da ist |
-| Training (Freeletics, Pebble-App, Google Fit …) | Workout | Sportart, Zeit, Pause, Puls, Schritte; Abschnitte eines Trainings (Freeletics) als eines; bei Überschneidung gilt die App, die vorne steht (Freeletics, Pebble-App, Google Fit; änderbar unter „Mehr“); gesendet zwei Stunden nach dem Ende |
+| Training (Freeletics, Pebble-App, Google Fit …) | Workout | Sportart, Zeit, Pause, Puls, Schritte, Strecke, aktive Energie (wenn erlaubt); Abschnitte eines Trainings (Freeletics) als eines; bei Überschneidung gilt die App, die vorne steht (Freeletics, Pebble-App, Google Fit; änderbar unter „Mehr“); gesendet zwei Stunden nach dem Ende |
 
 ## Die App
 
@@ -58,8 +58,8 @@ Anforderungen: [lastenheft.md](lastenheft.md), Plan: [plan.md](plan.md).
 ## Installieren
 
 Die APK aus dem [neuesten Release](https://github.com/shrippen/Kladde/releases/latest). Braucht Android 14 oder neuer
-auf einem Telefon mit 64-Bit-ARM, die Pebble-App, die nach Health Connect schreibt, und HealthLog 1.46 oder neuer. In
-der App: Server eingeben, anmelden, Health Connect erlauben.
+auf einem Telefon mit 64-Bit-ARM, mindestens eine App, die nach Health Connect schreibt (Pebble-App, Sleep as Android,
+Freeletics …), und HealthLog 1.46 oder neuer. In der App: Server eingeben, anmelden, Health Connect erlauben.
 
 ## Entwicklung
 

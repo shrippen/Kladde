@@ -53,7 +53,7 @@ Kirigami.ScrollablePage {
         QQC2.Label {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: qsTr("For what will be due: doses, measurements, a sync that stopped. This version sends none yet.")
+            text: qsTr("For what will be due: doses, measurements, a sync that stopped.")
         }
         KanteButton {
             Layout.fillWidth: true
@@ -73,8 +73,8 @@ Kirigami.ScrollablePage {
             title: qsTr("Days to read back")
             hint: qsTr("How much of what is there already goes to HealthLog.")
             KanteSpinBox {
-                from: 1
-                to: 365
+                from: sync.backfillMin
+                to: sync.backfillMax
                 value: sync.backfillDays
                 onValueModified: sync.readBack(value)
             }

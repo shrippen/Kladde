@@ -15,6 +15,8 @@ inline QString device;
 // What KladdeSync's statusJson and permissionsJson answer; refresh() reads them.
 inline QByteArray status;
 inline QByteArray permissions;
+// What limitsJson answers, not the module's numbers: the app has none of its own.
+inline QByteArray limits = R"({"interval": {"min": 20, "max": 200, "step": 20}, "backfill": {"min": 2, "max": 90}})";
 inline int refreshes = 0;
 inline int syncs = 0;
 inline int readAgains = 0;

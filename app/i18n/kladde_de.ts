@@ -340,6 +340,82 @@
         <source>Error: %1</source>
         <translation>Fehler: %1</translation>
     </message>
+    <message>
+        <location filename="../errors.cpp" line="34"/>
+        <source>HealthLog does not let this account upload (%1). Check the account&apos;s rights in HealthLog.</source>
+        <translation>HealthLog lässt dieses Konto nichts hochladen (%1). Prüfe die Rechte des Kontos in HealthLog.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="36"/>
+        <source>HealthLog is still busy with the last upload. Kladde tries again by itself.</source>
+        <translation>HealthLog ist noch mit dem letzten Hochladen beschäftigt. Kladde versucht es von selbst erneut.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="38"/>
+        <source>HealthLog refused some values (%1). They are not sent again.</source>
+        <translation>HealthLog hat Werte abgelehnt (%1). Sie werden nicht noch einmal geschickt.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="40"/>
+        <source>HealthLog is asked too often. Kladde tries again by itself.</source>
+        <translation>HealthLog wird zu oft gefragt. Kladde versucht es von selbst erneut.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="50"/>
+        <source>HealthLog refused the upload (%1). What was read waits here.</source>
+        <translation>HealthLog hat das Hochladen abgelehnt (%1). Das Gelesene wartet hier.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="52"/>
+        <source>The server refused the upload. Something other than HealthLog may have answered (HTTP %1).</source>
+        <translation>Der Server hat das Hochladen abgelehnt. Vielleicht hat etwas anderes als HealthLog geantwortet (HTTP %1).</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="108"/>
+        <source>The server&apos;s certificate is not accepted. Check whether it has expired or is not trusted by this phone.</source>
+        <translation>Das Zertifikat des Servers wird nicht angenommen. Prüfe, ob es abgelaufen ist oder dieses Telefon ihm nicht vertraut.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="98"/>
+        <source>No connection to the server. Kladde tries again by itself.</source>
+        <translation>Keine Verbindung zum Server. Kladde versucht es von selbst erneut.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="104"/>
+        <source>Kladde may not read everything it needs from Health Connect. Allow it in Health Connect&apos;s settings.</source>
+        <translation>Kladde darf nicht alles Nötige aus Health Connect lesen. Erlaube es in den Einstellungen von Health Connect.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="107"/>
+        <source>Health Connect could not be read. Kladde tries again at the next sync. (%1)</source>
+        <translation>Health Connect ließ sich nicht lesen. Kladde versucht es beim nächsten Abgleich erneut. (%1)</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="110"/>
+        <source>Android&apos;s key store did not work. Kladde tries again at the next sync; if this stays, restart the phone. (%1)</source>
+        <translation>Der Schlüsselspeicher von Android hat nicht funktioniert. Kladde versucht es beim nächsten Abgleich erneut; bleibt das so, starte das Telefon neu. (%1)</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="114"/>
+        <source>Android lost the key of the waiting values. The next sync reads the last days again; older waiting values are lost.</source>
+        <translation>Android hat den Schlüssel der wartenden Werte verloren. Der nächste Abgleich liest die letzten Tage erneut; ältere wartende Werte sind verloren.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="118"/>
+        <source>HealthLog %1 is too old. Update the server to %2 or newer; what was read waits here.</source>
+        <extracomment>%1: the server&apos;s version, %2: the oldest one Kladde works with</extracomment>
+        <translation>HealthLog %1 ist zu alt. Aktualisiere den Server auf %2 oder neuer; das Gelesene wartet hier.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="122"/>
+        <source>The upload is waiting to be tried again. Kladde does that by itself.</source>
+        <translation>Das Hochladen wartet auf einen neuen Versuch. Kladde macht das von selbst.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="125"/>
+        <source>Values HealthLog could not save: %1. Kladde sends them again by itself.</source>
+        <translation>Werte, die HealthLog nicht speichern konnte: %1. Kladde schickt sie von selbst erneut.</translation>
+    </message>
 </context>
 <context>
     <name>History</name>
@@ -948,9 +1024,9 @@
         <translation>Alle</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="184"/>
-        <source>Minutes between background runs; Android allows 15 at the least.</source>
-        <translation>Minuten zwischen zwei Läufen im Hintergrund; Android erlaubt mindestens 15.</translation>
+        <location filename="../qml/MoreView.qml" line="158"/>
+        <source>Minutes between background runs; Android allows %1 at the least.</source>
+        <translation>Minuten zwischen zwei Läufen im Hintergrund; Android erlaubt mindestens %1.</translation>
     </message>
     <message>
         <location filename="../qml/MoreView.qml" line="195"/>
@@ -1041,6 +1117,16 @@
         <location filename="../qml/MoreView.qml" line="327"/>
         <source>%1 entries are not in HealthLog yet. Signing out deletes them from this device.</source>
         <translation>%1 Einträge sind noch nicht in HealthLog. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="294"/>
+        <source>Changes from Health Connect that are not in HealthLog yet: %1. Signing out drops them from this device.</source>
+        <translation>Änderungen aus Health Connect, die noch nicht in HealthLog sind: %1. Beim Abmelden verfallen sie auf diesem Gerät.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="327"/>
+        <source>Changes from Health Connect may still wait here, but the queue cannot be read right now. Signing out drops them from this device.</source>
+        <translation>Hier warten vielleicht noch Änderungen aus Health Connect, die Warteschlange lässt sich aber gerade nicht lesen. Beim Abmelden verfallen sie auf diesem Gerät.</translation>
     </message>
 </context>
 <context>

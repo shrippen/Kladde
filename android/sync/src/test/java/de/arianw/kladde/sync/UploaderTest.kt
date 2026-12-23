@@ -8,11 +8,14 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.EOFException
 import java.io.IOException
+import java.security.cert.CertificateException
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import javax.net.ssl.SSLHandshakeException
 
 abstract class UploaderTest {
 
@@ -64,7 +67,7 @@ abstract class UploaderTest {
         assertEquals("token-1", store.cursor())
         assertNull(store.cursor(Stream.WORKOUTS))
         assertEquals(1, store.pendingCount())
-        assertEquals("Health Connect: READ_EXERCISE", status.lastError)
+        assertEquals("sync.permission|READ_EXERCISE", status.lastError)
     }
 
     @Test
@@ -105,7 +108,7 @@ abstract class UploaderTest {
         val result = Uploader(store) { _, _, _ -> Response(401, """{"meta":{"errorCode":"auth.invalid"}}""") }.flush(now)
 
         assertEquals(Uploader.Outcome.AUTH_FAILED, result.outcome)
-        assertEquals("HTTP 401 auth.invalid", result.error)
+        assertEquals("sync.http|401|auth.invalid", result.error)
         assertEquals(3, store.pendingCount())
     }
 
@@ -119,10 +122,43 @@ abstract class UploaderTest {
             val result = Uploader(store) { _, _, _ -> calls++; Response(status, "<html>not here</html>") }.flush(now)
 
             assertEquals(Uploader.Outcome.STOPPED, result.outcome)
-            assertEquals("HTTP $status", result.error)
+            assertEquals("sync.http|$status|", result.error)
             assertEquals(1, calls)
             assertEquals(700, store.pendingCount())
         }
+    }
+
+    @Test
+    fun aRefusedCertificateIsNoLostConnection() {
+        val store = newStore()
+        store.enqueue(Batches.make(entries(1), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
+        fun handshake(cause: Exception) = SSLHandshakeException("health.example.org").apply { initCause(cause) }
+        val refused = Uploader(store) { _, _, _ -> throw handshake(CertificateException("expired")) }
+        assertEquals("sync.certificate", refused.flush(now).error)
+
+        // The connection broke in the middle of the handshake: Java throws the same.
+        val broken = Uploader(store) { _, _, _ -> throw handshake(EOFException()) }
+        assertEquals("sync.offline", broken.flush(now.plus(Uploader.LAST_RETRY)).error)
+    }
+
+    @Test
+    fun noAnswerNamesNoServer() {
+        // IOException texts carry the host name (NF-12): none of it reaches the status.
+        val store = newStore()
+        store.enqueue(Batches.make(entries(1), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
+        val unreachable = object : Transport {
+            override fun postBatch(target: Target, body: String, key: String) = ok(1)
+            override fun version(): Response = throw IOException("Unable to resolve host \"health.example.org\"")
+        }
+        assertEquals("sync.offline", Uploader(store, unreachable).flush(now).error)
+        assertEquals("sync.offline", Uploader(store) { _, _, _ -> throw IOException("health.example.org refused") }.flush(now).error)
+    }
+
+    @Test
+    fun aDetailShiftsNoField() {
+        // Only the last field may hold the separator: it takes the rest.
+        assertEquals("sync.too_old|1.0/x|1.50", SyncError.tooOld("1.0|x", "1.50"))
+        assertEquals("sync.permission|a|b", SyncError.permission("a|b"))
     }
 
     @Test
@@ -140,6 +176,7 @@ abstract class UploaderTest {
         assertEquals(emptyList<String>(), sent)
         assertEquals(Uploader.Outcome.RETRY_LATER, result.outcome)
         assertEquals(Uploader.WAITING, result.error)
+        assertEquals("sync.waiting", result.error)
 
         Uploader(store) { _, _, key -> sent += key; ok(1) }.flush(now.plus(Duration.ofMinutes(2)))
         assertEquals(a[0].key, sent.first())
@@ -158,6 +195,7 @@ abstract class UploaderTest {
         }.flush(now)
 
         assertEquals(Uploader.Outcome.RETRY_LATER, result.outcome)
+        assertEquals("sync.entries_failed|1", result.error)
         assertEquals(2, result.uploaded)
         assertEquals(1, store.pendingCount())
         assertNull("in backoff", store.next(now))
@@ -226,7 +264,7 @@ abstract class UploaderTest {
 
         assertEquals("t0", store.cursor())
         assertEquals(0, store.pendingCount())
-        assertEquals("Health Connect: IllegalStateException: rate limited", status.lastError)
+        assertEquals("sync.health_connect|IllegalStateException: rate limited", status.lastError)
         assertNull(status.lastSuccess)
     }
 
@@ -246,6 +284,7 @@ abstract class UploaderTest {
         }.flush(now)
 
         assertEquals(2, calls)
+        assertEquals("sync.http|422|", result.error)
         assertEquals(2, result.uploaded)
         assertEquals(0, store.pendingCount())
     }
@@ -290,7 +329,7 @@ abstract class UploaderTest {
         assertEquals(setOf(day), store.daysOf("s1"))
         assertEquals(now, status.lastRun)
         assertNull(status.lastSuccess)
-        assertTrue(status.lastError!!.startsWith("no connection"))
+        assertEquals("sync.offline", status.lastError)
     }
 
     @Test
@@ -324,7 +363,7 @@ abstract class UploaderTest {
         run(Response(0, "offline"))
         // No night came yet: its failed source is the error of the run, not a line here.
         assertEquals(listOf("steps 1 null", "workouts 1 null", "bloodPressure 2 null"), lines())
-        assertEquals("Health Connect: IllegalStateException: busy", store.status().errors[Topic.SLEEP])
+        assertEquals("sync.health_connect|IllegalStateException: busy", store.status().errors[Topic.SLEEP])
 
         // Refused for good: the error stands at the kind it names.
         while (store.pendingCount() > 0) {
@@ -338,7 +377,7 @@ abstract class UploaderTest {
                 ok(2)
             }
         }.flush(now).refused
-        assertEquals(mapOf(Topic.BLOOD_PRESSURE to "HTTP 422"), refused)
+        assertEquals(mapOf(Topic.BLOOD_PRESSURE to "sync.http|422|"), refused)
     }
 
     /** Dropped for good: said until the kind comes through again, not only until the next run. */
@@ -355,8 +394,8 @@ abstract class UploaderTest {
             return KladdeSync.kindsJson(store).getJSONObject(0).opt("error")
         }
 
-        assertEquals("HTTP 422", run(listOf(700.0), Response(422, "{}")))
-        assertEquals("HTTP 422", run(emptyList(), ok(0)))
+        assertEquals("sync.http|422|", run(listOf(700.0), Response(422, "{}")))
+        assertEquals("sync.http|422|", run(emptyList(), ok(0)))
         assertEquals(JSONObject.NULL, run(listOf(70.0), ok(1)))
     }
 
@@ -447,6 +486,6 @@ abstract class UploaderTest {
         assertNull(store.cursor(Stream.SLEEP))
         assertEquals("Weight|r1", store.cursor(Stream.READINGS))
         assertEquals("workouts-1", store.cursor(Stream.WORKOUTS))
-        assertEquals("Health Connect: READ_SLEEP", status.lastError)
+        assertEquals("sync.permission|READ_SLEEP", status.lastError)
     }
 }

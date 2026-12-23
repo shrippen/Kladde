@@ -5,6 +5,7 @@
 
 void SyncBridge::platformInit()
 {
+    applyLimits(FakeSync::limits);
 }
 
 bool SyncBridge::available() const

@@ -199,6 +199,50 @@ private Q_SLOTS:
         QCOMPARE(f.history.series().value(0).toList(), QVariantList({96.0}));
     }
 
+    // HealthLog gives the mood as one mean per day, all days, on a path of its own.
+    void theMoodHasAHistory()
+    {
+        Fixture f;
+        const auto analytics = QStringLiteral("/api/mood/analytics");
+        const QDate today = QDate::currentDate();
+        const auto days = [&today](const QList<QPair<int, double>> &scores) {
+            QJsonArray entries;
+            for (const auto &[back, score] : scores) {
+                entries << QJsonObject{{QStringLiteral("date"), today.addDays(-back).toString(Qt::ISODate)},
+                                       {QStringLiteral("score"), score}, {QStringLiteral("samples"), 1}};
+            }
+            return answer({{QStringLiteral("entries"), entries}});
+        };
+        const auto chart = [&f] {
+            QStringList out;
+            for (const QVariant &v : f.history.series().value(0).toList()) {
+                out << v.toString();
+            }
+            return QStringLiteral("%1 | %2 of %3 waiting").arg(out.join(QLatin1Char(' '))).arg(f.history.waiting()).arg(f.history.count());
+        };
+        f.signIn();
+        f.name(QStringLiteral("weber"));
+        f.history.setKind(QStringLiteral("mood"));
+        QCOMPARE(f.history.kind(), QStringLiteral("mood"));
+        const Call first = f.next("GET", analytics);
+        QCOMPARE(first.path, analytics);
+        first.done(days({{100, 1}, {1, 3}}));
+        QCOMPARE(chart(), QStringLiteral("3 | 0 of 1 waiting"));
+
+        // Waits, then sent: shown until an answer asked for after that, which has it in the day's mean.
+        f.entry.save(EntryKind::Mood, {{QStringLiteral("value"), 5}}, QDateTime::currentDateTime(), {});
+        QCOMPARE(chart(), QStringLiteral("3 5 | 1 of 2 waiting"));
+        f.next("POST", QStringLiteral("/api/mood-entries")).done(answer({}));
+        QCOMPARE(chart(), QStringLiteral("3 5 | 1 of 2 waiting"));
+        f.next("GET", analytics).done(days({{100, 1}, {1, 3}, {0, 5}}));
+        QCOMPARE(chart(), QStringLiteral("3 5 | 0 of 2 waiting"));
+
+        // A longer range takes the older days from the same answer.
+        f.history.setDays(182);
+        f.next("GET", analytics).done(days({{100, 1}, {1, 3}, {0, 5}}));
+        QCOMPARE(chart(), QStringLiteral("1 3 5 | 0 of 3 waiting"));
+    }
+
     // HealthLog has no card for it: a tile would vanish once the value is sent.
     void aKindWithoutACardGetsNoTile()
     {

@@ -1,12 +1,14 @@
 package de.arianw.kladde.sync
 
+import androidx.health.connect.client.changes.DeletionChange
 import androidx.health.connect.client.records.SleepSessionRecord
-import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.records.metadata.Metadata
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 class SleepSourceTest {
@@ -17,17 +19,9 @@ class SleepSourceTest {
     private fun night(id: String, app: String, from: String, to: String) = SleepSessionRecord(
         Instant.parse(from), null, Instant.parse(to), null,
         metadata = Metadata.autoRecordedWithId(id, androidx.health.connect.client.records.metadata.Device(type = 0)).let {
-            withOrigin(it, app)
+            FixtureRecords.withOrigin(it, app)
         },
     )
-
-    // Metadata's origin is set by Health Connect; the tests need one per app.
-    private fun withOrigin(m: Metadata, app: String): Metadata {
-        val field = Metadata::class.java.getDeclaredField("dataOrigin")
-        field.isAccessible = true
-        field.set(m, DataOrigin(app))
-        return m
-    }
 
     private val pebble = night("p", RecordSamples.PEBBLE_APP, "2026-10-31T22:00:00Z", "2026-11-01T05:00:00Z")
     private val phone = night("s", SleepSource.SLEEP_AS_ANDROID_APP, "2026-10-31T21:50:00Z", "2026-11-01T05:10:00Z")
@@ -92,5 +86,80 @@ class SleepSourceTest {
         val longer = night("s", SleepSource.SLEEP_AS_ANDROID_APP, "2026-10-31T22:50:00Z", "2026-11-01T07:30:00Z")
         val ranking = Ranking(SleepSource.DEFAULT_ORDER).changed(listOf(SleepSource.SLEEP_AS_ANDROID_APP, RecordSamples.PEBBLE_APP), Instant.parse("2026-11-01T07:15:00Z"))
         assertEquals(setOf("p"), ids(listOf(watch, longer), Instant.parse("2026-11-01T11:30:00Z"), ranking))
+    }
+
+    @Test
+    fun theFirstReadTakesTheWindowAfterTheToken() = runBlocking {
+        val fake = FakeHealthConnect()
+        fake.records = listOf(pebble)
+
+        // The night began before the window's only day, 1.11.
+        val read = SleepSource(fake.client).read(null, null, zone, 1, morning)
+
+        assertEquals(listOf("getChangesToken", "readRecords"), fake.calls)
+        assertEquals(Instant.parse("2026-10-30T23:00:00Z") to morning, fake.ranges.single())
+        assertEquals(setOf(LocalDate.parse("2026-10-31"), LocalDate.parse("2026-11-01")), read.days["p"])
+        assertEquals("token-new", read.cursor)
+    }
+
+    @Test
+    fun aDeletionFreesTheDaysOfTheRecord() = runBlocking {
+        val fake = FakeHealthConnect()
+        fake.changes = listOf(DeletionChange("d"))
+
+        val read = SleepSource(fake.client).read("token-old", morning, zone, 1, morning) { setOf(LocalDate.parse("2026-10-20")) }
+
+        assertEquals(listOf("token-old"), fake.tokens)
+        assertTrue("getChangesToken" !in fake.calls)
+        assertEquals(setOf("d"), read.gone)
+        assertEquals("token-next", read.cursor)
+        // A day before the freed one, in Berlin (summer time).
+        assertEquals(Instant.parse("2026-10-18T22:00:00Z"), fake.ranges.single().first)
+    }
+
+    @Test
+    fun anExpiredTokenReadsTheWindowAgain() = runBlocking {
+        val fake = FakeHealthConnect()
+        fake.tokenExpired = true
+        fake.records = listOf(pebble)
+
+        val read = SleepSource(fake.client).read("token-old", morning, zone, 2, morning)
+
+        assertEquals(setOf("p"), read.samples.map { it.id }.toSet())
+        assertEquals("token-new", read.cursor)
+    }
+
+    @Test
+    fun aCursorMarkedAgainTellsWhatWasDeleted() = runBlocking {
+        val fake = FakeHealthConnect()
+        fake.changes = listOf(DeletionChange("d"))
+        fake.records = listOf(pebble)
+
+        val read = SleepSource(fake.client).read(Cursor.again("token-old"), morning, zone, 2, morning)
+
+        assertEquals(listOf("token-old"), fake.tokens)
+        assertEquals(setOf("d"), read.gone)
+        assertEquals(setOf("p"), read.samples.map { it.id }.toSet())
+        assertEquals("token-new", read.cursor)
+    }
+
+    @Test
+    fun aHeldNightGoesEvenDaysLater() = runBlocking {
+        val fake = FakeHealthConnect()
+        fake.records = listOf(phone)
+
+        val next = SleepSource(fake.client).read("token-old", Instant.parse("2026-11-01T06:30:00Z"), zone, 1, Instant.parse("2026-11-05T12:00:00Z"))
+
+        assertEquals(setOf("s"), next.samples.map { it.id }.toSet())
+    }
+
+    @Test
+    fun theAppsThatWroteSleep() = runBlocking {
+        val fake = FakeHealthConnect()
+        fake.records = listOf(pebble, phone)
+
+        val apps = SleepSource(fake.client).apps(Instant.parse("2026-10-01T00:00:00Z"), morning)
+
+        assertEquals(setOf(RecordSamples.PEBBLE_APP, SleepSource.SLEEP_AS_ANDROID_APP), apps)
     }
 }

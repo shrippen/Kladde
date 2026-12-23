@@ -181,11 +181,11 @@ QQC2.ScrollView {
             KanteSettingRow {
                 Layout.fillWidth: true
                 title: qsTr("Every")
-                hint: qsTr("Minutes between background runs; Android allows 15 at the least.")
+                hint: qsTr("Minutes between background runs; Android allows %1 at the least.").arg(sync.intervalMin)
                 KanteSpinBox {
-                    from: 15
-                    to: 24 * 60
-                    stepSize: 15
+                    from: sync.intervalMin
+                    to: sync.intervalMax
+                    stepSize: sync.intervalStep
                     value: sync.intervalMinutes
                     onValueModified: sync.intervalMinutes = value
                 }
@@ -195,8 +195,8 @@ QQC2.ScrollView {
                 title: qsTr("Days to read back")
                 hint: qsTr("On the first run and after reading again.")
                 KanteSpinBox {
-                    from: 1
-                    to: 365
+                    from: sync.backfillMin
+                    to: sync.backfillMax
                     value: sync.backfillDays
                     onValueModified: sync.backfillDays = value
                 }
@@ -294,19 +294,59 @@ QQC2.ScrollView {
         KanteButton {
             text: qsTr("Sign out")
             emphasis: KanteButton.Emphasis.Destructive
-            onClicked: {
-                if (entry.open.length > 0 || entry.locked || entry.lost) {
-                    signOutDialog.open()
-                } else {
-                    account.logout()
-                }
-            }
+            enabled: !signOutDialog.asking
+            onClicked: signOutDialog.ask()
         }
     }
 
     // Signing out deletes what waits (NF-02): not without a word.
     KanteDialog {
         id: signOutDialog
+
+        // The queue is read first: a run in the background may have filled it since.
+        property bool asking: false
+        // Both as of the tap: what waits may be sent while the dialog is open.
+        property bool entriesWait: false
+        property string question: ""
+
+        function ask() {
+            asking = true
+            sync.refresh()
+        }
+
+        function answer(queue) {
+            asking = false
+            entriesWait = entry.open.length > 0 || entry.locked || entry.lost
+            question = [entriesText(), syncText(queue)].filter(t => t.length > 0).join("\n\n")
+            if (question.length > 0) {
+                open()
+            } else {
+                account.logout()
+            }
+        }
+
+        function entriesText() {
+            if (!entriesWait) {
+                return ""
+            }
+            if (entry.locked || entry.lost) {
+                return qsTr("Entries that are not in HealthLog yet may lie here, but cannot be read right now. Signing out deletes them from this device.")
+            }
+            return entry.open.length === 1
+                ? qsTr("An entry is not in HealthLog yet. Signing out deletes it from this device.")
+                : qsTr("%1 entries are not in HealthLog yet. Signing out deletes them from this device.").arg(entry.open.length)
+        }
+
+        // Queued deletions count too: only what goes from this device is said.
+        function syncText(queue) {
+            if (queue === SyncBridge.Unreadable) {
+                return qsTr("Changes from Health Connect may still wait here, but the queue cannot be read right now. Signing out drops them from this device.")
+            }
+            return sync.pending > 0
+                ? qsTr("Changes from Health Connect that are not in HealthLog yet: %1. Signing out drops them from this device.").arg(sync.pending)
+                : ""
+        }
+
         parent: QQC2.Overlay.overlay
         anchors.centerIn: parent
         size: KanteDialog.Size.Small
@@ -314,17 +354,19 @@ QQC2.ScrollView {
         modal: true
         title: qsTr("Sign out?")
         standardButtons: QQC2.Dialog.Ok | QQC2.Dialog.Cancel
-        acceptText: qsTr("Sign out and delete")
+        acceptText: entriesWait ? qsTr("Sign out and delete") : qsTr("Sign out")
         onAccepted: account.logout()
 
         QQC2.Label {
             width: parent.width
             wrapMode: Text.Wrap
-            text: entry.locked || entry.lost
-                  ? qsTr("Entries that are not in HealthLog yet may lie here, but cannot be read right now. Signing out deletes them from this device.")
-                  : entry.open.length === 1
-                  ? qsTr("An entry is not in HealthLog yet. Signing out deletes it from this device.")
-                  : qsTr("%1 entries are not in HealthLog yet. Signing out deletes them from this device.").arg(entry.open.length)
+            text: signOutDialog.question
+        }
+
+        Connections {
+            target: sync
+            enabled: signOutDialog.asking
+            function onRefreshed(queue) { signOutDialog.answer(queue) }
         }
     }
 }

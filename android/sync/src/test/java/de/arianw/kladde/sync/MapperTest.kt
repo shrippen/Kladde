@@ -2,7 +2,6 @@ package de.arianw.kladde.sync
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -25,8 +24,7 @@ class MapperTest {
     @Test
     fun matchesTheSharedFixture() {
         // The same input and expectation as core (tests/test_mapper.cpp): both sides map alike.
-        val parsed = ExchangeJson.parse(fixture("pebble-day.json"))
-        assertEquals(2, parsed.warnings.size)
+        val parsed = FixtureRecords.read(fixture("pebble-day.json"))
 
         val expected = JSONObject(fixture("pebble-day.expected.json"))
         val zone = ZoneId.of(expected.getString("zone"))
@@ -40,9 +38,8 @@ class MapperTest {
     @Test
     fun readingsMatchTheSharedFixture() {
         // Weight, blood pressure, SpO₂ … of any app, in HealthKit's units; half a blood pressure is none.
-        val parsed = ExchangeJson.parse(fixture("readings.json"))
-        assertEquals(1, parsed.warnings.size)
-        assertTrue(parsed.warnings[0].contains("BloodPressure"))
+        val parsed = FixtureRecords.read(fixture("readings.json"))
+        assertEquals(listOf("BloodPressure bp-half: half a reading"), parsed.skipped)
 
         val expected = JSONObject(fixture("readings.expected.json"))
         val want = expected.getJSONArray("entries").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
@@ -53,8 +50,8 @@ class MapperTest {
     @Test
     fun dayTotalsAndBucketsMatchTheSharedFixture() {
         // Active energy and flights as day totals; heart-rate buckets from the aggregate keep their extremes.
-        val parsed = ExchangeJson.parse(fixture("day-totals.json"))
-        assertEquals(1, parsed.warnings.size) // a bucket whose min is no number
+        val parsed = FixtureRecords.read(fixture("day-totals.json"))
+        assertEquals(listOf("HeartRate hr-agg: broken bucket"), parsed.skipped) // its min is no number
 
         val expected = JSONObject(fixture("day-totals.expected.json"))
         val want = expected.getJSONArray("entries").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
@@ -97,10 +94,9 @@ class MapperTest {
     }
 
     @Test
-    fun parserSkipsWhatItCannotMap() {
-        val parsed = ExchangeJson.parse(fixture("pebble-day.json"))
-        assertTrue(parsed.warnings[0].contains("Exercise"))
-        assertTrue(parsed.warnings[1].contains("no id"))
+    fun theReaderSkipsWhatItCannotMap() {
+        val parsed = FixtureRecords.read(fixture("pebble-day.json"))
+        assertEquals(listOf("Exercise ex-1: type not mapped", "Steps: no id"), parsed.skipped)
     }
 
     @Test
@@ -113,10 +109,9 @@ class MapperTest {
         assertEquals(listOf(hr), DayWindow.keep(listOf(hr), setOf(LocalDate.of(2026, 10, 31)), zone))
         assertEquals(emptyList<Sample>(), DayWindow.keep(listOf(hr), setOf(LocalDate.of(2026, 11, 1)), zone))
         val (_, end) = DayWindow.bounds(LocalDate.of(2026, 10, 31), zone)
-        assertEquals(Instant.parse("2026-10-31T18:20:00Z"), DayWindow.readEnd(Kind.HEART_RATE, end))
-        assertEquals(end, DayWindow.readEnd(Kind.STEPS, end))
+        assertEquals(Instant.parse("2026-10-31T18:20:00Z"), DayWindow.readEnd(end))
         val berlin = DayWindow.bounds(LocalDate.of(2026, 10, 31), ZoneId.of("Europe/Berlin")).second
-        assertEquals(berlin, DayWindow.readEnd(Kind.HEART_RATE, berlin))
+        assertEquals(berlin, DayWindow.readEnd(berlin))
     }
 
 }

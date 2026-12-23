@@ -3,6 +3,7 @@
 #include "dashboard.h"
 #include "entries.h"
 #include "entry.h"
+#include "errors.h"
 #include "history.h"
 #include "modules.h"
 #include "secretstore.h"
@@ -227,6 +228,48 @@ private Q_SLOTS:
         QVERIFY(showsLoader(view.get()));
     }
 
+    // Seen in 0.2.2: the Mood tile opened the history of the metric chosen before.
+    void aTileWithoutHistoryOpensNone()
+    {
+        MemorySecretStore secrets;
+        SyncBridge sync;
+        Account account(&secrets, &sync);
+        Session &session = *account.session();
+        session.setTransport([](const QByteArray &, const QString &, const QByteArray &, Session::Callback) {});
+        kladde::Cache cache(&session, &secrets, {});
+        Modules modules(&session, &cache);
+        kladde::Outbox outbox(&session, &secrets, {});
+        Dashboard dashboard(&session, &cache, &modules, &outbox);
+        Arrangement arrangement(&session, &cache);
+        Entry entry(&outbox, &modules, &cache);
+        History history(&session, &cache, &modules, &outbox);
+
+        qmlRegisterUncreatableType<SyncBridge>("Kladde.Core", 1, 0, "SyncBridge", QStringLiteral("test"));
+        QQmlEngine engine;
+        engine.addImportPath(QStringLiteral(KLADDE_QML));
+        const QList<std::pair<const char *, QObject *>> objects{
+            {"sync", &sync}, {"account", &account}, {"modules", &modules}, {"dashboard", &dashboard},
+            {"arrangement", &arrangement}, {"entry", &entry}, {"history", &history}};
+        for (const auto &[name, object] : objects) {
+            engine.rootContext()->setContextProperty(QLatin1String(name), object);
+        }
+        // The window the page asks for its tab.
+        QQmlComponent component(&engine);
+        component.setData("import QtQuick\nItem { id: window; property int tab: 0\n"
+                          "function applicationWindow() { return window }\n"
+                          "property Item page: MainPage {} }", page("Window.qml"));
+        const std::unique_ptr<QObject> window(component.create());
+        QVERIFY2(window, qPrintable(component.errorString()));
+        QObject *main = window->property("page").value<QObject *>();
+        const auto open = [&](const char *kind) {
+            QMetaObject::invokeMethod(main, "showHistory", Q_ARG(QVariant, QString::fromLatin1(kind)));
+            return QStringLiteral("%1 %2").arg(window->property("tab").toInt()).arg(history.kind());
+        };
+
+        QCOMPARE(open("bmi"), QStringLiteral("0 steps"));
+        QCOMPARE(open("mood"), QStringLiteral("2 mood"));
+    }
+
     void moreShowsTheAppOrder()
     {
         FakeSync::apps = Apps;
@@ -274,13 +317,13 @@ private Q_SLOTS:
         QVERIFY2(lefts[0] != lefts[1], "up and down on top of each other");
     }
 
-    // As the upload reports it without a network, longer than a phone is wide.
+    // The longest sentence the sync has, longer than a phone is wide.
     void moreShowsASyncErrorInFull()
     {
-        const QString error = QStringLiteral("no connection: Unable to resolve host healthlog.example.org: "
-                                             "No address associated with hostname");
+        const QString code = QStringLiteral("sync.keystore|KeyStoreException: locked");
+        const QString error = Errors::describeSync(code);
         FakeSync::permissions = R"({"available": true, "missing": []})";
-        FakeSync::status = QJsonDocument(QJsonObject{{QStringLiteral("lastError"), error}}).toJson();
+        FakeSync::status = QJsonDocument(QJsonObject{{QStringLiteral("lastError"), code}}).toJson();
         MemorySecretStore secrets;
         SyncBridge sync;
         Account account(&secrets, &sync);
@@ -510,6 +553,83 @@ private Q_SLOTS:
             return o->property("title").toString() == QLatin1String("Sign out?") && o->property("visible").toBool();
         }));
         QVERIFY(aside.exists());
+        view->setParentItem(nullptr);
+    }
+
+    // The bounds of both number fields are the sync's, none of the page's own.
+    void moreTakesTheLimitsFromSync()
+    {
+        MemorySecretStore secrets;
+        SyncBridge sync;
+        Account account(&secrets, &sync);
+        QQmlEngine engine;
+        std::unique_ptr<QQuickItem> view(more(engine, sync, account));
+        QVERIFY(view);
+
+        QStringList limits;
+        for (QQuickItem *i : itemsBelow(view.get())) {
+            if (QByteArray(i->metaObject()->className()).startsWith("KanteSpinBox")) {
+                limits << QStringLiteral("%1..%2 by %3").arg(i->property("from").toInt())
+                              .arg(i->property("to").toInt()).arg(i->property("stepSize").toInt());
+            }
+        }
+        QCOMPARE(limits, QStringList({QStringLiteral("20..200 by 20"), QStringLiteral("2..90 by 1")}));
+    }
+
+    void signingOutAsksAboutTheSyncQueue_data()
+    {
+        QTest::addColumn<QByteArray>("status");
+        QTest::addColumn<QString>("said");
+        QTest::newRow("waiting") << QByteArray(R"({"pending": 12})")
+            << QStringLiteral("Changes from Health Connect that are not in HealthLog yet: 12. Signing out drops them from this device.");
+        // KladdeSync threw, e.g. the queue is locked by a run: no answer is not an empty queue.
+        QTest::newRow("unreadable") << QByteArray()
+            << QStringLiteral("Changes from Health Connect may still wait here, but the queue cannot be read right now. Signing out drops them from this device.");
+    }
+
+    // What the sync still has to send is dropped too: the question comes for it alone, with the
+    // number of now, not of when the page was shown (a run in the background may have added it).
+    void signingOutAsksAboutTheSyncQueue()
+    {
+        QFETCH(QByteArray, status);
+        QFETCH(QString, said);
+        FakeSync::apps = Apps;
+        FakeSync::status = R"({"pending": 0})";
+        const auto reset = qScopeGuard([] { FakeSync::status.clear(); });
+        QTemporaryDir dir;
+        MemorySecretStore secrets;
+        SyncBridge sync;
+        Account account(&secrets, &sync);
+        kladde::Cache cache(account.session(), &secrets, {});
+        Modules modules(account.session(), &cache);
+        kladde::Outbox outbox(account.session(), &secrets, dir.filePath(QStringLiteral("outbox")));
+        Entry entry(&outbox, &modules, &cache);
+        QVERIFY(entry.open().isEmpty());
+
+        QQmlEngine engine;
+        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        QQuickWindow window;
+        std::unique_ptr<QQuickItem> view(more(engine, sync, account));
+        QVERIFY(view);
+        view->setParentItem(window.contentItem());
+        QCOMPARE(sync.pending(), 0);
+        FakeSync::status = status;
+        const int forgets = FakeSync::forgets;
+        for (QQuickItem *i : itemsBelow(view.get())) {
+            if (i->property("text").toString() == QLatin1String("Sign out")) {
+                QMetaObject::invokeMethod(i, "clicked");
+                break;
+            }
+        }
+
+        QCOMPARE(FakeSync::forgets, forgets);
+        const auto dialogs = view->findChildren<QObject *>();
+        const auto asked = std::find_if(dialogs.begin(), dialogs.end(), [](QObject *o) {
+            return o->property("title").toString() == QLatin1String("Sign out?") && o->property("visible").toBool();
+        });
+        QVERIFY(asked != dialogs.end());
+        const auto below = (*asked)->findChildren<QObject *>();
+        QVERIFY(std::any_of(below.begin(), below.end(), [&said](QObject *o) { return o->property("text").toString() == said; }));
         view->setParentItem(nullptr);
     }
 

@@ -30,18 +30,19 @@ object WorkoutMapper {
      * Counted by the watch, not part of the session. They may come in late, and to replace a
      * training for them would cost it what HealthLog hangs on it (route, pulse curve).
      */
-    val COUNTED = setOf("avgHeartRate", "minHeartRate", "maxHeartRate", "stepCount", "totalDistanceM")
+    val COUNTED = setOf("avgHeartRate", "minHeartRate", "maxHeartRate", "stepCount", "totalDistanceM", "totalEnergyKcal")
 
     // HealthLog's limits (CreateBatchWorkoutRequest): a value outside is left out, never
     // sent, as one refused entry fails the whole batch (400) and stops the queue.
     private val HEART_RATE = 20..300
     private const val MAX_STEPS = 200_000
     private const val MAX_DISTANCE_M = 1_000_000.0
+    private const val MAX_ENERGY_KCAL = 50_000.0
     private const val MAX_PAUSE_S = 86_400L
 
     /**
-     * One entry. Heart rate from every app (watch and phone agree, no sum); steps and
-     * distance only from the training's own app, as the phone and the watch both count them.
+     * One entry. Heart rate from every app (watch and phone agree, no sum); steps, distance and
+     * active energy only from the training's own app, as the phone and the watch both count them.
      */
     fun entry(w: SessionGroup, samples: List<Sample>): JSONObject {
         val within = samples.filter { !it.start.isBefore(w.start) && it.start.isBefore(w.end) }
@@ -75,6 +76,11 @@ object WorkoutMapper {
         val metres = mine.filter { it.kind == Kind.DISTANCE }.sumOf { it.value }
         if (metres > 0 && metres <= MAX_DISTANCE_M) {
             e.put("totalDistanceM", metres)
+        }
+
+        val kcal = mine.filter { it.kind == Kind.ACTIVE_ENERGY }.sumOf { it.value }
+        if (kcal > 0 && kcal <= MAX_ENERGY_KCAL) {
+            e.put("totalEnergyKcal", kcal)
         }
         return e
     }

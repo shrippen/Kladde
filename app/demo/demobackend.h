@@ -55,6 +55,8 @@ private:
     QJsonObject dashboard() const;
     QJsonObject home(const QString &route, const QJsonObject &request);
     QJsonObject series(const QString &kind, int days) const;
+    QJsonObject moodDays() const;
+    QJsonObject history(const QUrl &url) const;
     QJsonObject tokens() const;
     void store(const QJsonObject &measurement);
     void storeAll(const QJsonDocument &document);

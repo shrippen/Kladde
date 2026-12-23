@@ -20,7 +20,7 @@ class HealthLogHttp(server: String, private val deviceId: String) : TokenVault.R
         try {
             send("POST", REFRESH_PATH, org.json.JSONObject().put("refreshToken", refreshToken).toString(), emptyMap())
         } catch (e: IOException) {
-            Response(0, e.message ?: "")
+            noAnswer(e)
         }
 
     /** Public: no session needed. */
