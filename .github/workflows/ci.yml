@@ -91,7 +91,9 @@ jobs:
           echo "note=$note" >> "$GITHUB_OUTPUT"
       - name: kladde-push on the fixture
         run: build/tools/kladde-push --dry-run --zone Europe/Berlin tests/fixtures/pebble-day.json > /dev/null
+      # bash as shell sets pipefail: the app's own exit code counts, not tee's.
       - name: App starts and renders
+        shell: bash
         run: |
           timeout 60 build/app/kladde --shot /tmp/kladde.png 2>&1 | tee /tmp/kladde.log
           test -s /tmp/kladde.png
@@ -99,6 +101,7 @@ jobs:
       # The demo build (screenshots only, never shipped) still starts, signs in and draws
       # every tab from the Studio Weber world.
       - name: Demo screenshots
+        shell: bash
         run: |
           mkdir -p /tmp/shots
           SHOT_DIR=/tmp/shots SHOT_PLAN="$(python3 -c 'import json; print(json.dumps(json.load(open("demo/shots.json"))["shots"]))')" \
