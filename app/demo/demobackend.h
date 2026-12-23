@@ -9,6 +9,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QUrl>
+#include <QUrlQuery>
 
 // The demo build's HealthLog: answers the app's calls in-process from the Studio Weber
 // world (demo/world.json, key `health`), so screenshots never show real data and need no
@@ -33,6 +34,16 @@ private:
         QDateTime at;
         double value = 0;
         std::optional<double> secondary;
+        QString note;
+        QString id; // "weight@2026-12-22T07:10:00.000Z": its kind and first time
+    };
+    // What was done to one of them; what is not named stays.
+    struct Edit {
+        std::optional<double> value;
+        std::optional<double> secondary;
+        QDateTime at;
+        std::optional<QString> note;
+        bool deleted = false;
     };
 
     QList<Point> points(const QString &kind, int days) const;
@@ -49,12 +60,18 @@ private:
     QJsonObject tokens() const;
     void store(const QJsonObject &measurement);
     void storeAll(const QJsonDocument &document);
+    QJsonValue entries(const QByteArray &verb, const QUrl &url, const QJsonDocument &document);
+    QJsonObject list(const QString &kind, const QUrlQuery &query, const QString &type) const;
+    QJsonObject row(const Point &point, const QString &kind, const QString &type) const;
+    QJsonObject edit(const QByteArray &verb, const QString &route, const QJsonObject &request);
+    void applyEdits(QList<Point> &points, const QString &kind) const;
 
     QJsonObject m_health;
     QDate m_today;
     QHash<QString, QList<Point>> m_logged; // typed in during the demo
     QHash<QString, Point> m_pendingPressure; // systolic waiting for its diastolic, by time
     std::optional<int> m_moodToday;
+    QHash<QString, Edit> m_edits; // by the point's id
     QJsonArray m_widgets; // as arranged
     QJsonObject m_modules; // what was switched, e.g. {"mood": false}
 };

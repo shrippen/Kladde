@@ -9,6 +9,8 @@ import "Metrics.js" as Metrics
 // as a bento of a line chart with its scale, average, change and range.
 QQC2.ScrollView {
     id: view
+    signal openEntries(int kind)
+
     contentWidth: availableWidth
 
     readonly property var ranges: [7, 30, 182, 365]
@@ -156,6 +158,13 @@ QQC2.ScrollView {
                 label: qsTr("Highest")
                 value: history.high
             }
+        }
+        KanteButton {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.bottomMargin: Kirigami.Units.largeSpacing
+            visible: entries.lists(history.kind)
+            text: qsTr("Single entries")
+            onClicked: view.openEntries(entries.kindOf(history.kind))
         }
     }
 }

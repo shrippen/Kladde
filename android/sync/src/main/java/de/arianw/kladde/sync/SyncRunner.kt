@@ -1,7 +1,7 @@
 package de.arianw.kladde.sync
 
-import org.json.JSONObject
 import kotlinx.coroutines.CancellationException
+import org.json.JSONObject
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -48,8 +48,9 @@ class SyncRunner(
         sleep: SleepReader? = null,
         workouts: WorkoutReader? = null,
     ): SyncStatus {
+        store.startAgain()
         val before = store.status()
-        var error: String? = null
+        val failed = linkedMapOf<Topic, String>()
 
         try {
             val read = reader.read(store.cursor(), zone, now)
@@ -59,7 +60,7 @@ class SyncRunner(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = describe(e)
+            fail(failed, Topic.DAY_TOTALS, e)
         }
 
         // Each source apart: one failing must not hold the others back.
@@ -72,7 +73,7 @@ class SyncRunner(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = error ?: describe(e)
+            fail(failed, Topic.READINGS, e)
         }
 
         try {
@@ -85,7 +86,7 @@ class SyncRunner(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = error ?: describe(e)
+            fail(failed, setOf(Topic.SLEEP), e)
         }
 
         try {
@@ -94,14 +95,15 @@ class SyncRunner(
                 val revision = Revisions(store, Replace.SAME_ID, WorkoutMapper.COUNTED)
                     .of(it.entries.mapValues { (_, e) -> listOf(e) }, gone, it.doubtful)
                 val batches = Batches.deletes(revision.deletes, Target.WORKOUTS_GONE) + Batches.make(revision.entries, trigger, Target.WORKOUTS)
-                store.enqueue(Stream.WORKOUTS, batches, it.cursor, now, emptyMap(), it.days, revision.sent)
+                store.enqueue(Stream.WORKOUTS, batches, it.cursor, now, lastOf(it.entries.values), it.days, revision.sent)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = error ?: describe(e)
+            fail(failed, setOf(Topic.WORKOUTS), e)
         }
 
+        val error = failed.values.firstOrNull()
         val upload = Uploader(store, transport).flush(now)
         val ok = error == null && upload.outcome == Uploader.Outcome.EMPTY && upload.error == null
         val status = SyncStatus(
@@ -109,6 +111,8 @@ class SyncRunner(
             lastSuccess = if (ok) now else before.lastSuccess,
             lastError = error ?: upload.error,
             uploaded = upload.uploaded,
+            errors = failed,
+            refused = before.refused - upload.sent + upload.refused,
         )
         store.setStatus(status)
         return status
@@ -122,14 +126,22 @@ class SyncRunner(
     private fun entriesOf(samples: List<Sample>): Map<String, List<JSONObject>> =
         samples.groupBy { it.id }.mapValues { (_, list) -> Mapper.map(list, zone).entries }
 
+    private fun seenOf(samples: List<Sample>): Map<Kind, Instant> =
+        samples.groupBy { it.kind }.mapValues { (_, list) -> list.maxOf { it.end } }
+
+    /** Trainings are no samples: when the last one ended. */
+    private fun lastOf(workouts: Collection<JSONObject>): Map<Kind, Instant> =
+        workouts.maxOfOrNull { Instant.parse(it.getString("endedAt")) }?.let { mapOf(Kind.WORKOUT to it) } ?: emptyMap()
+
+    private fun fail(failed: MutableMap<Topic, String>, topics: Set<Topic>, e: Exception) {
+        topics.associateWithTo(failed) { describe(e) }
+    }
+
     /**
      * Permission withdrawn (SecurityException), or Health Connect busy or rate-limited
      * (IllegalStateException, RemoteException …): the cursor did not move, the next run reads
      * again; what is queued is uploaded anyway.
      */
-    private fun seenOf(samples: List<Sample>): Map<Kind, Instant> =
-        samples.groupBy { it.kind }.mapValues { (_, list) -> list.maxOf { it.end } }
-
     private fun describe(e: Exception): String {
         if (e is SecurityException) {
             return SyncError.permission(e.message)

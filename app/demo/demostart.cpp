@@ -49,6 +49,17 @@ void loadWorld(Account &account, SyncBridge &sync)
     account.setServer(demo.server());
 }
 
+// Whether all shots so far are the same picture.
+bool AllAlike = true;
+
+const QImage &keep(const QImage &shot)
+{
+    static QImage last;
+    AllAlike = AllAlike && (last.isNull() || last == shot);
+    last = shot;
+    return last;
+}
+
 // Every shot opens its tab (and metric), waits and saves <name>.png, then the app quits.
 void runShots(QGuiApplication &app, QQuickWindow *window, History &history, const QJsonArray &plan,
               const QString &shotDir)
@@ -75,12 +86,17 @@ void runShots(QGuiApplication &app, QQuickWindow *window, History &history, cons
         });
 
         QTimer::singleShot(delay + GrabAfterMs, &app, [window, shot, shotDir, size = window->size()] {
-            window->grabWindow().save(QDir(shotDir).filePath(shot.value(QLatin1String("name")).toString() + QStringLiteral(".png")));
+            keep(window->grabWindow()).save(QDir(shotDir).filePath(shot.value(QLatin1String("name")).toString() + QStringLiteral(".png")));
             window->resize(size);
         });
         delay += ShotStepMs;
     }
-    QTimer::singleShot(delay, &app, &QCoreApplication::quit);
+    QTimer::singleShot(delay, &app, [many = plan.size() > 1] {
+        if (many && AllAlike) {
+            qCritical("every shot is the same: a page covers the tabs");
+        }
+        QCoreApplication::exit(many && AllAlike ? 1 : 0);
+    });
 }
 
 } // namespace
@@ -114,8 +130,8 @@ void startDemo(QGuiApplication &app, QQmlApplicationEngine &engine, Account &acc
     // "today" is the world's day too, not only its values.
     dashboard.setClock([] { return DemoBackend::now(); });
 
-    // Signed in from the start.
-    account.login(QStringLiteral("mara"), QStringLiteral("demo"));
+    // Signed in from the start, as if kept from the last time: no setup over the tabs.
+    account.session()->login(QStringLiteral("mara"), QStringLiteral("demo"));
 
     const QJsonArray plan = QJsonDocument::fromJson(qgetenv("SHOT_PLAN")).array();
     const QString shotDir = qEnvironmentVariable("SHOT_DIR");

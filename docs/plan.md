@@ -67,8 +67,8 @@ Aufbau nach der iOS-App ([ios-aufbau.md](ios-aufbau.md)).
 - [x] Vault (Review #6): Aufrufe der App in einer eigenen Warteschlange abseits des UI-Threads,
       ein verspätet zurückgegebenes Refresh-Token ersetzt nie das lebende, Widerruf beim Server,
       zu dem das Token gehört.
-- [ ] Web-Login mit PKCE für Passwort und Passkey (`healthlog://login-callback`), SSO unter
-      Linux, Health-Connect-Rechte im Ablauf.
+- [x] Web-Login mit PKCE für Passwort und Passkey (`healthlog://login-callback`, Android).
+- [ ] Browser-Anmeldung unter Linux, Health-Connect-Rechte im Ablauf.
 - [x] Start (Kacheln mit letzten 7 Tagen), Erfassen (Gewicht, Blutdruck mit Puls, Puls,
       Körperfett, Stimmung; Bereiche geprüft), Verlauf (Woche bis Jahr, Achse, Kennzahlen),
       Mehr (Sync-Status, Konto). Deutsch und Englisch.
@@ -114,11 +114,9 @@ Mapper ─▶ /api/measurements/batch   |   Training ─▶ /api/workouts/batch 
 - [x] App-Reihenfolge für Schlaf und Training unter „Mehr“ änderbar (`AppOrder`; gezeigt nur
       Apps, die die Art im Rücklesefenster geschrieben haben; gilt für Sitzungen, die danach
       beginnen, frühere behalten ihren Gewinner: `Ranking`).
-- [ ] Status je Art.
+- [x] Status je Art.
 - [x] Benachrichtigung, wenn der Abgleich stillsteht (LF-81, `StallNotice`): drei Tage ohne
       vollständigen Abgleich oder beendete Sitzung.
-- [ ] Danach im Assistenten (`WatchSetupPage.qml`, mit deutscher Übersetzung) den Satz „Diese
-      Version schickt noch keine“ streichen.
 - [ ] Umstellung der Tagessummen mit 0.4 entfernen, wenn kein Nutzer mehr 0.1/0.2 hat
       (`MIGRATION_FIRST`, MAPPING-Abfrage in `read`, `migrate`).
 - [ ] C++-Abbildung (`core/mapper.cpp`) und Fixture nachziehen; Lastenheft LF-14/LF-15.
@@ -200,11 +198,15 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
 7. [ ] **Von Hand** (LF-33, LF-60):
        - [x] Alle Arten, die HealthLogs Formular annimmt (`core/api`, eine Tabelle), zuletzt genutzte
              zuerst. Blutzucker mit Kontext.
-       - [ ] In der Einheit des Kontos (`glucoseUnit`, `unitPreference`): betrifft Erfassen und
-             Startseite, heute mg/dL und metrisch. Den Blutzucker im Verlauf liefert HealthLog schon
-             in der Einheit des Kontos.
-       - [ ] Einträge ansehen, ändern, löschen, zurückholen.
-8. [ ] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
+       - [ ] In der Einheit des Kontos (`glucoseUnit`, `unitPreference`): betrifft Erfassen,
+             Startseite und Verlauf, heute mg/dL und metrisch. Nur den Blutzucker im Verlauf liefert
+             HealthLog schon in der Einheit des Kontos.
+       - [x] Einträge ansehen, ändern, löschen, zurückholen, auch die von Uhr und Waage. Den Wert
+             eines verbundenen Dienstes (z. B. Withings) behält HealthLog; Zeit und Notiz gehen.
+             Blutdruck vom Telefon steht ohne Puls da und behält seine Zeit: HealthLog trennt den
+             Puls des Messgeräts dort nicht von der übrigen Herzfrequenz.
+       - [ ] Schlaf: HealthLog listet nur ganze Nächte, keine einzelnen Einträge.
+8. [x] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
        Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.
 9. [ ] **Abnahme** 1 bis 4 auf dem Telefon, Demo-Welt, Screenshots, Release; README und
        Landing Page nennen HealthLog 1.50 statt 1.46.

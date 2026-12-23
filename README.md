@@ -36,7 +36,7 @@ app; where two saw the same night, the first in Kladde's order wins (Pebble app,
 - **Status:** last run, entries waiting, errors, a warning when a kind of data has been silent for two days;
   a notification when the sync stands still (if allowed).
 - **Home** (latest value and last seven days per metric), **History** (a week to a year, with scale, legend and figures),
-  **Log** (every kind HealthLog takes by hand, the last used first). English and German.
+  **Log** (every kind HealthLog takes by hand, the last used first), single entries to change, delete and bring back. English and German.
 
 ## How it works (short)
 

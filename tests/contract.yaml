@@ -21,7 +21,12 @@
   reads: [data.token, data.tokenExpiresAt, data.refreshToken]
 - {method: post, path: /api/auth/logout}
 - {method: get, path: /api/auth/me, reads: [data.id, data.username]}
-- {method: get, path: /api/auth/oidc/status, reads: [data.enabled, data.buttonLabel]}
+- {method: get, path: /api/auth/native/login, query: [code_challenge]}
+- method: post
+  path: /api/auth/native/token
+  sends: [code, codeVerifier]
+  reads: [data.token, data.tokenExpiresAt, data.refreshToken]
+- {method: get, path: /api/auth/oidc/status, reads: [data.enabled, data.buttonLabel, data.only]}
 - {method: get, path: /api/auth/oidc/login, query: [client, code_challenge]}
 - method: post
   path: /api/auth/oidc/native/token
@@ -63,6 +68,23 @@
 # Entries by hand (app/entry)
 - {method: post, path: /api/measurements, sends: [type, value, measuredAt, notes, glucoseContext]}
 - {method: post, path: /api/mood-entries, sends: [mood, moodLoggedAt, note]}
+
+# Single entries (core/readings)
+- method: get
+  path: /api/measurements
+  query: [type, limit, offset, sortDir, from, to, sourceEq]
+  reads: [data.measurements.*.id, data.measurements.*.value, data.measurements.*.measuredAt, data.measurements.*.notes,
+          data.measurements.*.source, data.measurements.*.externalId, data.measurements.*.glucoseContext, data.meta.total]
+- {method: put, path: "/api/measurements/{id}", sends: [value, measuredAt, notes, glucoseContext]}
+- {method: delete, path: "/api/measurements/{id}"}
+- {method: post, path: /api/measurements/restore, sends: [ids]}
+- method: get
+  path: /api/mood-entries
+  query: [limit, offset, sortDir]
+  reads: [data.entries.*.id, data.entries.*.mood, data.entries.*.moodLoggedAt, data.entries.*.note, data.entries.*.source, data.meta.total]
+- {method: put, path: "/api/mood-entries/{id}", sends: [mood, moodLoggedAt, note]}
+- {method: delete, path: "/api/mood-entries/{id}"}
+- {method: post, path: /api/mood-entries/restore, sends: [ids]}
 
 # The sync (android/sync) and tools/kladde-push (core/healthlogclient)
 - method: post

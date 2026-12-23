@@ -4,9 +4,8 @@
 exclude	app/qml/Kante/*
 exclude	*.ts
 android/sync/src/main/java/de/arianw/kladde/sync/RecordSamples.kt	samplesOf	ccn=18
-android/sync/src/main/java/de/arianw/kladde/sync/SyncRunner.kt	run	ccn=16
 android/sync/src/main/java/de/arianw/kladde/sync/WorkoutMapper.kt	sportType	ccn=21
-app/demo/demobackend.cpp	DemoBackend::answer	nesting=8
+app/demo/demobackend.cpp	DemoBackend::answer	nesting=7
 app/demo/demobackend.cpp	DemoBackend::points	ccn=16 nesting=5
 core/hcjson.cpp	kladde::parseHealthConnectJson	ccn=35 length=135 nesting=7
 core/mapper.cpp	kladde::mapToBatchEntries	length=88

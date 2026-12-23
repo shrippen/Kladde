@@ -14,8 +14,8 @@ history from HealthLog and lets the user enter values by hand.
 
 | Path | Its one task |
 |---|---|
-| `core/` | Everything about HealthLog that needs no user interface (Qt Core and Network, OpenSSL for encryption): the sign-in and session (`session`, `pkce`, `secretstore`), the request and answer reading both HTTP paths share (`http`), what HealthLog's answers and bodies look like, the limits of a manual entry and how a value is written (`api`), the order and choice of the tiles on HealthLog's start page (`homelayout`), mapping readings to HealthLog's entries (`sample`, `mapper`), the queue of what the user entered, kept encrypted until HealthLog has it (`outbox`, `seal`), HealthLog's last answers for a start without a connection (`cache`), cutting readings into batches (`batch`), the exchange format a data source delivers (`hcjson`), and the plain upload client of the command line tool (`healthlogclient`). |
-| `app/` (C++) | What the QML side sees, one object per topic: account, HealthLog's modules, home (`dashboard`) and how its tiles stand (`arrangement`), history, manual entry, the background sync (`syncbridge`), error texts. Besides that the places for the tokens (desktop keychain, Android vault), a queue for blocking calls and Android's back key (`platform/`). |
+| `core/` | Everything about HealthLog that needs no user interface (Qt Core and Network, OpenSSL for encryption): the sign-in and session (`session`, `pkce`, `secretstore`), the request and answer reading both HTTP paths share (`http`), what HealthLog's answers and bodies look like, the limits of a manual entry and how a value is written (`api`), single entries as HealthLog lists them and what it takes to change one (`readings`), the order and choice of the tiles on HealthLog's start page (`homelayout`), mapping readings to HealthLog's entries (`sample`, `mapper`), the queue of what the user entered, kept encrypted until HealthLog has it (`outbox`, `seal`), HealthLog's last answers for a start without a connection (`cache`), cutting readings into batches (`batch`), the exchange format a data source delivers (`hcjson`), and the plain upload client of the command line tool (`healthlogclient`). |
+| `app/` (C++) | What the QML side sees, one object per topic: account, HealthLog's modules, home (`dashboard`) and how its tiles stand (`arrangement`), history, manual entry, what HealthLog has entry by entry (`entries`), the background sync (`syncbridge`), error texts. Besides that the places for the tokens (desktop keychain, Android vault), a queue for blocking calls and Android's back key (`platform/`). |
 | `app/syncbridge*.cpp`, `app/sessionvault_android.cpp` | The two doors between the app and the Android sync module: the bridge for the sync (`_android` calls Kotlin, `_none` is the desktop without sync) and the vault for the tokens, which the module keeps. |
 | `app/qml/` | The pages (setup, home, history, log, more) in QML. `Kante/` in it is a synced copy of the design system, never edited here. |
 | `app/demo/` | The demo mode: a made-up HealthLog for screenshots. Not in a release build. |
@@ -77,7 +77,7 @@ Each layer talks only to its neighbour directly below.
 
 | Change | Touch |
 |---|---|
-| A new kind of health data in a source that is there | The source's `TYPES` in `android/sync/`, its record translation in `RecordSamples.kt`, its permission in `app/android/AndroidManifest.xml`, `Sample.kt`, `Mapper.kt`, with tests; the C++ side stays frozen |
+| A new kind of health data in a source that is there | The source's `TYPES` in `android/sync/`, its record translation in `RecordSamples.kt`, its line in the status (`Topic.kt`), its permission in `app/android/AndroidManifest.xml`, `Sample.kt`, `Mapper.kt`, with tests; the C++ side stays frozen |
 | A new source of health data from Health Connect | The same for its kinds, and its `TYPES` in `KladdeSync` (`REQUIRED` or `OPTIONAL`), its `Stream` in `QueueStore.kt`, its run in `SyncRunner.kt` and `SyncWorker.kt`, with tests |
 | A change to how a value is mapped (unit, day, id) | `Mapper.kt`, with a test; the C++ side stays frozen |
 | Something about how every source asks Health Connect (changes, a range, the cursor) | `HealthReader.kt` (`HealthReader`, `Cursor`), a test; a cursor's format is stored on phones and stays; the run sleep and workouts share is `SessionReader.kt`, their cursor the bare token |
@@ -90,6 +90,7 @@ Each layer talks only to its neighbour directly below.
 | Something new on a page | An object in `app/` that offers it, the page in `app/qml/`; a number it needs is computed in `core/` |
 | Something that belongs to one of HealthLog's modules | `core/api` (`Module`, `moduleOf`); the objects of `app/` leave it out through `Modules` |
 | A new kind of manual entry | The table of kinds in `core/api` (type, unit, limits); its name and icon in `app/qml/Metrics.js` |
+| Something about changing or deleting an entry | `core/readings` says which calls it takes, `app/entries` queues them and shows the list |
 | A new error text | `app/errors`, translations in `app/i18n/` |
 | A new data source besides Health Connect | It delivers the exchange format (`core/hcjson.h`) to `core/` |
 | A design element that is missing | Kante, then `tools/sync-kante.sh`; never `app/qml/Kante/` here |

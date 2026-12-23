@@ -14,15 +14,15 @@ namespace {
 
 const auto ServerKey = QStringLiteral("server");
 const auto DeviceKey = QStringLiteral("deviceId");
-// The scheme HealthLog sends the SSO sign-in back to (fixed on the server).
+// The scheme HealthLog sends a sign-in in the browser back to (fixed on the server).
 const auto CallbackScheme = QStringLiteral("healthlog");
 
 // Where the browser's return reaches the app: Android routes healthlog:// to it (manifest).
 // Linux has no handler yet.
 #ifdef Q_OS_ANDROID
-constexpr bool SsoCallback = true;
+constexpr bool BrowserCallback = true;
 #else
-constexpr bool SsoCallback = false;
+constexpr bool BrowserCallback = false;
 #endif
 
 } // namespace
@@ -48,9 +48,12 @@ Account::Account(kladde::SecretStore *secrets, SyncBridge *sync, QObject *parent
         Q_EMIT stateChanged();
     });
     connect(&m_session, &Session::signedOutByServer, m_sync, &SyncBridge::forget);
+    // What the check asked with the ended session failed with it.
+    connect(&m_session, &Session::signedOutByServer, this, &Account::checkServer);
+    connect(&m_session, &Session::loggedOut, this, &Account::checkServer);
 
-    if (SsoCallback) {
-        QDesktopServices::setUrlHandler(CallbackScheme, this, "finishSso");
+    if (BrowserCallback) {
+        QDesktopServices::setUrlHandler(CallbackScheme, this, "finishInBrowser");
     }
 }
 
@@ -75,7 +78,6 @@ void Account::setServer(const QString &server)
     m_server = s;
     QSettings().setValue(ServerKey, s);
     m_session.setServer(QUrl(s));
-    m_ssoLabel.clear();
     setProbe(Probe::Unknown);
     Q_EMIT serverChanged();
 }
@@ -92,6 +94,10 @@ void Account::setProbe(Probe probe, const kladde::ServerInfo &info, const QStrin
     m_probe = probe;
     m_info = info;
     m_probeError = error;
+    if (probe != Probe::Reachable) {
+        m_ssoLabel.clear();
+        m_ssoOnly = false;
+    }
     Q_EMIT probeChanged();
 }
 
@@ -124,11 +130,7 @@ void Account::checkServer()
 
 void Account::checkSso()
 {
-    m_ssoLabel.clear();
-    if (!SsoCallback) {
-        return;
-    }
-    // e.g. {"enabled": true, "buttonLabel": "authentik"}
+    // e.g. {"enabled": true, "buttonLabel": "authentik", "only": false}
     m_session.get(QStringLiteral("/api/auth/oidc/status"), [this, server = m_server](const ApiReply &r) {
         if (server != m_server || !r.ok()) {
             return;
@@ -141,6 +143,7 @@ void Account::checkSso()
         if (m_ssoLabel.isEmpty()) {
             m_ssoLabel = QStringLiteral("SSO");
         }
+        m_ssoOnly = sso.value(QLatin1String("only")).toBool();
         Q_EMIT probeChanged();
     });
 }
@@ -151,16 +154,26 @@ void Account::login(const QString &email, const QString &password)
     m_session.login(email.trimmed(), password);
 }
 
-void Account::loginSso()
+bool Account::hasBrowser() const
 {
-    m_signingIn = true;
-    QDesktopServices::openUrl(m_session.startSso());
+    return BrowserCallback;
 }
 
-void Account::finishSso(const QUrl &callback)
+void Account::loginInBrowser(Session::Browser way)
+{
+    // Also the only guard against a page on http, which would take the password as it is.
+    if (m_probe != Probe::Reachable) {
+        checkServer();
+        return;
+    }
+    m_signingIn = true;
+    QDesktopServices::openUrl(m_session.startInBrowser(way));
+}
+
+void Account::finishInBrowser(const QUrl &callback)
 {
     // Qt on Android calls this on Android's UI thread; the session lives on ours.
-    QMetaObject::invokeMethod(this, [this, callback] { m_session.finishSso(callback); }, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(this, [this, callback] { m_session.finishInBrowser(callback); }, Qt::QueuedConnection);
 }
 
 void Account::verifyMfa(const QString &code, bool recoveryCode)
@@ -181,6 +194,7 @@ void Account::signedIn()
 {
     // From here on a 401 means the session ended, not a wrong password.
     const SyncBridge::Start start = m_signingIn ? SyncBridge::Start::Fresh : SyncBridge::Start::Resume;
+    m_fresh = m_signingIn;
     m_signingIn = false;
     if (!m_sync->available()) {
         return;

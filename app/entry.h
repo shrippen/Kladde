@@ -23,7 +23,7 @@ class Entry : public QObject
     // The kinds offered, last used first: not those of a module that is off in HealthLog (LF-07).
     Q_PROPERTY(QList<kladde::EntryKind> kinds READ kinds NOTIFY kindsChanged)
     // What is not in HealthLog yet, oldest first: id, kind, value ("128/82"), at, state
-    // (Entry::State), note (why it is still here), certain (surely not in HealthLog).
+    // (Entry::State), what (Entry::What), note (why it is still here), certain (surely not in HealthLog).
     Q_PROPERTY(QVariantList open READ open NOTIFY openChanged)
     // Of these: held up and going by itself; and those the user has to decide about.
     Q_PROPERTY(int waiting READ waiting NOTIFY openChanged)
@@ -39,6 +39,9 @@ class Entry : public QObject
 public:
     enum State { Sending, Waiting, Refused, Foreign, Unassigned };
     Q_ENUM(State)
+    // Done with an entry; as Entered::What.
+    enum What { New, Change, Deletion, Restoration };
+    Q_ENUM(What)
 
     Entry(kladde::Outbox *outbox, const Modules *modules, kladde::Cache *cache, QObject *parent = nullptr);
 
@@ -58,6 +61,9 @@ public:
     // "20 – 350", for the field's hint.
     Q_INVOKABLE QString range(kladde::EntryKind kind, const QString &field) const;
     Q_INVOKABLE void save(kladde::EntryKind kind, const QVariantMap &values, const QDateTime &at, const QString &note);
+
+    // Typed texts as numbers, with either decimal mark; what is none is left out.
+    static QHash<QString, double> numbers(const QVariantMap &values);
 
     // Takes one back that is not in HealthLog yet.
     Q_INVOKABLE void discard(const QString &id);

@@ -15,7 +15,16 @@
 
 namespace kladde {
 
-// One thing the user entered that is not in HealthLog yet.
+// One request of an entry.
+struct OutboxCall {
+    enum class Verb { Post, Put, Delete };
+
+    Verb verb = Verb::Post;
+    QString path;
+    QJsonValue body;
+};
+
+// One thing the user entered, changed or deleted that is not in HealthLog yet.
 struct OutboxItem {
     enum class State {
         Waiting, // goes with the next run
@@ -26,8 +35,9 @@ struct OutboxItem {
     };
 
     QByteArray id; // also its Idempotency-Key: sent twice, HealthLog keeps it once
-    QString path;
-    QJsonValue body;
+    // Sent one after the other, the first one goes from here when it is through. Only a single
+    // POST: HealthLog knows it by the key again, the others may be sent twice.
+    QList<OutboxCall> calls;
     QJsonObject about; // what the app shows of it; Outbox only keeps it
     State state = State::Waiting;
     // Surely of the account signed in; not while HealthLog has yet to say who that is.
@@ -86,7 +96,7 @@ public:
     // Deletes it for good.
     void discardLost();
 
-    void add(const QString &path, const QJsonValue &body, const QJsonObject &about);
+    void add(const QList<OutboxCall> &calls, const QJsonObject &about);
     // Takes it back; not while it is being sent.
     void discard(const QByteArray &id);
     // A refused one once more, as a new request: HealthLog remembers its no for the old id.
@@ -128,6 +138,7 @@ private:
     QString account() const;
     void send();
     void sendNext();
+    void transmit(const OutboxCall &call, const QByteArray &id, const Session::Callback &done);
     void settle(const QByteArray &id, const ApiReply &reply, bool wasUncertain);
     Run postpone(OutboxItem &item, const ApiReply &reply, bool wasUncertain);
     void later();

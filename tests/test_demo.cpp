@@ -54,6 +54,38 @@ private Q_SLOTS:
         QCOMPARE(last.value(QLatin1String("score")).toDouble(), 5.0);
     }
 
+    // Changed, deleted and brought back, as the app does it.
+    void entriesCanBeChanged()
+    {
+        const QJsonObject reading{{QStringLiteral("day"), -1}, {QStringLiteral("time"), QStringLiteral("07:10")},
+                                  {QStringLiteral("systolic"), 128}, {QStringLiteral("diastolic"), 82}};
+        DemoBackend demo({{QStringLiteral("health"), QJsonObject{{QStringLiteral("readings"),
+            QJsonObject{{QStringLiteral("blood_pressure"), QJsonArray{reading}}}}}}});
+        const auto ask = [&demo](const QByteArray &verb, const QString &path, const QJsonObject &body = {}) {
+            QJsonArray rows;
+            demo.answer(verb, path, QJsonDocument(body).toJson(), [&](const kladde::ApiReply &r) {
+                rows = r.data().toObject().value(QLatin1String("measurements")).toArray();
+            });
+            return rows;
+        };
+        const auto base = QStringLiteral("/api/measurements");
+        const auto list = [&](const char *type) { return ask("GET", base + QStringLiteral("?limit=50&type=") + QLatin1String(type)); };
+
+        const qsizetype all = list("BLOOD_PRESSURE_DIA").size();
+        const QJsonObject row = list("BLOOD_PRESSURE_DIA").at(0).toObject();
+        QCOMPARE(row.value(QLatin1String("value")).toInt(), 82);
+        const QString id = row.value(QLatin1String("id")).toString();
+        ask("PUT", base + QLatin1Char('/') + id, {{QStringLiteral("value"), 80}});
+        QCOMPARE(list("BLOOD_PRESSURE_DIA").at(0).toObject().value(QLatin1String("value")).toInt(), 80);
+        QCOMPARE(list("BLOOD_PRESSURE_SYS").at(0).toObject().value(QLatin1String("value")).toInt(), 128);
+
+        const QString whole = list("BLOOD_PRESSURE_SYS").at(0).toObject().value(QLatin1String("id")).toString();
+        ask("DELETE", base + QLatin1Char('/') + whole);
+        QCOMPARE(list("BLOOD_PRESSURE_SYS").size(), all - 1);
+        ask("POST", base + QStringLiteral("/restore"), {{QStringLiteral("ids"), QJsonArray{whole}}});
+        QCOMPARE(list("BLOOD_PRESSURE_SYS").size(), all);
+    }
+
     void trendsAreHealthLogs_data()
     {
         QTest::addColumn<QJsonObject>("health");

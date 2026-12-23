@@ -16,11 +16,27 @@ namespace kladde {
 
 namespace {
 
-// Error codes of the SSO callback (?error=…) become "sso.<reason>".
-const auto SsoErrorPrefix = QStringLiteral("sso.");
+// The two ways to sign in in the browser.
+struct BrowserRoute {
+    QString start;
+    QString callback; // host of healthlog://…
+    QString token;
+    QString errorPrefix; // before the callback's ?error=…, e.g. "sso.oidc_link_required"
+};
+
+BrowserRoute routeOf(Session::Browser way)
+{
+    if (way == Session::Browser::Sso) {
+        return {QStringLiteral("/api/auth/oidc/login"), QStringLiteral("oidc-callback"), QStringLiteral("/api/auth/oidc/native/token"),
+                QStringLiteral("sso.")};
+    }
+    return {QStringLiteral("/api/auth/native/login"), QStringLiteral("login-callback"), QStringLiteral("/api/auth/native/token"),
+            QStringLiteral("browser.")};
+}
 
 const auto UserPath = QStringLiteral("/api/auth/me");
 
+constexpr int HttpUnauthorized = 401;
 // Refresh this long before the access token runs out, not on the first 401.
 constexpr qint64 RefreshMarginSecs = 60;
 
@@ -49,6 +65,7 @@ void Session::setServer(const QUrl &server)
     // Tokens belong to one server; a new address starts signed out.
     endGeneration();
     m_server = server;
+    m_verifier.clear();
     m_accessToken.clear();
     m_refreshToken.clear();
     m_accessExpires = {};
@@ -160,7 +177,7 @@ bool Session::acceptTokens(const QJsonObject &data)
 void Session::dropTokens()
 {
     m_keychainFailed = false;
-    m_ssoVerifier.clear();
+    m_verifier.clear();
     m_accessToken.clear();
     m_refreshToken.clear();
     m_accessExpires = {};
@@ -255,36 +272,42 @@ void Session::enter()
     }
 }
 
-QUrl Session::startSso()
+QUrl Session::startInBrowser(Browser way)
 {
     endGeneration();
     dropTokens();
     m_mfaTicket.clear();
     // The state stays: the browser may never come back (closed, cancelled).
-    m_ssoVerifier = pkceVerifier();
+    m_verifier = pkceVerifier();
+    m_browser = way;
 
-    // The native arm of HealthLog's SSO start; the callback address is fixed on the server.
-    QUrl url = m_server.resolved(QUrl(QStringLiteral("/api/auth/oidc/login")));
+    // The callback address is fixed on the server.
+    const BrowserRoute route = routeOf(way);
+    QUrl url = m_server.resolved(QUrl(route.start));
     QUrlQuery query;
-    query.addQueryItem(QStringLiteral("client"), QStringLiteral("native"));
-    query.addQueryItem(QStringLiteral("code_challenge"), QString::fromLatin1(pkceChallenge(m_ssoVerifier)));
+    if (way == Browser::Sso) {
+        query.addQueryItem(QStringLiteral("client"), QStringLiteral("native"));
+    }
+    query.addQueryItem(QStringLiteral("code_challenge"), QString::fromLatin1(pkceChallenge(m_verifier)));
     url.setQuery(query);
     return url;
 }
 
-void Session::finishSso(const QUrl &callback)
+void Session::finishInBrowser(const QUrl &callback)
 {
-    // Only the answer to our own start: a stray or repeated callback finds no verifier.
-    if (m_ssoVerifier.isEmpty()) {
+    // Only the answer to our own start: a stray or repeated callback finds no verifier, one of
+    // the other way is not what was asked for.
+    const BrowserRoute route = routeOf(m_browser);
+    if (m_verifier.isEmpty() || callback.host() != route.callback) {
         return;
     }
-    const QByteArray verifier = std::exchange(m_ssoVerifier, {});
+    const QByteArray verifier = std::exchange(m_verifier, {});
     const QUrlQuery query(callback);
 
     // e.g. ?error=oidc_link_required: the account is linked to the SSO once on the web.
     const QString error = query.queryItemValue(QStringLiteral("error"));
     if (!error.isEmpty()) {
-        setState(State::SignedOut, SsoErrorPrefix + error);
+        setState(State::SignedOut, route.errorPrefix + error);
         return;
     }
 
@@ -304,11 +327,17 @@ void Session::finishSso(const QUrl &callback)
     }
     setState(State::SigningIn);
     const QJsonObject body{{QStringLiteral("code"), code}, {QStringLiteral("codeVerifier"), QString::fromLatin1(verifier)}};
-    raw("POST", QStringLiteral("/api/auth/oidc/native/token"), QJsonDocument(body).toJson(QJsonDocument::Compact),
-        false, {}, [this, g = m_generation](const ApiReply &r) {
-            if (g == m_generation) {
-                signIn(r);
+    raw("POST", route.token, QJsonDocument(body).toJson(QJsonDocument::Compact),
+        false, {}, [this, g = m_generation, refused = route.errorPrefix + QStringLiteral("code_expired")](const ApiReply &r) {
+            if (g != m_generation) {
+                return;
             }
+            // The code holds for 90 seconds; no password was asked for here.
+            if (r.status == HttpUnauthorized) {
+                setState(State::SignedOut, refused);
+                return;
+            }
+            signIn(r);
         });
 }
 
@@ -383,6 +412,11 @@ void Session::patch(const QString &path, const QJsonObject &body, Callback done)
 void Session::put(const QString &path, const QJsonObject &body, Callback done)
 {
     send({"PUT", path, QJsonDocument(body).toJson(QJsonDocument::Compact), {}, std::move(done)});
+}
+
+void Session::remove(const QString &path, Callback done)
+{
+    send({"DELETE", path, {}, {}, std::move(done)});
 }
 
 void Session::send(Call call)

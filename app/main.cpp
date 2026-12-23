@@ -2,6 +2,7 @@
 #include "arrangement.h"
 #include "cache.h"
 #include "dashboard.h"
+#include "entries.h"
 #include "entry.h"
 #include "history.h"
 #include "modules.h"
@@ -62,7 +63,7 @@ static void setupIdentity()
 
 // Makes the C++ objects QML's only way to the core.
 static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules &modules, Dashboard &dashboard,
-                        Arrangement &arrangement, History &history, Entry &entry, SyncBridge &sync)
+                        Arrangement &arrangement, History &history, Entry &entry, Entries &entries, SyncBridge &sync)
 {
     registerTypes();
 
@@ -72,6 +73,7 @@ static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules
     engine.rootContext()->setContextProperty(QStringLiteral("arrangement"), &arrangement);
     engine.rootContext()->setContextProperty(QStringLiteral("history"), &history);
     engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+    engine.rootContext()->setContextProperty(QStringLiteral("entries"), &entries);
     engine.rootContext()->setContextProperty(QStringLiteral("sync"), &sync);
 }
 
@@ -177,9 +179,10 @@ int main(int argc, char **argv)
     History history(account.session(), &cache, &modules, &outbox);
     refreshWhenOpened(app, outbox, dashboard, arrangement, history, modules);
     Entry entry(&outbox, &modules, &cache);
+    Entries entries(account.session(), &cache, &outbox);
 
     QQmlApplicationEngine engine;
-    exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, sync);
+    exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, entries, sync);
 #ifdef Q_OS_ANDROID
     // Kirigami's style modules sit in the resources there.
     engine.addImportPath(QStringLiteral("qrc:/qt/qml"));

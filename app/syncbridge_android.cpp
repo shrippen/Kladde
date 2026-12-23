@@ -84,7 +84,7 @@ void SyncBridge::forget()
     m_lastError.clear();
     m_uploaded = 0;
     m_pending = 0;
-    m_silent.clear();
+    applyKinds({});
     Q_EMIT changed();
 }
 
@@ -95,9 +95,21 @@ void SyncBridge::requestPermissions()
     });
 }
 
+void SyncBridge::requestNotifications()
+{
+    QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
+        QJniObject::callStaticMethod<void>(Sync, "requestNotifications", "(Landroid/app/Activity;)V", context().object());
+    });
+}
+
 void SyncBridge::startSync()
 {
     QJniObject::callStaticMethod<void>(Sync, "syncNow", "(Landroid/content/Context;)V", context().object());
+}
+
+void SyncBridge::readAgain()
+{
+    QJniObject::callStaticMethod<void>(Sync, "readAgain", "(Landroid/content/Context;)V", context().object());
 }
 
 void SyncBridge::resync()

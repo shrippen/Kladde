@@ -24,6 +24,9 @@ enum class Kind {
     RESPIRATORY_RATE,         // breaths/min
     VO2_MAX,                  // mL/(kg·min)
     BODY_TEMPERATURE,         // °C
+
+    // Never a sample (WorkoutMapper): only when one last came. Not in core/sample.h.
+    WORKOUT,
 }
 
 /**

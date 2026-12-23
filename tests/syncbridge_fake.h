@@ -19,6 +19,7 @@ inline QByteArray permissions;
 inline QByteArray limits = R"({"interval": {"min": 20, "max": 200, "step": 20}, "backfill": {"min": 2, "max": 90}})";
 inline int refreshes = 0;
 inline int syncs = 0;
+inline int readAgains = 0;
 // Queues of an earlier session dropped at configure (a fresh sign-in).
 inline int queueDrops = 0;
 // What appsJson answers, and the orders stored per kind ("sleep" → app ids).

@@ -4,17 +4,17 @@
 <context>
     <name>Account</name>
     <message>
-        <location filename="../account.cpp" line="100"/>
+        <location filename="../account.cpp" line="106"/>
         <source>Kladde needs HealthLog %1 or newer. Please update the server.</source>
         <translation>Kladde braucht HealthLog %1 oder neuer. Bitte aktualisiere den Server.</translation>
     </message>
     <message>
-        <location filename="../account.cpp" line="107"/>
+        <location filename="../account.cpp" line="113"/>
         <source>The address must start with https://</source>
         <translation>Die Adresse muss mit https:// beginnen</translation>
     </message>
     <message>
-        <location filename="../account.cpp" line="120"/>
+        <location filename="../account.cpp" line="126"/>
         <source>No HealthLog at this address</source>
         <translation>Unter dieser Adresse antwortet kein HealthLog</translation>
     </message>
@@ -80,182 +80,349 @@
         <translation>gleichbleibend</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="126"/>
+        <location filename="../dashboard.cpp" line="129"/>
         <source>%1, waiting</source>
         <extracomment>%1: &quot;today 07:30&quot;</extracomment>
         <translation>%1, wartet</translation>
     </message>
 </context>
 <context>
+    <name>Entries</name>
+    <message>
+        <location filename="../entries.cpp" line="43"/>
+        <source>by hand</source>
+        <translation>von Hand</translation>
+    </message>
+    <message>
+        <location filename="../entries.cpp" line="47"/>
+        <source>from the phone</source>
+        <translation>vom Telefon</translation>
+    </message>
+    <message>
+        <location filename="../entries.cpp" line="50"/>
+        <source>imported</source>
+        <translation>importiert</translation>
+    </message>
+    <message>
+        <location filename="../entries.cpp" line="53"/>
+        <source>from another app</source>
+        <translation>aus einer anderen App</translation>
+    </message>
+</context>
+<context>
+    <name>EntriesPage</name>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="48"/>
+        <source>waits</source>
+        <translation>wartet</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="76"/>
+        <source>Deleted: %1</source>
+        <translation>Gelöscht: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="78"/>
+        <source>Undo</source>
+        <translation>Rückgängig</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="85"/>
+        <source>No entries yet</source>
+        <translation>Noch keine Einträge</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="110"/>
+        <source>Older entries</source>
+        <translation>Ältere Einträge</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="132"/>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="139"/>
+        <source>Change the entry</source>
+        <translation>Eintrag ändern</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="45"/>
+        <source>Source: %1. HealthLog keeps its value; time and note can be changed.</source>
+        <translation>Quelle: %1. Den Wert behält HealthLog; Zeit und Notiz lassen sich ändern.</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="42"/>
+        <source>Source: %1. Its time stays; value and note can be changed.</source>
+        <translation>Quelle: %1. Die Zeit bleibt; Wert und Notiz lassen sich ändern.</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="43"/>
+        <source>Source: %1. HealthLog keeps its value and time; the note can be changed.</source>
+        <translation>Quelle: %1. HealthLog behält Wert und Zeit; die Notiz lässt sich ändern.</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="44"/>
+        <source>Source: %1</source>
+        <translation>Quelle: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="153"/>
+        <source>This entry is no longer in the list. Nothing was changed; open it again.</source>
+        <translation>Dieser Eintrag steht nicht mehr in der Liste. Nichts wurde geändert; öffne ihn neu.</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="163"/>
+        <source>Save</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="176"/>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+</context>
+<context>
     <name>Entry</name>
     <message>
-        <location filename="../entry.cpp" line="112"/>
+        <location filename="../entry.cpp" line="43"/>
+        <source>The entry is no longer in HealthLog.</source>
+        <translation>Den Eintrag gibt es in HealthLog nicht mehr.</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="125"/>
         <source>Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.</source>
         <translation>Frühere Einträge lassen sich nicht lesen: Der Schlüsselbund des Systems gibt keinen Schlüssel dafür her. Kladde versucht es bei jedem Start wieder.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="115"/>
+        <location filename="../entry.cpp" line="128"/>
         <source>Entries of an earlier start wait here, but the system keychain does not give their key right now. Kladde keeps asking.</source>
         <translation>Hier warten Einträge von einem früheren Start, aber der Schlüsselbund des Systems gibt ihren Schlüssel gerade nicht her. Kladde fragt weiter nach.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="109"/>
+        <location filename="../entry.cpp" line="122"/>
         <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.</source>
         <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht, oder Kladde läuft doppelt.</translation>
     </message>
 </context>
 <context>
+    <name>EntryForm</name>
+    <message>
+        <location filename="../qml/EntryForm.qml" line="119"/>
+        <source>Between %1 mmHg and below the systolic value</source>
+        <translation>Zwischen %1 mmHg und unter dem systolischen Wert</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryForm.qml" line="120"/>
+        <source>Expected %1</source>
+        <translation>Erwartet: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryForm.qml" line="128"/>
+        <source>How are you?</source>
+        <translation>Wie geht es dir?</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryForm.qml" line="143"/>
+        <location filename="../qml/EntryForm.qml" line="149"/>
+        <source>Measured</source>
+        <translation>Gemessen</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryForm.qml" line="148"/>
+        <source>Not given</source>
+        <translation>Nicht angegeben</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryForm.qml" line="158"/>
+        <source>When</source>
+        <translation>Wann</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryForm.qml" line="165"/>
+        <source>Date</source>
+        <translation>Datum</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryForm.qml" line="172"/>
+        <source>Time</source>
+        <translation>Uhrzeit</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryForm.qml" line="177"/>
+        <location filename="../qml/EntryForm.qml" line="182"/>
+        <source>Note</source>
+        <translation>Notiz</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryForm.qml" line="181"/>
+        <source>Optional</source>
+        <translation>Optional</translation>
+    </message>
+</context>
+<context>
     <name>Errors</name>
     <message>
-        <location filename="../errors.cpp" line="21"/>
+        <location filename="../errors.cpp" line="82"/>
         <source>The sign-in is not kept for the next start: the system keychain did not answer.</source>
         <translation>Die Anmeldung bleibt nicht bis zum nächsten Start: Der Schlüsselbund des Systems hat nicht geantwortet.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="23"/>
+        <location filename="../errors.cpp" line="84"/>
         <source>The server answered without a sign-in.</source>
         <translation>Der Server hat ohne Anmeldung geantwortet.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="25"/>
+        <location filename="../errors.cpp" line="18"/>
         <source>Link this account with the SSO once in HealthLog&apos;s web app (sign in there with the password), then try again.</source>
         <translation>Verknüpfe das Konto einmal in der Web-App von HealthLog mit dem SSO (dort mit Passwort anmelden), dann erneut versuchen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="27"/>
+        <location filename="../errors.cpp" line="21"/>
+        <source>The way back from the browser took too long. Please try again.</source>
+        <translation>Der Rückweg aus dem Browser hat zu lange gedauert. Bitte noch einmal versuchen.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="24"/>
         <source>The SSO sign-in did not work (%1).</source>
         <translation>Die SSO-Anmeldung hat nicht geklappt (%1).</translation>
     </message>
     <message>
         <location filename="../errors.cpp" line="29"/>
+        <source>The sign-in in the browser did not work (%1). Please try again.</source>
+        <translation>Die Anmeldung im Browser hat nicht geklappt (%1). Bitte noch einmal versuchen.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="88"/>
         <source>No connection to the server.</source>
         <translation>Keine Verbindung zum Server.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="31"/>
+        <location filename="../errors.cpp" line="90"/>
         <source>The code is not right or has expired.</source>
         <translation>Der Code stimmt nicht oder ist abgelaufen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="34"/>
+        <location filename="../errors.cpp" line="93"/>
         <source>HealthLog already has a value for this time, maybe this very one.</source>
         <translation>HealthLog hat zu dieser Zeit schon einen Wert, vielleicht genau diesen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="36"/>
-        <location filename="../errors.cpp" line="40"/>
+        <location filename="../errors.cpp" line="95"/>
+        <location filename="../errors.cpp" line="99"/>
         <source>The sign-in has ended. Please sign in again.</source>
         <translation>Die Anmeldung ist abgelaufen. Bitte neu anmelden.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="58"/>
+        <location filename="../errors.cpp" line="162"/>
         <source>%1 As of %2.</source>
         <extracomment>%1: &quot;No connection to the server.&quot;, %2: date and time</extracomment>
         <translation>%1 Stand: %2.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="70"/>
+        <location filename="../errors.cpp" line="174"/>
         <source>Not accepted: the e-mail, user name or password is not right.</source>
         <translation>Nicht angenommen: E-Mail, Benutzername oder Passwort stimmen nicht.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="42"/>
+        <location filename="../errors.cpp" line="101"/>
         <source>This account may not do that (%1).</source>
         <translation>Dieses Konto darf das nicht (%1).</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="44"/>
+        <location filename="../errors.cpp" line="103"/>
         <source>Not found at this address. Is it a HealthLog?</source>
         <translation>Unter dieser Adresse nicht gefunden. Ist es ein HealthLog?</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="46"/>
+        <location filename="../errors.cpp" line="27"/>
+        <location filename="../errors.cpp" line="105"/>
         <source>Too many attempts. Please wait a moment.</source>
         <translation>Zu viele Versuche. Bitte einen Moment warten.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="51"/>
+        <location filename="../errors.cpp" line="110"/>
         <source>The server has a problem (HTTP %1). Please try again later.</source>
         <translation>Der Server hat ein Problem (HTTP %1). Bitte später noch einmal versuchen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="52"/>
+        <location filename="../errors.cpp" line="111"/>
         <source>Error: %1</source>
         <translation>Fehler: %1</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="34"/>
+        <location filename="../errors.cpp" line="58"/>
         <source>HealthLog does not let this account upload (%1). Check the account&apos;s rights in HealthLog.</source>
         <translation>HealthLog lässt dieses Konto nichts hochladen (%1). Prüfe die Rechte des Kontos in HealthLog.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="36"/>
+        <location filename="../errors.cpp" line="60"/>
         <source>HealthLog is still busy with the last upload. Kladde tries again by itself.</source>
         <translation>HealthLog ist noch mit dem letzten Hochladen beschäftigt. Kladde versucht es von selbst erneut.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="38"/>
+        <location filename="../errors.cpp" line="62"/>
         <source>HealthLog refused some values (%1). They are not sent again.</source>
         <translation>HealthLog hat Werte abgelehnt (%1). Sie werden nicht noch einmal geschickt.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="40"/>
+        <location filename="../errors.cpp" line="64"/>
         <source>HealthLog is asked too often. Kladde tries again by itself.</source>
         <translation>HealthLog wird zu oft gefragt. Kladde versucht es von selbst erneut.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="50"/>
+        <location filename="../errors.cpp" line="69"/>
         <source>HealthLog refused the upload (%1). What was read waits here.</source>
         <translation>HealthLog hat das Hochladen abgelehnt (%1). Das Gelesene wartet hier.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="52"/>
+        <location filename="../errors.cpp" line="71"/>
         <source>The server refused the upload. Something other than HealthLog may have answered (HTTP %1).</source>
         <translation>Der Server hat das Hochladen abgelehnt. Vielleicht hat etwas anderes als HealthLog geantwortet (HTTP %1).</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="108"/>
+        <location filename="../errors.cpp" line="127"/>
         <source>The server&apos;s certificate is not accepted. Check whether it has expired or is not trusted by this phone.</source>
         <translation>Das Zertifikat des Servers wird nicht angenommen. Prüfe, ob es abgelaufen ist oder dieses Telefon ihm nicht vertraut.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="98"/>
+        <location filename="../errors.cpp" line="124"/>
         <source>No connection to the server. Kladde tries again by itself.</source>
         <translation>Keine Verbindung zum Server. Kladde versucht es von selbst erneut.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="104"/>
+        <location filename="../errors.cpp" line="133"/>
         <source>Kladde may not read everything it needs from Health Connect. Allow it in Health Connect&apos;s settings.</source>
         <translation>Kladde darf nicht alles Nötige aus Health Connect lesen. Erlaube es in den Einstellungen von Health Connect.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="107"/>
+        <location filename="../errors.cpp" line="136"/>
         <source>Health Connect could not be read. Kladde tries again at the next sync. (%1)</source>
         <translation>Health Connect ließ sich nicht lesen. Kladde versucht es beim nächsten Abgleich erneut. (%1)</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="110"/>
+        <location filename="../errors.cpp" line="139"/>
         <source>Android&apos;s key store did not work. Kladde tries again at the next sync; if this stays, restart the phone. (%1)</source>
         <translation>Der Schlüsselspeicher von Android hat nicht funktioniert. Kladde versucht es beim nächsten Abgleich erneut; bleibt das so, starte das Telefon neu. (%1)</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="114"/>
+        <location filename="../errors.cpp" line="143"/>
         <source>Android lost the key of the waiting values. The next sync reads the last days again; older waiting values are lost.</source>
         <translation>Android hat den Schlüssel der wartenden Werte verloren. Der nächste Abgleich liest die letzten Tage erneut; ältere wartende Werte sind verloren.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="118"/>
+        <location filename="../errors.cpp" line="147"/>
         <source>HealthLog %1 is too old. Update the server to %2 or newer; what was read waits here.</source>
         <extracomment>%1: the server&apos;s version, %2: the oldest one Kladde works with</extracomment>
         <translation>HealthLog %1 ist zu alt. Aktualisiere den Server auf %2 oder neuer; das Gelesene wartet hier.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="122"/>
+        <location filename="../errors.cpp" line="151"/>
         <source>The upload is waiting to be tried again. Kladde does that by itself.</source>
         <translation>Das Hochladen wartet auf einen neuen Versuch. Kladde macht das von selbst.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="125"/>
+        <location filename="../errors.cpp" line="154"/>
         <source>Values HealthLog could not save: %1. Kladde sends them again by itself.</source>
         <translation>Werte, die HealthLog nicht speichern konnte: %1. Kladde schickt sie von selbst erneut.</translation>
     </message>
@@ -263,7 +430,7 @@
 <context>
     <name>History</name>
     <message>
-        <location filename="../history.cpp" line="211"/>
+        <location filename="../history.cpp" line="250"/>
         <source>As of %1</source>
         <translation>Stand: %1</translation>
     </message>
@@ -271,82 +438,87 @@
 <context>
     <name>HistoryView</name>
     <message>
-        <location filename="../qml/HistoryView.qml" line="29"/>
+        <location filename="../qml/HistoryView.qml" line="31"/>
         <source>Metric</source>
         <translation>Messwert</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="33"/>
+        <location filename="../qml/HistoryView.qml" line="35"/>
         <source>Week</source>
         <translation>Woche</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="33"/>
+        <location filename="../qml/HistoryView.qml" line="35"/>
         <source>Month</source>
         <translation>Monat</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="33"/>
+        <location filename="../qml/HistoryView.qml" line="35"/>
         <source>6 months</source>
         <translation>6 Monate</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="33"/>
+        <location filename="../qml/HistoryView.qml" line="35"/>
         <source>Year</source>
         <translation>Jahr</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="107"/>
+        <location filename="../qml/HistoryView.qml" line="109"/>
         <source>With an entry HealthLog does not count in the figures below yet.</source>
         <translation>Mit einem Eintrag, den HealthLog in den Zahlen darunter noch nicht zählt.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="108"/>
+        <location filename="../qml/HistoryView.qml" line="110"/>
         <source>With %1 entries HealthLog does not count in the figures below yet.</source>
         <translation>Mit %1 Einträgen, die HealthLog in den Zahlen darunter noch nicht zählt.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="118"/>
+        <location filename="../qml/HistoryView.qml" line="120"/>
         <source>Systolic</source>
         <translation>Systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="118"/>
+        <location filename="../qml/HistoryView.qml" line="120"/>
         <source>Diastolic</source>
         <translation>Diastolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="45"/>
+        <location filename="../qml/HistoryView.qml" line="166"/>
+        <source>Single entries</source>
+        <translation>Einzelne Einträge</translation>
+    </message>
+    <message>
+        <location filename="../qml/HistoryView.qml" line="47"/>
         <source>Nothing in this range</source>
         <translation>Nichts in diesem Zeitraum</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="46"/>
+        <location filename="../qml/HistoryView.qml" line="48"/>
         <source>Choose a longer range or another metric.</source>
         <translation>Einen längeren Zeitraum oder einen anderen Messwert wählen.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="138"/>
+        <location filename="../qml/HistoryView.qml" line="140"/>
         <source>Average</source>
         <translation>Durchschnitt</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="144"/>
+        <location filename="../qml/HistoryView.qml" line="146"/>
         <source>Change</source>
         <translation>Veränderung</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="144"/>
+        <location filename="../qml/HistoryView.qml" line="146"/>
         <source>Change, systolic</source>
         <translation>Veränderung, systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="151"/>
+        <location filename="../qml/HistoryView.qml" line="153"/>
         <source>Lowest</source>
         <translation>Niedrigster</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="156"/>
+        <location filename="../qml/HistoryView.qml" line="158"/>
         <source>Highest</source>
         <translation>Höchster</translation>
     </message>
@@ -465,136 +637,97 @@
     </message>
 </context>
 <context>
-    <name>LogView</name>
+    <name>KindWords</name>
     <message>
-        <location filename="../qml/LogView.qml" line="34"/>
-        <source>Systolic</source>
-        <translation>Systolisch</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="35"/>
-        <source>Diastolic</source>
-        <translation>Diastolisch</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="36"/>
-        <source>Pulse (optional)</source>
-        <translation>Puls (optional)</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="222"/>
-        <source>Between %1 mmHg and below the systolic value</source>
-        <translation>Zwischen %1 mmHg und unter dem systolischen Wert</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="223"/>
-        <source>Expected %1</source>
-        <translation>Erwartet: %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="231"/>
-        <source>How are you?</source>
-        <translation>Wie geht es dir?</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="53"/>
+        <location filename="../qml/KindWords.qml" line="7"/>
         <source>Awful</source>
         <translation>Lausig</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="24"/>
-        <source>Fasting</source>
-        <translation>Nüchtern</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="24"/>
-        <source>After a meal</source>
-        <translation>Nach dem Essen</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="24"/>
-        <source>At any time</source>
-        <translation>Beliebig</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="24"/>
-        <source>Before sleeping</source>
-        <translation>Vor dem Schlafen</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="53"/>
+        <location filename="../qml/KindWords.qml" line="7"/>
         <source>Bad</source>
         <translation>Schlecht</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="53"/>
+        <location filename="../qml/KindWords.qml" line="7"/>
         <source>Okay</source>
         <translation>Okay</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="53"/>
+        <location filename="../qml/KindWords.qml" line="7"/>
         <source>Good</source>
         <translation>Gut</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="53"/>
+        <location filename="../qml/KindWords.qml" line="7"/>
         <source>Great</source>
         <translation>Super</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="149"/>
+        <location filename="../qml/KindWords.qml" line="9"/>
+        <source>Fasting</source>
+        <translation>Nüchtern</translation>
+    </message>
+    <message>
+        <location filename="../qml/KindWords.qml" line="10"/>
+        <source>After a meal</source>
+        <translation>Nach dem Essen</translation>
+    </message>
+    <message>
+        <location filename="../qml/KindWords.qml" line="11"/>
+        <source>At any time</source>
+        <translation>Beliebig</translation>
+    </message>
+    <message>
+        <location filename="../qml/KindWords.qml" line="12"/>
+        <source>Before sleeping</source>
+        <translation>Vor dem Schlafen</translation>
+    </message>
+    <message>
+        <location filename="../qml/KindWords.qml" line="23"/>
+        <source>Systolic</source>
+        <translation>Systolisch</translation>
+    </message>
+    <message>
+        <location filename="../qml/KindWords.qml" line="24"/>
+        <source>Diastolic</source>
+        <translation>Diastolisch</translation>
+    </message>
+    <message>
+        <location filename="../qml/KindWords.qml" line="25"/>
+        <source>Pulse (optional)</source>
+        <translation>Puls (optional)</translation>
+    </message>
+</context>
+<context>
+    <name>LogView</name>
+    <message>
+        <location filename="../qml/LogView.qml" line="113"/>
         <source>no value yet</source>
         <translation>noch kein Wert</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="149"/>
+        <location filename="../qml/LogView.qml" line="113"/>
         <source>not loaded</source>
         <translation>nicht geladen</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="157"/>
+        <location filename="../qml/LogView.qml" line="121"/>
         <source>More kinds</source>
         <translation>Mehr Messarten</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="170"/>
+        <location filename="../qml/LogView.qml" line="134"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="246"/>
-        <location filename="../qml/LogView.qml" line="251"/>
-        <source>Measured</source>
-        <translation>Gemessen</translation>
+        <location filename="../qml/LogView.qml" line="161"/>
+        <source>Earlier entries</source>
+        <translation>Frühere Einträge</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="259"/>
-        <source>When</source>
-        <translation>Wann</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="265"/>
-        <source>Date</source>
-        <translation>Datum</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="272"/>
-        <source>Time</source>
-        <translation>Uhrzeit</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="277"/>
-        <location filename="../qml/LogView.qml" line="282"/>
-        <source>Note</source>
-        <translation>Notiz</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="281"/>
-        <source>Optional</source>
-        <translation>Optional</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="288"/>
+        <location filename="../qml/LogView.qml" line="153"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
@@ -602,22 +735,22 @@
 <context>
     <name>MainPage</name>
     <message>
-        <location filename="../qml/MainPage.qml" line="44"/>
+        <location filename="../qml/MainPage.qml" line="59"/>
         <source>Home</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../qml/MainPage.qml" line="44"/>
+        <location filename="../qml/MainPage.qml" line="59"/>
         <source>Log</source>
         <translation>Erfassen</translation>
     </message>
     <message>
-        <location filename="../qml/MainPage.qml" line="44"/>
+        <location filename="../qml/MainPage.qml" line="59"/>
         <source>History</source>
         <translation>Verlauf</translation>
     </message>
     <message>
-        <location filename="../qml/MainPage.qml" line="44"/>
+        <location filename="../qml/MainPage.qml" line="59"/>
         <source>More</source>
         <translation>Mehr</translation>
     </message>
@@ -755,7 +888,37 @@
         <translation>Schmerz</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="40"/>
+        <location filename="../qml/Metrics.js" line="33"/>
+        <source>Distance</source>
+        <translation>Strecke</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="34"/>
+        <source>Active energy</source>
+        <translation>Aktive Energie</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="35"/>
+        <source>Floors climbed</source>
+        <translation>Stockwerke</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="36"/>
+        <source>Trainings</source>
+        <translation>Training</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="37"/>
+        <source>Breathing rate</source>
+        <translation>Atemfrequenz</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="38"/>
+        <source>VO₂max</source>
+        <translation>VO₂max</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="46"/>
         <source>bpm</source>
         <translation>S/min</translation>
     </message>
@@ -776,177 +939,203 @@
         <translation>nie</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="70"/>
+        <location filename="../qml/MoreView.qml" line="76"/>
         <source>Up</source>
         <translation>Hoch</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="77"/>
+        <location filename="../qml/MoreView.qml" line="83"/>
         <source>Down</source>
         <translation>Runter</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="96"/>
+        <location filename="../qml/MoreView.qml" line="102"/>
         <source>Watch sync</source>
         <translation>Uhr-Abgleich</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="102"/>
+        <location filename="../qml/MoreView.qml" line="108"/>
         <source>Health Connect</source>
         <translation>Health Connect</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="116"/>
+        <location filename="../qml/MoreView.qml" line="122"/>
         <source>No access to the watch&apos;s data</source>
         <translation>Kein Zugriff auf die Daten der Uhr</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="128"/>
+        <location filename="../qml/MoreView.qml" line="134"/>
         <source>values in the last run</source>
         <translation>Werte im letzten Lauf</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="131"/>
+        <location filename="../qml/MoreView.qml" line="137"/>
         <source>Last upload %1</source>
         <translation>Zuletzt hochgeladen %1</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="144"/>
+        <location filename="../qml/MoreView.qml" line="150"/>
         <source>Allow access</source>
         <translation>Zugriff erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="144"/>
+        <location filename="../qml/MoreView.qml" line="150"/>
         <source>Allow more kinds</source>
         <translation>Weitere Arten erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="152"/>
+        <location filename="../qml/MoreView.qml" line="158"/>
         <source>Silent for two days</source>
         <translation>Seit zwei Tagen still</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="125"/>
+        <location filename="../qml/MoreView.qml" line="131"/>
         <source>Sync now</source>
         <translation>Jetzt abgleichen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="131"/>
+        <location filename="../qml/MoreView.qml" line="21"/>
+        <source>Last value %1</source>
+        <translation>Letzter Wert %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="21"/>
+        <source>%1 waiting</source>
+        <translation>%1 warten</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="22"/>
+        <source>silent for two days</source>
+        <translation>seit zwei Tagen still</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="137"/>
         <source>Running …</source>
         <translation>Läuft …</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="140"/>
+        <location filename="../qml/MoreView.qml" line="146"/>
         <source>Last run %1 · waiting: %2</source>
         <translation>Letzter Lauf %1 · wartend: %2</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="157"/>
+        <location filename="../qml/MoreView.qml" line="163"/>
+        <source>Allow notifications</source>
+        <translation>Benachrichtigungen erlauben</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="168"/>
+        <source>By kind</source>
+        <translation>Je Art</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="183"/>
         <source>Every</source>
         <translation>Alle</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="158"/>
+        <location filename="../qml/MoreView.qml" line="184"/>
         <source>Minutes between background runs; Android allows %1 at the least.</source>
         <translation>Minuten zwischen zwei Läufen im Hintergrund; Android erlaubt mindestens %1.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="169"/>
+        <location filename="../qml/MoreView.qml" line="195"/>
         <source>Days to read back</source>
         <translation>Tage zurück lesen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="170"/>
+        <location filename="../qml/MoreView.qml" line="196"/>
         <source>On the first run and after reading again.</source>
         <translation>Beim ersten Lauf und nach „Alles neu lesen“.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="179"/>
+        <location filename="../qml/MoreView.qml" line="205"/>
         <source>Read everything again</source>
         <translation>Alles neu lesen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="186"/>
+        <location filename="../qml/MoreView.qml" line="212"/>
         <source>App order</source>
         <translation>App-Reihenfolge</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="193"/>
+        <location filename="../qml/MoreView.qml" line="219"/>
         <source>Where two apps wrote the same night, training or reading, the upper one&apos;s goes to HealthLog. Applies to what begins from now on; what was before keeps the order it was sent by.</source>
         <translation>Haben zwei Apps dieselbe Nacht, dasselbe Training oder denselben Wert geschrieben, geht der Eintrag der oberen an HealthLog. Gilt für alles, was ab jetzt beginnt; Früheres behält die Reihenfolge, in der es gesendet wurde.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="212"/>
-        <source>Weight and other single readings</source>
-        <translation>Gewicht und andere Einzelwerte</translation>
-    </message>
-    <message>
-        <location filename="../qml/MoreView.qml" line="198"/>
+        <location filename="../qml/MoreView.qml" line="224"/>
         <source>Sleep</source>
         <translation>Schlaf</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="205"/>
+        <location filename="../qml/MoreView.qml" line="231"/>
         <source>Trainings</source>
         <translation>Training</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="220"/>
+        <location filename="../qml/MoreView.qml" line="238"/>
+        <source>Weight and other single readings</source>
+        <translation>Gewicht und andere Einzelwerte</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="246"/>
         <source>Modules</source>
         <translation>Module</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="226"/>
+        <location filename="../qml/MoreView.qml" line="252"/>
         <source>What you switch off disappears here and in HealthLog, on every device. Your values stay.</source>
         <translation>Was du ausschaltest, verschwindet hier und in HealthLog, auf jedem Gerät. Deine Werte bleiben.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="253"/>
+        <location filename="../qml/MoreView.qml" line="279"/>
         <source>Account</source>
         <translation>Konto</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="259"/>
+        <location filename="../qml/MoreView.qml" line="285"/>
         <source>%1 · HealthLog %2</source>
         <translation>%1 · HealthLog %2</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="269"/>
+        <location filename="../qml/MoreView.qml" line="295"/>
+        <location filename="../qml/MoreView.qml" line="357"/>
         <source>Sign out</source>
         <translation>Abmelden</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="289"/>
+        <location filename="../qml/MoreView.qml" line="355"/>
         <source>Sign out?</source>
         <translation>Abmelden?</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="291"/>
+        <location filename="../qml/MoreView.qml" line="357"/>
         <source>Sign out and delete</source>
         <translation>Abmelden und löschen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="298"/>
+        <location filename="../qml/MoreView.qml" line="333"/>
         <source>Entries that are not in HealthLog yet may lie here, but cannot be read right now. Signing out deletes them from this device.</source>
         <translation>Hier liegen vielleicht Einträge, die noch nicht in HealthLog sind, sich aber gerade nicht lesen lassen. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="300"/>
+        <location filename="../qml/MoreView.qml" line="336"/>
         <source>An entry is not in HealthLog yet. Signing out deletes it from this device.</source>
         <translation>Ein Eintrag ist noch nicht in HealthLog. Beim Abmelden wird er von diesem Gerät gelöscht.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="301"/>
+        <location filename="../qml/MoreView.qml" line="337"/>
         <source>%1 entries are not in HealthLog yet. Signing out deletes them from this device.</source>
         <translation>%1 Einträge sind noch nicht in HealthLog. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="294"/>
+        <location filename="../qml/MoreView.qml" line="346"/>
         <source>Changes from Health Connect that are not in HealthLog yet: %1. Signing out drops them from this device.</source>
         <translation>Änderungen aus Health Connect, die noch nicht in HealthLog sind: %1. Beim Abmelden verfallen sie auf diesem Gerät.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="327"/>
+        <location filename="../qml/MoreView.qml" line="343"/>
         <source>Changes from Health Connect may still wait here, but the queue cannot be read right now. Signing out drops them from this device.</source>
         <translation>Hier warten vielleicht noch Änderungen aus Health Connect, die Warteschlange lässt sich aber gerade nicht lesen. Beim Abmelden verfallen sie auf diesem Gerät.</translation>
     </message>
@@ -954,67 +1143,82 @@
 <context>
     <name>OpenEntries</name>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="29"/>
+        <location filename="../qml/OpenEntries.qml" line="21"/>
+        <source>Change to %1</source>
+        <translation>Ändern in %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="23"/>
+        <source>Delete %1</source>
+        <translation>%1 löschen</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="25"/>
+        <source>Bring back %1</source>
+        <translation>%1 zurückholen</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="33"/>
         <source>Being sent …</source>
         <translation>Wird gesendet …</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="31"/>
+        <location filename="../qml/OpenEntries.qml" line="35"/>
         <source>Not accepted: %1</source>
         <translation>Nicht angenommen: %1</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="33"/>
+        <location filename="../qml/OpenEntries.qml" line="37"/>
         <source>Entered in another account.</source>
         <translation>In einem anderen Konto eingegeben.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="35"/>
+        <location filename="../qml/OpenEntries.qml" line="39"/>
         <source>Entered before Kladde knew the account. Send it to the one signed in now?</source>
         <translation>Eingegeben, bevor Kladde das Konto kannte. An das jetzt angemeldete senden?</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="37"/>
+        <location filename="../qml/OpenEntries.qml" line="41"/>
         <source>Waits: %1</source>
         <translation>Wartet: %1</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="37"/>
+        <location filename="../qml/OpenEntries.qml" line="41"/>
         <source>Waits for the server.</source>
         <translation>Wartet auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="38"/>
-        <source>It may have arrived already; taking it back here does not delete it there.</source>
-        <translation>Vielleicht ist er schon angekommen; Zurücknehmen löscht ihn dort nicht.</translation>
+        <location filename="../qml/OpenEntries.qml" line="42"/>
+        <source>It may have arrived already; taking it back here does not undo it there.</source>
+        <translation>Er ist vielleicht schon angekommen; hier zurücknehmen macht ihn dort nicht rückgängig.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="43"/>
+        <location filename="../qml/OpenEntries.qml" line="47"/>
         <source>Not in HealthLog yet</source>
         <translation>Noch nicht in HealthLog</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="52"/>
+        <location filename="../qml/OpenEntries.qml" line="56"/>
         <source>Delete the earlier entries</source>
         <translation>Frühere Einträge löschen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="71"/>
+        <location filename="../qml/OpenEntries.qml" line="75"/>
         <source>Send again</source>
         <translation>Noch einmal senden</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="71"/>
+        <location filename="../qml/OpenEntries.qml" line="75"/>
         <source>Send</source>
         <translation>Senden</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="78"/>
+        <location filename="../qml/OpenEntries.qml" line="82"/>
         <source>Take back</source>
         <translation>Zurücknehmen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="78"/>
+        <location filename="../qml/OpenEntries.qml" line="82"/>
         <source>Discard</source>
         <translation>Verwerfen</translation>
     </message>
@@ -1027,89 +1231,162 @@
         <translation>HealthLog verbinden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="31"/>
+        <location filename="../qml/SetupPage.qml" line="46"/>
         <source>Server</source>
         <translation>Server</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="45"/>
+        <location filename="../qml/SetupPage.qml" line="60"/>
         <source>Server address</source>
         <translation>Serveradresse</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="50"/>
+        <location filename="../qml/SetupPage.qml" line="65"/>
         <source>Check</source>
         <translation>Prüfen</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="64"/>
+        <location filename="../qml/SetupPage.qml" line="79"/>
         <source>HealthLog</source>
         <translation>HealthLog</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="65"/>
+        <location filename="../qml/SetupPage.qml" line="80"/>
         <source>Version %1</source>
         <translation>Version %1</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="66"/>
+        <location filename="../qml/SetupPage.qml" line="81"/>
         <source>Checking …</source>
         <translation>Prüfe …</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="80"/>
+        <location filename="../qml/SetupPage.qml" line="95"/>
         <source>Second factor</source>
         <translation>Zweiter Faktor</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="80"/>
+        <location filename="../qml/SetupPage.qml" line="95"/>
         <source>Account</source>
         <translation>Konto</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="86"/>
+        <location filename="../qml/SetupPage.qml" line="100"/>
+        <source>Sign in on the server&apos;s page</source>
+        <translation>Auf der Seite des Servers anmelden</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupPage.qml" line="111"/>
+        <source>Opens the browser: with password or passkey, then back to Kladde.</source>
+        <translation>Öffnet den Browser: mit Passwort oder Passkey, dann zurück zu Kladde.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupPage.qml" line="124"/>
+        <source>Or here with the password</source>
+        <translation>Oder hier mit dem Passwort</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupPage.qml" line="130"/>
         <source>E-mail or user name</source>
         <translation>E-Mail oder Benutzername</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="94"/>
+        <location filename="../qml/SetupPage.qml" line="138"/>
         <source>Password</source>
         <translation>Passwort</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="103"/>
+        <location filename="../qml/SetupPage.qml" line="147"/>
         <source>Recovery code</source>
         <translation>Wiederherstellungscode</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="103"/>
+        <location filename="../qml/SetupPage.qml" line="147"/>
         <source>Code from the authenticator app</source>
         <translation>Code aus der Authenticator-App</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="111"/>
+        <location filename="../qml/SetupPage.qml" line="155"/>
         <source>Use a recovery code</source>
         <translation>Wiederherstellungscode verwenden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="116"/>
+        <location filename="../qml/SetupPage.qml" line="161"/>
         <source>Confirm</source>
         <translation>Bestätigen</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="116"/>
+        <location filename="../qml/SetupPage.qml" line="161"/>
         <source>Sign in</source>
         <translation>Anmelden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="136"/>
+        <location filename="../qml/SetupPage.qml" line="116"/>
         <source>Sign in with %1</source>
         <translation>Mit %1 anmelden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="151"/>
+        <location filename="../qml/SetupPage.qml" line="189"/>
         <source>Kladde keeps only a renewable sign-in in the system keychain, never the password. On Android the upload in the background uses this sign-in too.</source>
         <translation>Kladde behält nur eine erneuerbare Anmeldung im Schlüsselbund des Systems, nie das Passwort. Unter Android lädt der Abgleich im Hintergrund mit derselben Anmeldung hoch.</translation>
+    </message>
+</context>
+<context>
+    <name>SetupSteps</name>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="7"/>
+        <source>Server</source>
+        <translation>Server</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="7"/>
+        <source>Sign-in</source>
+        <translation>Anmeldung</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="8"/>
+        <source>Health Connect</source>
+        <translation>Health Connect</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="8"/>
+        <source>Notifications</source>
+        <translation>Benachrichtigungen</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="8"/>
+        <source>Look back</source>
+        <translation>Rückblick</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="9"/>
+        <source>Step %1 of %2</source>
+        <translation>Schritt %1 von %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="11"/>
+        <source>done</source>
+        <translation>erledigt</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="12"/>
+        <source>current</source>
+        <translation>aktuell</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="13"/>
+        <source>still to come</source>
+        <translation>offen</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="14"/>
+        <source>skipped</source>
+        <translation>übersprungen</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="15"/>
+        <source>error</source>
+        <translation>Fehler</translation>
     </message>
 </context>
 <context>
@@ -1120,9 +1397,87 @@
         <translation>Health Connect gibt es nur unter Android. Unter Linux verbindet sich die Uhr künftig direkt (geplant).</translation>
     </message>
     <message>
-        <location filename="../syncbridge_android.cpp" line="50"/>
+        <location filename="../syncbridge_android.cpp" line="51"/>
         <source>Health Connect is not installed or not up to date on this phone.</source>
         <translation>Health Connect ist auf diesem Telefon nicht installiert oder nicht aktuell.</translation>
+    </message>
+</context>
+<context>
+    <name>WatchSetupPage</name>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="12"/>
+        <source>Set up the phone</source>
+        <translation>Telefon einrichten</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="32"/>
+        <source>Health Connect</source>
+        <translation>Health Connect</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="37"/>
+        <source>Kladde reads what the watch and other apps wrote there and sends it to your HealthLog. It writes nothing.</source>
+        <translation>Kladde liest, was die Uhr und andere Apps dort ablegen, und schickt es an dein HealthLog. Es schreibt nichts hinein.</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="45"/>
+        <source>Access allowed</source>
+        <translation>Zugriff erlaubt</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="45"/>
+        <source>Allow more kinds</source>
+        <translation>Weitere Arten erlauben</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="45"/>
+        <source>Allow access</source>
+        <translation>Zugriff erlauben</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="51"/>
+        <source>Notifications</source>
+        <translation>Benachrichtigungen</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="56"/>
+        <source>When the sync stands still. Later also for doses and measurements that are due.</source>
+        <translation>Wenn der Abgleich stillsteht. Später auch für fällige Dosen und Messungen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="61"/>
+        <source>Notifications allowed</source>
+        <translation>Benachrichtigungen erlaubt</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="61"/>
+        <source>Allow notifications</source>
+        <translation>Benachrichtigungen erlauben</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="68"/>
+        <source>Look back</source>
+        <translation>Rückblick</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="73"/>
+        <source>Days to read back</source>
+        <translation>Tage zurück lesen</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="74"/>
+        <source>How much of what is there already goes to HealthLog.</source>
+        <translation>Wie viel vom schon Vorhandenen an HealthLog geht.</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="87"/>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="87"/>
+        <source>Skip</source>
+        <translation>Überspringen</translation>
     </message>
 </context>
 </TS>

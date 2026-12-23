@@ -19,6 +19,15 @@ Kirigami.Page {
         applicationWindow().tab = 2
     }
 
+    function showEntries(kind) {
+        const pages = applicationWindow().pageStack
+        entries.open(kind)
+        // Beside this page on a wide window: the same kind of page is there already.
+        if (pages.depth === 1) {
+            pages.push(Qt.resolvedUrl("EntriesPage.qml"))
+        }
+    }
+
     // Android's Back key: an open form or arranging goes first; false: neither was on.
     function back() {
         const tab = applicationWindow().tab
@@ -37,8 +46,11 @@ Kirigami.Page {
         LogView {
             id: log
             onSaved: applicationWindow().tab = 0
+            onOpenEntries: kind => page.showEntries(kind)
         }
-        HistoryView {}
+        HistoryView {
+            onOpenEntries: kind => page.showEntries(kind)
+        }
         MoreView {}
     }
 

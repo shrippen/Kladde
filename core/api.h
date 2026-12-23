@@ -193,6 +193,23 @@ QStringList validateEntry(EntryKind kind, const QHash<QString, double> &values);
 // What was typed, as a list shows it: "72,45", blood pressure "128/82"; a mood its number.
 QString entryText(EntryKind kind, const QHash<QString, double> &values, const QLocale &locale = QLocale());
 
+// A field of the form and the row HealthLog keeps of it; none for the mood.
+struct StoredField {
+    QString field; // value, systolic, diastolic, pulse
+    QString type; // "WEIGHT"
+    double factor = 1; // from the unit typed to HealthLog's
+};
+QList<StoredField> storedFields(EntryKind kind);
+
+// HealthLog's words for GlucoseContext and for a mood from 1 to 5; moodOf is 0 for another word.
+QString contextName(GlucoseContext context);
+std::optional<GlucoseContext> contextOf(const QString &name);
+QString moodName(int mood);
+int moodOf(const QString &name);
+
+// HealthLog's spelling of a moment: UTC with milliseconds.
+QString utc(const QDateTime &at);
+
 // The bodies for POST /api/measurements, one per measurement, measuredAt in UTC.
 QList<QJsonObject> measurementBodies(EntryKind kind, const QHash<QString, double> &values,
                                      const QDateTime &at, const QString &note = {});

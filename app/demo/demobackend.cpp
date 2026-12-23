@@ -2,7 +2,6 @@
 
 #include <QJsonArray>
 #include <QRegularExpression>
-#include <QUrlQuery>
 
 #include <algorithm>
 #include <cmath>
@@ -49,6 +48,9 @@ const QHash<QString, QString> TypeKind{
     {QStringLiteral("OXYGEN_SATURATION"), QStringLiteral("oxygenSaturation")},
     {QStringLiteral("TOTAL_BODY_WATER"), QStringLiteral("totalBodyWater")},
     {QStringLiteral("BONE_MASS"), QStringLiteral("boneMass")},
+    {QStringLiteral("ACTIVITY_STEPS"), QStringLiteral("steps")},
+    {QStringLiteral("RESTING_HEART_RATE"), QStringLiteral("restingHeartRate")},
+    {QStringLiteral("SLEEP_DURATION"), QStringLiteral("sleep")},
 };
 const QStringList MoodScale{QStringLiteral("LAUSIG"), QStringLiteral("SCHLECHT"), QStringLiteral("OKAY"),
                             QStringLiteral("GUT"), QStringLiteral("SUPER_GUT")};
@@ -56,6 +58,7 @@ const QStringList MoodScale{QStringLiteral("LAUSIG"), QStringLiteral("SCHLECHT")
 // What the history asks: the series of a metric, and the mood on a path of its own.
 const QString MoodRoute = QStringLiteral("/api/mood/analytics");
 const QStringList HistoryRoutes{QStringLiteral("/api/measurements/series"), MoodRoute};
+const auto DiastolicMark = QStringLiteral("-dia");
 
 QString iso(const QDateTime &t)
 {
@@ -154,8 +157,86 @@ QList<DemoBackend::Point> DemoBackend::points(const QString &kind, int days) con
         if (p.at.date() >= first)
             out << p;
     }
+    applyEdits(out, kind);
     std::sort(out.begin(), out.end(), [](const Point &a, const Point &b) { return a.at < b.at; });
     return out;
+}
+
+void DemoBackend::applyEdits(QList<Point> &points, const QString &kind) const
+{
+    for (Point &p : points) {
+        p.id = kind + QLatin1Char('@') + iso(p.at);
+        const Edit e = m_edits.value(p.id);
+        p.value = e.value.value_or(p.value);
+        p.secondary = e.secondary ? e.secondary : p.secondary;
+        p.at = e.at.isValid() ? e.at : p.at;
+        p.note = e.note.value_or(p.note);
+    }
+    points.removeIf([this](const Point &p) { return m_edits.value(p.id).deleted; });
+}
+
+// One entry as HealthLog lists it; a blood pressure is a row for each of its values.
+QJsonObject DemoBackend::row(const Point &point, const QString &kind, const QString &type) const
+{
+    if (kind == QLatin1String("mood")) {
+        return {{QStringLiteral("id"), point.id}, {QStringLiteral("mood"), MoodScale.value(int(point.value) - 1)},
+                {QStringLiteral("moodLoggedAt"), iso(point.at)}, {QStringLiteral("note"), point.note},
+                {QStringLiteral("source"), QStringLiteral("MANUAL")}};
+    }
+    const bool diastolic = type == QLatin1String("BLOOD_PRESSURE_DIA");
+    return {{QStringLiteral("id"), diastolic ? point.id + DiastolicMark : point.id},
+            {QStringLiteral("value"), diastolic ? point.secondary.value_or(0) : point.value},
+            {QStringLiteral("measuredAt"), iso(point.at)}, {QStringLiteral("notes"), point.note},
+            {QStringLiteral("source"), DailyKey.contains(kind) ? QStringLiteral("APPLE_HEALTH") : QStringLiteral("MANUAL")}};
+}
+
+QJsonObject DemoBackend::list(const QString &kind, const QUrlQuery &query, const QString &type) const
+{
+    constexpr int Year = 365;
+    QList<Point> all = points(kind, Year);
+    std::reverse(all.begin(), all.end());
+    QJsonArray rows;
+    for (const Point &p : all.mid(query.queryItemValue(QStringLiteral("offset")).toInt(), query.queryItemValue(QStringLiteral("limit")).toInt())) {
+        rows << row(p, kind, type);
+    }
+    return {{kind == QLatin1String("mood") ? QStringLiteral("entries") : QStringLiteral("measurements"), rows},
+            {QStringLiteral("meta"), QJsonObject{{QStringLiteral("total"), int(all.size())}}}};
+}
+
+// PUT and DELETE name the entry at the end of the path, a restore its ids in the body.
+QJsonObject DemoBackend::edit(const QByteArray &verb, const QString &route, const QJsonObject &request)
+{
+    QString id = route.section(QLatin1Char('/'), -1);
+    if (verb == "POST") {
+        for (const QJsonValue &v : request.value(QLatin1String("ids")).toArray()) {
+            m_edits[v.toString()].deleted = false;
+        }
+        return {};
+    }
+    const bool diastolic = id.endsWith(DiastolicMark);
+    id.remove(DiastolicMark);
+    Edit &e = m_edits[id];
+    if (verb == "DELETE") {
+        e.deleted = true;
+        return {};
+    }
+    if (request.contains(QLatin1String("value"))) {
+        (diastolic ? e.secondary : e.value) = request.value(QLatin1String("value")).toDouble();
+    }
+    if (request.contains(QLatin1String("mood"))) {
+        e.value = double(MoodScale.indexOf(request.value(QLatin1String("mood")).toString()) + 1);
+    }
+    for (const auto key : {QLatin1String("measuredAt"), QLatin1String("moodLoggedAt")}) {
+        if (request.contains(key)) {
+            e.at = QDateTime::fromString(request.value(key).toString(), Qt::ISODateWithMs).toLocalTime();
+        }
+    }
+    for (const auto key : {QLatin1String("notes"), QLatin1String("note")}) {
+        if (request.contains(key)) {
+            e.note = request.value(key).toString();
+        }
+    }
+    return {};
 }
 
 QJsonObject DemoBackend::series(const QString &kind, int days) const
@@ -320,7 +401,9 @@ void DemoBackend::store(const QJsonObject &m)
         p.secondary = value;
         m_logged[QStringLiteral("bloodPressure")] << p;
     } else if (TypeKind.contains(type)) {
-        m_logged[TypeKind.value(type)] << Point{at, value, {}};
+        constexpr int MinutesPerHour = 60;
+        const QString kind = TypeKind.value(type);
+        m_logged[kind] << Point{at, kind == QLatin1String("sleep") ? value / MinutesPerHour : value, {}};
     }
 }
 
@@ -333,6 +416,28 @@ void DemoBackend::storeAll(const QJsonDocument &document)
     }
     for (const QJsonValue &v : document.array())
         store(v.toObject());
+}
+
+// The list, one entry, or a new one.
+QJsonValue DemoBackend::entries(const QByteArray &verb, const QUrl &url, const QJsonDocument &document)
+{
+    const QJsonObject request = document.object();
+    const bool mood = url.path().startsWith(QLatin1String("/api/mood-entries"));
+    if (url.path().count(QLatin1Char('/')) > 2) {
+        return edit(verb, url.path(), request);
+    }
+    if (verb == "GET") {
+        const QUrlQuery q(url);
+        const QString type = q.queryItemValue(QStringLiteral("type"));
+        const QString measured = type.startsWith(QLatin1String("BLOOD_PRESSURE")) ? QStringLiteral("bloodPressure") : TypeKind.value(type);
+        return list(mood ? QStringLiteral("mood") : measured, q, type);
+    }
+    if (mood) {
+        m_moodToday = MoodScale.indexOf(request.value(QLatin1String("mood")).toString()) + 1;
+        return request;
+    }
+    storeAll(document);
+    return document.isArray() ? QJsonValue(document.array()) : QJsonValue(request);
 }
 
 void DemoBackend::answer(const QByteArray &verb, const QString &path, const QByteArray &body,
@@ -359,12 +464,8 @@ void DemoBackend::answer(const QByteArray &verb, const QString &path, const QByt
         done(ok(home(route, request)));
     } else if (HistoryRoutes.contains(route)) {
         done(ok(history(url)));
-    } else if (verb == "POST" && route == QLatin1String("/api/measurements")) {
-        storeAll(document);
-        done(ok(document.isArray() ? QJsonValue(document.array()) : QJsonValue(request)));
-    } else if (verb == "POST" && route == QLatin1String("/api/mood-entries")) {
-        m_moodToday = MoodScale.indexOf(request.value(QLatin1String("mood")).toString()) + 1;
-        done(ok(request));
+    } else if (route.startsWith(QLatin1String("/api/measurements")) || route.startsWith(QLatin1String("/api/mood-entries"))) {
+        done(ok(entries(verb, url, document)));
     } else {
         ApiReply r;
         r.status = 404;

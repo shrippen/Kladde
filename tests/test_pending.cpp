@@ -229,6 +229,20 @@ private Q_SLOTS:
         QCOMPARE(chart(), QStringLiteral("1 3 5 | 0 of 3 waiting"));
     }
 
+    // HealthLog's line has whole numbers in mg/dL: 95.5 whose yes got lost is its 96.
+    void aRoundedGlucoseIsKnown()
+    {
+        Fixture f;
+        const QDateTime at = QDateTime::currentDateTimeUtc();
+        f.signIn();
+        f.history.setKind(QStringLiteral("glucose"));
+        f.next("GET", QStringLiteral("/api/measurements/series")).done(answer({
+            {QStringLiteral("unit"), QStringLiteral("mg/dL")},
+            {QStringLiteral("points"), QJsonArray{QJsonObject{{QStringLiteral("at"), at.toString(Qt::ISODateWithMs)}, {QStringLiteral("value"), 96}}}}}));
+        f.entry.save(EntryKind::Glucose, {{QStringLiteral("value"), 95.5}, {QStringLiteral("context"), 2}}, at, {});
+        QCOMPARE(f.history.series().value(0).toList(), QVariantList({96.0}));
+    }
+
     // HealthLog has no card for it: a tile would vanish once the value is sent.
     void aKindWithoutACardGetsNoTile()
     {
