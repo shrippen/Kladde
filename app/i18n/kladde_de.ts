@@ -89,22 +89,22 @@
 <context>
     <name>Entries</name>
     <message>
-        <location filename="../entries.cpp" line="37"/>
+        <location filename="../entries.cpp" line="43"/>
         <source>by hand</source>
         <translation>von Hand</translation>
     </message>
     <message>
-        <location filename="../entries.cpp" line="41"/>
+        <location filename="../entries.cpp" line="47"/>
         <source>from the phone</source>
         <translation>vom Telefon</translation>
     </message>
     <message>
-        <location filename="../entries.cpp" line="44"/>
+        <location filename="../entries.cpp" line="50"/>
         <source>imported</source>
         <translation>importiert</translation>
     </message>
     <message>
-        <location filename="../entries.cpp" line="47"/>
+        <location filename="../entries.cpp" line="53"/>
         <source>from another app</source>
         <translation>aus einer anderen App</translation>
     </message>
@@ -112,62 +112,72 @@
 <context>
     <name>EntriesPage</name>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="40"/>
+        <location filename="../qml/EntriesPage.qml" line="48"/>
         <source>waits</source>
         <translation>wartet</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="68"/>
+        <location filename="../qml/EntriesPage.qml" line="76"/>
         <source>Deleted: %1</source>
         <translation>Gelöscht: %1</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="70"/>
+        <location filename="../qml/EntriesPage.qml" line="78"/>
         <source>Undo</source>
         <translation>Rückgängig</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="77"/>
+        <location filename="../qml/EntriesPage.qml" line="85"/>
         <source>No entries yet</source>
         <translation>Noch keine Einträge</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="102"/>
+        <location filename="../qml/EntriesPage.qml" line="110"/>
         <source>Older entries</source>
         <translation>Ältere Einträge</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="124"/>
+        <location filename="../qml/EntriesPage.qml" line="132"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="131"/>
+        <location filename="../qml/EntriesPage.qml" line="139"/>
         <source>Change the entry</source>
         <translation>Eintrag ändern</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="139"/>
+        <location filename="../qml/EntriesPage.qml" line="45"/>
         <source>Source: %1. HealthLog keeps its value; time and note can be changed.</source>
         <translation>Quelle: %1. Den Wert behält HealthLog; Zeit und Notiz lassen sich ändern.</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="140"/>
+        <location filename="../qml/EntriesPage.qml" line="42"/>
+        <source>Source: %1. Its time stays; value and note can be changed.</source>
+        <translation>Quelle: %1. Die Zeit bleibt; Wert und Notiz lassen sich ändern.</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="43"/>
+        <source>Source: %1. HealthLog keeps its value and time; the note can be changed.</source>
+        <translation>Quelle: %1. HealthLog behält Wert und Zeit; die Notiz lässt sich ändern.</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="44"/>
         <source>Source: %1</source>
         <translation>Quelle: %1</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="146"/>
+        <location filename="../qml/EntriesPage.qml" line="153"/>
         <source>This entry is no longer in the list. Nothing was changed; open it again.</source>
         <translation>Dieser Eintrag steht nicht mehr in der Liste. Nichts wurde geändert; öffne ihn neu.</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="155"/>
+        <location filename="../qml/EntriesPage.qml" line="163"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="168"/>
+        <location filename="../qml/EntriesPage.qml" line="176"/>
         <source>Delete</source>
         <translation>Löschen</translation>
     </message>
@@ -198,54 +208,54 @@
 <context>
     <name>EntryForm</name>
     <message>
-        <location filename="../qml/EntryForm.qml" line="118"/>
+        <location filename="../qml/EntryForm.qml" line="119"/>
         <source>Between %1 mmHg and below the systolic value</source>
         <translation>Zwischen %1 mmHg und unter dem systolischen Wert</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="119"/>
+        <location filename="../qml/EntryForm.qml" line="120"/>
         <source>Expected %1</source>
         <translation>Erwartet: %1</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="127"/>
+        <location filename="../qml/EntryForm.qml" line="128"/>
         <source>How are you?</source>
         <translation>Wie geht es dir?</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="142"/>
-        <location filename="../qml/EntryForm.qml" line="148"/>
+        <location filename="../qml/EntryForm.qml" line="143"/>
+        <location filename="../qml/EntryForm.qml" line="149"/>
         <source>Measured</source>
         <translation>Gemessen</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="147"/>
+        <location filename="../qml/EntryForm.qml" line="148"/>
         <source>Not given</source>
         <translation>Nicht angegeben</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="157"/>
+        <location filename="../qml/EntryForm.qml" line="158"/>
         <source>When</source>
         <translation>Wann</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="163"/>
+        <location filename="../qml/EntryForm.qml" line="165"/>
         <source>Date</source>
         <translation>Datum</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="170"/>
+        <location filename="../qml/EntryForm.qml" line="172"/>
         <source>Time</source>
         <translation>Uhrzeit</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="175"/>
-        <location filename="../qml/EntryForm.qml" line="180"/>
+        <location filename="../qml/EntryForm.qml" line="177"/>
+        <location filename="../qml/EntryForm.qml" line="182"/>
         <source>Note</source>
         <translation>Notiz</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="179"/>
+        <location filename="../qml/EntryForm.qml" line="181"/>
         <source>Optional</source>
         <translation>Optional</translation>
     </message>

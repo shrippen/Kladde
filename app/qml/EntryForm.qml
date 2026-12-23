@@ -10,8 +10,9 @@ import Kladde.Core
 ColumnLayout {
     id: form
     property int kind: EntryKind.Weight
-    // A connected service's number: only time and note may be changed.
+    // A connected service's number, and a time that stays.
     property bool valuesLocked: false
+    property bool timeLocked: false
     readonly property KindWords words: KindWords {}
     readonly property var about: words.of(kind)
 
@@ -157,6 +158,7 @@ ColumnLayout {
     KanteSectionLabel { text: qsTr("When") }
     RowLayout {
         Layout.fillWidth: true
+        enabled: !form.timeLocked
         KanteDateField {
             id: dateField
             Layout.fillWidth: true

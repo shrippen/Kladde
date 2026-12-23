@@ -66,9 +66,9 @@
 # Single entries (core/readings)
 - method: get
   path: /api/measurements
-  query: [type, limit, offset, sortDir, from, to]
+  query: [type, limit, offset, sortDir, from, to, sourceEq]
   reads: [data.measurements.*.id, data.measurements.*.value, data.measurements.*.measuredAt, data.measurements.*.notes,
-          data.measurements.*.source, data.measurements.*.glucoseContext, data.meta.total]
+          data.measurements.*.source, data.measurements.*.externalId, data.measurements.*.glucoseContext, data.meta.total]
 - {method: put, path: "/api/measurements/{id}", sends: [value, measuredAt, notes, glucoseContext]}
 - {method: delete, path: "/api/measurements/{id}"}
 - {method: post, path: /api/measurements/restore, sends: [ids]}

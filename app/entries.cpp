@@ -24,6 +24,12 @@ QString mainField(EntryKind kind)
     return fields.isEmpty() ? ValueField : fields.constFirst().field;
 }
 
+// In the cache, under one name whatever time it spans: the next answer takes the last one's place.
+QString restName(const kladde::RestQuery &query)
+{
+    return QStringLiteral("entries/") + query.field + QLatin1Char('/') + query.source;
+}
+
 QString sourceName(const Reading &reading)
 {
     static const QHash<QString, QString> brands{
@@ -163,7 +169,7 @@ void Entries::fetch(int offset, int limit)
     m_session->get(pathOf(limit), [this, done, kept, request = m_request, asked = kladde::Cache::moment()](const kladde::ApiReply &r) {
         const kladde::ApiReply reply = r.trusted();
         if (!kept.isEmpty() && request == m_request && reply.ok()) {
-            m_cache->put(kept, reply.data().toObject());
+            m_cache->keep(kept, reply);
         }
         done({reply, {}, asked});
     });
@@ -178,51 +184,64 @@ void Entries::take(Page page, const kladde::Cache::Answer &answer)
     const QJsonObject data = answer.reply.data().toObject();
     page.rows.insert(mainField(m_kind), kladde::listRows(m_kind, data));
     page.total = kladde::listTotal(data);
+    page.rest = kladde::restQueries(m_kind, page.rows.value(mainField(m_kind)));
     askRest(page);
 }
 
 // The other rows of the blood pressures on this page, over the time it spans.
 void Entries::askRest(const Page &page)
 {
-    const QList<kladde::StoredField> fields = kladde::storedFields(m_kind);
-    const QJsonArray main = page.rows.value(mainField(m_kind));
-    const auto open = std::find_if(fields.begin(), fields.end(), [&page](const kladde::StoredField &f) { return !page.rows.contains(f.field); });
-    if (open == fields.end() || main.isEmpty()) {
+    if (page.rest.isEmpty()) {
         finish(page);
+        return;
+    }
+    const kladde::RestQuery query = page.rest.constFirst();
+    if (page.keptAt.isValid()) {
+        if (const auto kept = m_cache->kept(restName(query))) {
+            takeRest(page, kept->reply);
+        }
         return;
     }
 
     const auto moment = [](const QJsonValue &row) {
         return QDateTime::fromString(row[QLatin1String("measuredAt")].toString(), Qt::ISODateWithMs);
     };
-    // Under one name whatever time it spans: the next answer takes the place of the last.
-    const QString name = QStringLiteral("entries/") + open->field;
-    auto done = [this, page = Page(page), field = open->field, request = m_request](const kladde::ApiReply &reply) mutable {
-        if (request != m_request) {
-            return;
+    const QJsonArray main = page.rows.value(mainField(m_kind));
+    const QString path = kladde::listPath(m_kind, query.field, {WindowLimit, int(page.part.size()), moment(main.last()), moment(main.first()), query.source});
+    m_session->get(path, [this, page, request = m_request](const kladde::ApiReply &reply) {
+        if (request == m_request) {
+            takeRest(page, reply.trusted());
         }
-        if (!reply.ok()) {
-            fail(reply);
-            return;
-        }
-        page.rows.insert(field, kladde::listRows(m_kind, reply.data().toObject()));
+    });
+}
+
+void Entries::takeRest(Page page, const kladde::ApiReply &reply)
+{
+    if (!reply.ok()) {
+        fail(reply);
+        return;
+    }
+    const QJsonObject data = reply.data().toObject();
+    const QJsonArray rows = kladde::listRows(m_kind, data);
+    for (const QJsonValue &row : rows) {
+        page.part << row;
+    }
+    // More than one answer holds: the next part.
+    if (!rows.isEmpty() && page.part.size() < kladde::listTotal(data)) {
         askRest(page);
-    };
-    if (page.keptAt.isValid()) {
-        if (const auto kept = m_cache->kept(name)) {
-            done(kept->reply);
-        }
         return;
     }
 
-    const QString path = kladde::listPath(m_kind, open->field, {WindowLimit, 0, moment(main.last()), moment(main.first())});
-    m_session->get(path, [this, name, done, first = page.offset == 0, request = m_request](const kladde::ApiReply &r) mutable {
-        const kladde::ApiReply reply = r.trusted();
-        if (first && request == m_request && reply.ok()) {
-            m_cache->put(name, reply.data().toObject());
-        }
-        done(reply);
-    });
+    const kladde::RestQuery query = page.rest.takeFirst();
+    if (page.offset == 0 && !page.keptAt.isValid()) {
+        m_cache->put(restName(query), {{QStringLiteral("measurements"), page.part}});
+    }
+    QJsonArray &all = page.rows[query.field];
+    for (const QJsonValue &row : std::as_const(page.part)) {
+        all << row;
+    }
+    page.part = {};
+    askRest(page);
 }
 
 void Entries::finish(const Page &page)
@@ -318,6 +337,7 @@ QVariantList Entries::rows() const
             {QStringLiteral("waits"), row.waits},
             {QStringLiteral("fields"), fieldTexts(row.reading)},
             {QStringLiteral("ours"), row.reading.valueIsOurs()},
+            {QStringLiteral("timeStays"), row.reading.timeStays()},
         };
     }
     return out;
@@ -356,7 +376,7 @@ bool Entries::change(const QString &id, const QVariantMap &values, const QDateTi
     if (before->valueIsOurs()) {
         after.values = typed;
     }
-    if (at.isValid()) {
+    if (at.isValid() && !before->timeStays()) {
         after.at = at;
     }
     after.note = note.trimmed();

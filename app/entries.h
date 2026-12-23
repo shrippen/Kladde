@@ -20,7 +20,8 @@ class Entries : public QObject
     Q_OBJECT
     Q_PROPERTY(kladde::EntryKind kind READ kind NOTIFY kindChanged)
     // id (empty: not in HealthLog yet), text ("128/82"), at, note, source, waits,
-    // fields (field -> text for the form), ours (its value may be changed).
+    // fields (field -> text for the form), ours (its value may be changed),
+    // timeStays (its time may not).
     Q_PROPERTY(QVariantList rows READ rows NOTIFY changed)
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
@@ -59,13 +60,15 @@ private:
     // The most HealthLog gives of every kind in one answer.
     static constexpr int MostRows = 500;
 
-    // The answers a page is made of: a blood pressure takes three.
+    // The answers a page is made of: a blood pressure takes three or more.
     struct Page {
         int offset = 0;
         QHash<QString, QJsonArray> rows; // field -> rows
         int total = 0;
         quint64 asked = 0;
         QDateTime keptAt;
+        QList<kladde::RestQuery> rest; // still to ask
+        QJsonArray part; // of the first of them
     };
     struct Row {
         kladde::Reading reading;
@@ -76,6 +79,7 @@ private:
     void fetch(int offset, int limit = PageSize);
     void take(Page page, const kladde::Cache::Answer &answer);
     void askRest(const Page &page);
+    void takeRest(Page page, const kladde::ApiReply &reply);
     void finish(const Page &page);
     void fail(const kladde::ApiReply &reply);
     void sent(const kladde::OutboxItem &item);
