@@ -584,6 +584,9 @@ private Q_SLOTS:
     {
         QTest::addColumn<QByteArray>("status");
         QTest::addColumn<QString>("said");
+        // A deletion made here is no entry.
+        QTest::newRow("deletion") << QByteArray(R"({"pending": 0})")
+            << QStringLiteral("An entry or a change is not in HealthLog yet. Signing out deletes it from this device.");
         QTest::newRow("waiting") << QByteArray(R"({"pending": 12})")
             << QStringLiteral("Changes from Health Connect that are not in HealthLog yet: 12. Signing out drops them from this device.");
         // KladdeSync threw, e.g. the queue is locked by a run: no answer is not an empty queue.
@@ -610,6 +613,10 @@ private Q_SLOTS:
         kladde::Outbox outbox(account.session(), &secrets, dir.filePath(QStringLiteral("outbox")));
         Entry entry(&outbox, &modules, &units, &cache);
         QVERIFY(entry.open().isEmpty());
+        if (QByteArray(QTest::currentDataTag()) == "deletion") {
+            outbox.add({{kladde::OutboxCall::Verb::Delete, QStringLiteral("/api/measurements/kladde-test-1"), {}}},
+                       {{QStringLiteral("kind"), QStringLiteral("Weight")}, {QStringLiteral("what"), QStringLiteral("delete")}});
+        }
 
         QQmlEngine engine;
         engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
