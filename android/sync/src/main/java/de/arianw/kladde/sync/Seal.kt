@@ -16,7 +16,7 @@ internal fun keystoreError(e: Exception): String? {
     if (e !is GeneralSecurityException && e !is ProviderException) {
         return null
     }
-    return "Android Keystore: ${e.javaClass.simpleName}: ${e.message ?: ""}".trimEnd(' ', ':')
+    return SyncError.keystore(e)
 }
 
 /**

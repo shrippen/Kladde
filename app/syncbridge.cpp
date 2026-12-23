@@ -1,5 +1,7 @@
 #include "syncbridge.h"
 
+#include "errors.h"
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -86,7 +88,7 @@ void SyncBridge::applyStatus(const QByteArray &status, const QByteArray &permiss
     const QJsonObject p = QJsonDocument::fromJson(permissions).object();
     m_lastRun = QDateTime::fromString(s.value(QLatin1String("lastRun")).toString(), Qt::ISODateWithMs);
     m_lastSuccess = QDateTime::fromString(s.value(QLatin1String("lastSuccess")).toString(), Qt::ISODateWithMs);
-    m_lastError = s.value(QLatin1String("lastError")).toString();
+    m_lastError = Errors::describeSync(s.value(QLatin1String("lastError")).toString());
     m_uploaded = s.value(QLatin1String("uploaded")).toInt();
     m_pending = s.value(QLatin1String("pending")).toInt();
     m_running = s.value(QLatin1String("running")).toBool();

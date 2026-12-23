@@ -2,6 +2,7 @@
 #include "arrangement.h"
 #include "dashboard.h"
 #include "entry.h"
+#include "errors.h"
 #include "history.h"
 #include "modules.h"
 #include "secretstore.h"
@@ -314,13 +315,13 @@ private Q_SLOTS:
         QVERIFY2(lefts[0] != lefts[1], "up and down on top of each other");
     }
 
-    // As the upload reports it without a network, longer than a phone is wide.
+    // The longest sentence the sync has, longer than a phone is wide.
     void moreShowsASyncErrorInFull()
     {
-        const QString error = QStringLiteral("no connection: Unable to resolve host healthlog.example.org: "
-                                             "No address associated with hostname");
+        const QString code = QStringLiteral("sync.keystore|KeyStoreException: locked");
+        const QString error = Errors::describeSync(code);
         FakeSync::permissions = R"({"available": true, "missing": []})";
-        FakeSync::status = QJsonDocument(QJsonObject{{QStringLiteral("lastError"), error}}).toJson();
+        FakeSync::status = QJsonDocument(QJsonObject{{QStringLiteral("lastError"), code}}).toJson();
         MemorySecretStore secrets;
         SyncBridge sync;
         Account account(&secrets, &sync);
