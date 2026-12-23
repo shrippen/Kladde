@@ -6,6 +6,7 @@
 
 #include <QJsonObject>
 #include <QLocale>
+#include <QSet>
 #include <QUrlQuery>
 
 #include <algorithm>
@@ -136,25 +137,43 @@ void History::sent(const kladde::OutboxItem &item)
     }
 }
 
-QList<kladde::SeriesPoint> History::waitingPoints() const
+History::Line History::line() const
 {
     const QDateTime from = QDateTime::currentDateTime().addDays(-m_days);
-    QList<kladde::SeriesPoint> out;
-    const QList<Pending::Value> pending = m_pending.values(m_asked);
-    for (const Pending::Value &v : pending) {
-        const double value = kladde::inUnit(m_kind, v.metric.value, m_answer.unit);
-        // Its yes got lost: it waits and is in the answer all the same.
-        const bool known = std::any_of(m_answer.points.begin(), m_answer.points.end(), [&](const kladde::SeriesPoint &p) {
-            return p.at == v.at && p.value == value;
-        });
-        if (v.metric.kind == m_kind && v.at >= from && !known) {
+    Line out{m_answer.points, 0};
+    QSet<QDateTime> changed;
+    const QList<Pending::Item> pending = m_pending.items(m_asked);
+    for (const Pending::Item &item : pending) {
+        const Entered &e = item.entered;
+        for (const kladde::MetricValue &metric : kladde::metricValues(e.kind, e.values)) {
+            if (metric.kind != m_kind || e.what == Entered::What::Restoration) {
+                continue;
+            }
+            // Changed or deleted: the point it was goes.
+            if (e.what != Entered::What::New && out.points.removeIf([&e](const kladde::SeriesPoint &p) { return p.at == e.was; }) > 0) {
+                changed.insert(e.was);
+            }
+            const double value = kladde::inUnit(m_kind, metric.value, m_answer.unit);
+            // Its yes got lost: it waits and is in the answer all the same.
+            const bool known = std::any_of(out.points.begin(), out.points.end(), [&](const kladde::SeriesPoint &p) {
+                return p.at == e.at && p.value == value;
+            });
+            if (e.what == Entered::What::Deletion || e.at < from || known) {
+                continue;
+            }
             kladde::SeriesPoint p;
-            p.at = v.at;
+            p.at = e.at;
             p.value = value;
-            p.secondary = v.metric.secondary;
-            out << p;
+            p.secondary = metric.secondary;
+            out.points << p;
+            if (e.what == Entered::What::New) {
+                changed.insert(e.at);
+            }
         }
     }
+    out.waiting = int(changed.size());
+    std::stable_sort(out.points.begin(), out.points.end(),
+                     [](const kladde::SeriesPoint &a, const kladde::SeriesPoint &b) { return a.at < b.at; });
     return out;
 }
 
@@ -166,11 +185,9 @@ void History::show()
     const QString dateFormat = m_days <= 31 ? QStringLiteral("d.M.") : QStringLiteral("d.M.yy");
 
     const kladde::SeriesSummary sum = kladde::summarize(m_kind, s);
-    const QList<kladde::SeriesPoint> waiting = waitingPoints();
+    const Line shown = this->line();
     kladde::Series all = s;
-    all.points += waiting;
-    std::stable_sort(all.points.begin(), all.points.end(),
-                     [](const kladde::SeriesPoint &a, const kladde::SeriesPoint &b) { return a.at < b.at; });
+    all.points = shown.points;
     const kladde::SeriesSummary line = kladde::summarize(m_kind, all);
 
     // Blood pressure is drawn as a pair of lines.
@@ -188,8 +205,8 @@ void History::show()
     m_series = pairs ? QVariantList{QVariant(first), QVariant(second)} : QVariantList{QVariant(first)};
     m_unit = s.unit.isEmpty() ? kladde::unitOf(m_kind) : s.unit;
     m_min = line.scaleMin;
-    m_waiting = int(waiting.size());
-    m_count = sum.count + m_waiting;
+    m_waiting = shown.waiting;
+    m_count = int(line.points.size());
     m_mean = sum.mean;
     m_low = sum.low;
     m_high = sum.high;

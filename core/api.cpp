@@ -23,11 +23,6 @@ QDateTime timestamp(const QJsonValue &v)
     return QDateTime::fromString(v.toString(), Qt::ISODateWithMs);
 }
 
-QString utc(const QDateTime &t)
-{
-    return t.toUTC().toString(QStringLiteral("yyyy-MM-dd'T'HH:mm:ss.zzz'Z'"));
-}
-
 } // namespace
 
 ServerInfo parseVersion(const QJsonObject &data)
@@ -123,10 +118,10 @@ QString unitOf(const QString &metricKind)
 double inUnit(const QString &metricKind, double value, const QString &unit)
 {
     constexpr double MgdlPerMmol = 18.0182;
-    if (metricKind == QLatin1String("glucose") && unit == QLatin1String("mmol/L")) {
-        return std::round(value / MgdlPerMmol * 10) / 10;
+    if (metricKind != QLatin1String("glucose")) {
+        return value;
     }
-    return value;
+    return unit == QLatin1String("mmol/L") ? std::round(value / MgdlPerMmol * 10) / 10 : std::round(value);
 }
 
 bool isOnHome(const QString &metricKind)
@@ -377,21 +372,6 @@ const SingleValue *singleValue(EntryKind kind)
     return it == all.end() ? nullptr : &*it;
 }
 
-QString contextName(GlucoseContext context)
-{
-    switch (context) {
-    case GlucoseContext::Fasting:
-        return QStringLiteral("FASTING");
-    case GlucoseContext::AfterMeal:
-        return QStringLiteral("POSTPRANDIAL");
-    case GlucoseContext::Random:
-        return QStringLiteral("RANDOM");
-    case GlucoseContext::Bedtime:
-        return QStringLiteral("BEDTIME");
-    }
-    Q_UNREACHABLE_RETURN({});
-}
-
 } // namespace
 
 QList<EntryKind> entryKinds()
@@ -487,42 +467,86 @@ QString entryText(EntryKind kind, const QHash<QString, double> &values, const QL
     return text("value");
 }
 
+QString utc(const QDateTime &at)
+{
+    return at.toUTC().toString(QStringLiteral("yyyy-MM-dd'T'HH:mm:ss.zzz'Z'"));
+}
+
+QList<StoredField> storedFields(EntryKind kind)
+{
+    if (kind == EntryKind::BloodPressure) {
+        return {{QStringLiteral("systolic"), QStringLiteral("BLOOD_PRESSURE_SYS")},
+                {QStringLiteral("diastolic"), QStringLiteral("BLOOD_PRESSURE_DIA")},
+                {QStringLiteral("pulse"), QStringLiteral("PULSE")}};
+    }
+    const SingleValue *single = singleValue(kind);
+    return single ? QList<StoredField>{{QStringLiteral("value"), single->type, single->factor}} : QList<StoredField>{};
+}
+
+QString contextName(GlucoseContext context)
+{
+    switch (context) {
+    case GlucoseContext::Fasting:
+        return QStringLiteral("FASTING");
+    case GlucoseContext::AfterMeal:
+        return QStringLiteral("POSTPRANDIAL");
+    case GlucoseContext::Random:
+        return QStringLiteral("RANDOM");
+    case GlucoseContext::Bedtime:
+        return QStringLiteral("BEDTIME");
+    }
+    Q_UNREACHABLE_RETURN({});
+}
+
+std::optional<GlucoseContext> contextOf(const QString &name)
+{
+    for (int i = int(GlucoseContext::Fasting); i <= int(GlucoseContext::Bedtime); ++i) {
+        if (contextName(GlucoseContext(i)) == name) {
+            return GlucoseContext(i);
+        }
+    }
+    return std::nullopt;
+}
+
 QList<QJsonObject> measurementBodies(EntryKind kind, const QHash<QString, double> &values,
                                      const QDateTime &at, const QString &note)
 {
-    auto body = [&](const QString &type, double value) {
-        QJsonObject o{{QStringLiteral("type"), type},
-                      {QStringLiteral("value"), value},
-                      {QStringLiteral("measuredAt"), utc(at)}};
-        if (!note.isEmpty())
-            o.insert(QStringLiteral("notes"), note);
-        return o;
-    };
-    if (kind == EntryKind::BloodPressure) {
-        QList<QJsonObject> out{body(QStringLiteral("BLOOD_PRESSURE_SYS"), values.value(QStringLiteral("systolic"))),
-                               body(QStringLiteral("BLOOD_PRESSURE_DIA"), values.value(QStringLiteral("diastolic")))};
-        if (values.contains(QStringLiteral("pulse"))) {
-            out << body(QStringLiteral("PULSE"), values.value(QStringLiteral("pulse")));
+    QList<QJsonObject> out;
+    const QList<StoredField> fields = storedFields(kind);
+    for (const StoredField &f : fields) {
+        if (!values.contains(f.field)) {
+            continue;
         }
-        return out;
+        QJsonObject body{{QStringLiteral("type"), f.type},
+                         {QStringLiteral("value"), values.value(f.field) * f.factor},
+                         {QStringLiteral("measuredAt"), utc(at)}};
+        if (!note.isEmpty()) {
+            body.insert(QStringLiteral("notes"), note);
+        }
+        if (kind == EntryKind::Glucose) {
+            body.insert(QStringLiteral("glucoseContext"), contextName(GlucoseContext(int(values.value(QStringLiteral("context"))))));
+        }
+        out << body;
     }
-    const SingleValue *single = singleValue(kind);
-    if (!single) {
-        return {}; // the mood has a call of its own
-    }
-    QJsonObject out = body(single->type, values.value(QStringLiteral("value")) * single->factor);
-    if (kind == EntryKind::Glucose) {
-        out.insert(QStringLiteral("glucoseContext"), contextName(GlucoseContext(int(values.value(QStringLiteral("context"))))));
-    }
-    return {out};
+    return out;
+}
+
+static const QStringList MoodScale{QStringLiteral("LAUSIG"), QStringLiteral("SCHLECHT"), QStringLiteral("OKAY"), QStringLiteral("GUT"),
+                                   QStringLiteral("SUPER_GUT")};
+
+QString moodName(int mood)
+{
+    return MoodScale.value(std::clamp(mood, 1, int(MoodScale.size())) - 1);
+}
+
+int moodOf(const QString &name)
+{
+    return int(MoodScale.indexOf(name)) + 1;
 }
 
 QJsonObject moodBody(int mood, const QDateTime &at, const QString &note)
 {
-    static const QStringList scale{QStringLiteral("LAUSIG"), QStringLiteral("SCHLECHT"),
-                                   QStringLiteral("OKAY"), QStringLiteral("GUT"),
-                                   QStringLiteral("SUPER_GUT")};
-    QJsonObject o{{QStringLiteral("mood"), scale.value(std::clamp(mood, 1, 5) - 1)},
+    QJsonObject o{{QStringLiteral("mood"), moodName(mood)},
                   {QStringLiteral("moodLoggedAt"), utc(at)}};
     if (!note.isEmpty())
         o.insert(QStringLiteral("note"), note);

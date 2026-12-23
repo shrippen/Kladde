@@ -74,7 +74,12 @@ private:
     void clear();
     void sent(const kladde::OutboxItem &item);
     void show();
-    QList<kladde::SeriesPoint> waitingPoints() const;
+    // HealthLog's points with what waits; and how many of them HealthLog does not count.
+    struct Line {
+        QList<kladde::SeriesPoint> points;
+        int waiting = 0;
+    };
+    Line line() const;
 
     kladde::Cache *m_cache;
     const Modules *m_modules;

@@ -1,6 +1,7 @@
 #include "account.h"
 #include "arrangement.h"
 #include "dashboard.h"
+#include "entries.h"
 #include "entry.h"
 #include "history.h"
 #include "modules.h"
@@ -218,6 +219,7 @@ private Q_SLOTS:
         QQmlEngine engine;
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("history"), &history);
+        engine.rootContext()->setContextProperty(QStringLiteral("entries"), new Entries(&session, &cache, &outbox, &engine));
         const std::unique_ptr<QQuickItem> view(made(engine, "HistoryView.qml"));
         QVERIFY(view);
 

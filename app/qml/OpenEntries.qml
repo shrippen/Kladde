@@ -9,18 +9,22 @@ import Kladde.Core
 // here, and the way to take it back or, after a no, to send it again.
 ColumnLayout {
     id: list
-    // The Log page's words for a kind: its label and unit.
-    required property var form
-    property var moods: []
+    required property KindWords words
 
     visible: entry.open.length > 0 || entry.warning.length > 0
     spacing: Kirigami.Units.smallSpacing
 
     function title(item) {
-        const words = form(item.kind)
-        const value = item.kind === EntryKind.Mood ? moods[Number(item.value) - 1]
-                                                   : (item.value + " " + words.fields[0].unit).trim()
-        return words.label + ": " + value
+        const text = words.of(item.kind).label + ": " + words.value(item.kind, item.value)
+        switch (item.what) {
+        case Entry.Change:
+            return qsTr("Change to %1").arg(text)
+        case Entry.Deletion:
+            return qsTr("Delete %1").arg(text)
+        case Entry.Restoration:
+            return qsTr("Bring back %1").arg(text)
+        }
+        return text
     }
 
     function status(item) {
@@ -35,7 +39,7 @@ ColumnLayout {
             return qsTr("Entered before Kladde knew the account. Send it to the one signed in now?")
         }
         const why = item.note.length > 0 ? qsTr("Waits: %1").arg(item.note) : qsTr("Waits for the server.")
-        return item.certain ? why : why + " " + qsTr("It may have arrived already; taking it back here does not delete it there.")
+        return item.certain ? why : why + " " + qsTr("It may have arrived already; taking it back here does not undo it there.")
     }
 
     KanteSectionLabel {

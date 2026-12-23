@@ -129,7 +129,7 @@ struct App {
 
     void add(int value)
     {
-        outbox.add(QStringLiteral("/api/measurements"), QJsonObject{{QStringLiteral("value"), value}},
+        outbox.add({{kladde::OutboxCall::Verb::Post, QStringLiteral("/api/measurements"), QJsonObject{{QStringLiteral("value"), value}}}},
                    {{QStringLiteral("kind"), QStringLiteral("Weight")}});
     }
 
@@ -140,7 +140,7 @@ struct App {
                                        QStringLiteral("Foreign"), QStringLiteral("Unassigned")};
         QStringList out;
         for (const OutboxItem &i : outbox.items())
-            out << QStringLiteral("%1 %2").arg(i.body.toObject().value(QLatin1String("value")).toInt()).arg(names[int(i.state)]);
+            out << QStringLiteral("%1 %2").arg(i.calls.value(0).body.toObject().value(QLatin1String("value")).toInt()).arg(names[int(i.state)]);
         return out;
     }
 
@@ -771,7 +771,7 @@ private Q_SLOTS:
         Outbox outbox(&session, &m_secrets, m_file);
         session.login(QStringLiteral("weber"), QStringLiteral("x"));
         QTRY_COMPARE(session.state(), Session::State::SignedIn);
-        outbox.add(QStringLiteral("/api/measurements"), Entered, {});
+        outbox.add({{kladde::OutboxCall::Verb::Post, QStringLiteral("/api/measurements"), Entered}}, {});
         QTRY_COMPARE(keys.size(), 1);
         QTRY_COMPARE(outbox.items().value(0).state, State::Waiting);
         outbox.flush();

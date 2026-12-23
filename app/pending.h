@@ -13,10 +13,18 @@
 
 // What the queue keeps of an entry to show it:
 //   {"kind": "Weight", "values": {"value": 72.4}, "at": "2001-03-05T06:30:00.000Z"}
+// and of a change or deletion of one HealthLog has: "what", its "id" there, "was" (its time
+// before) and the whole "note".
 struct Entered {
+    enum class What { New, Change, Deletion, Restoration };
+
     kladde::EntryKind kind{};
     QHash<QString, double> values;
     QDateTime at;
+    What what = What::New;
+    QString id;
+    QDateTime was;
+    QString note;
 
     // "Weight", as the queue and the settings write it.
     static QString nameOf(kladde::EntryKind kind);
@@ -33,6 +41,11 @@ class Pending
 public:
     enum class State { Waits, Sent };
 
+    struct Item {
+        Entered entered;
+        State state = State::Waits;
+    };
+
     struct Value {
         kladde::MetricValue metric;
         QDateTime at;
@@ -44,8 +57,10 @@ public:
     {
     }
 
-    // What an answer asked for at the moment `asked` (Cache) cannot know, oldest first. Not what HealthLog
-    // refused, nor another account's.
+    // What an answer asked for at the moment `asked` (Cache) cannot know, in the order it was
+    // done. Not what HealthLog refused, nor another account's.
+    QList<Item> items(quint64 asked) const;
+    // The values of these, new or changed, oldest first.
     QList<Value> values(quint64 asked) const;
     void sent(const kladde::OutboxItem &item) { m_sent << Sent{item, kladde::Cache::moment()}; }
     // Another user.

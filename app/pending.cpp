@@ -12,6 +12,23 @@ namespace {
 const auto KindKey = QStringLiteral("kind");
 const auto ValuesKey = QStringLiteral("values");
 const auto AtKey = QStringLiteral("at");
+const auto WhatKey = QStringLiteral("what");
+const auto IdKey = QStringLiteral("id");
+const auto WasKey = QStringLiteral("was");
+const auto NoteKey = QStringLiteral("note");
+
+const QHash<Entered::What, QString> &whatNames()
+{
+    static const QHash<Entered::What, QString> names{{Entered::What::Change, QStringLiteral("change")},
+                                                     {Entered::What::Deletion, QStringLiteral("delete")},
+                                                     {Entered::What::Restoration, QStringLiteral("restore")}};
+    return names;
+}
+
+QDateTime moment(const QJsonValue &v)
+{
+    return QDateTime::fromString(v.toString(), Qt::ISODateWithMs);
+}
 
 QMetaEnum kindNames()
 {
@@ -29,7 +46,11 @@ Entered Entered::fromJson(const QJsonObject &about)
 {
     Entered out;
     out.kind = EntryKind(kindNames().keyToValue(about.value(KindKey).toString().toLatin1().constData()));
-    out.at = QDateTime::fromString(about.value(AtKey).toString(), Qt::ISODateWithMs);
+    out.at = moment(about.value(AtKey));
+    out.what = whatNames().key(about.value(WhatKey).toString(), What::New);
+    out.id = about.value(IdKey).toString();
+    out.was = moment(about.value(WasKey));
+    out.note = about.value(NoteKey).toString();
     const QJsonObject values = about.value(ValuesKey).toObject();
     for (auto it = values.begin(); it != values.end(); ++it) {
         out.values.insert(it.key(), it.value().toDouble());
@@ -43,31 +64,44 @@ QJsonObject Entered::toJson() const
     for (auto it = values.begin(); it != values.end(); ++it) {
         shown.insert(it.key(), it.value());
     }
-    return {{KindKey, nameOf(kind)},
-            {ValuesKey, shown},
-            {AtKey, at.toUTC().toString(Qt::ISODateWithMs)}};
+    QJsonObject out{{KindKey, nameOf(kind)}, {ValuesKey, shown}, {AtKey, kladde::utc(at)}};
+    if (what != What::New) {
+        out.insert(WhatKey, whatNames().value(what));
+        out.insert(IdKey, id);
+        out.insert(WasKey, kladde::utc(was));
+        out.insert(NoteKey, note);
+    }
+    return out;
 }
 
-QList<Pending::Value> Pending::values(quint64 asked) const
+QList<Pending::Item> Pending::items(quint64 asked) const
 {
-    QList<Value> out;
-    const auto take = [&out](const OutboxItem &item, State state) {
-        const Entered entered = Entered::fromJson(item.about);
-        for (const kladde::MetricValue &metric : kladde::metricValues(entered.kind, entered.values)) {
-            out << Value{metric, entered.at, state};
-        }
-    };
-
+    QList<Item> out;
     for (const Sent &sent : m_sent) {
         if (sent.at > asked) {
-            take(sent.item, State::Sent);
+            out << Item{Entered::fromJson(sent.item.about), State::Sent};
         }
     }
     const QList<OutboxItem> items = m_outbox->items();
     for (const OutboxItem &item : items) {
         const bool goes = item.state == OutboxItem::State::Waiting || item.state == OutboxItem::State::Sending;
         if (goes && item.ours) {
-            take(item, State::Waits);
+            out << Item{Entered::fromJson(item.about), State::Waits};
+        }
+    }
+    return out;
+}
+
+QList<Pending::Value> Pending::values(quint64 asked) const
+{
+    QList<Value> out;
+    const QList<Item> all = items(asked);
+    for (const Item &item : all) {
+        if (item.entered.what != Entered::What::New && item.entered.what != Entered::What::Change) {
+            continue;
+        }
+        for (const kladde::MetricValue &metric : kladde::metricValues(item.entered.kind, item.entered.values)) {
+            out << Value{metric, item.entered.at, item.state};
         }
     }
     std::stable_sort(out.begin(), out.end(), [](const Value &a, const Value &b) { return a.at < b.at; });
