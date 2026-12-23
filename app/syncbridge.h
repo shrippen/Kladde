@@ -145,4 +145,6 @@ private:
     int m_backfill = 30;
     // Asks again while a sync runs (applyStatus).
     QTimer m_watch;
+    // Reads everything again once the days stand still (readBack).
+    QTimer m_again;
 };

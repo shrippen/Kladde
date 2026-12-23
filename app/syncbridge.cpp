@@ -9,6 +9,9 @@ namespace {
 // How often the status is read again while a sync runs.
 constexpr int WatchMs = 2000;
 
+// The days are tapped up one by one; asking opens the queue's database.
+constexpr int DaysStandMs = 500;
+
 // appsJson's key per kind (KladdeSync's Ranked.key).
 const QHash<SyncBridge::Ranked, QString> RankedKeys = {
     {SyncBridge::Ranked::Sleep, QStringLiteral("sleep")},
@@ -26,6 +29,9 @@ SyncBridge::SyncBridge(QObject *parent)
     m_watch.setSingleShot(true);
     m_watch.setInterval(WatchMs);
     connect(&m_watch, &QTimer::timeout, this, &SyncBridge::refresh);
+    m_again.setSingleShot(true);
+    m_again.setInterval(DaysStandMs);
+    connect(&m_again, &QTimer::timeout, this, &SyncBridge::readAgain);
     platformInit();
 }
 
@@ -70,6 +76,10 @@ void SyncBridge::setBackfillDays(int days)
 
 void SyncBridge::syncNow()
 {
+    if (m_again.isActive()) {
+        m_again.stop();
+        readAgain();
+    }
     startSync();
     refresh();
 }
@@ -80,7 +90,7 @@ void SyncBridge::readBack(int days)
         return;
     }
     setBackfillDays(days);
-    readAgain();
+    m_again.start();
 }
 
 void SyncBridge::applyStatus(const QByteArray &status, const QByteArray &permissions)

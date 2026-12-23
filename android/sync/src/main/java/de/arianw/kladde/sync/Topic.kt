@@ -39,7 +39,7 @@ enum class Topic(val key: String, val kinds: Set<Kind>) {
         /** How many entries of a batch belong to each; [at]: only those at these places. */
         fun countOf(batch: Batch, at: Set<Int>? = null): Map<Topic, Int> {
             if (batch.target == Target.WORKOUTS) {
-                return mapOf(WORKOUTS to (at?.size ?: batch.size))
+                return mapOf(WORKOUTS to (at?.size ?: batch.size)).filterValues { it > 0 }
             }
             val list = JSONObject(batch.body).getJSONArray(batch.target.key)
             return (0 until list.length()).filter { at == null || it in at }

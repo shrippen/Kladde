@@ -70,10 +70,23 @@ private Q_SLOTS:
         SyncBridge sync;
         sync.readBack(sync.backfillDays());
         QCOMPARE(FakeSync::readAgains, 0);
-        sync.readBack(90);
+
+        // Tapped up day by day: the queue's database is asked once, when it is over.
+        for (int days = 31; days <= 90; ++days) {
+            sync.readBack(days);
+        }
         QCOMPARE(sync.backfillDays(), 90);
-        QCOMPARE(FakeSync::readAgains, 1);
+        QCOMPARE(FakeSync::readAgains, 0);
+        QTRY_COMPARE(FakeSync::readAgains, 1);
         QCOMPARE(FakeSync::syncs, 0); // the page starts it, or the next run in the background
+
+        // Or before the run that is asked for.
+        sync.readBack(7);
+        sync.syncNow();
+        QCOMPARE(FakeSync::readAgains, 2);
+        QCOMPARE(FakeSync::syncs, 1);
+        QTest::qWait(700);
+        QCOMPARE(FakeSync::readAgains, 2);
     }
 
     void syncNowShowsTheRun()

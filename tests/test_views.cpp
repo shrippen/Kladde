@@ -341,6 +341,44 @@ private Q_SLOTS:
         FakeSync::status.clear();
     }
 
+    // Left with Back, the setup is gone: under it no other page would open any more.
+    void backLeavesTheSetupForGood()
+    {
+        FakeSync::status = "{}";
+        FakeSync::permissions = R"({"available": true, "missing": ["READ_STEPS"]})";
+        SyncBridge sync;
+        HomePage home;
+        Account account(&home.secrets, &sync);
+        account.session()->setTransport([](const QByteArray &, const QString &path, const QByteArray &, Session::Callback done) {
+            if (path == QLatin1String("/api/auth/login")) {
+                done(answered({{QStringLiteral("token"), QStringLiteral("access")},
+                               {QStringLiteral("tokenExpiresAt"), QDateTime::currentDateTimeUtc().addDays(1).toString(Qt::ISODateWithMs)},
+                               {QStringLiteral("refreshToken"), QStringLiteral("refresh")}}));
+            }
+        });
+        account.setServer(QStringLiteral("https://hl.example"));
+        account.login(QStringLiteral("weber"), QStringLiteral("pw"));
+        QTRY_VERIFY(account.isOpen());
+
+        QQmlContext *context = home.engine.rootContext();
+        context->setContextProperty(QStringLiteral("sync"), &sync);
+        context->setContextProperty(QStringLiteral("account"), &account);
+        context->setContextProperty(QStringLiteral("modules"), &home.modules);
+        context->setContextProperty(QStringLiteral("history"), new History(&home.session, &home.cache, &home.modules, &home.outbox, &home.engine));
+        context->setContextProperty(QStringLiteral("entries"), new Entries(&home.session, &home.cache, &home.outbox, &home.engine));
+        QQmlComponent component(&home.engine, page("Main.qml"));
+        const std::unique_ptr<QObject> window(component.create());
+        QVERIFY2(window, qPrintable(component.errorString()));
+        window->setProperty("visible", true);
+
+        auto *pages = window->property("pageStack").value<QObject *>();
+        QTRY_COMPARE(pages->property("currentIndex").toInt(), 1);
+        QTest::qWait(500); // the page slides in
+        QMetaObject::invokeMethod(pages, "goBack", Q_ARG(QVariant, {}));
+        QTRY_COMPARE(pages->property("depth").toInt(), 1);
+        FakeSync::status.clear();
+    }
+
     void aModuleSwitchReachesTheServer()
     {
         MemorySecretStore secrets;

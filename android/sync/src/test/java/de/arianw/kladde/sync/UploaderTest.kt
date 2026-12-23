@@ -362,6 +362,15 @@ abstract class UploaderTest {
         assertEquals(JSONObject.NULL, run(listOf(70.0), ok(1)))
     }
 
+    @Test
+    fun aFailedTrainingDidNotComeThrough() {
+        val store = newStore()
+        val training = JSONObject().put("externalId", "w1").put("endedAt", "2026-11-01T06:30:00Z")
+        store.enqueue(Batches.make(listOf(training), Trigger.MANUAL, Target.WORKOUTS), null, emptyMap(), emptyMap())
+        val sent = Uploader(store) { _, _, _ -> Response(200, """{"data":{"entries":[{"index":0,"status":"failed"}]}}""") }.flush(now).sent
+        assertEquals(emptySet<Topic>(), sent)
+    }
+
     /** Asked to read everything again while a run reads: that run must not save its place over it. */
     @Test
     fun readingAgainHoldsAgainstARunUnderWay() = runBlocking {
