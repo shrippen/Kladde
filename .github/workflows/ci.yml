@@ -103,7 +103,7 @@ jobs:
           mkdir -p /tmp/shots
           SHOT_DIR=/tmp/shots SHOT_PLAN="$(python3 -c 'import json; print(json.dumps(json.load(open("demo/shots.json"))["shots"]))')" \
             KLADDE_DEMO_BUILD=build-demo DEMO_TODAY=2026-11-04 QT_QPA_PLATFORM=offscreen timeout 300 demo/start.sh de 2>&1 | tee /tmp/demo.log
-          for s in home history log more; do test -s /tmp/shots/$s.png; done
+          for s in home medicine history log more; do test -s /tmp/shots/$s.png; done
           ! grep -E 'qrc:.*(Error|Unable|is not)' /tmp/demo.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
