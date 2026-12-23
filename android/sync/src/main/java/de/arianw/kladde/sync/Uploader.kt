@@ -36,7 +36,11 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
 
     enum class Outcome { EMPTY, RETRY_LATER, AUTH_FAILED, STOPPED }
 
-    class Result(val outcome: Outcome, val uploaded: Int, val inserted: Int, val error: String?)
+    class Result(val outcome: Outcome, val uploaded: Int, val inserted: Int, val error: String?,
+        /** Dropped for good, by kind. */
+        val refused: Map<Topic, String> = emptyMap(),
+        /** Kinds of which something came through. */
+        val sent: Set<Topic> = emptySet())
 
     fun flush(now: Instant): Result {
         if (store.pendingCount() > 0) {
@@ -70,18 +74,20 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
         var uploaded = 0
         var inserted = 0
         var dropped: String? = null
+        val refused = mutableMapOf<Topic, String>()
+        val sent = mutableSetOf<Topic>()
 
         while (true) {
             val pending = try {
                 store.next(now)
             } catch (e: Exception) {
-                return Result(Outcome.STOPPED, uploaded, inserted, unreadable(e))
+                return Result(Outcome.STOPPED, uploaded, inserted, unreadable(e), refused, sent)
             }
             if (pending == null) {
                 return if (store.pendingCount() == 0) {
-                    Result(Outcome.EMPTY, uploaded, inserted, dropped)
+                    Result(Outcome.EMPTY, uploaded, inserted, dropped, refused, sent)
                 } else {
-                    Result(Outcome.RETRY_LATER, uploaded, inserted, dropped ?: WAITING)
+                    Result(Outcome.RETRY_LATER, uploaded, inserted, dropped ?: WAITING, refused, sent)
                 }
             }
             val response = post(pending.batch)
@@ -91,26 +97,27 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
                 val rest = if (failed.isEmpty()) null else Batches.only(pending.batch, failed)
                 uploaded += pending.batch.values - (rest?.values ?: 0)
                 inserted += insertedOf(response.body)
+                sent += Topic.countOf(pending.batch, (0 until pending.batch.size).toSet() - failed).keys
                 if (rest == null) {
                     store.done(pending.batch.key)
                     continue
                 }
                 store.replace(pending.batch.key, rest, keepAttempts = true)
                 store.retryAt(rest.key, now.plus(backoff(pending.attempts)))
-                return Result(Outcome.RETRY_LATER, uploaded, inserted, "HealthLog: ${rest.size} entries failed, retrying")
+                return Result(Outcome.RETRY_LATER, uploaded, inserted, "HealthLog: ${rest.size} entries failed, retrying", refused, sent)
             }
 
             if (retryable(response.status)) {
                 store.retryAt(pending.batch.key, now.plus(backoff(pending.attempts)))
-                return Result(Outcome.RETRY_LATER, uploaded, inserted, describe(response))
+                return Result(Outcome.RETRY_LATER, uploaded, inserted, describe(response), refused, sent)
             }
 
             if (response.status == HTTP_UNAUTHORIZED || response.status == HTTP_FORBIDDEN) {
-                return Result(Outcome.AUTH_FAILED, uploaded, inserted, describe(response))
+                return Result(Outcome.AUTH_FAILED, uploaded, inserted, describe(response), refused, sent)
             }
 
             if (response.status != HTTP_UNPROCESSABLE) {
-                return Result(Outcome.STOPPED, uploaded, inserted, describe(response))
+                return Result(Outcome.STOPPED, uploaded, inserted, describe(response), refused, sent)
             }
 
             // Refused for good: keep what the server did not name, drop the rest.
@@ -119,6 +126,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
             val rest = if (named.isEmpty()) null else Batches.without(pending.batch, named)
             store.replace(pending.batch.key, rest?.takeIf { it.size < pending.batch.size })
             dropped = describe(response)
+            Topic.countOf(pending.batch, named.takeIf { rest != null }).keys.associateWithTo(refused) { describe(response) }
         }
     }
 

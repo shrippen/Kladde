@@ -59,7 +59,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | LF-01 | Muss | Anmeldung mit Serveradresse, Benutzer, Passwort und zweitem Faktor (TOTP, Wiederherstellungscode) oder SSO im Browser mit PKCE. SSO geht bisher nur auf Android. | ◐ | 7 |
 | LF-02 | Muss | Tokens nur im Android Keystore, in KWallet oder Secret Service. | ✓ | – |
 | LF-03 | Kann | Zertifikat-Pinning. | ○ | – |
-| LF-04 | Muss | Assistent beim ersten Start *(geändert)*: Server, Anmeldung, Health Connect, Benachrichtigungen, Rückblick. Pflicht zuerst, Optionales überspringbar. Er erscheint aus dem Zustand (keine Anmeldung), nicht aus einer Markierung. | ◐ | 1 |
+| LF-04 | Muss | Assistent beim ersten Start *(geändert)*: Server, Anmeldung, Health Connect, Benachrichtigungen, Rückblick. Pflicht zuerst, Optionales überspringbar. Er erscheint aus dem Zustand (keine Anmeldung), nicht aus einer Markierung. | ✓ | 1 |
 | LF-05 | Soll | Anmeldung über die Anmeldeseite des Servers, damit auch Passkeys gehen; der Hauptweg (E10). Bisher nur auf Android. | ◐ | 1 |
 | LF-06 | Muss | Kladde liest Version und Fähigkeiten des Servers (`/api/version`). Fehlt eine, ist die Funktion ausgeblendet; unter „Mehr“ steht, welche Version sie braucht. Ein zu alter Server wird beim Anmelden genannt. | ◐ | 1 |
 | LF-07 | Muss | Module: Was in HealthLog aus ist, fehlt überall, auch in Widgets und Erinnerungen. Module sind in Kladde schaltbar. | ◐ | 1 |
@@ -89,7 +89,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | LF-21 | Muss | Stabile Id je Eintrag; wiederholtes Senden erzeugt nichts Neues. | ✓ | – |
 | LF-22 | Muss | Warteschlange mit Wiederholung; eine Ablehnung wirft nur die genannten Einträge aus. | ✓ | – |
 | LF-23 | Muss | Der Lesestand rückt erst vor, wenn das Gelesene sicher in der Warteschlange auf dem Telefon liegt; dort bleibt es bis zum bestätigten Upload. | ✓ | – |
-| LF-24 | Muss | Status: letzter Lauf, Wartendes und Fehler je Art, Warnung bei einer verstummten Quelle. Je Art fehlt noch. | ◐ | 1 |
+| LF-24 | Muss | Status: letzter Lauf, Wartendes und Fehler je Art, Warnung bei einer verstummten Quelle. | ✓ | 1 |
 | LF-25 | Muss | Alles, was der Nutzer erfasst, ändert, löscht oder bestätigt, gilt sofort und geht ohne Netz in eine Warteschlange. Wartendes ist erkennbar und widerrufbar; Abgelehntes geht nicht still verloren, sondern wird mit Grund gezeigt. Heute für das Erfassen, Ändern und Löschen; bestätigen folgt mit Stufe 2. | ◐ | 1 |
 | LF-26 | Muss | Ohne Netz lesbar, mit Zeitpunkt des Standes: Startseite und zuletzt gesehene Verläufe; der Medikamentenplan ab Stufe 2, die Notfallkarte ab Stufe 5. | ◐ | 1 |
 | LF-27 | Muss | Änderungen von anderswo (Web, iPhone) erscheinen beim Öffnen und beim Hintergrundlauf. Wurde ein Eintrag zwischenzeitlich anderswo geändert, gilt der Server, und Kladde sagt es. | ◐ | 1 |

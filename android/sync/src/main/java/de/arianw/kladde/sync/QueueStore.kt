@@ -65,13 +65,22 @@ interface QueueStore {
      */
     fun fingerprint(text: String): String
 
-    /** The next run reads everything again, after the changes since the last one (Cursor.again). */
+    /**
+     * The next run reads everything again, after the changes since the last one (Cursor.again);
+     * one under way still saves where it stands.
+     */
     fun resetCursor()
+
+    /** The start of a run: marks every cursor (Cursor.again) if [resetCursor] was asked since the last. */
+    fun startAgain()
 
     /** The days a record went into, for re-reading them when it is deleted. */
     fun daysOf(recordId: String): Set<LocalDate>
 
     fun pendingCount(): Int
+
+    /** How many entries of each kind wait. */
+    fun waiting(): Map<Topic, Int>
 
     /** When each kind last brought data; the status page warns about a silent kind (LF-24). */
     fun lastSeen(): Map<Kind, Instant>
@@ -97,4 +106,8 @@ data class SyncStatus(
     val lastSuccess: Instant? = null,
     val lastError: String? = null,
     val uploaded: Int = 0,
+    /** Kinds whose source could not be read in this run. */
+    val errors: Map<Topic, String> = emptyMap(),
+    /** Kinds with entries HealthLog refused for good, until one of the kind comes through. */
+    val refused: Map<Topic, String> = emptyMap(),
 )

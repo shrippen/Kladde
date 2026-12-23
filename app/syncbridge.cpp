@@ -9,6 +9,9 @@ namespace {
 // How often the status is read again while a sync runs.
 constexpr int WatchMs = 2000;
 
+// The days are tapped up one by one; asking opens the queue's database.
+constexpr int DaysStandMs = 500;
+
 // appsJson's key per kind (KladdeSync's Ranked.key).
 const QHash<SyncBridge::Ranked, QString> RankedKeys = {
     {SyncBridge::Ranked::Sleep, QStringLiteral("sleep")},
@@ -27,6 +30,9 @@ SyncBridge::SyncBridge(QObject *parent)
     m_watch.setSingleShot(true);
     m_watch.setInterval(WatchMs);
     connect(&m_watch, &QTimer::timeout, this, &SyncBridge::refresh);
+    m_again.setSingleShot(true);
+    m_again.setInterval(DaysStandMs);
+    connect(&m_again, &QTimer::timeout, this, &SyncBridge::readAgain);
     platformInit();
 }
 
@@ -37,6 +43,7 @@ void SyncBridge::showDemo(const QDateTime &lastRun, const QDateTime &lastSuccess
     m_configured = true;
     m_permitted = true;
     m_complete = true;
+    m_notifies = true;
     m_lastRun = lastRun;
     m_lastSuccess = lastSuccess;
     m_uploaded = uploaded;
@@ -70,8 +77,21 @@ void SyncBridge::setBackfillDays(int days)
 
 void SyncBridge::syncNow()
 {
+    if (m_again.isActive()) {
+        m_again.stop();
+        readAgain();
+    }
     startSync();
     refresh();
+}
+
+void SyncBridge::readBack(int days)
+{
+    if (days == m_backfill) {
+        return;
+    }
+    setBackfillDays(days);
+    m_again.start();
 }
 
 void SyncBridge::applyStatus(const QByteArray &status, const QByteArray &permissions)
@@ -84,11 +104,8 @@ void SyncBridge::applyStatus(const QByteArray &status, const QByteArray &permiss
     m_uploaded = s.value(QLatin1String("uploaded")).toInt();
     m_pending = s.value(QLatin1String("pending")).toInt();
     m_running = s.value(QLatin1String("running")).toBool();
-    m_silent.clear();
-    for (const QJsonValue &k : s.value(QLatin1String("kinds")).toArray()) {
-        if (k.toObject().value(QLatin1String("silent")).toBool())
-            m_silent << k.toObject().value(QLatin1String("kind")).toString();
-    }
+    applyKinds(s.value(QLatin1String("kinds")).toArray());
+    m_notifies = p.value(QLatin1String("notifications")).toBool();
     // The required kinds or nothing; an optional kind left out is read once allowed.
     m_permitted = p.value(QLatin1String("available")).toBool()
         && p.value(QLatin1String("missing")).toArray().isEmpty();
@@ -112,6 +129,22 @@ void SyncBridge::applyStatus(const QByteArray &status, const QByteArray &permiss
         m_watch.start();
     }
     Q_EMIT changed();
+}
+
+void SyncBridge::applyKinds(const QJsonArray &kinds)
+{
+    m_silent.clear();
+    m_kinds.clear();
+    for (const QJsonValue &k : kinds) {
+        QVariantMap kind = k.toObject().toVariantMap();
+        const auto seen = QStringLiteral("lastSeen");
+        kind[seen] = QDateTime::fromString(kind.value(seen).toString(), Qt::ISODateWithMs);
+        kind[QStringLiteral("error")] = kind.value(QStringLiteral("error")).toString();
+        if (kind.value(QStringLiteral("silent")).toBool()) {
+            m_silent << kind.value(QStringLiteral("kind")).toString();
+        }
+        m_kinds << kind;
+    }
 }
 
 QString SyncBridge::keyOf(Ranked kind)

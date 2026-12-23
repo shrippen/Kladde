@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteOpenHelper
 import android.util.Log
+import org.json.JSONObject
 import java.security.SecureRandom
 import java.time.Instant
 import java.time.LocalDate
@@ -38,7 +39,7 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
     }
 
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE pending (key TEXT PRIMARY KEY, body TEXT NOT NULL, size INTEGER NOT NULL, created INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL, $TARGET_COLUMN)")
+        db.execSQL("CREATE TABLE pending (key TEXT PRIMARY KEY, body TEXT NOT NULL, size INTEGER NOT NULL, created INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL, $TARGET_COLUMN, $KINDS_COLUMN)")
         db.execSQL("CREATE TABLE kv (name TEXT PRIMARY KEY, value TEXT)")
         db.execSQL("CREATE TABLE record_day (id TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (id, day))")
         db.execSQL("CREATE TABLE seen (kind TEXT PRIMARY KEY, at INTEGER NOT NULL)")
@@ -74,6 +75,10 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         if (oldVersion < SENT_VERSION) {
             db.execSQL(CREATE_SENT)
             readAgain(db)
+        }
+        // 0.2 -> 0.3: batches count their kinds; the queued ones go without.
+        if (oldVersion < KINDS_VERSION) {
+            db.execSQL("ALTER TABLE pending ADD COLUMN $KINDS_COLUMN")
         }
     }
 
@@ -207,6 +212,7 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
                 put("created", now)
                 put("due", 0L)
                 put("target", b.target.name)
+                put("kinds", kindsOf(b))
             }, SQLiteDatabase.CONFLICT_IGNORE)
         }
     }
@@ -266,8 +272,8 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         }
         // In place: same rowid, so the batch keeps its turn in the queue.
         val attempts = if (keepAttempts) "attempts" else "0"
-        writableDatabase.execSQL("UPDATE pending SET key = ?, body = ?, size = ?, attempts = $attempts, due = 0 WHERE key = ?",
-            arrayOf(with.key, stored(with), with.size, key))
+        writableDatabase.execSQL("UPDATE pending SET key = ?, body = ?, size = ?, kinds = ?, attempts = $attempts, due = 0 WHERE key = ?",
+            arrayOf(with.key, stored(with), with.size, kindsOf(with), key))
     }
 
     override fun cursor(): String? = value(KEY_CURSOR)
@@ -277,7 +283,22 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
     override fun readAt(stream: Stream): Instant? = value(readKey(stream))?.let(Instant::parse)
 
     override fun resetCursor() {
-        readAgain(writableDatabase)
+        putValue(writableDatabase, KEY_AGAIN, "1")
+    }
+
+    override fun startAgain() {
+        if (value(KEY_AGAIN) == null) {
+            return
+        }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            readAgain(db)
+            putValue(db, KEY_AGAIN, null)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     private fun readAgain(db: SQLiteDatabase) {
@@ -306,6 +327,19 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
             if (it.moveToFirst()) it.getInt(0) else 0
         }
 
+    override fun waiting(): Map<Topic, Int> =
+        readableDatabase.rawQuery("SELECT kinds FROM pending", null).use { c ->
+            val out = mutableMapOf<Topic, Int>()
+            while (c.moveToNext()) {
+                val counts = JSONObject(c.getString(0))
+                Topic.entries.filter { counts.has(it.name) }.forEach { out.merge(it, counts.getInt(it.name), Int::plus) }
+            }
+            out
+        }
+
+    // {"STEPS": 12, "HEART_RATE": 144}
+    private fun kindsOf(batch: Batch) = JSONObject(Topic.countOf(batch).mapKeys { it.key.name }).toString()
+
     override fun lastSeen(): Map<Kind, Instant> =
         readableDatabase.rawQuery("SELECT kind, at FROM seen", null).use { c ->
             val out = mutableMapOf<Kind, Instant>()
@@ -322,6 +356,8 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         putValue(db, "status.lastSuccess", status.lastSuccess?.toString())
         putValue(db, "status.lastError", status.lastError)
         putValue(db, "status.uploaded", status.uploaded.toString())
+        putValue(db, "status.errors", JSONObject(status.errors.mapKeys { it.key.name }).toString())
+        putValue(db, "status.refused", JSONObject(status.refused.mapKeys { it.key.name }).toString())
     }
 
     override fun status(): SyncStatus = SyncStatus(
@@ -329,7 +365,14 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         lastSuccess = value("status.lastSuccess")?.let(Instant::parse),
         lastError = value("status.lastError"),
         uploaded = value("status.uploaded")?.toIntOrNull() ?: 0,
+        errors = errorsOf(value("status.errors")),
+        refused = errorsOf(value("status.refused")),
     )
+
+    private fun errorsOf(json: String?): Map<Topic, String> {
+        val all = JSONObject(json ?: return emptyMap())
+        return Topic.entries.filter { all.has(it.name) }.associateWith { all.getString(it.name) }
+    }
 
     private fun value(name: String): String? = value(readableDatabase, name)
 
@@ -351,7 +394,8 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         private const val TARGET_VERSION = 3 // pending.target
         private const val SEALED_VERSION = 4 // pending.body encrypted
         private const val SENT_VERSION = 5 // the table sent
-        private const val VERSION = SENT_VERSION
+        private const val KINDS_VERSION = 6 // pending.kinds
+        private const val VERSION = KINDS_VERSION
         private const val CREATE_SENT = "CREATE TABLE sent (record TEXT NOT NULL, base TEXT NOT NULL, id TEXT NOT NULL, content TEXT NOT NULL, place TEXT NOT NULL, PRIMARY KEY (record, id))"
         private const val KEY_SECRET = "fingerprint-secret"
         private const val HMAC = "HmacSHA256"
@@ -360,6 +404,8 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         private const val KEY_ALIAS = "kladde-queue"
         private const val KEY_WIPE = "wipe"
         private const val KEY_CURSOR = "hc.changesToken"
+        private const val KEY_AGAIN = "hc.readAgain"
+        private const val KINDS_COLUMN = "kinds TEXT NOT NULL DEFAULT '{}'"
         private const val TARGET_COLUMN = "target TEXT NOT NULL DEFAULT 'MEASUREMENTS'"
     }
 }

@@ -3,6 +3,8 @@
   <file alias="Main.qml">Main.qml</file>
   <file alias="Metrics.js">Metrics.js</file>
   <file alias="SetupPage.qml">SetupPage.qml</file>
+  <file alias="SetupSteps.qml">SetupSteps.qml</file>
+  <file alias="WatchSetupPage.qml">WatchSetupPage.qml</file>
   <file alias="MainPage.qml">MainPage.qml</file>
   <file alias="HomeView.qml">HomeView.qml</file>
   <file alias="StatTile.qml">StatTile.qml</file>

@@ -17,6 +17,7 @@ class MemoryStore : QueueStore {
     private val sent = mutableMapOf<String, List<Sent>>()
     private val seen = mutableMapOf<Kind, Instant>()
     private var status = SyncStatus()
+    private var again = false
 
     val keys: List<String> get() = rows.values.sortedBy { it.order }.map { it.batch.key }
 
@@ -72,6 +73,14 @@ class MemoryStore : QueueStore {
     override fun readAt(stream: Stream): Instant? = reads[stream]
 
     override fun resetCursor() {
+        again = true
+    }
+
+    override fun startAgain() {
+        if (!again) {
+            return
+        }
+        again = false
         cursor = cursor?.let(Cursor::again)
         cursors.replaceAll { _, c -> Cursor.again(c) }
     }
@@ -83,6 +92,9 @@ class MemoryStore : QueueStore {
     override fun daysOf(recordId: String): Set<LocalDate> = days[recordId].orEmpty()
 
     override fun pendingCount(): Int = rows.values.sumOf { it.batch.size }
+
+    override fun waiting(): Map<Topic, Int> =
+        rows.values.flatMap { Topic.countOf(it.batch).entries }.groupingBy { it.key }.fold(0) { sum, count -> sum + count.value }
 
     override fun lastSeen(): Map<Kind, Instant> = seen.toMap()
 

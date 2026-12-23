@@ -84,8 +84,8 @@ class SqliteQueueStoreTest {
         val file = context.getDatabasePath(SqliteQueueStore.NAME).path
         SQLiteDatabase.openDatabase(file, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
             db.beginTransaction()
-            SqliteQueueStore(context, testSeal()).onUpgrade(db, 3, 5)
-            db.version = 5
+            SqliteQueueStore(context, testSeal()).onUpgrade(db, 3, 6)
+            db.version = 6
             db.setTransactionSuccessful()
             db.endTransaction()
         }
@@ -118,6 +118,19 @@ class SqliteQueueStoreTest {
             }, Trigger.MANUAL, now)
             assertEquals("Android Keystore: KeyStoreException: locked", status.lastError)
             assertEquals(1, it.pendingCount())
+        }
+    }
+
+    @Test
+    fun aRefusalIsKeptWhenTheKeystoreFailsAfterIt() {
+        val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        var locked = false
+        SqliteQueueStore(context, Seal { if (locked) throw KeyStoreException("locked") else key }).use {
+            val weight = JSONObject().put("hkIdentifier", Mapper.identifier(Kind.WEIGHT))
+            it.enqueue(Batches.make(listOf(weight, weight), Trigger.MANUAL, max = 1), "cursor", emptyMap(), emptyMap())
+            val result = Uploader(it) { _, _, _ -> locked = true; Response(422, "{}") }.flush(now)
+            assertEquals("Android Keystore: KeyStoreException: locked", result.error)
+            assertEquals(mapOf(Topic.WEIGHT to "HTTP 422"), result.refused)
         }
     }
 

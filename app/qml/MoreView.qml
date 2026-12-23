@@ -6,7 +6,7 @@ import Kante
 import Kladde.Core
 import "Metrics.js" as Metrics
 
-// More: the background sync (Lastenheft LF-20 … LF-24): what ran when, what waits, what went
+// More: the background sync (Lastenheft LF-11, LF-13, LF-24): what ran when, what waits, what went
 // wrong, and the switches for it; HealthLog's modules (LF-07); the server and the account.
 QQC2.ScrollView {
     id: view
@@ -14,6 +14,12 @@ QQC2.ScrollView {
 
     function when(t) {
         return isNaN(t) ? qsTr("never") : t.toLocaleString(Qt.locale(), Locale.ShortFormat)
+    }
+
+    // One kind's line: "Last value 1.12.26, 07:30 · 12 waiting · HTTP 422".
+    function kindLine(kind) {
+        return [qsTr("Last value %1").arg(when(kind.lastSeen)), kind.waiting > 0 ? qsTr("%1 waiting").arg(kind.waiting) : "",
+                kind.silent ? qsTr("silent for two days") : "", kind.error].filter(part => part.length > 0).join(" · ")
     }
 
     // What may have changed elsewhere: apps in Health Connect, modules on the web.
@@ -150,7 +156,27 @@ QQC2.ScrollView {
                 visible: sync.silentKinds.length > 0
                 status: KanteStatusLight.State.Warn
                 name: qsTr("Silent for two days")
-                detail: sync.silentKinds.join(", ")
+                detail: sync.silentKinds.map(Metrics.title).join(", ")
+            }
+            KanteButton {
+                visible: !sync.notifies
+                text: qsTr("Allow notifications")
+                onClicked: sync.requestNotifications()
+            }
+            KanteSectionLabel {
+                visible: sync.kinds.length > 0
+                text: qsTr("By kind")
+            }
+            Repeater {
+                model: sync.kinds
+                KanteListRow {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    text: Metrics.title(modelData.kind)
+                    subtitle: view.kindLine(modelData)
+                    overflow: KanteListRow.Overflow.Wrap
+                    focusOnClick: false
+                }
             }
             KanteSettingRow {
                 Layout.fillWidth: true

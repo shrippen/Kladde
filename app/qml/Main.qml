@@ -24,6 +24,9 @@ Kirigami.ApplicationWindow {
     Binding { target: root.Material; property: "foreground"; value: KanteStyle.textColor; when: root.android }
     Binding { target: root.Material; property: "primary"; value: KanteStyle.backgroundColor; when: root.android }
 
+    // Back only moves off a page; one left lying there would keep the next from opening.
+    pageStack.popHiddenPages: true
+
     // Android's Back key (platform/androidbackfilter.h): "pass" leaves it to Kirigami
     // (pages, dialogs), "handled" means done here, "leave" sends the app to the background.
     function androidBack() {
@@ -51,8 +54,15 @@ Kirigami.ApplicationWindow {
     function show() {
         pageStack.clear()
         pageStack.push(signedIn ? mainPage : setupPage)
+        if (signedIn && account.fresh && (android || sync.available)) {
+            pageStack.push(watchSetupPage)
+        }
     }
 
     Component { id: setupPage; SetupPage {} }
     Component { id: mainPage; MainPage {} }
+    Component {
+        id: watchSetupPage
+        WatchSetupPage { onFinished: root.pageStack.pop() }
+    }
 }
