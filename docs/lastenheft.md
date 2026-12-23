@@ -120,7 +120,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | Id | Prio | Anforderung | Stand | Stufe |
 |---|---|---|---|---|
 | LF-33 | Muss | Messwerte von Hand *(geändert)*: alle Arten, die der Server von Hand annimmt, zuletzt genutzte zuerst, in der Einheit des Kontos; Grenzen geprüft, bevor gesendet wird. Offen: die Einheit des Kontos. | ◐ | 1 |
-| LF-60 | Muss | Eigene Einträge ansehen, ändern, löschen und das Löschen zurücknehmen. Auch Werte aus anderen Quellen, mit ihrer Herkunft (E9). Einzelne Schlafeinträge fehlen. | ◐ | 1 |
+| LF-60 | Muss | Eigene Einträge ansehen, ändern, löschen und das Löschen zurücknehmen. Auch Werte aus anderen Quellen, mit ihrer Herkunft (E9). Blutdruck vom Telefon ohne Puls, seine Zeit bleibt. Einzelne Schlafeinträge fehlen. | ◐ | 1 |
 | LF-61 | Muss | Stimmung mit Stufe, Schlagworten und Notiz. Heute ohne Schlagworte. | ◐ | 4 |
 | LF-62 | Muss | Symptome mit Stärke und Zeitpunkt, mehrere auf einmal; eigene Symptome anlegen. | ○ | 4 |
 | LF-63 | Soll | Krankheiten: Beginn, Tageseinträge, Ende. | ○ | 4 |
@@ -266,7 +266,7 @@ Eigentümer, 22.12.2026.
 | E6 | Vertrieb | Vorerst APK über GitHub |
 | E7 | Plasma Mobile | Oberfläche als letzte Stufe vor 1.0, Pebble-Daemon danach: 1.0 zeigt dort Daten, liest aber keine Uhr |
 | E8 | Design | Bento aus Kante (`KanteBento`) auf allen Seiten außer den Formularen, nach dem [Entwurf](https://claude.ai/artifact/Y89B4H4HbVXrqMS35KnxJ2), Seite „Kante-Bento“ |
-| E9 | Welche Einträge lassen sich ändern und löschen? | Alle, auch die von Uhr und Waage; die Herkunft steht dabei (LF-60) |
+| E9 | Welche Einträge lassen sich ändern und löschen? | Alle, auch die von Uhr und Waage; die Herkunft steht dabei (LF-60). Blutdruck vom Telefon: Wert, Notiz und Löschen, nicht die Zeit (23.12.2026) |
 | E10 | Anmeldung | Über die Seite des Servers als Hauptweg, das Formular mit Passwort darunter (LF-05) |
 | E11 | Frage nach Benachrichtigungen | Schon im Assistenten von 0.3 (LF-04) |
 

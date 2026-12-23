@@ -10,6 +10,9 @@ namespace {
 const auto Value = QStringLiteral("value");
 const auto Context = QStringLiteral("context");
 const auto Measurements = QStringLiteral("/api/measurements");
+const auto Pulse = QStringLiteral("pulse");
+// HealthLog's ids of means over a time: never what a cuff measured.
+const auto MeanMark = QLatin1String("stats:");
 const auto Moods = QStringLiteral("/api/mood-entries");
 
 const QString &base(EntryKind kind)
@@ -25,6 +28,12 @@ QString text(const QJsonObject &row, const char *key)
 QDateTime moment(const QJsonObject &row)
 {
     return QDateTime::fromString(text(row, "measuredAt"), Qt::ISODateWithMs);
+}
+
+// Kladde's sync and the iPhone app; HealthLog's import of a Health Connect file.
+bool isPhone(const QString &source)
+{
+    return source == QLatin1String("APPLE_HEALTH") || source == QLatin1String("HEALTH_CONNECT");
 }
 
 Reading moodReading(const QJsonObject &row)
@@ -103,6 +112,11 @@ bool Reading::valueIsOurs() const
     return kind == EntryKind::Mood || ours.contains(source);
 }
 
+bool Reading::timeStays() const
+{
+    return kind == EntryKind::BloodPressure && isPhone(source);
+}
+
 bool isListed(EntryKind kind)
 {
     return kind != EntryKind::Sleep;
@@ -124,6 +138,9 @@ QString listPath(EntryKind kind, const QString &field, const ListQuery &query)
         q.addQueryItem(QStringLiteral("from"), utc(query.from));
         q.addQueryItem(QStringLiteral("to"), utc(query.to));
     }
+    if (!query.source.isEmpty()) {
+        q.addQueryItem(QStringLiteral("sourceEq"), query.source);
+    }
     return base(kind) + QLatin1Char('?') + q.toString(QUrl::FullyEncoded);
 }
 
@@ -135,6 +152,23 @@ QJsonArray listRows(EntryKind kind, const QJsonObject &data)
 int listTotal(const QJsonObject &data)
 {
     return data.value(QLatin1String("meta")).toObject().value(QLatin1String("total")).toInt();
+}
+
+QList<RestQuery> restQueries(EntryKind kind, const QJsonArray &main)
+{
+    if (kind != EntryKind::BloodPressure || main.isEmpty()) {
+        return {};
+    }
+    QList<RestQuery> out{{QStringLiteral("diastolic"), {}}};
+    QSet<QString> seen;
+    for (const QJsonValue &row : main) {
+        const QString source = text(row.toObject(), "source");
+        if (!isPhone(source) && !seen.contains(source)) {
+            seen.insert(source);
+            out << RestQuery{Pulse, source};
+        }
+    }
+    return out;
 }
 
 QList<Reading> parseReadings(EntryKind kind, const QHash<QString, QJsonArray> &rows)
@@ -150,8 +184,12 @@ QList<Reading> parseReadings(EntryKind kind, const QHash<QString, QJsonArray> &r
 
     QHash<QString, QHash<QString, QJsonObject>> others; // field -> key -> row
     for (const StoredField &f : fields.mid(1)) {
-        for (const QJsonValue &row : rows.value(f.field)) {
-            others[f.field].insert(readingKey(row.toObject()), row.toObject());
+        for (const QJsonValue &v : rows.value(f.field)) {
+            const QJsonObject row = v.toObject();
+            const bool cuffs = !isPhone(text(row, "source")) && !text(row, "externalId").startsWith(MeanMark);
+            if (f.field != Pulse || cuffs) {
+                others[f.field].insert(readingKey(row), row);
+            }
         }
     }
     for (const QJsonValue &v : rows.value(fields.constFirst().field)) {
