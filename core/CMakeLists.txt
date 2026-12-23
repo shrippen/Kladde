@@ -12,6 +12,7 @@ add_library(kladde-core STATIC
     homelayout.h homelayout.cpp
     seal.h seal.cpp
     outbox.h outbox.cpp
+    cache.h cache.cpp
 )
 target_include_directories(kladde-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(kladde-core PUBLIC Qt6::Core Qt6::Network)

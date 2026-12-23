@@ -5,6 +5,7 @@
 #include "modules.h"
 #include "secretstore.h"
 
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSettings>
@@ -21,6 +22,7 @@ using kladde::Session;
 namespace {
 
 const auto ModulesPath = QStringLiteral("/api/auth/me/modules");
+const auto LayoutPath = QStringLiteral("/api/dashboard/widgets");
 
 ApiReply answer(const QJsonObject &data, int status = 200)
 {
@@ -60,21 +62,27 @@ class TestModules : public QObject
     };
 
     struct Fixture {
-        MemorySecretStore secrets;
-        Session session{&secrets};
-        QList<Call> calls;
-        Modules modules{&session};
-        kladde::Outbox outbox{&session, &secrets, {}};
-        Dashboard dashboard{&session, &modules, &outbox};
-        Arrangement arrangement{&session};
-        History history{&session, &modules};
-        Entry entry{&outbox, &modules};
-
-        Fixture()
+        // One start of the app; with `kept` and `file` on the disk and keychain of an earlier one.
+        explicit Fixture(MemorySecretStore *kept = nullptr, const QString &file = {})
+            : secrets(kept ? *kept : own)
+            , cacheFile(file)
         {
             session.setTransport([this](const QByteArray &verb, const QString &path, const QByteArray &body,
                                         Session::Callback done) { calls << Call{verb, path, body, done}; });
         }
+
+        MemorySecretStore own;
+        MemorySecretStore &secrets;
+        QString cacheFile;
+        Session session{&secrets};
+        QList<Call> calls;
+        kladde::Cache cache{&session, &secrets, cacheFile};
+        Modules modules{&session, &cache};
+        kladde::Outbox outbox{&session, &secrets, {}};
+        Dashboard dashboard{&session, &cache, &modules, &outbox};
+        Arrangement arrangement{&session, &cache};
+        History history{&session, &cache, &modules};
+        Entry entry{&outbox, &modules};
 
         // Waits for the next call of this kind and takes it out.
         Call next(const QByteArray &verb, const QString &path)
@@ -418,6 +426,165 @@ private Q_SLOTS:
         change.done(moduleMap({{QStringLiteral("mood"), false}}));
         old.done(moduleMap({{QStringLiteral("mood"), true}}));
         QVERIFY(!f.modules.isOn(Module::Mood));
+    }
+
+    // The server is out of reach (at home, the phone is not): what it said last is there, at once.
+    void theLastValuesStayWithoutAConnection()
+    {
+        MemorySecretStore secrets;
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("cache"));
+        const auto summary = QStringLiteral("/api/dashboard/summary");
+        const auto series = QStringLiteral("/api/measurements/series");
+        {
+            Fixture f(&secrets, file);
+            f.signIn();
+            f.next("GET", ModulesPath).done(moduleMap({{QStringLiteral("mood"), false}}));
+            f.next("GET", LayoutPath).done(layout("t1", {QStringLiteral("weight"), QStringLiteral("steps")}, QStringLiteral("steps")));
+            f.dashboard.reload();
+            f.next("GET", summary).done(answer({{QStringLiteral("metrics"), QJsonArray{
+                QJsonObject{{QStringLiteral("kind"), QStringLiteral("weight")}, {QStringLiteral("latestValue"), 72}},
+                QJsonObject{{QStringLiteral("kind"), QStringLiteral("mood")}, {QStringLiteral("latestValue"), 4}}}}}));
+            f.history.reload();
+            f.next("GET", series).done(answer({{QStringLiteral("stats"), QJsonObject{{QStringLiteral("count"), 1}}}, {QStringLiteral("points"), QJsonArray{
+                QJsonObject{{QStringLiteral("at"), QStringLiteral("2001-03-05T12:00:00Z")}, {QStringLiteral("value"), 8000}}}}}));
+            QCOMPARE(f.history.count(), 1);
+        }
+
+        Fixture f(&secrets, file);
+        QSignalSpy opened(&f.session, &Session::opened);
+        f.session.restore();
+        QCOMPARE(opened.size(), 1);
+        QVERIFY(f.session.isOpen());
+        f.dashboard.reload();
+        f.history.reload();
+        const auto shown = [&f] {
+            return QStringLiteral("%1 | %2 | %3").arg(f.tiles().join(QLatin1Char(' ')), f.arrangement.hidden().join(QLatin1Char(' '))).arg(f.history.count());
+        };
+        QCOMPARE(shown(), QStringLiteral("weight | steps | 1"));
+        QVERIFY(f.dashboard.loading() && f.dashboard.error().isEmpty());
+
+        // The renewal of the session ends without an answer: nothing vanishes, and it says of when.
+        f.next("POST", QStringLiteral("/api/auth/refresh")).done({});
+        QCOMPARE(f.session.state(), Session::State::SignedIn);
+        QCOMPARE(shown(), QStringLiteral("weight | steps | 1"));
+        QVERIFY(!f.dashboard.loading());
+        for (const QString &error : {f.dashboard.error(), f.history.error()}) {
+            QVERIFY2(error.startsWith(QStringLiteral("No connection to the server. As of ")), qPrintable(error));
+        }
+
+        // Another range was never asked for: nothing is passed off as it.
+        f.history.setDays(7);
+        QCOMPARE(f.next("POST", QStringLiteral("/api/auth/refresh")).verb, "POST");
+        f.session.logout();
+        QCOMPARE(shown(), QStringLiteral(" |  | 0"));
+        QVERIFY(!QFile::exists(file));
+    }
+
+    // A tile hidden without a restart in between: the kept arrangement knows it too.
+    void aSavedArrangementIsKept()
+    {
+        MemorySecretStore secrets;
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("cache"));
+        {
+            Fixture f(&secrets, file);
+            f.signIn();
+            f.next("GET", LayoutPath).done(layout("t1", {QStringLiteral("weight"), QStringLiteral("steps")}));
+            f.arrangement.hide(QStringLiteral("weight"));
+            f.arrangement.save();
+            f.next("PUT", LayoutPath).done(layout("t2", {QStringLiteral("weight"), QStringLiteral("steps")}, QStringLiteral("weight")));
+        }
+        Fixture f(&secrets, file);
+        f.session.restore();
+        QCOMPARE(f.arrangement.hidden(), QStringList{QStringLiteral("weight")});
+    }
+
+    // The kept arrangement may be days old: the web's own is read before anything is saved.
+    void aKeptArrangementIsNeverSaved()
+    {
+        MemorySecretStore secrets;
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("cache"));
+        const QStringList ids{QStringLiteral("weight"), QStringLiteral("steps"), QStringLiteral("bmi")};
+        {
+            Fixture f(&secrets, file);
+            f.signIn();
+            f.next("GET", LayoutPath).done(layout("", ids));
+        }
+        Fixture f(&secrets, file);
+        f.session.restore();
+        f.next("POST", QStringLiteral("/api/auth/refresh")).done(tokens());
+        f.next("GET", LayoutPath).done({});
+        f.arrangement.hide(QStringLiteral("steps"));
+        f.arrangement.save();
+        QVERIFY(std::none_of(f.calls.begin(), f.calls.end(), [](const Call &c) { return c.verb == "PUT"; }));
+        f.next("GET", LayoutPath).done(layout("web", ids, QStringLiteral("weight")));
+        QCOMPARE(sentLayout(f.next("PUT", LayoutPath)), QStringLiteral("web: -weight -steps bmi"));
+    }
+
+    // A proxy's own page answers 200: that is no yes.
+    void aForeignYesSavesNoArrangement()
+    {
+        Fixture f;
+        f.signIn();
+        f.next("GET", LayoutPath).done(layout("t1", {QStringLiteral("weight"), QStringLiteral("steps")}));
+        f.arrangement.hide(QStringLiteral("steps"));
+        f.arrangement.save();
+        ApiReply page;
+        page.status = 200;
+        f.next("PUT", LayoutPath).done(page);
+        QVERIFY(!f.arrangement.error().isEmpty());
+        QCOMPARE(f.arrangement.hidden(), QStringList{QStringLiteral("steps")});
+    }
+
+    // Kept values say from the start that they are kept, not only once the server has failed.
+    void theHistoryNamesTheTimeOfItsValues()
+    {
+        MemorySecretStore secrets;
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("cache"));
+        const auto series = QStringLiteral("/api/measurements/series");
+        const ApiReply one = answer({{QStringLiteral("stats"), QJsonObject{{QStringLiteral("count"), 1}}}});
+        {
+            Fixture f(&secrets, file);
+            f.signIn();
+            f.history.reload();
+            f.next("GET", series).done(one);
+            QCOMPARE(f.history.asOf(), QString());
+        }
+        Fixture f(&secrets, file);
+        f.session.restore();
+        f.next("POST", QStringLiteral("/api/auth/refresh")).done(tokens());
+        f.history.reload();
+        QVERIFY(f.history.loading() && f.history.error().isEmpty());
+        QVERIFY2(f.history.asOf().startsWith(QStringLiteral("As of ")), qPrintable(f.history.asOf()));
+        f.next("GET", series).done(one);
+        QCOMPARE(f.history.asOf(), QString());
+    }
+
+    // The user has not chosen: which tiles that means is kept too.
+    void theDefaultTilesAreKept()
+    {
+        MemorySecretStore secrets;
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("cache"));
+        const auto snapshot = QStringLiteral("/api/dashboard/snapshot");
+        const QStringList off{QStringLiteral("weight"), QStringLiteral("bmi")};
+        QJsonObject data = layout("t1", {QStringLiteral("weight"), QStringLiteral("steps")}).data().toObject();
+        data.insert(QStringLiteral("tilesCustomized"), false);
+        {
+            Fixture f(&secrets, file);
+            f.signIn();
+            f.next("GET", LayoutPath).done(answer(data));
+            f.next("GET", snapshot).done(answer({{QStringLiteral("tiles"),
+                                                  QJsonObject{{QStringLiteral("defaultTiles"), QJsonArray{QStringLiteral("steps")}}}}}));
+            QCOMPARE(f.arrangement.hidden(), off);
+        }
+        Fixture f(&secrets, file);
+        f.session.restore();
+        QCOMPARE(f.arrangement.hidden(), off);
+        QCOMPARE(f.session.state(), Session::State::Restoring);
     }
 
     void theNextUserStartsFresh()

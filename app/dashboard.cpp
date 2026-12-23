@@ -6,8 +6,6 @@
 
 #include <QJsonObject>
 
-using kladde::ApiReply;
-
 // Coming back within this time asks for nothing new.
 static constexpr int FreshSecs = 5 * 60;
 
@@ -45,9 +43,9 @@ QString Dashboard::trendText(const kladde::Metric &metric)
     return {};
 }
 
-Dashboard::Dashboard(kladde::Session *session, const Modules *modules, const kladde::Outbox *outbox, QObject *parent)
+Dashboard::Dashboard(kladde::Session *session, kladde::Cache *cache, const Modules *modules, const kladde::Outbox *outbox, QObject *parent)
     : QObject(parent)
-    , m_session(session)
+    , m_cache(cache)
     , m_modules(modules)
 {
     connect(modules, &Modules::changed, this, &Dashboard::changed);
@@ -107,34 +105,45 @@ void Dashboard::fetch()
 {
     m_loading = true;
     Q_EMIT changed();
-    m_session->get(QStringLiteral("/api/dashboard/summary"), [this, request = ++m_request](const ApiReply &r) {
-        if (request != m_request)
-            return;
-        m_loading = false;
-        if (!r.ok()) {
-            m_error = Errors::describe(r);
-            Q_EMIT changed();
+    m_cache->get(QStringLiteral("/api/dashboard/summary"), [this, request = ++m_request](const kladde::Cache::Answer &a) {
+        if (request != m_request) {
             return;
         }
-        m_error.clear();
-        m_loadedAt = m_clock();
-        m_metrics.clear();
-        for (const kladde::Metric &m : kladde::parseDashboard(r.data().toObject())) {
-            if (!m.latest)
-                continue; // never measured: no empty tiles
-            QVariantList spark;
-            for (double v : m.sparkline)
-                spark << v;
-            m_metrics << QVariantMap{
-                {QStringLiteral("kind"), m.kind},
-                {QStringLiteral("value"), kladde::formatValue(m.kind, *m.latest, m.secondary)},
-                {QStringLiteral("unit"), m.unit},
-                {QStringLiteral("trend"), trendText(m)},
-                {QStringLiteral("sparkline"), spark},
-                {QStringLiteral("scaleMin"), kladde::scaleMin(m.kind, m.sparkline)},
-                {QStringLiteral("updatedAt"), m.updatedAt},
-            };
+        const bool kept = a.keptAt.isValid();
+        if (!kept) {
+            m_loading = false;
+            m_error = a.reply.ok() ? QString() : Errors::describe(a.reply);
+        }
+        if (a.reply.ok()) {
+            m_loadedAt = kept ? a.keptAt : m_clock();
+            take(a.reply.data().toObject());
         }
         Q_EMIT changed();
     });
+}
+
+QString Dashboard::error() const
+{
+    return m_error.isEmpty() || !m_loadedAt.isValid() ? m_error : Errors::describeKept(m_error, m_loadedAt);
+}
+
+void Dashboard::take(const QJsonObject &data)
+{
+    m_metrics.clear();
+    for (const kladde::Metric &m : kladde::parseDashboard(data)) {
+        if (!m.latest)
+            continue; // never measured: no empty tiles
+        QVariantList spark;
+        for (double v : m.sparkline)
+            spark << v;
+        m_metrics << QVariantMap{
+            {QStringLiteral("kind"), m.kind},
+            {QStringLiteral("value"), kladde::formatValue(m.kind, *m.latest, m.secondary)},
+            {QStringLiteral("unit"), m.unit},
+            {QStringLiteral("trend"), trendText(m)},
+            {QStringLiteral("sparkline"), spark},
+            {QStringLiteral("scaleMin"), kladde::scaleMin(m.kind, m.sparkline)},
+            {QStringLiteral("updatedAt"), m.updatedAt},
+        };
+    }
 }

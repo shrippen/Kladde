@@ -1,0 +1,90 @@
+#include "demobackend.h"
+
+#include <QJsonArray>
+#include <QTest>
+
+// The demo's HealthLog (screenshots only) must say what the real one would for the same numbers.
+class TestDemo : public QObject
+{
+    Q_OBJECT
+
+private:
+    // The card of one kind in a world with this under `health`.
+    static QJsonObject card(const QJsonObject &health, const QString &kind)
+    {
+        DemoBackend demo({{QStringLiteral("health"), health}});
+        QJsonObject found;
+        demo.answer("GET", QStringLiteral("/api/dashboard/summary"), {}, [&](const kladde::ApiReply &reply) {
+            for (const QJsonValue &v : reply.data().toObject().value(QLatin1String("metrics")).toArray()) {
+                if (v.toObject().value(QLatin1String("kind")) == kind) {
+                    found = v.toObject();
+                }
+            }
+        });
+        return found;
+    }
+
+    static QJsonObject daily(const char *key, const QJsonArray &values)
+    {
+        return {{QStringLiteral("daily"), QJsonObject{{QLatin1String(key), values}}}};
+    }
+
+    // A month at one value, then a month at another.
+    static QJsonArray months(double before, double now)
+    {
+        QJsonArray out;
+        for (int day = 0; day < 60; ++day) {
+            out << (day < 30 ? before : now);
+        }
+        return out;
+    }
+
+private Q_SLOTS:
+    void trendsAreHealthLogs_data()
+    {
+        QTest::addColumn<QJsonObject>("health");
+        QTest::addColumn<QString>("kind");
+        QTest::addColumn<QString>("trend");
+        QTest::addColumn<QJsonValue>("days");
+
+        const QString mood = QStringLiteral("mood");
+        const QString pulse = QStringLiteral("pulse");
+        const QString sleep = QStringLiteral("sleep");
+        const QJsonValue month(30);
+        const QJsonValue none(QJsonValue::Null);
+
+        // Without months: the first against the last of the week, from one point on.
+        QTest::newRow("mood back where it was") << daily("mood", {4, 3, 4, 5, 4, 3, 4}) << mood << QStringLiteral("flat") << none;
+        QTest::newRow("mood a point up") << daily("mood", {3, 3, 4, 5, 4, 5, 4}) << mood << QStringLiteral("up") << none;
+
+        // Month with month, from 0.05 on; HealthLog counts sleep in minutes.
+        QTest::newRow("pulse up") << daily("pulse", months(60, 61)) << pulse << QStringLiteral("up") << month;
+        QTest::newRow("pulse down") << daily("pulse", months(61, 60)) << pulse << QStringLiteral("down") << month;
+        QTest::newRow("pulse too close") << daily("pulse", months(60, 60.04)) << pulse << QStringLiteral("flat") << month;
+        QTest::newRow("sleep one step up") << daily("sleep_minutes", months(420, 426)) << sleep << QStringLiteral("up") << month;
+        // 3 of 30 nights 6 minutes longer: 0.6 minutes, 0.01 hours.
+        QJsonArray nights = months(420, 420);
+        for (int day = 57; day < 60; ++day) {
+            nights.replace(day, 426);
+        }
+        QTest::newRow("sleep a little up") << daily("sleep_minutes", nights) << sleep << QStringLiteral("up") << month;
+
+        // Steps: whole days only, today is still counting.
+        QJsonArray steps = months(8000, 8000);
+        steps << 2000;
+        QTest::newRow("steps so far today") << daily("steps", steps) << QStringLiteral("steps") << QStringLiteral("flat") << month;
+    }
+
+    void trendsAreHealthLogs()
+    {
+        QFETCH(QJsonObject, health);
+        QFETCH(QString, kind);
+
+        const QJsonObject metric = card(health, kind);
+        QTEST(metric.value(QLatin1String("trend")).toString(), "trend");
+        QTEST(metric.value(QLatin1String("trendWindowDays")), "days");
+    }
+};
+
+QTEST_GUILESS_MAIN(TestDemo)
+#include "test_demo.moc"

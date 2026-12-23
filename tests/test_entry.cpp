@@ -18,7 +18,6 @@ QVariantMap value(const char *text)
 
 } // namespace
 
-// EntryKind must mean the same kind in the core (validation and ranges come from there).
 // A keychain that gives nothing and takes nothing.
 class ShutSecretStore : public kladde::MemorySecretStore
 {
@@ -28,6 +27,7 @@ public:
     kladde::SecretRead answer = kladde::SecretRead::NoAnswer;
 };
 
+// EntryKind must mean the same kind in the core (validation and ranges come from there).
 class TestEntry : public QObject
 {
     Q_OBJECT
@@ -37,7 +37,8 @@ private Q_SLOTS:
     {
         kladde::MemorySecretStore secrets;
         kladde::Session session(&secrets);
-        Modules modules(&session);
+        kladde::Cache cache(&session, &secrets, {});
+        Modules modules(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, {});
         Entry entry(&outbox, &modules);
         const QStringList bad{QStringLiteral("value")};
@@ -68,7 +69,8 @@ private Q_SLOTS:
             ShutSecretStore secrets;
             secrets.answer = answer;
             kladde::Session session(&secrets);
-            Modules modules(&session);
+            kladde::Cache cache(&session, &secrets, {});
+            Modules modules(&session, &cache);
             kladde::Outbox outbox(&session, &secrets, file.fileName());
             Entry entry(&outbox, &modules);
             entry.save(kladde::EntryKind::Weight, value("72.5"), QDateTime::currentDateTime(), {});
@@ -84,7 +86,8 @@ private Q_SLOTS:
     {
         kladde::MemorySecretStore secrets;
         kladde::Session session(&secrets);
-        Modules modules(&session);
+        kladde::Cache cache(&session, &secrets, {});
+        Modules modules(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, {});
         Entry entry(&outbox, &modules);
         QSignalSpy saved(&entry, &Entry::saved);
@@ -115,7 +118,8 @@ private Q_SLOTS:
     {
         kladde::MemorySecretStore secrets;
         kladde::Session session(&secrets);
-        Modules modules(&session);
+        kladde::Cache cache(&session, &secrets, {});
+        Modules modules(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, {});
         Entry entry(&outbox, &modules);
         const QLocale locale;

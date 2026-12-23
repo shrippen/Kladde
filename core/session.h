@@ -56,6 +56,9 @@ public:
     void setRenewer(Renewer renewer) { m_renewer = std::move(renewer); }
 
     State state() const { return m_state; }
+    // Somebody is at home: signed in, or known from the last start while the server has yet to
+    // say so. What is kept can be shown; calls wait for the answer.
+    bool isOpen() const { return m_state == State::SignedIn || (m_state == State::Restoring && !m_refreshToken.isEmpty()); }
     // Counts sign-ins, sign-outs and server changes: an answer that arrives after one
     // belongs to a session that is gone. Callers compare it before using an answer
     // (generationChanged: drop what is under way).
@@ -87,6 +90,8 @@ public:
 
 Q_SIGNALS:
     void stateChanged();
+    // isOpen became true.
+    void opened();
     // The refresh token was refused: the user has to sign in again.
     void signedOutByServer();
     // The user signed out (logout), after generationChanged.
@@ -120,6 +125,7 @@ private:
     void dropTokens();
     void setState(State state, const QString &error = {}, int status = -1);
     void setState(State state, const ApiReply &failure);
+    void tellState();
     // `server`: another than ours (a revoke after the user switched); empty is ours.
     void raw(const QByteArray &verb, const QString &path, const QByteArray &body, bool withToken,
              const QByteArray &idempotencyKey, Callback done, const QUrl &server = {});
@@ -131,6 +137,7 @@ private:
     QUrl m_server;
     QString m_deviceId;
     State m_state = State::SignedOut;
+    bool m_wasOpen = false;
     QString m_username;
     QString m_userId;
     QStringList m_mfaMethods;

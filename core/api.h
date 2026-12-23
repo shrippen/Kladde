@@ -55,7 +55,6 @@ struct Metric {
     QString trend; // up, down, flat, unknown
     // The trend compares this month with the last one; false: the first with the last sparkline value.
     bool trendOfMonth = false;
-    QString sentiment; // positive, negative, neutral, or empty
     QList<double> sparkline;
     QDateTime updatedAt;
     int allTimeCount = 0;

@@ -121,7 +121,7 @@ private Q_SLOTS:
     {
         const auto metrics = parseDashboard(json(R"({"metrics": [
             {"id": "m1", "kind": "bloodPressure", "titleKey": "x", "latestValue": 128, "secondaryValue": 82,
-             "unitKey": "u", "unit": "mmHg", "trend": "down", "trendWindowDays": 30, "trendSentiment": "positive",
+             "unitKey": "u", "unit": "mmHg", "trend": "down", "trendWindowDays": 30,
              "sparkline": [131, 129, 128], "updatedAt": "2026-10-31T07:12:00.000Z", "allTimeCount": 40},
             {"id": "m2", "kind": "steps", "titleKey": "x", "latestValue": null, "secondaryValue": null,
              "unitKey": "u", "unit": null, "trend": "unknown", "sparkline": [], "updatedAt": null, "allTimeCount": 0},
@@ -133,7 +133,6 @@ private Q_SLOTS:
         QCOMPARE(metrics[0].sparkline, (QList<double>{131, 129, 128}));
         QVERIFY(metrics[0].trendOfMonth);
         QVERIFY(!metrics[1].trendOfMonth);
-        QCOMPARE(metrics[0].sentiment, QStringLiteral("positive"));
         QCOMPARE(metrics[0].updatedAt, QDateTime(QDate(2026, 10, 31), QTime(7, 12), QTimeZone::UTC));
         QVERIFY(!metrics[1].latest);
         QVERIFY(!metrics[1].updatedAt.isValid());

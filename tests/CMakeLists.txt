@@ -1,6 +1,6 @@
 find_package(Qt6 REQUIRED COMPONENTS Test Gui)
 
-foreach(name test_mapper test_batch test_client test_api test_session test_outbox)
+foreach(name test_mapper test_batch test_client test_api test_session test_outbox test_cache)
     qt_add_executable(${name} ${name}.cpp fakeserver.h)
     target_link_libraries(${name} PRIVATE kladde-core Qt6::Test)
     target_compile_definitions(${name} PRIVATE
@@ -37,6 +37,11 @@ if(KLADDE_APP)
     target_include_directories(test_serialqueue PRIVATE ${app})
     target_link_libraries(test_serialqueue PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_serialqueue COMMAND test_serialqueue)
+
+    qt_add_executable(test_demo test_demo.cpp ${app}/demo/demobackend.cpp)
+    target_include_directories(test_demo PRIVATE ${app}/demo)
+    target_link_libraries(test_demo PRIVATE kladde-core Qt6::Test)
+    add_test(NAME test_demo COMMAND test_demo)
 
     # Pages with their C++ objects, the QML from the sources.
     find_package(Qt6 REQUIRED COMPONENTS Quick)

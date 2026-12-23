@@ -126,7 +126,6 @@ QList<Metric> parseDashboard(const QJsonObject &data)
         m.unit = o.value(QLatin1String("unit")).toString(DashboardUnits.value(m.kind));
         m.trend = o.value(QLatin1String("trend")).toString();
         m.trendOfMonth = o.value(QLatin1String("trendWindowDays")).toInt() == MonthDays;
-        m.sentiment = o.value(QLatin1String("trendSentiment")).toString();
         for (const QJsonValue &p : o.value(QLatin1String("sparkline")).toArray()) {
             // Points are numbers or {value}; gaps (null) are left out.
             if (p.isDouble())

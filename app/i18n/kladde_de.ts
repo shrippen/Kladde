@@ -22,7 +22,7 @@
 <context>
     <name>Arrangement</name>
     <message>
-        <location filename="../arrangement.cpp" line="199"/>
+        <location filename="../arrangement.cpp" line="218"/>
         <source>The arrangement is not saved: %1</source>
         <translation>Die Anordnung ist nicht gespeichert: %1</translation>
     </message>
@@ -30,52 +30,52 @@
 <context>
     <name>Dashboard</name>
     <message>
-        <location filename="../dashboard.cpp" line="25"/>
+        <location filename="../dashboard.cpp" line="23"/>
         <source>today %1</source>
         <translation>heute %1</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="25"/>
+        <location filename="../dashboard.cpp" line="23"/>
         <source>today</source>
         <translation>heute</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="28"/>
+        <location filename="../dashboard.cpp" line="26"/>
         <source>yesterday %1</source>
         <translation>gestern %1</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="28"/>
+        <location filename="../dashboard.cpp" line="26"/>
         <source>yesterday</source>
         <translation>gestern</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="37"/>
+        <location filename="../dashboard.cpp" line="35"/>
         <source>higher than last month</source>
         <translation>höher als im Vormonat</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="37"/>
+        <location filename="../dashboard.cpp" line="35"/>
         <source>rising</source>
         <translation>steigend</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="40"/>
+        <location filename="../dashboard.cpp" line="38"/>
         <source>lower than last month</source>
         <translation>niedriger als im Vormonat</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="40"/>
+        <location filename="../dashboard.cpp" line="38"/>
         <source>falling</source>
         <translation>fallend</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="43"/>
+        <location filename="../dashboard.cpp" line="41"/>
         <source>as last month</source>
         <translation>wie im Vormonat</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="43"/>
+        <location filename="../dashboard.cpp" line="41"/>
         <source>steady</source>
         <translation>gleichbleibend</translation>
     </message>
@@ -101,75 +101,89 @@
 <context>
     <name>Errors</name>
     <message>
-        <location filename="../errors.cpp" line="20"/>
+        <location filename="../errors.cpp" line="21"/>
         <source>The sign-in is not kept for the next start: the system keychain did not answer.</source>
         <translation>Die Anmeldung bleibt nicht bis zum nächsten Start: Der Schlüsselbund des Systems hat nicht geantwortet.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="22"/>
+        <location filename="../errors.cpp" line="23"/>
         <source>The server answered without a sign-in.</source>
         <translation>Der Server hat ohne Anmeldung geantwortet.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="24"/>
+        <location filename="../errors.cpp" line="25"/>
         <source>Link this account with the SSO once in HealthLog&apos;s web app (sign in there with the password), then try again.</source>
         <translation>Verknüpfe das Konto einmal in der Web-App von HealthLog mit dem SSO (dort mit Passwort anmelden), dann erneut versuchen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="26"/>
+        <location filename="../errors.cpp" line="27"/>
         <source>The SSO sign-in did not work (%1).</source>
         <translation>Die SSO-Anmeldung hat nicht geklappt (%1).</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="28"/>
+        <location filename="../errors.cpp" line="29"/>
         <source>No connection to the server.</source>
         <translation>Keine Verbindung zum Server.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="30"/>
+        <location filename="../errors.cpp" line="31"/>
         <source>The code is not right or has expired.</source>
         <translation>Der Code stimmt nicht oder ist abgelaufen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="33"/>
+        <location filename="../errors.cpp" line="34"/>
         <source>HealthLog already has a value for this time, maybe this very one.</source>
         <translation>HealthLog hat zu dieser Zeit schon einen Wert, vielleicht genau diesen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="35"/>
-        <location filename="../errors.cpp" line="39"/>
+        <location filename="../errors.cpp" line="36"/>
+        <location filename="../errors.cpp" line="40"/>
         <source>The sign-in has ended. Please sign in again.</source>
         <translation>Die Anmeldung ist abgelaufen. Bitte neu anmelden.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="63"/>
+        <location filename="../errors.cpp" line="58"/>
+        <source>%1 As of %2.</source>
+        <extracomment>%1: &quot;No connection to the server.&quot;, %2: date and time</extracomment>
+        <translation>%1 Stand: %2.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="70"/>
         <source>Not accepted: the e-mail, user name or password is not right.</source>
         <translation>Nicht angenommen: E-Mail, Benutzername oder Passwort stimmen nicht.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="41"/>
+        <location filename="../errors.cpp" line="42"/>
         <source>This account may not do that (%1).</source>
         <translation>Dieses Konto darf das nicht (%1).</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="43"/>
+        <location filename="../errors.cpp" line="44"/>
         <source>Not found at this address. Is it a HealthLog?</source>
         <translation>Unter dieser Adresse nicht gefunden. Ist es ein HealthLog?</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="45"/>
+        <location filename="../errors.cpp" line="46"/>
         <source>Too many attempts. Please wait a moment.</source>
         <translation>Zu viele Versuche. Bitte einen Moment warten.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="50"/>
+        <location filename="../errors.cpp" line="51"/>
         <source>The server has a problem (HTTP %1). Please try again later.</source>
         <translation>Der Server hat ein Problem (HTTP %1). Bitte später noch einmal versuchen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="51"/>
+        <location filename="../errors.cpp" line="52"/>
         <source>Error: %1</source>
         <translation>Fehler: %1</translation>
+    </message>
+</context>
+<context>
+    <name>History</name>
+    <message>
+        <location filename="../history.cpp" line="156"/>
+        <source>As of %1</source>
+        <translation>Stand: %1</translation>
     </message>
 </context>
 <context>
@@ -200,12 +214,12 @@
         <translation>Jahr</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="101"/>
+        <location filename="../qml/HistoryView.qml" line="109"/>
         <source>Systolic</source>
         <translation>Systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="101"/>
+        <location filename="../qml/HistoryView.qml" line="109"/>
         <source>Diastolic</source>
         <translation>Diastolisch</translation>
     </message>
@@ -220,27 +234,27 @@
         <translation>Einen längeren Zeitraum oder einen anderen Messwert wählen.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="121"/>
+        <location filename="../qml/HistoryView.qml" line="129"/>
         <source>Average</source>
         <translation>Durchschnitt</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="127"/>
+        <location filename="../qml/HistoryView.qml" line="135"/>
         <source>Change</source>
         <translation>Veränderung</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="127"/>
+        <location filename="../qml/HistoryView.qml" line="135"/>
         <source>Change, systolic</source>
         <translation>Veränderung, systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="134"/>
+        <location filename="../qml/HistoryView.qml" line="142"/>
         <source>Lowest</source>
         <translation>Niedrigster</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="139"/>
+        <location filename="../qml/HistoryView.qml" line="147"/>
         <source>Highest</source>
         <translation>Höchster</translation>
     </message>
@@ -248,112 +262,112 @@
 <context>
     <name>HomeView</name>
     <message>
-        <location filename="../qml/HomeView.qml" line="72"/>
+        <location filename="../qml/HomeView.qml" line="73"/>
         <source>Try again</source>
         <translation>Erneut versuchen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="84"/>
+        <location filename="../qml/HomeView.qml" line="85"/>
         <source>An entry was not accepted.</source>
         <translation>Ein Eintrag wurde nicht angenommen.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="85"/>
+        <location filename="../qml/HomeView.qml" line="86"/>
         <source>%1 entries were not accepted.</source>
         <translation>%1 Einträge wurden nicht angenommen.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="86"/>
+        <location filename="../qml/HomeView.qml" line="87"/>
         <source>An entry needs your decision.</source>
         <translation>Ein Eintrag wartet auf deine Entscheidung.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="87"/>
+        <location filename="../qml/HomeView.qml" line="88"/>
         <source>%1 entries need your decision.</source>
         <translation>%1 Einträge warten auf deine Entscheidung.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="88"/>
+        <location filename="../qml/HomeView.qml" line="89"/>
         <source>An entry waits for the server.</source>
         <translation>Ein Eintrag wartet auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="89"/>
+        <location filename="../qml/HomeView.qml" line="90"/>
         <source>%1 entries wait for the server.</source>
         <translation>%1 Einträge warten auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="91"/>
+        <location filename="../qml/HomeView.qml" line="92"/>
         <source>Show</source>
         <translation>Anzeigen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="103"/>
+        <location filename="../qml/HomeView.qml" line="104"/>
         <source>Delete the earlier entries</source>
         <translation>Frühere Einträge löschen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="119"/>
+        <location filename="../qml/HomeView.qml" line="120"/>
         <source>No measurements yet</source>
         <translation>Noch keine Messwerte</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="120"/>
+        <location filename="../qml/HomeView.qml" line="121"/>
         <source>Values arrive here from the watch and from the Log tab.</source>
         <translation>Werte kommen von der Uhr und aus „Erfassen“ hierher.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="129"/>
+        <location filename="../qml/HomeView.qml" line="130"/>
         <source>No tile is shown</source>
         <translation>Keine Kachel eingeblendet</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="130"/>
+        <location filename="../qml/HomeView.qml" line="131"/>
         <source>Arrange brings hidden tiles back.</source>
         <translation>„Anordnen“ holt ausgeblendete Kacheln zurück.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="178"/>
+        <location filename="../qml/HomeView.qml" line="179"/>
         <source>%1 days</source>
         <translation>%1 Tage</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="199"/>
+        <location filename="../qml/HomeView.qml" line="200"/>
         <source>Arrange</source>
         <translation>Anordnen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="209"/>
+        <location filename="../qml/HomeView.qml" line="210"/>
         <source>Small</source>
         <translation>Klein</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="209"/>
+        <location filename="../qml/HomeView.qml" line="210"/>
         <source>Wide</source>
         <translation>Breit</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="209"/>
+        <location filename="../qml/HomeView.qml" line="210"/>
         <source>Big</source>
         <translation>Groß</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="210"/>
+        <location filename="../qml/HomeView.qml" line="211"/>
         <source>Tap a tile, then its new place. Or hold and drag it.</source>
         <translation>Tippe auf eine Kachel, dann auf ihren neuen Platz. Oder halte und ziehe sie.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="211"/>
+        <location filename="../qml/HomeView.qml" line="212"/>
         <source>Hide</source>
         <translation>Ausblenden</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="212"/>
+        <location filename="../qml/HomeView.qml" line="213"/>
         <source>Hidden</source>
         <translation>Ausgeblendet</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="221"/>
+        <location filename="../qml/HomeView.qml" line="222"/>
         <source>Done</source>
         <translation>Fertig</translation>
     </message>
@@ -404,17 +418,17 @@
         <translation>Stimmung</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="204"/>
+        <location filename="../qml/LogView.qml" line="205"/>
         <source>Between %1 mmHg and below the systolic value</source>
         <translation>Zwischen %1 mmHg und unter dem systolischen Wert</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="205"/>
+        <location filename="../qml/LogView.qml" line="206"/>
         <source>Expected %1</source>
         <translation>Erwartet: %1</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="213"/>
+        <location filename="../qml/LogView.qml" line="214"/>
         <source>How are you?</source>
         <translation>Wie geht es dir?</translation>
     </message>
@@ -444,48 +458,48 @@
         <translation>Super</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="137"/>
+        <location filename="../qml/LogView.qml" line="138"/>
         <source>no value yet</source>
         <translation>noch kein Wert</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="137"/>
+        <location filename="../qml/LogView.qml" line="138"/>
         <source>not loaded</source>
         <translation>nicht geladen</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="152"/>
+        <location filename="../qml/LogView.qml" line="153"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="225"/>
+        <location filename="../qml/LogView.qml" line="226"/>
         <source>When</source>
         <translation>Wann</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="231"/>
+        <location filename="../qml/LogView.qml" line="232"/>
         <source>Date</source>
         <translation>Datum</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="238"/>
+        <location filename="../qml/LogView.qml" line="239"/>
         <source>Time</source>
         <translation>Uhrzeit</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="243"/>
-        <location filename="../qml/LogView.qml" line="248"/>
+        <location filename="../qml/LogView.qml" line="244"/>
+        <location filename="../qml/LogView.qml" line="249"/>
         <source>Note</source>
         <translation>Notiz</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="247"/>
+        <location filename="../qml/LogView.qml" line="248"/>
         <source>Optional</source>
         <translation>Optional</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="254"/>
+        <location filename="../qml/LogView.qml" line="255"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
@@ -599,7 +613,7 @@
 <context>
     <name>Modules</name>
     <message>
-        <location filename="../modules.cpp" line="82"/>
+        <location filename="../modules.cpp" line="83"/>
         <source>HealthLog did not change this. The server&apos;s operator may have switched the module off.</source>
         <translation>HealthLog hat das nicht geändert. Vielleicht hat der Betreiber des Servers das Modul abgeschaltet.</translation>
     </message>

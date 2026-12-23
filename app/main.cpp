@@ -1,5 +1,6 @@
 #include "account.h"
 #include "arrangement.h"
+#include "cache.h"
 #include "dashboard.h"
 #include "entry.h"
 #include "history.h"
@@ -27,6 +28,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QTranslator>
@@ -51,6 +53,8 @@ static void setupIdentity()
 #ifdef KLADDE_DEMO
     // Own settings file: the demo never touches the real server address.
     QGuiApplication::setApplicationName(QStringLiteral("kladde-demo"));
+    // Every start the same: no tile sizes of the run before in a screenshot.
+    QSettings().clear();
 #else
     QGuiApplication::setApplicationName(QStringLiteral("kladde"));
 #endif
@@ -94,27 +98,39 @@ static void loadTranslation(QTranslator &translator)
         QCoreApplication::installTranslator(&translator);
 }
 
-// Where the queue of entries lies; the demo writes none.
-static QString outboxFile()
+// Where what is kept lies ("outbox", "cache"); the demo keeps nothing.
+static QString dataFile(const QString &name)
 {
 #ifdef KLADDE_DEMO
+    Q_UNUSED(name)
     return {};
 #else
     const QDir dir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
     dir.mkpath(QStringLiteral("."));
-    return dir.filePath(QStringLiteral("outbox"));
+    return dir.filePath(name);
 #endif
 }
 
 // Coming back to the app sends what waits (Android stops its timers in the background) and
-// brings Home up to date.
-static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dashboard &dashboard, Arrangement &arrangement)
+// brings Home and History up to date.
+static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dashboard &dashboard, Arrangement &arrangement,
+                              History &history, Modules &modules)
 {
     QObject::connect(&app, &QGuiApplication::applicationStateChanged, &dashboard, [&](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive) {
             outbox.resume();
             if (dashboard.resume() == Dashboard::Resume::Asked) {
                 arrangement.reload();
+                history.reload();
+                modules.reload();
+                return;
+            }
+            // Home is fresh; what failed beside it is asked again.
+            if (!history.error().isEmpty()) {
+                history.reload();
+            }
+            if (!modules.error().isEmpty()) {
+                modules.reload();
             }
         }
     });
@@ -167,13 +183,15 @@ int main(int argc, char **argv)
         secrets.renew(stale, std::move(done));
     });
 #endif
-    Modules modules(account.session());
+    // What HealthLog said last, for a start without a connection.
+    kladde::Cache cache(account.session(), &keys, dataFile(QStringLiteral("cache")));
+    Modules modules(account.session(), &cache);
     // What the user enters: kept encrypted, its key in the keychain, sent when it can be.
-    kladde::Outbox outbox(account.session(), &keys, outboxFile());
-    Dashboard dashboard(account.session(), &modules, &outbox);
-    Arrangement arrangement(account.session());
-    refreshWhenOpened(app, outbox, dashboard, arrangement);
-    History history(account.session(), &modules);
+    kladde::Outbox outbox(account.session(), &keys, dataFile(QStringLiteral("outbox")));
+    Dashboard dashboard(account.session(), &cache, &modules, &outbox);
+    Arrangement arrangement(account.session(), &cache);
+    History history(account.session(), &cache, &modules);
+    refreshWhenOpened(app, outbox, dashboard, arrangement, history, modules);
     Entry entry(&outbox, &modules);
 
     QQmlApplicationEngine engine;

@@ -32,6 +32,8 @@ struct ApiReply {
     QString error() const;
     // The one place that decides whether sending again makes sense.
     Verdict verdict() const;
+    // Itself; "no connection" where something else than HealthLog answered 200 (a proxy's page).
+    ApiReply trusted() const;
 };
 
 // A request to HealthLog with what every call needs: transfer timeout, JSON, the app's

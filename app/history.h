@@ -1,5 +1,7 @@
 #pragma once
 
+#include "api.h"
+#include "cache.h"
 #include "session.h"
 
 #include <QObject>
@@ -28,10 +30,11 @@ class History : public QObject
     Q_PROPERTY(int changeTrend READ changeTrend NOTIFY changed)
     Q_PROPERTY(int changeGood READ changeGood NOTIFY changed)
     Q_PROPERTY(int count READ count NOTIFY changed)
+    Q_PROPERTY(QString asOf READ asOf NOTIFY changed)
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 public:
-    History(kladde::Session *session, const Modules *modules, QObject *parent = nullptr);
+    History(kladde::Session *session, kladde::Cache *cache, const Modules *modules, QObject *parent = nullptr);
 
     QStringList kinds() const;
     QString kind() const { return m_kind; }
@@ -51,7 +54,10 @@ public:
     int changeGood() const { return m_changeGood; }
     int count() const { return m_count; }
     bool loading() const { return m_loading; }
-    QString error() const { return m_error; }
+    // "As of …" while the values shown are those of an earlier answer; empty where error() says it.
+    QString asOf() const;
+    // Values of an earlier time stay, and it says of which.
+    QString error() const;
 
     Q_INVOKABLE void reload();
 
@@ -62,12 +68,15 @@ Q_SIGNALS:
 
 private:
     void clear();
+    void take(const kladde::Series &series);
 
-    kladde::Session *m_session;
+    kladde::Cache *m_cache;
     const Modules *m_modules;
     QString m_kind = QStringLiteral("steps");
     int m_days = 30;
     int m_request = 0;
+    bool m_kept = false; // of an earlier answer
+    QDateTime m_loadedAt; // when the server sent what is shown; invalid: nothing of this range
     QVariantList m_series;
     QStringList m_labels;
     QString m_unit;

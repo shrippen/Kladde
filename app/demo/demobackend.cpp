@@ -4,6 +4,7 @@
 #include <QRegularExpression>
 #include <QUrlQuery>
 
+#include <algorithm>
 #include <cmath>
 
 using kladde::ApiReply;
@@ -189,6 +190,40 @@ QJsonObject DemoBackend::home(const QString &route, const QJsonObject &request)
     return {{QStringLiteral("widgets"), m_widgets}, {QStringLiteral("tilesCustomized"), true}};
 }
 
+// As HealthLog: measured kinds compare the means of two months, the rest the first value shown with the last.
+DemoBackend::Trend DemoBackend::trendOf(const QString &kind, const QList<Point> &shown) const
+{
+    // A change smaller than the step reads as none.
+    const auto word = [](double change, double step) {
+        return std::abs(change) < step ? QStringLiteral("flat") : change > 0 ? QStringLiteral("up") : QStringLiteral("down");
+    };
+    constexpr int Month = 30;
+    // Steps count up during the day: only whole days compare.
+    const int open = kind == QLatin1String("steps") ? 1 : 0;
+    const QDate last = m_today.addDays(-open);
+    const QDate from = last.addDays(1 - Month);
+    double sums[2] = {0, 0};
+    int counts[2] = {0, 0};
+    for (const Point &p : points(kind, 2 * Month + open)) {
+        if (p.at.date() > last) {
+            continue;
+        }
+        const int month = p.at.date() >= from ? 1 : 0;
+        sums[month] += p.value;
+        ++counts[month];
+    }
+    if (kind != QLatin1String("mood") && counts[0] > 0 && counts[1] > 0) {
+        // In the unit HealthLog stores: sleep in minutes, here in hours.
+        const double step = kind == QLatin1String("sleep") ? 0.05 / 60 : 0.05;
+        return {word(sums[1] / counts[1] - sums[0] / counts[0], step), Month};
+    }
+    if (shown.size() < 2) {
+        return {QStringLiteral("unknown"), {}};
+    }
+    const double first = shown.first().value;
+    return {word(shown.last().value - first, std::max(1.0, std::abs(first) / 100)), {}};
+}
+
 QJsonObject DemoBackend::dashboard() const
 {
     QJsonArray metrics;
@@ -206,9 +241,7 @@ QJsonObject DemoBackend::dashboard() const
         for (const Point &p : pts)
             spark << p.value;
         const Point &last = pts.last();
-        const double before = pts.size() > 1 ? pts.at(pts.size() - 2).value : last.value;
-        const QString trend = last.value > before ? QStringLiteral("up")
-                            : last.value < before ? QStringLiteral("down") : QStringLiteral("flat");
+        const Trend trend = trendOf(kind, pts);
         metrics << QJsonObject{{QStringLiteral("id"), kind},
                                {QStringLiteral("kind"), kind},
                                {QStringLiteral("titleKey"), QStringLiteral("dashboard.metric.title.") + kind},
@@ -216,7 +249,8 @@ QJsonObject DemoBackend::dashboard() const
                                {QStringLiteral("secondaryValue"), last.secondary ? QJsonValue(*last.secondary) : QJsonValue()},
                                // As HealthLog: null for all but sleep.
                                {QStringLiteral("unit"), kind == QLatin1String("sleep") ? QJsonValue(Units.value(kind)) : QJsonValue()},
-                               {QStringLiteral("trend"), trend},
+                               {QStringLiteral("trend"), trend.direction},
+                               {QStringLiteral("trendWindowDays"), trend.days},
                                {QStringLiteral("sparkline"), spark},
                                {QStringLiteral("updatedAt"), iso(last.at)},
                                {QStringLiteral("allTimeCount"), int(pts.size())}};

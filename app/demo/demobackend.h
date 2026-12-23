@@ -35,6 +35,11 @@ private:
     };
 
     QList<Point> points(const QString &kind, int days) const;
+    struct Trend {
+        QString direction;
+        QJsonValue days; // null: not month with month
+    };
+    Trend trendOf(const QString &kind, const QList<Point> &shown) const;
     QJsonObject dashboard() const;
     QJsonObject home(const QString &route, const QJsonObject &request);
     QJsonObject series(const QString &kind, int days) const;
