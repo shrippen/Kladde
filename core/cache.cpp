@@ -67,6 +67,7 @@ void Cache::load(const QByteArray &key)
         }
     }
     save();
+    Q_EMIT replaced();
     for (const Waiting &w : std::exchange(m_waiting, {})) {
         if (const auto answer = kept(w.path)) {
             w.done(*answer);
@@ -119,6 +120,12 @@ void Cache::keep(const QString &path, const ApiReply &reply)
     }
 }
 
+void Cache::put(const QString &name, const QJsonObject &data)
+{
+    m_entries.insert(name, {QDateTime::currentDateTimeUtc(), data});
+    save();
+}
+
 void Cache::store(const QString &path, const ApiReply &reply, quint64 asked)
 {
     m_entries.insert(path, {QDateTime::currentDateTimeUtc(), reply.data().toObject(), asked});
@@ -163,6 +170,7 @@ void Cache::clear()
     if (!m_file.isEmpty()) {
         QFile::remove(m_file);
     }
+    Q_EMIT replaced();
 }
 
 } // namespace kladde

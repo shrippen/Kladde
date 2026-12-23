@@ -21,7 +21,12 @@ QQC2.ScrollView {
     // As many tiles as a phone shows at once; the others behind a button.
     readonly property int firstTiles: 6
     property bool all: false
-    readonly property var contexts: [qsTr("Fasting"), qsTr("After a meal"), qsTr("At any time"), qsTr("Before sleeping")]
+    readonly property var contexts: [
+        { value: EntryKind.Fasting, text: qsTr("Fasting") },
+        { value: EntryKind.AfterMeal, text: qsTr("After a meal") },
+        { value: EntryKind.Random, text: qsTr("At any time") },
+        { value: EntryKind.Bedtime, text: qsTr("Before sleeping") }
+    ]
 
     // What the page says of a kind and asks for: { kind, metric, label, fields: [{ name, label, unit }] }
     function form(kind) {
@@ -55,7 +60,7 @@ QQC2.ScrollView {
     property int mood: usualMood
     // Something was typed or chosen in the form.
     property bool touched: false
-    readonly property int usualContext: 2
+    readonly property int usualContext: EntryKind.Random
     property int context: usualContext
     readonly property var entered: current.kind === EntryKind.Mood ? { value: mood }
         : current.kind === EntryKind.Glucose ? Object.assign({ context: context }, values) : values
@@ -112,7 +117,7 @@ QQC2.ScrollView {
         target: entry
         function onSaved() {
             view.fresh()
-            view.picked = false
+            view.back()
             view.saved()
         }
     }
@@ -246,11 +251,11 @@ QQC2.ScrollView {
                 KanteSectionLabel { text: qsTr("Measured") }
                 KanteComboBox {
                     Layout.fillWidth: true
-                    model: view.contexts
-                    currentIndex: view.context
+                    model: view.contexts.map(c => c.text)
+                    currentIndex: view.contexts.findIndex(c => c.value === view.context)
                     Accessible.name: qsTr("Measured")
                     onActivated: index => {
-                        view.context = index
+                        view.context = view.contexts[index].value
                         view.touched = true
                     }
                 }

@@ -87,6 +87,7 @@ std::optional<Module> moduleOf(const QString &metricKind)
         {QStringLiteral("restingHeartRate"), Module::Recovery},
         {QStringLiteral("heartRateVariability"), Module::Recovery},
         {QStringLiteral("glucose"), Module::Glucose},
+        {QStringLiteral("ketones"), Module::Glucose},
         {QStringLiteral("mood"), Module::Mood},
     };
     const auto it = owners.constFind(metricKind);
@@ -117,6 +118,15 @@ static constexpr int MonthDays = 30;
 QString unitOf(const QString &metricKind)
 {
     return DashboardUnits.value(metricKind);
+}
+
+double inUnit(const QString &metricKind, double value, const QString &unit)
+{
+    constexpr double MgdlPerMmol = 18.0182;
+    if (metricKind == QLatin1String("glucose") && unit == QLatin1String("mmol/L")) {
+        return std::round(value / MgdlPerMmol * 10) / 10;
+    }
+    return value;
 }
 
 bool isOnHome(const QString &metricKind)
@@ -367,7 +377,20 @@ const SingleValue *singleValue(EntryKind kind)
     return it == all.end() ? nullptr : &*it;
 }
 
-const QStringList GlucoseContexts{QStringLiteral("FASTING"), QStringLiteral("POSTPRANDIAL"), QStringLiteral("RANDOM"), QStringLiteral("BEDTIME")};
+QString contextName(GlucoseContext context)
+{
+    switch (context) {
+    case GlucoseContext::Fasting:
+        return QStringLiteral("FASTING");
+    case GlucoseContext::AfterMeal:
+        return QStringLiteral("POSTPRANDIAL");
+    case GlucoseContext::Random:
+        return QStringLiteral("RANDOM");
+    case GlucoseContext::Bedtime:
+        return QStringLiteral("BEDTIME");
+    }
+    Q_UNREACHABLE_RETURN({});
+}
 
 } // namespace
 
@@ -428,7 +451,7 @@ QList<EntryField> entryFields(EntryKind kind)
     }
     QList<EntryField> out{{QStringLiteral("value"), single->min, single->max}};
     if (kind == EntryKind::Glucose) {
-        out << EntryField{QStringLiteral("context"), 0, double(GlucoseContexts.size() - 1)};
+        out << EntryField{QStringLiteral("context"), double(GlucoseContext::Fasting), double(GlucoseContext::Bedtime)};
     }
     return out;
 }
@@ -489,7 +512,7 @@ QList<QJsonObject> measurementBodies(EntryKind kind, const QHash<QString, double
     }
     QJsonObject out = body(single->type, values.value(QStringLiteral("value")) * single->factor);
     if (kind == EntryKind::Glucose) {
-        out.insert(QStringLiteral("glucoseContext"), GlucoseContexts.value(int(values.value(QStringLiteral("context")))));
+        out.insert(QStringLiteral("glucoseContext"), contextName(GlucoseContext(int(values.value(QStringLiteral("context"))))));
     }
     return {out};
 }

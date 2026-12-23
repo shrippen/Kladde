@@ -7,7 +7,6 @@
 
 #include <QJsonArray>
 #include <QLocale>
-#include <QSettings>
 
 #include <algorithm>
 
@@ -17,6 +16,7 @@ using kladde::OutboxItem;
 namespace {
 
 const auto RecentKey = QStringLiteral("entry/recent");
+const auto KindsKey = QStringLiteral("kinds");
 
 QHash<QString, double> numbers(const QVariantMap &values)
 {
@@ -50,13 +50,15 @@ Entry::State shown(OutboxItem::State state)
 
 } // namespace
 
-Entry::Entry(kladde::Outbox *outbox, const Modules *modules, QObject *parent)
+Entry::Entry(kladde::Outbox *outbox, const Modules *modules, kladde::Cache *cache, QObject *parent)
     : QObject(parent)
     , m_outbox(outbox)
     , m_modules(modules)
-    , m_recent(QSettings().value(RecentKey).toStringList())
+    , m_cache(cache)
 {
     connect(modules, &Modules::changed, this, &Entry::kindsChanged);
+    connect(cache, &kladde::Cache::replaced, this, &Entry::recall);
+    recall();
     connect(outbox, &kladde::Outbox::changed, this, &Entry::openChanged);
 }
 
@@ -168,6 +170,17 @@ qsizetype Entry::rank(kladde::EntryKind kind) const
     return place < 0 ? m_recent.size() : place;
 }
 
+void Entry::recall()
+{
+    m_recent.clear();
+    if (const auto kept = m_cache->kept(RecentKey)) {
+        for (const QJsonValue &name : kept->reply.data()[KindsKey].toArray()) {
+            m_recent << name.toString();
+        }
+    }
+    Q_EMIT kindsChanged();
+}
+
 void Entry::remember(kladde::EntryKind kind)
 {
     const QString name = Entered::nameOf(kind);
@@ -176,7 +189,7 @@ void Entry::remember(kladde::EntryKind kind)
     }
     m_recent.removeAll(name);
     m_recent.prepend(name);
-    QSettings().setValue(RecentKey, m_recent);
+    m_cache->put(RecentKey, {{KindsKey, QJsonArray::fromStringList(m_recent)}});
     Q_EMIT kindsChanged();
 }
 

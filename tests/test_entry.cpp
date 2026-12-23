@@ -5,7 +5,6 @@
 
 #include <QCoreApplication>
 #include <QFile>
-#include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -33,34 +32,33 @@ class TestEntry : public QObject
 {
     Q_OBJECT
 
-    QTemporaryDir m_settings;
-
 private Q_SLOTS:
-    // The settings of this test alone.
-    void initTestCase()
-    {
-        QCoreApplication::setOrganizationName(QStringLiteral("kladde-test"));
-        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, m_settings.path());
-    }
-
     void theLastUsedKindComesFirst()
     {
         kladde::MemorySecretStore secrets;
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("cache"));
         kladde::Session session(&secrets);
         session.setTransport([](const QByteArray &, const QString &, const QByteArray &, kladde::Session::Callback) {});
-        kladde::Cache cache(&session, &secrets, {});
-        Modules modules(&session, &cache);
-        kladde::Outbox outbox(&session, &secrets, {});
         using K = kladde::EntryKind;
         {
-            Entry entry(&outbox, &modules);
+            kladde::Cache cache(&session, &secrets, file);
+            Modules modules(&session, &cache);
+            kladde::Outbox outbox(&session, &secrets, {});
+            Entry entry(&outbox, &modules, &cache);
             QCOMPARE(entry.kinds().constFirst(), K::Weight);
             entry.save(K::Pain, {{QStringLiteral("value"), 3}}, QDateTime::currentDateTime(), {});
             entry.save(K::Pulse, {{QStringLiteral("value"), 60}}, QDateTime::currentDateTime(), {});
         }
-        const Entry next(&outbox, &modules);
+        kladde::Cache cache(&session, &secrets, file);
+        Modules modules(&session, &cache);
+        kladde::Outbox outbox(&session, &secrets, {});
+        const Entry next(&outbox, &modules, &cache);
         QCOMPARE(next.kinds().first(4), (QList<K>{K::Pulse, K::Pain, K::Weight, K::BloodPressure}));
-        QSettings().clear();
+
+        // The next user starts with the usual order.
+        session.logout();
+        QCOMPARE(next.kinds().constFirst(), K::Weight);
     }
 
     void invalidByKind()
@@ -70,7 +68,7 @@ private Q_SLOTS:
         kladde::Cache cache(&session, &secrets, {});
         Modules modules(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, {});
-        Entry entry(&outbox, &modules);
+        Entry entry(&outbox, &modules, &cache);
         const QStringList bad{QStringLiteral("value")};
 
         // 100 fits weight and pulse, 3 fits body fat and mood (see kladde::entryFields).
@@ -102,7 +100,7 @@ private Q_SLOTS:
             kladde::Cache cache(&session, &secrets, {});
             Modules modules(&session, &cache);
             kladde::Outbox outbox(&session, &secrets, file.fileName());
-            Entry entry(&outbox, &modules);
+            Entry entry(&outbox, &modules, &cache);
             entry.save(kladde::EntryKind::Weight, value("72.5"), QDateTime::currentDateTime(), {});
             QVERIFY(!outbox.kept());
             const QString said = entry.warning();
@@ -119,7 +117,7 @@ private Q_SLOTS:
         kladde::Cache cache(&session, &secrets, {});
         Modules modules(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, {});
-        Entry entry(&outbox, &modules);
+        Entry entry(&outbox, &modules, &cache);
         QSignalSpy saved(&entry, &Entry::saved);
 
         // Out of range: not taken over.
@@ -151,7 +149,7 @@ private Q_SLOTS:
         kladde::Cache cache(&session, &secrets, {});
         Modules modules(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, {});
-        Entry entry(&outbox, &modules);
+        Entry entry(&outbox, &modules, &cache);
         const QLocale locale;
         const QString value = QStringLiteral("value");
 

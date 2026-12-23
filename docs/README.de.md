@@ -37,7 +37,7 @@ App; sahen zwei dieselbe Nacht, gilt die erste in Kladdes Reihenfolge (Pebble-Ap
   Duplikate.
 - **Status:** letzter Lauf, wartende Einträge, Fehler, eine Warnung, wenn eine Art Daten seit zwei Tagen fehlt.
 - **Start** (neuester Wert und letzte sieben Tage je Messgröße), **Verlauf** (eine Woche bis ein Jahr, mit Skala,
-  Legende und Kennzahlen), **Erfassen** (Gewicht, Blutdruck, Puls, Körperfett, Stimmung). Deutsch und Englisch.
+  Legende und Kennzahlen), **Erfassen** (alle Arten, die HealthLog von Hand annimmt, zuletzt genutzte zuerst). Deutsch und Englisch.
 
 ## So funktioniert es (kurz)
 

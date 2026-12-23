@@ -77,7 +77,7 @@ struct Fixture {
     Dashboard dashboard{&session, &cache, &modules, &outbox};
     Arrangement arrangement{&session, &cache};
     History history{&session, &cache, &modules, &outbox};
-    Entry entry{&outbox, &modules};
+    Entry entry{&outbox, &modules, &cache};
 
     // Waits for the next call of this kind and takes it out.
     Call next(const QByteArray &verb, const QString &path)

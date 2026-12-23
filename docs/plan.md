@@ -191,8 +191,9 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
 7. [ ] **Von Hand** (LF-33, LF-60):
        - [x] Alle Arten, die HealthLogs Formular annimmt (`core/api`, eine Tabelle), zuletzt genutzte
              zuerst. Blutzucker mit Kontext.
-       - [ ] In der Einheit des Kontos (`glucoseUnit`, `unitPreference`): betrifft auch Startseite und
-             Verlauf; heute überall mg/dL und metrisch.
+       - [ ] In der Einheit des Kontos (`glucoseUnit`, `unitPreference`): betrifft Erfassen und
+             Startseite, heute mg/dL und metrisch. Den Blutzucker im Verlauf liefert HealthLog schon
+             in der Einheit des Kontos.
        - [ ] Einträge ansehen, ändern, löschen, zurückholen.
 8. [ ] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
        Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.

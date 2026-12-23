@@ -201,7 +201,10 @@ private Q_SLOTS:
         // Typed in hours, HealthLog counts minutes.
         QCOMPARE(sent.value(QStringLiteral("SLEEP_DURATION")), QStringLiteral("1440"));
 
-        const auto glucose = measurementBodies(EntryKind::Glucose, {{QStringLiteral("value"), 95}, {QStringLiteral("context"), 1}},
+        // Off with the blood glucose, as in HealthLog's own form.
+        QCOMPARE(moduleOf(EntryKind::Ketones), std::optional(Module::Glucose));
+
+        const auto glucose = measurementBodies(EntryKind::Glucose, {{QStringLiteral("value"), 95}, {QStringLiteral("context"), double(GlucoseContext::AfterMeal)}},
                                                QDateTime::currentDateTime());
         QCOMPARE(glucose.constFirst().value(QStringLiteral("glucoseContext")).toString(), QStringLiteral("POSTPRANDIAL"));
     }

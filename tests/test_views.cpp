@@ -45,7 +45,7 @@ class TestViews : public QObject
         kladde::Outbox outbox{&session, &secrets, {}};
         Dashboard dashboard{&session, &cache, &modules, &outbox};
         Arrangement arrangement{&session, &cache};
-        Entry entry{&outbox, &modules};
+        Entry entry{&outbox, &modules, &cache};
         QQmlEngine engine;
         std::unique_ptr<QQuickItem> view;
 
@@ -417,7 +417,7 @@ private Q_SLOTS:
         kladde::Cache cache(account.session(), &secrets, {});
         Modules modules(account.session(), &cache);
         kladde::Outbox outbox(account.session(), &secrets, file);
-        Entry entry(&outbox, &modules);
+        Entry entry(&outbox, &modules, &cache);
         QVERIFY(entry.lost());
 
         QQmlEngine engine;

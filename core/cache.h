@@ -18,6 +18,8 @@ namespace kladde {
 //
 //   get(path) ─► kept answer, at once ─► HealthLog's answer (kept from then on) or its failure
 //
+// Beside them what the app itself notes about its user (which kinds were logged last).
+//
 // One file, encrypted (core/seal), its key in the keychain. It belongs to one sign-in: signing
 // out or in deletes it. Nothing here is worth a prompt or an error: without the keychain it
 // lasts until the app closes, a file that cannot be read is written anew.
@@ -47,6 +49,12 @@ public:
     std::optional<Answer> kept(const QString &path) const;
     // An answer that came another way (a PUT that says how it stands now).
     void keep(const QString &path, const ApiReply &reply);
+    // Something of the app's own, by a name that is no path.
+    void put(const QString &name, const QJsonObject &data);
+
+Q_SIGNALS:
+    // The file was read or everything deleted.
+    void replaced();
 
 private:
     struct Entry {

@@ -47,7 +47,7 @@ class TestLogView : public QObject
         kladde::Cache cache{&session, &secrets, {}};
         Modules modules{&session, &cache};
         kladde::Outbox outbox{&session, &secrets, {}};
-        Entry entry{&outbox, &modules};
+        Entry entry{&outbox, &modules, &cache};
         Dashboard dashboard{&session, &cache, &modules, &outbox};
         QQmlEngine engine;
         std::unique_ptr<QQuickItem> view;
@@ -207,7 +207,7 @@ private Q_SLOTS:
         kladde::Cache cache(&session, &secrets, {});
         Modules modules(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, {});
-        Entry entry(&outbox, &modules);
+        Entry entry(&outbox, &modules, &cache);
 
         QQmlEngine engine;
         fillLog(engine, entry, new Dashboard(&session, &cache, &modules, &outbox, &engine));
@@ -289,7 +289,7 @@ private Q_SLOTS:
         kladde::Cache cache(&session, &secrets, {});
         Modules modules(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, file);
-        Entry entry(&outbox, &modules);
+        Entry entry(&outbox, &modules, &cache);
         QVERIFY(entry.lost());
 
         QQmlEngine engine;

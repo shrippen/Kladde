@@ -62,6 +62,8 @@ struct Metric {
 
 // The unit of a metric's values on the dashboard ("kg"); the server names only that of sleep.
 QString unitOf(const QString &metricKind);
+// A value in unitOf() as HealthLog's series gives it in the account's unit (blood glucose).
+double inUnit(const QString &metricKind, double value, const QString &unit);
 // HealthLog has a card for it; "gripStrength" has none.
 bool isOnHome(const QString &metricKind);
 

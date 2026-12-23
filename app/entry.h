@@ -1,6 +1,7 @@
 #pragma once
 
 #include "api.h"
+#include "cache.h"
 #include "outbox.h"
 
 #include <QDateTime>
@@ -39,7 +40,7 @@ public:
     enum State { Sending, Waiting, Refused, Foreign, Unassigned };
     Q_ENUM(State)
 
-    Entry(kladde::Outbox *outbox, const Modules *modules, QObject *parent = nullptr);
+    Entry(kladde::Outbox *outbox, const Modules *modules, kladde::Cache *cache, QObject *parent = nullptr);
 
     QList<kladde::EntryKind> kinds() const;
     QVariantList open() const;
@@ -74,9 +75,12 @@ private:
     int count(QList<State> states) const;
     // Smaller: used later. All never used share the last place.
     qsizetype rank(kladde::EntryKind kind) const;
+    void recall();
     void remember(kladde::EntryKind kind);
 
     kladde::Outbox *m_outbox;
     const Modules *m_modules;
+    // What someone logs is about their health: sealed, gone with the sign-in.
+    kladde::Cache *m_cache;
     QStringList m_recent; // names of kinds, the last used first
 };
