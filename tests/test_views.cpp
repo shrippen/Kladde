@@ -441,6 +441,52 @@ private Q_SLOTS:
         view->setParentItem(nullptr);
     }
 
+    // Sync values that wait are dropped too: the question comes for them alone, with their number.
+    void signingOutAsksAboutWaitingSyncValues()
+    {
+        FakeSync::apps = Apps;
+        FakeSync::status = R"({"pending": 12})";
+        const auto reset = qScopeGuard([] { FakeSync::status.clear(); });
+        QTemporaryDir dir;
+        MemorySecretStore secrets;
+        SyncBridge sync;
+        sync.refresh();
+        QCOMPARE(sync.pending(), 12);
+        Account account(&secrets, &sync);
+        kladde::Cache cache(account.session(), &secrets, {});
+        Modules modules(account.session(), &cache);
+        kladde::Outbox outbox(account.session(), &secrets, dir.filePath(QStringLiteral("outbox")));
+        Entry entry(&outbox, &modules, &cache);
+        QVERIFY(entry.open().isEmpty());
+
+        QQmlEngine engine;
+        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        QQuickWindow window;
+        std::unique_ptr<QQuickItem> view(more(engine, sync, account));
+        QVERIFY(view);
+        view->setParentItem(window.contentItem());
+        const int forgets = FakeSync::forgets;
+        for (QQuickItem *i : itemsBelow(view.get())) {
+            if (i->property("text").toString() == QLatin1String("Sign out")) {
+                QMetaObject::invokeMethod(i, "clicked");
+                break;
+            }
+        }
+
+        QCOMPARE(FakeSync::forgets, forgets);
+        const auto dialogs = view->findChildren<QObject *>();
+        const auto asked = std::find_if(dialogs.begin(), dialogs.end(), [](QObject *o) {
+            return o->property("title").toString() == QLatin1String("Sign out?") && o->property("visible").toBool();
+        });
+        QVERIFY(asked != dialogs.end());
+        const auto below = (*asked)->findChildren<QObject *>();
+        QVERIFY(std::any_of(below.begin(), below.end(), [](QObject *o) {
+            return o->property("text").toString()
+                == QLatin1String("Values from Health Connect still waiting to be sent: 12. Signing out drops them from the queue; in Health Connect they stay.");
+        }));
+        view->setParentItem(nullptr);
+    }
+
     void moreReadsTheAppsOnlyWhenShown()
     {
         // The tabs create every page at the start; a hidden More reads nothing.

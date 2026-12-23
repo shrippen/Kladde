@@ -269,7 +269,7 @@ QQC2.ScrollView {
             text: qsTr("Sign out")
             emphasis: KanteButton.Emphasis.Destructive
             onClicked: {
-                if (entry.open.length > 0 || entry.locked || entry.lost) {
+                if (signOutDialog.entriesWait || sync.pending > 0) {
                     signOutDialog.open()
                 } else {
                     account.logout()
@@ -281,6 +281,16 @@ QQC2.ScrollView {
     // Signing out deletes what waits (NF-02): not without a word.
     KanteDialog {
         id: signOutDialog
+
+        readonly property bool entriesWait: entry.open.length > 0 || entry.locked || entry.lost
+        readonly property string entriesText: entry.locked || entry.lost
+            ? qsTr("Entries that are not in HealthLog yet may lie here, but cannot be read right now. Signing out deletes them from this device.")
+            : entry.open.length === 1
+            ? qsTr("An entry is not in HealthLog yet. Signing out deletes it from this device.")
+            : qsTr("%1 entries are not in HealthLog yet. Signing out deletes them from this device.").arg(entry.open.length)
+        readonly property string syncText:
+            qsTr("Values from Health Connect still waiting to be sent: %1. Signing out drops them from the queue; in Health Connect they stay.").arg(sync.pending)
+
         parent: QQC2.Overlay.overlay
         anchors.centerIn: parent
         size: KanteDialog.Size.Small
@@ -294,11 +304,8 @@ QQC2.ScrollView {
         QQC2.Label {
             width: parent.width
             wrapMode: Text.Wrap
-            text: entry.locked || entry.lost
-                  ? qsTr("Entries that are not in HealthLog yet may lie here, but cannot be read right now. Signing out deletes them from this device.")
-                  : entry.open.length === 1
-                  ? qsTr("An entry is not in HealthLog yet. Signing out deletes it from this device.")
-                  : qsTr("%1 entries are not in HealthLog yet. Signing out deletes them from this device.").arg(entry.open.length)
+            text: [signOutDialog.entriesWait ? signOutDialog.entriesText : "", sync.pending > 0 ? signOutDialog.syncText : ""]
+                .filter(t => t.length > 0).join("\n\n")
         }
     }
 }
