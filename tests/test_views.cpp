@@ -351,6 +351,14 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(view.get(), "back", Q_RETURN_ARG(QVariant, handled));
         QVERIFY(handled.toBool());
         QMetaObject::invokeMethod(firstBelow(view.get(), "KanteListRow"), "clicked");
+        // The clock moves on and the rows are made anew: the time chosen stays.
+        const auto time = [&] { return firstBelow(firstBelow(view.get(), "DoseForm"), "KanteTimeField"); };
+        time()->setProperty("hour", 7);
+        QMetaObject::invokeMethod(time(), "timeEdited", Q_ARG(int, 7), Q_ARG(int, 15));
+        Q_EMIT medications.changed();
+        QVERIFY(time());
+        QCOMPARE(time()->property("hour").toInt(), 7);
+        QCOMPARE(time()->property("minute").toInt(), 15);
         QQuickItem *button = firstBelow(firstBelow(view.get(), "DoseForm"), "KanteButton");
         QVERIFY(button);
         QMetaObject::invokeMethod(button, "clicked");

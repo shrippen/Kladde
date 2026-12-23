@@ -63,6 +63,7 @@ Q_SIGNALS:
 private:
     using Take = std::function<void(const kladde::Cache::Answer &)>;
     void ask(const QString &path, const Take &take);
+    void tick();
     void record(const QString &id, const QString &slot, kladde::Intake::What what, const QDateTime &at);
     // The doses as HealthLog has them, with what it does not know yet.
     QList<kladde::Dose> doses() const;
@@ -84,4 +85,5 @@ private:
     int m_open = 0; // calls under way
     int m_request = 0; // the newest round; an answer to an older one is dropped
     QTimer m_minute;
+    QVariantList m_lastTick; // what stood here at the last one
 };

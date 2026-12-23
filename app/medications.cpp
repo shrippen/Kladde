@@ -22,7 +22,7 @@ Medications::Medications(kladde::Session *session, kladde::Cache *cache, const M
 {
     using namespace std::chrono_literals;
     m_minute.setInterval(1min);
-    connect(&m_minute, &QTimer::timeout, this, &Medications::changed);
+    connect(&m_minute, &QTimer::timeout, this, &Medications::tick);
 
     connect(modules, &Modules::changed, this, &Medications::changed);
     connect(modules, &Modules::turnedOn, this, &Medications::reload);
@@ -47,6 +47,16 @@ Medications::Medications(kladde::Session *session, kladde::Cache *cache, const M
         Q_EMIT changed();
     });
     connect(session, &kladde::Session::opened, this, &Medications::reload);
+}
+
+// Only what reads differently now is told: a page redraws its rows with every change.
+void Medications::tick()
+{
+    const QVariantList now{today(), list(), known()};
+    if (now != m_lastTick) {
+        m_lastTick = now;
+        Q_EMIT changed();
+    }
 }
 
 bool Medications::available() const

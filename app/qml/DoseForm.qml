@@ -7,21 +7,21 @@ import Kante
 // than now is yesterday's; KanteTimeField has no day of its own.
 RowLayout {
     id: form
+    required property DoseChoice choice
     required property string medication
     // The dose of the plan as medications.today names it; empty: taken as needed.
     property string slot: ""
-    signal done()
 
     spacing: Kirigami.Units.smallSpacing
 
-    Component.onCompleted: {
-        const now = new Date()
-        timeField.hour = now.getHours()
-        timeField.minute = now.getMinutes()
-    }
-
     KanteTimeField {
         id: timeField
+        hour: form.choice.hour
+        minute: form.choice.minute
+        onTimeEdited: (hour, minute) => {
+            form.choice.hour = hour
+            form.choice.minute = minute
+        }
         // Material pads more than Kante counts on.
         Layout.preferredWidth: implicitWidth + Kirigami.Units.gridUnit
         Accessible.name: qsTr("Taken at")
@@ -32,8 +32,8 @@ RowLayout {
         emphasis: KanteButton.Emphasis.Primary
         enabled: timeField.hasTime && !timeField.invalid
         onClicked: {
-            medications.takeAt(form.medication, form.slot, timeField.hour, timeField.minute)
-            form.done()
+            medications.takeAt(form.medication, form.slot, form.choice.hour, form.choice.minute)
+            form.choice.close()
         }
     }
     KanteButton {
@@ -41,7 +41,7 @@ RowLayout {
         text: qsTr("Skip")
         onClicked: {
             medications.skip(form.medication, form.slot)
-            form.done()
+            form.choice.close()
         }
     }
 }

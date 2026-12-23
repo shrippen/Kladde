@@ -10,17 +10,11 @@ import Kladde.Core
 QQC2.ScrollView {
     id: view
     contentWidth: availableWidth
-    // The row whose form is open, by its id and slot; empty: none.
-    property string opened: ""
+    readonly property DoseChoice choice: DoseChoice {}
 
     // Android's Back key: the form first; false: nothing was open.
     function back() {
-        const was = opened.length > 0
-        opened = ""
-        return was
-    }
-    function toggle(key) {
-        opened = opened === key ? "" : key
+        return choice.close()
     }
     function mark(state) {
         switch (state) {
@@ -120,7 +114,7 @@ QQC2.ScrollView {
                     subtitle: view.underDose(dose.modelData)
                     overflow: KanteListRow.Overflow.Wrap
                     focusOnClick: false
-                    onClicked: if (dose.modelData.open) { view.toggle(dose.key) }
+                    onClicked: if (dose.modelData.open) { view.choice.toggle(dose.key) }
                     trailing: Row {
                         spacing: Kirigami.Units.smallSpacing
                         KantePill {
@@ -139,12 +133,12 @@ QQC2.ScrollView {
                 }
                 Loader {
                     Layout.fillWidth: true
-                    active: dose.modelData.open && view.opened === dose.key
+                    active: dose.modelData.open && view.choice.key === dose.key
                     visible: active
                     sourceComponent: DoseForm {
+                        choice: view.choice
                         medication: dose.modelData.id
                         slot: dose.modelData.slot
-                        onDone: view.opened = ""
                     }
                 }
             }
@@ -171,15 +165,15 @@ QQC2.ScrollView {
                                            view.adherence(about), view.supply(about)])
                     overflow: KanteListRow.Overflow.Wrap
                     focusOnClick: false
-                    onClicked: if (about.takable) { view.toggle(about.id) }
+                    onClicked: if (about.takable) { view.choice.toggle(about.id) }
                 }
                 Loader {
                     Layout.fillWidth: true
-                    active: medication.modelData.takable && view.opened === medication.modelData.id
+                    active: medication.modelData.takable && view.choice.key === medication.modelData.id
                     visible: active
                     sourceComponent: DoseForm {
+                        choice: view.choice
                         medication: medication.modelData.id
-                        onDone: view.opened = ""
                     }
                 }
             }
