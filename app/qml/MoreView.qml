@@ -108,15 +108,36 @@ QQC2.ScrollView {
             visible: sync.available
             spacing: Kirigami.Units.largeSpacing
 
-            KanteStatusLight {
+            // In full: a tile's line is cut.
+            Kirigami.InlineMessage {
                 Layout.fillWidth: true
-                status: !sync.permitted ? KanteStatusLight.State.Bad
-                      : sync.lastError.length > 0 ? KanteStatusLight.State.Warn
-                      : KanteStatusLight.State.Ok
-                name: qsTr("Health Connect")
-                detail: !sync.permitted ? qsTr("No access to the watch's data")
-                      : sync.lastError.length > 0 ? sync.lastError
-                      : qsTr("Last upload %1").arg(view.when(sync.lastSuccess))
+                visible: !sync.permitted || sync.lastError.length > 0
+                type: sync.permitted ? Kirigami.MessageType.Warning : Kirigami.MessageType.Error
+                text: sync.permitted ? sync.lastError : qsTr("No access to the watch's data")
+            }
+            KanteBento {
+                Layout.fillWidth: true
+
+                KanteBentoTile {
+                    key: "sync"
+                    columnSpan: 2
+                    icon.name: "view-refresh"
+                    text: qsTr("Sync now")
+                    enabled: sync.permitted && !sync.running
+                    figure: sync.uploaded
+                    unit: qsTr("values in the last run")
+                    tier: !sync.permitted ? KanteBentoTile.Tier.Bad
+                        : sync.lastError.length > 0 ? KanteBentoTile.Tier.Check : KanteBentoTile.Tier.Good
+                    hint: sync.running ? qsTr("Running …") : qsTr("Last upload %1").arg(view.when(sync.lastSuccess))
+                    onClicked: sync.syncNow()
+                }
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                font: KanteStyle.smallFont
+                color: KanteStyle.mutedTextColor
+                text: qsTr("Last run %1 · waiting: %2").arg(view.when(sync.lastRun)).arg(sync.pending)
             }
             KanteButton {
                 visible: !sync.complete
@@ -130,26 +151,6 @@ QQC2.ScrollView {
                 status: KanteStatusLight.State.Warn
                 name: qsTr("Silent for two days")
                 detail: sync.silentKinds.join(", ")
-            }
-            GridLayout {
-                Layout.fillWidth: true
-                columns: 2
-                KanteKpi {
-                    Layout.fillWidth: true
-                    label: qsTr("Last run")
-                    value: view.when(sync.lastRun)
-                }
-                KanteKpi {
-                    Layout.fillWidth: true
-                    label: qsTr("Waiting")
-                    value: sync.pending
-                }
-            }
-            KanteButton {
-                text: qsTr("Sync now")
-                busy: sync.running
-                enabled: sync.permitted && !busy
-                onClicked: sync.syncNow()
             }
             KanteSettingRow {
                 Layout.fillWidth: true

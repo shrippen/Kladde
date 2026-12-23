@@ -167,72 +167,72 @@
 <context>
     <name>HistoryView</name>
     <message>
-        <location filename="../qml/HistoryView.qml" line="32"/>
+        <location filename="../qml/HistoryView.qml" line="29"/>
         <source>Metric</source>
         <translation>Messwert</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="36"/>
+        <location filename="../qml/HistoryView.qml" line="33"/>
         <source>Week</source>
         <translation>Woche</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="36"/>
+        <location filename="../qml/HistoryView.qml" line="33"/>
         <source>Month</source>
         <translation>Monat</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="36"/>
+        <location filename="../qml/HistoryView.qml" line="33"/>
         <source>6 months</source>
         <translation>6 Monate</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="36"/>
+        <location filename="../qml/HistoryView.qml" line="33"/>
         <source>Year</source>
         <translation>Jahr</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="72"/>
+        <location filename="../qml/HistoryView.qml" line="101"/>
         <source>Systolic</source>
         <translation>Systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="72"/>
+        <location filename="../qml/HistoryView.qml" line="101"/>
         <source>Diastolic</source>
         <translation>Diastolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="95"/>
+        <location filename="../qml/HistoryView.qml" line="45"/>
         <source>Nothing in this range</source>
         <translation>Nichts in diesem Zeitraum</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="96"/>
+        <location filename="../qml/HistoryView.qml" line="46"/>
         <source>Choose a longer range or another metric.</source>
         <translation>Einen längeren Zeitraum oder einen anderen Messwert wählen.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="114"/>
+        <location filename="../qml/HistoryView.qml" line="121"/>
         <source>Average</source>
         <translation>Durchschnitt</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="120"/>
+        <location filename="../qml/HistoryView.qml" line="127"/>
         <source>Change</source>
         <translation>Veränderung</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="120"/>
+        <location filename="../qml/HistoryView.qml" line="127"/>
         <source>Change, systolic</source>
         <translation>Veränderung, systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="127"/>
+        <location filename="../qml/HistoryView.qml" line="134"/>
         <source>Lowest</source>
         <translation>Niedrigster</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="132"/>
+        <location filename="../qml/HistoryView.qml" line="139"/>
         <source>Highest</source>
         <translation>Höchster</translation>
     </message>
@@ -298,127 +298,131 @@
 <context>
     <name>LogView</name>
     <message>
-        <location filename="../qml/LogView.qml" line="18"/>
-        <location filename="../qml/LogView.qml" line="19"/>
+        <location filename="../qml/LogView.qml" line="20"/>
+        <location filename="../qml/LogView.qml" line="21"/>
         <source>Weight</source>
         <translation>Gewicht</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="20"/>
+        <location filename="../qml/LogView.qml" line="22"/>
         <source>Blood pressure</source>
         <translation>Blutdruck</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="21"/>
+        <location filename="../qml/LogView.qml" line="23"/>
         <source>Systolic</source>
         <translation>Systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="22"/>
+        <location filename="../qml/LogView.qml" line="24"/>
         <source>Diastolic</source>
         <translation>Diastolisch</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="23"/>
+        <location filename="../qml/LogView.qml" line="25"/>
         <source>Pulse (optional)</source>
         <translation>Puls (optional)</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="23"/>
-        <location filename="../qml/LogView.qml" line="25"/>
-        <source>bpm</source>
-        <translation>S/min</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="24"/>
-        <location filename="../qml/LogView.qml" line="25"/>
+        <location filename="../qml/LogView.qml" line="26"/>
+        <location filename="../qml/LogView.qml" line="27"/>
         <source>Pulse</source>
         <translation>Puls</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="26"/>
-        <location filename="../qml/LogView.qml" line="27"/>
+        <location filename="../qml/LogView.qml" line="28"/>
+        <location filename="../qml/LogView.qml" line="29"/>
         <source>Body fat</source>
         <translation>Körperfett</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="28"/>
+        <location filename="../qml/LogView.qml" line="30"/>
         <source>Mood</source>
         <translation>Stimmung</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="93"/>
-        <source>What to log</source>
-        <translation>Was erfassen</translation>
-    </message>
-    <message>
-        <location filename="../qml/LogView.qml" line="136"/>
+        <location filename="../qml/LogView.qml" line="190"/>
         <source>Between %1 mmHg and below the systolic value</source>
         <translation>Zwischen %1 mmHg und unter dem systolischen Wert</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="137"/>
+        <location filename="../qml/LogView.qml" line="191"/>
         <source>Expected %1</source>
         <translation>Erwartet: %1</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="145"/>
+        <location filename="../qml/LogView.qml" line="199"/>
         <source>How are you?</source>
         <translation>Wie geht es dir?</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="41"/>
+        <location filename="../qml/LogView.qml" line="47"/>
         <source>Awful</source>
         <translation>Lausig</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="41"/>
+        <location filename="../qml/LogView.qml" line="47"/>
         <source>Bad</source>
         <translation>Schlecht</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="41"/>
+        <location filename="../qml/LogView.qml" line="47"/>
         <source>Okay</source>
         <translation>Okay</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="41"/>
+        <location filename="../qml/LogView.qml" line="47"/>
         <source>Good</source>
         <translation>Gut</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="41"/>
+        <location filename="../qml/LogView.qml" line="47"/>
         <source>Great</source>
         <translation>Super</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="154"/>
+        <location filename="../qml/LogView.qml" line="124"/>
+        <source>no value yet</source>
+        <translation>noch kein Wert</translation>
+    </message>
+    <message>
+        <location filename="../qml/LogView.qml" line="124"/>
+        <source>not loaded</source>
+        <translation>nicht geladen</translation>
+    </message>
+    <message>
+        <location filename="../qml/LogView.qml" line="139"/>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <location filename="../qml/LogView.qml" line="208"/>
         <source>When</source>
         <translation>Wann</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="160"/>
+        <location filename="../qml/LogView.qml" line="214"/>
         <source>Date</source>
         <translation>Datum</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="166"/>
+        <location filename="../qml/LogView.qml" line="220"/>
         <source>Time</source>
         <translation>Uhrzeit</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="170"/>
-        <location filename="../qml/LogView.qml" line="175"/>
+        <location filename="../qml/LogView.qml" line="224"/>
+        <location filename="../qml/LogView.qml" line="229"/>
         <source>Note</source>
         <translation>Notiz</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="174"/>
+        <location filename="../qml/LogView.qml" line="228"/>
         <source>Optional</source>
         <translation>Optional</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="180"/>
+        <location filename="../qml/LogView.qml" line="234"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
@@ -426,22 +430,22 @@
 <context>
     <name>MainPage</name>
     <message>
-        <location filename="../qml/MainPage.qml" line="34"/>
+        <location filename="../qml/MainPage.qml" line="42"/>
         <source>Home</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../qml/MainPage.qml" line="34"/>
+        <location filename="../qml/MainPage.qml" line="42"/>
         <source>Log</source>
         <translation>Erfassen</translation>
     </message>
     <message>
-        <location filename="../qml/MainPage.qml" line="34"/>
+        <location filename="../qml/MainPage.qml" line="42"/>
         <source>History</source>
         <translation>Verlauf</translation>
     </message>
     <message>
-        <location filename="../qml/MainPage.qml" line="34"/>
+        <location filename="../qml/MainPage.qml" line="42"/>
         <source>More</source>
         <translation>Mehr</translation>
     </message>
@@ -523,6 +527,11 @@
         <source>BMI</source>
         <translation>BMI</translation>
     </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="29"/>
+        <source>bpm</source>
+        <translation>S/min</translation>
+    </message>
 </context>
 <context>
     <name>Modules</name>
@@ -556,142 +565,146 @@
     </message>
     <message>
         <location filename="../qml/MoreView.qml" line="102"/>
-        <location filename="../qml/MoreView.qml" line="116"/>
         <source>Health Connect</source>
         <translation>Health Connect</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="117"/>
+        <location filename="../qml/MoreView.qml" line="116"/>
         <source>No access to the watch&apos;s data</source>
         <translation>Kein Zugriff auf die Daten der Uhr</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="119"/>
+        <location filename="../qml/MoreView.qml" line="128"/>
+        <source>values in the last run</source>
+        <translation>Werte im letzten Lauf</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="131"/>
         <source>Last upload %1</source>
         <translation>Zuletzt hochgeladen %1</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="123"/>
+        <location filename="../qml/MoreView.qml" line="144"/>
         <source>Allow access</source>
         <translation>Zugriff erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="123"/>
+        <location filename="../qml/MoreView.qml" line="144"/>
         <source>Allow more kinds</source>
         <translation>Weitere Arten erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="131"/>
+        <location filename="../qml/MoreView.qml" line="152"/>
         <source>Silent for two days</source>
         <translation>Seit zwei Tagen still</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="139"/>
-        <source>Last run</source>
-        <translation>Letzter Lauf</translation>
-    </message>
-    <message>
-        <location filename="../qml/MoreView.qml" line="144"/>
-        <source>Waiting</source>
-        <translation>Wartend</translation>
-    </message>
-    <message>
-        <location filename="../qml/MoreView.qml" line="149"/>
+        <location filename="../qml/MoreView.qml" line="125"/>
         <source>Sync now</source>
         <translation>Jetzt abgleichen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="156"/>
+        <location filename="../qml/MoreView.qml" line="131"/>
+        <source>Running …</source>
+        <translation>Läuft …</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="140"/>
+        <source>Last run %1 · waiting: %2</source>
+        <translation>Letzter Lauf %1 · wartend: %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="157"/>
         <source>Every</source>
         <translation>Alle</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="157"/>
+        <location filename="../qml/MoreView.qml" line="158"/>
         <source>Minutes between background runs; Android allows 15 at the least.</source>
         <translation>Minuten zwischen zwei Läufen im Hintergrund; Android erlaubt mindestens 15.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="168"/>
+        <location filename="../qml/MoreView.qml" line="169"/>
         <source>Days to read back</source>
         <translation>Tage zurück lesen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="169"/>
+        <location filename="../qml/MoreView.qml" line="170"/>
         <source>On the first run and after reading again.</source>
         <translation>Beim ersten Lauf und nach „Alles neu lesen“.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="178"/>
+        <location filename="../qml/MoreView.qml" line="179"/>
         <source>Read everything again</source>
         <translation>Alles neu lesen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="185"/>
+        <location filename="../qml/MoreView.qml" line="186"/>
         <source>App order</source>
         <translation>App-Reihenfolge</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="192"/>
+        <location filename="../qml/MoreView.qml" line="193"/>
         <source>Where two apps saw the same night or training, the upper one&apos;s goes to HealthLog. Applies to nights and trainings that begin from now on; those before keep the order they were sent by.</source>
         <translation>Sahen zwei Apps dieselbe Nacht oder dasselbe Training, geht das der oberen an HealthLog. Gilt für Nächte und Trainings, die ab jetzt beginnen; frühere behalten die Reihenfolge, mit der sie gesendet wurden.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="197"/>
+        <location filename="../qml/MoreView.qml" line="198"/>
         <source>Sleep</source>
         <translation>Schlaf</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="204"/>
+        <location filename="../qml/MoreView.qml" line="205"/>
         <source>Trainings</source>
         <translation>Training</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="212"/>
+        <location filename="../qml/MoreView.qml" line="213"/>
         <source>Modules</source>
         <translation>Module</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="218"/>
+        <location filename="../qml/MoreView.qml" line="219"/>
         <source>What you switch off disappears here and in HealthLog, on every device. Your values stay.</source>
         <translation>Was du ausschaltest, verschwindet hier und in HealthLog, auf jedem Gerät. Deine Werte bleiben.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="245"/>
+        <location filename="../qml/MoreView.qml" line="246"/>
         <source>Account</source>
         <translation>Konto</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="251"/>
+        <location filename="../qml/MoreView.qml" line="252"/>
         <source>%1 · HealthLog %2</source>
         <translation>%1 · HealthLog %2</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="261"/>
+        <location filename="../qml/MoreView.qml" line="262"/>
         <source>Sign out</source>
         <translation>Abmelden</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="281"/>
+        <location filename="../qml/MoreView.qml" line="282"/>
         <source>Sign out?</source>
         <translation>Abmelden?</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="283"/>
+        <location filename="../qml/MoreView.qml" line="284"/>
         <source>Sign out and delete</source>
         <translation>Abmelden und löschen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="290"/>
+        <location filename="../qml/MoreView.qml" line="291"/>
         <source>Entries that are not in HealthLog yet may lie here, but cannot be read right now. Signing out deletes them from this device.</source>
         <translation>Hier liegen vielleicht Einträge, die noch nicht in HealthLog sind, sich aber gerade nicht lesen lassen. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="292"/>
+        <location filename="../qml/MoreView.qml" line="293"/>
         <source>An entry is not in HealthLog yet. Signing out deletes it from this device.</source>
         <translation>Ein Eintrag ist noch nicht in HealthLog. Beim Abmelden wird er von diesem Gerät gelöscht.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="293"/>
+        <location filename="../qml/MoreView.qml" line="294"/>
         <source>%1 entries are not in HealthLog yet. Signing out deletes them from this device.</source>
         <translation>%1 Einträge sind noch nicht in HealthLog. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
     </message>

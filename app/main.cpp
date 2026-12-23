@@ -172,7 +172,7 @@ int main(int argc, char **argv)
     engine.addImportPath(QStringLiteral("qrc:/qt/qml"));
 #endif
 #ifdef KLADDE_DEMO
-    startDemo(app, engine, account, history, sync);
+    startDemo(app, engine, account, dashboard, history, sync);
 #endif
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);

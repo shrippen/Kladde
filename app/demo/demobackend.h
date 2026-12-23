@@ -21,6 +21,8 @@ public:
     void answer(const QByteArray &verb, const QString &path, const QByteArray &body,
                 const kladde::Session::Callback &done);
 
+    // The time of day now, on the day DEMO_TODAY fixes.
+    static QDateTime now();
     // "@-15m", "@date-1 23:52": the world's times relative to now / today.
     QDateTime when(const QString &text) const;
 

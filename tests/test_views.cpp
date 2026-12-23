@@ -12,6 +12,7 @@
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
+#include <QQmlProperty>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QJsonArray>
@@ -44,6 +45,47 @@ class TestViews : public QObject
         }
         return out;
     }
+
+    // The log page signed out, its two kinds of calls held back.
+    struct LogPage {
+        MemorySecretStore secrets;
+        Session session{&secrets};
+        Session::Callback modulesAnswer;
+        Session::Callback summaryAnswer;
+        Modules modules{&session};
+        kladde::Outbox outbox{&session, &secrets, {}};
+        Entry entry{&outbox, &modules};
+        Dashboard dashboard{&session, &modules, &outbox};
+        QQmlEngine engine;
+        std::unique_ptr<QQuickItem> view;
+
+        LogPage()
+        {
+            session.setTransport([this](const QByteArray &, const QString &path, const QByteArray &, Session::Callback done) {
+                (path == QLatin1String("/api/dashboard/summary") ? summaryAnswer : modulesAnswer) = done;
+            });
+            qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
+            engine.addImportPath(QStringLiteral(KLADDE_QML));
+            engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+            engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), &dashboard);
+            QQmlComponent component(&engine, page("LogView.qml"));
+            view.reset(qobject_cast<QQuickItem *>(component.create()));
+            if (!view) {
+                qWarning() << component.errorString();
+            }
+        }
+
+        QQuickItem *tile(const char *key) const
+        {
+            for (QQuickItem *i : itemsBelow(view.get())) {
+                if (QByteArray(i->metaObject()->className()).startsWith("KanteBentoTile")
+                    && i->property("key").toString() == QLatin1String(key)) {
+                    return i;
+                }
+            }
+            return nullptr;
+        }
+    };
 
     static ApiReply answered(const QJsonObject &data)
     {
@@ -271,6 +313,41 @@ private Q_SLOTS:
         QVERIFY2(lefts[0] != lefts[1], "up and down on top of each other");
     }
 
+    // As the upload reports it without a network, longer than a phone is wide.
+    void moreShowsASyncErrorInFull()
+    {
+        const QString error = QStringLiteral("no connection: Unable to resolve host healthlog.example.org: "
+                                             "No address associated with hostname");
+        FakeSync::permissions = R"({"available": true, "missing": []})";
+        FakeSync::status = QJsonDocument(QJsonObject{{QStringLiteral("lastError"), error}}).toJson();
+        MemorySecretStore secrets;
+        SyncBridge sync;
+        Account account(&secrets, &sync);
+        QQmlEngine engine;
+        QQuickWindow window;
+        constexpr int PhoneWidth = 400;
+        window.resize(PhoneWidth, 2000);
+        std::unique_ptr<QQuickItem> view(more(engine, sync, account));
+        QVERIFY(view);
+        view->setParentItem(window.contentItem());
+        view->setSize(window.size());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        sync.refresh();
+        FakeSync::status.clear();
+
+        int shown = 0;
+        for (QQuickItem *i : itemsBelow(view.get())) {
+            if (!i->isVisible() || !i->property("contentWidth").isValid() || !i->property("text").toString().contains(error)) {
+                continue;
+            }
+            ++shown;
+            QTRY_COMPARE_LE(i->mapToScene(QPointF(i->property("contentWidth").toReal(), 0)).x(), qreal(PhoneWidth));
+            QVERIFY(!i->property("truncated").toBool());
+        }
+        QVERIFY(shown > 0);
+    }
+
     void aModuleSwitchReachesTheServer()
     {
         MemorySecretStore secrets;
@@ -300,50 +377,124 @@ private Q_SLOTS:
 
     void theLogLeavesOutWhatIsOff()
     {
-        MemorySecretStore secrets;
-        Session session(&secrets);
-        Session::Callback modulesAnswer;
-        session.setTransport([&](const QByteArray &, const QString &, const QByteArray &, Session::Callback done) {
-            modulesAnswer = done;
-        });
-        Modules modules(&session);
-        kladde::Outbox outbox(&session, &secrets, {});
-        Entry entry(&outbox, &modules);
-
-        QQmlEngine engine;
-        qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
-        engine.addImportPath(QStringLiteral(KLADDE_QML));
-        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
-        QQmlComponent component(&engine, page("LogView.qml"));
-        std::unique_ptr<QObject> view(component.create());
-        QVERIFY2(view, qPrintable(component.errorString()));
+        LogPage log;
+        QVERIFY(log.view);
+        QObject *view = log.view.get();
         const auto forms = [&] { return view->property("kinds").value<QJSValue>().property(QStringLiteral("length")).toInt(); };
         QCOMPARE(forms(), 5);
 
         // "Pulse" chosen and 62 typed before the server answers.
-        QQuickItem *box = nullptr;
-        for (QQuickItem *i : itemsBelow(qobject_cast<QQuickItem *>(view.get()))) {
-            if (QByteArray(i->metaObject()->className()).startsWith("KanteComboBox"))
-                box = i;
-        }
-        QVERIFY(box);
-        box->setProperty("currentIndex", 2);
-        QMetaObject::invokeMethod(box, "activated", Q_ARG(int, 2));
+        QVERIFY(log.tile("pulse"));
+        QVERIFY(!view->property("picked").toBool());
+        QMetaObject::invokeMethod(log.tile("pulse"), "clicked");
+        QVERIFY(view->property("picked").toBool());
         view->setProperty("values", QVariantMap{{QStringLiteral("value"), QStringLiteral("62")}});
         const auto kind = [&] { return view->property("current").value<QJSValue>().property(QStringLiteral("kind")).toInt(); };
         QCOMPARE(kind(), int(kladde::EntryKind::Pulse));
 
-        modules.reload();
-        QTRY_VERIFY(modulesAnswer);
+        log.modules.reload();
+        QTRY_VERIFY(log.modulesAnswer);
         ApiReply off;
         off.status = 200;
         off.root = {{QStringLiteral("data"),
                      QJsonObject{{QStringLiteral("modules"), QJsonObject{{QStringLiteral("mood"), false}}}}}};
-        modulesAnswer(off);
+        log.modulesAnswer(off);
         QCOMPARE(forms(), 4);
         // Still a pulse of 62, not a weight.
         QCOMPARE(kind(), int(kladde::EntryKind::Pulse));
-        QCOMPARE(box->property("currentIndex").toInt(), 2);
+        QVERIFY(view->property("picked").toBool());
+        QVERIFY(!log.tile("mood"));
+    }
+
+    void theLogKeepsWhatIsTyped()
+    {
+        LogPage log;
+        QVERIFY(log.view);
+        QObject *view = log.view.get();
+        QMetaObject::invokeMethod(log.tile("pulse"), "clicked");
+        view->setProperty("values", QVariantMap{{QStringLiteral("value"), QStringLiteral("62")}});
+        view->setProperty("touched", true);
+
+        // Back to the tiles and in again: the 62 is still there. Another kind starts empty.
+        const auto typed = [&] { return QQmlProperty::read(view, QStringLiteral("values")).value<QVariantMap>().size(); };
+        QVariant was;
+        QMetaObject::invokeMethod(view, "back", Q_RETURN_ARG(QVariant, was));
+        QVERIFY(was.toBool());
+        QMetaObject::invokeMethod(view, "back", Q_RETURN_ARG(QVariant, was));
+        QVERIFY(!was.toBool());
+        QMetaObject::invokeMethod(log.tile("pulse"), "clicked");
+        QCOMPARE(typed(), 1);
+        QQuickItem *note = nullptr;
+        QQuickItem *time = nullptr;
+        for (QQuickItem *i : itemsBelow(log.view.get())) {
+            const QByteArray name = i->metaObject()->className();
+            if (name.startsWith("KanteTimeField")) {
+                time = i;
+            } else if (i->property("placeholderText").toString() == QLatin1String("Optional")) {
+                note = i;
+            }
+        }
+        QVERIFY(note && time);
+        note->setProperty("text", QStringLiteral("after the run"));
+        const int other = (QTime::currentTime().hour() + 12) % 24;
+        time->setProperty("hour", other);
+        QMetaObject::invokeMethod(log.tile("weight"), "clicked");
+        QCOMPARE(typed(), 0);
+        QVERIFY(note->property("text").toString().isEmpty());
+        QVERIFY(time->property("hour").toInt() != other);
+
+        // Left open overnight with nothing typed: the time is now, not that of the evening.
+        time->setProperty("hour", other);
+        QMetaObject::invokeMethod(view, "back", Q_RETURN_ARG(QVariant, was));
+        QMetaObject::invokeMethod(log.tile("weight"), "clicked");
+        QVERIFY(time->property("hour").toInt() != other);
+    }
+
+    // A mood and yesterday chosen, a look at the tiles: both still stand. Another kind lets go of both.
+    void theLogKeepsWhatIsChosen()
+    {
+        LogPage log;
+        QVERIFY(log.view);
+        QQuickItem *view = log.view.get();
+        QQuickItem *moods = nullptr;
+        QQuickItem *date = nullptr;
+        for (QQuickItem *i : itemsBelow(view)) {
+            const QByteArray name = i->metaObject()->className();
+            if (name.startsWith("KanteSegmented")) {
+                moods = i;
+            } else if (name.startsWith("KanteDateField")) {
+                date = i;
+            }
+        }
+        QVERIFY(moods && date);
+        const QDate yesterday = QDate::currentDate().addDays(-1);
+        const auto day = [&] { return QQmlProperty::read(date, QStringLiteral("date")).toDateTime().date(); };
+
+        QMetaObject::invokeMethod(log.tile("mood"), "clicked");
+        QMetaObject::invokeMethod(moods, "activated", Q_ARG(int, 0));
+        date->setProperty("date", yesterday.startOfDay());
+        QMetaObject::invokeMethod(date, "dateEdited", Q_ARG(QVariant, yesterday.startOfDay()));
+        view->setProperty("picked", false);
+        QMetaObject::invokeMethod(log.tile("mood"), "clicked");
+        QCOMPARE(day(), yesterday);
+        QCOMPARE(view->property("mood").toInt(), 1);
+
+        QMetaObject::invokeMethod(log.tile("weight"), "clicked");
+        QCOMPARE(day(), QDate::currentDate());
+        QCOMPARE(view->property("mood").toInt(), 3);
+    }
+
+    void theLogTellsLoadingFromNoValue()
+    {
+        LogPage log;
+        QVERIFY(log.view);
+        const auto unit = [&] { return log.tile("weight")->property("unit").toString(); };
+        QCOMPARE(unit(), QStringLiteral("no value yet"));
+        log.dashboard.reload();
+        QCOMPARE(unit(), QString());
+        QTRY_VERIFY(log.summaryAnswer);
+        log.summaryAnswer({});
+        QCOMPARE(unit(), QStringLiteral("not loaded"));
     }
 
     // 0.2.2 cut the first digit: "17:41" read "7:41".
@@ -360,6 +511,7 @@ private Q_SLOTS:
         qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), new Dashboard(&session, &modules, &outbox, &engine));
         // The app's look: its figures are wider than the system font's.
         QObject *style = engine.singletonInstance<QObject *>("Kante", "KanteStyle");
         QVERIFY(style);
@@ -375,6 +527,7 @@ private Q_SLOTS:
         log->setSize({PhoneWidth, 2 * PhoneWidth});
         window.show();
 
+        QVERIFY(view->setProperty("picked", true));
         QQuickItem *time = nullptr;
         for (QQuickItem *i : itemsBelow(log)) {
             if (QByteArray(i->metaObject()->className()).startsWith("KanteTimeField")) {
@@ -412,6 +565,7 @@ private Q_SLOTS:
         qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), new Dashboard(&session, &modules, &outbox, &engine));
         QQmlComponent component(&engine, page("LogView.qml"));
         std::unique_ptr<QObject> view(component.create());
         QVERIFY2(view, qPrintable(component.errorString()));
@@ -457,6 +611,7 @@ private Q_SLOTS:
         qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), new Dashboard(&session, &modules, &outbox, &engine));
         QQmlComponent component(&engine, page("LogView.qml"));
         QQuickWindow window;
         std::unique_ptr<QObject> view(component.create());

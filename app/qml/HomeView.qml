@@ -114,7 +114,7 @@ QQC2.ScrollView {
                     icon.name: Metrics.icon(modelData.kind)
                     text: Metrics.title(modelData.kind)
                     figure: modelData.value
-                    unit: [modelData.unit, modelData.when].filter(p => p.length > 0).join(", ")
+                    unit: Metrics.under(modelData)
                     // What the line shows: HealthLog sends the last days that have a value.
                     hint: [drawn ? qsTr("%1 days").arg(modelData.sparkline.length) : "", modelData.trend]
                           .filter(p => p.length > 0).join(" · ")

@@ -93,6 +93,10 @@ void Dashboard::reload()
 
 void Dashboard::resume()
 {
+    if (!m_error.isEmpty()) {
+        reload();
+        return;
+    }
     // Signed out, or the page has yet to ask for the first time.
     if (!m_loadedAt.isValid()) {
         return;

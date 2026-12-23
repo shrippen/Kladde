@@ -135,6 +135,24 @@ private Q_SLOTS:
         QVERIFY(changed.size() > 0);
         QCOMPARE(when(), QStringLiteral("yesterday ") + time);
         QVERIFY(f.dashboard.loading());
+
+        // No answer: the next time asks again.
+        f.next("GET", QStringLiteral("/api/dashboard/summary")).done({});
+        QVERIFY(!f.dashboard.error().isEmpty());
+        f.dashboard.resume();
+        QVERIFY(f.dashboard.loading());
+    }
+
+    // The very first answer missing: "resume" may not take that for signed out.
+    void homeAsksAgainAfterAFailure()
+    {
+        Fixture f;
+        f.signIn();
+        f.dashboard.reload();
+        f.next("GET", QStringLiteral("/api/dashboard/summary")).done({});
+        QVERIFY(!f.dashboard.loading());
+        f.dashboard.resume();
+        QVERIFY(f.dashboard.loading());
     }
 
     void everythingIsOnUntilTheServerAnswers()
