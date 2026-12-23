@@ -45,7 +45,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
 
     enum class Outcome { EMPTY, RETRY_LATER, AUTH_FAILED, STOPPED }
 
-    class Result(val outcome: Outcome, val uploaded: Int, val inserted: Int, val error: String?,
+    class Result(val outcome: Outcome, val uploaded: Int, val error: String?,
         /** Dropped for good, by kind. */
         val refused: Map<Topic, String> = emptyMap(),
         /** Kinds of which something came through. */
@@ -67,7 +67,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
         }
         if (response.status != HTTP_OK) {
             val outcome = if (retryable(response.status)) Outcome.RETRY_LATER else Outcome.STOPPED
-            return Result(outcome, 0, 0, describe(response))
+            return Result(outcome, 0, describe(response))
         }
         // A build of its own names no number: it passes.
         val version = VERSION.find(response.body) ?: return null
@@ -76,12 +76,11 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
             return null
         }
         val name = version.value.substringAfterLast('"')
-        return Result(Outcome.STOPPED, 0, 0, SyncError.tooOld(name, "${MIN_VERSION.first}.${MIN_VERSION.second}"))
+        return Result(Outcome.STOPPED, 0, SyncError.tooOld(name, "${MIN_VERSION.first}.${MIN_VERSION.second}"))
     }
 
     private fun send(now: Instant): Result {
         var uploaded = 0
-        var inserted = 0
         var dropped: String? = null
         val refused = mutableMapOf<Topic, String>()
         val sent = mutableSetOf<Topic>()
@@ -90,13 +89,13 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
             val pending = try {
                 store.next(now)
             } catch (e: Exception) {
-                return Result(Outcome.STOPPED, uploaded, inserted, unreadable(e), refused, sent)
+                return Result(Outcome.STOPPED, uploaded, unreadable(e), refused, sent)
             }
             if (pending == null) {
                 return if (store.pendingCount() == 0) {
-                    Result(Outcome.EMPTY, uploaded, inserted, dropped, refused, sent)
+                    Result(Outcome.EMPTY, uploaded, dropped, refused, sent)
                 } else {
-                    Result(Outcome.RETRY_LATER, uploaded, inserted, dropped ?: WAITING, refused, sent)
+                    Result(Outcome.RETRY_LATER, uploaded, dropped ?: WAITING, refused, sent)
                 }
             }
             val response = post(pending.batch)
@@ -105,7 +104,6 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
                 val failed = failedEntries(response.body)
                 val rest = if (failed.isEmpty()) null else Batches.only(pending.batch, failed)
                 uploaded += pending.batch.values - (rest?.values ?: 0)
-                inserted += insertedOf(response.body)
                 sent += Topic.countOf(pending.batch, (0 until pending.batch.size).toSet() - failed).keys
                 if (rest == null) {
                     store.done(pending.batch.key)
@@ -113,20 +111,20 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
                 }
                 store.replace(pending.batch.key, rest, keepAttempts = true)
                 store.retryAt(rest.key, now.plus(backoff(pending.attempts)))
-                return Result(Outcome.RETRY_LATER, uploaded, inserted, SyncError.entriesFailed(rest.size), refused, sent)
+                return Result(Outcome.RETRY_LATER, uploaded, SyncError.entriesFailed(rest.size), refused, sent)
             }
 
             if (retryable(response.status)) {
                 store.retryAt(pending.batch.key, now.plus(backoff(pending.attempts)))
-                return Result(Outcome.RETRY_LATER, uploaded, inserted, describe(response), refused, sent)
+                return Result(Outcome.RETRY_LATER, uploaded, describe(response), refused, sent)
             }
 
             if (response.status == HTTP_UNAUTHORIZED || response.status == HTTP_FORBIDDEN) {
-                return Result(Outcome.AUTH_FAILED, uploaded, inserted, describe(response), refused, sent)
+                return Result(Outcome.AUTH_FAILED, uploaded, describe(response), refused, sent)
             }
 
             if (response.status != HTTP_UNPROCESSABLE) {
-                return Result(Outcome.STOPPED, uploaded, inserted, describe(response), refused, sent)
+                return Result(Outcome.STOPPED, uploaded, describe(response), refused, sent)
             }
 
             // Refused for good: keep what the server did not name, drop the rest.
@@ -184,12 +182,6 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
                 }
             }
             return out
-        }
-
-        private fun insertedOf(body: String): Int = try {
-            JSONObject(body).optJSONObject("data")?.optInt("inserted") ?: 0
-        } catch (e: org.json.JSONException) {
-            0
         }
 
         fun retryable(status: Int): Boolean =
