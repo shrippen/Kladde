@@ -1,6 +1,5 @@
 package de.arianw.kladde.sync
 
-import android.content.Context
 import androidx.health.connect.client.changes.Change
 import androidx.health.connect.client.changes.DeletionChange
 import androidx.health.connect.client.changes.UpsertionChange
@@ -17,7 +16,6 @@ import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Mass
 import androidx.health.connect.client.units.Pressure
-import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,9 +32,9 @@ import kotlin.reflect.KClass
  * What is changed or deleted in Health Connect is changed or deleted in HealthLog after the
  * next run (LF-12), from the sources to the server.
  */
-abstract class CorrectionsTest {
-
-    abstract fun newStore(): QueueStore
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class CorrectionsTest {
 
     private var zone = ZoneId.of("UTC")
     private val phone = FakeHealthConnect()
@@ -47,7 +45,7 @@ abstract class CorrectionsTest {
     private var days = 3L
     private var deletedRecords = emptyList<Record>()
 
-    private val store: QueueStore by lazy(::newStore)
+    private val store: QueueStore by lazy { emptyStore() }
 
     /** e.g. "04T07:00" in March 2001. */
     private fun at(time: String): Instant = Instant.parse("2001-03-$time:00Z")
@@ -200,7 +198,7 @@ abstract class CorrectionsTest {
         sync(weight("a", "04T07:00", 72.4))
         // A new phone: nothing in Health Connect, nothing known.
         phone.records = emptyList()
-        runBlocking { run(MemoryStore()) }
+        runBlocking { run(otherPhonesStore()) }
         store.resetCursor()
         sync()
         assertEquals(1, server.values.size)
@@ -593,7 +591,7 @@ abstract class CorrectionsTest {
         sync(training("t", "04T07:00", "04T07:30"))
         server.routes += "hc:t"
         phone.changes = emptyList()
-        runBlocking { run(MemoryStore()) }
+        runBlocking { run(otherPhonesStore()) }
         assertEquals(setOf("hc:t"), server.routes)
     }
 
@@ -687,19 +685,5 @@ abstract class CorrectionsTest {
     private companion object {
         const val SCALE = "com.example.scale"
         const val COPY = "org.example.copy"
-    }
-}
-
-class CorrectionsMemoryTest : CorrectionsTest() {
-    override fun newStore(): QueueStore = MemoryStore()
-}
-
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
-class CorrectionsSqliteTest : CorrectionsTest() {
-    override fun newStore(): QueueStore {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        context.deleteDatabase(SqliteQueueStore.NAME)
-        return SqliteQueueStore(context, testSeal())
     }
 }

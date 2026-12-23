@@ -104,5 +104,3 @@ Each layer talks only to its neighbour directly below.
 - The sync bridge carries a demo switch of its own (not in `AUDIT.md`).
 - `app/main.cpp` keeps demo switches for the secret store, the files on disk, the session renewer and restoring the sign-in, and calls
   the demo twice, before the translation and before the page loads (`AUDIT.md`, finding 6).
-- The sync run (`SyncRunner`) calls each of the four sources through an interface and
-  an error block of its own (`AUDIT.md`, finding 1, the part left open).

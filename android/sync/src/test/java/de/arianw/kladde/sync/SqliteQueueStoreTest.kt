@@ -21,12 +21,6 @@ import java.security.KeyStoreException
 import java.time.Instant
 import javax.crypto.KeyGenerator
 
-/** A seal with a key of its own; the JVM has no Android Keystore. */
-fun testSeal(): Seal {
-    val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
-    return Seal { key }
-}
-
 /** What only the database on disk has: encryption, updates from earlier versions. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
