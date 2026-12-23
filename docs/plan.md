@@ -108,7 +108,8 @@ Mapper ─▶ /api/measurements/batch   |   Training ─▶ /api/workouts/batch 
       gesendet 4 h nach dem Ende; Auswahl mit Training gemeinsam in `Sessions.select`).
 - [x] Training → `/api/workouts/batch` (Sportart, Pause, Puls, Schritte, Strecke), eigener
       Changes-Token, Batches mit Ziel in derselben Warteschlange (`WorkoutSource`, `WorkoutMapper`).
-- [ ] Training: Energie (braucht `READ_*_CALORIES_BURNED`).
+- [x] Training: Energie aus den aktiven Kalorien der eigenen App (`READ_ACTIVE_CALORIES_BURNED`,
+      freiwillig); nur Gesamtkalorien: bleibt leer.
 - [x] Berechtigungen je Art (Pflicht und optional, „Weitere Arten erlauben“).
 - [x] App-Reihenfolge für Schlaf und Training unter „Mehr“ änderbar (`AppOrder`; gezeigt nur
       Apps, die die Art im Rücklesefenster geschrieben haben; gilt für Sitzungen, die danach
@@ -159,8 +160,8 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
          zum alten Lesestand, dann der neue.
        - Ein Server vor 1.50 bekommt nichts; Gelesenes wartet auf dem Telefon.
        - Ein korrigiertes Training verliert, was in HealthLog daran hängt (Strecke, Pulsverlauf
-         aus einer FIT-Datei). Später gelieferter Puls, Schritte und Strecke gelten darum nicht
-         als Korrektur.
+         aus einer FIT-Datei). Später gelieferter Puls, Schritte, Strecke und Energie gelten
+         darum nicht als Korrektur.
        - [ ] Stand vom Server lesen (`externalId` in `/api/measurements`), wo das Telefon ihn nicht
              kennt: nach neuer Anmeldung und für Nächte aus der Zeit vor 0.3.
 4. [x] **Keine doppelten Einzelwerte, spät gelieferte Nächte** (LF-15, `Readings.kt`, `Sessions.kt`):

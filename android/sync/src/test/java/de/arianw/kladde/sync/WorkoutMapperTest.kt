@@ -125,4 +125,16 @@ class WorkoutMapperTest {
         assertFalse(e.has("totalDistanceM"))
         assertFalse(e.has("pauseDurationSec"))
     }
+
+    @Test
+    fun activeEnergyFromItsOwnAppWithinHealthLogsLimit() {
+        val walk = pick(listOf(session("f", pebble, EXERCISE_TYPE_WALKING, "18:00", "18:30")), order, setOf(day), zone, now).single()
+        fun kcal(app: String, from: String, value: Double) = Sample(Kind.ACTIVE_ENERGY, from, app, t(from), t(from).plusSeconds(600), value)
+
+        val both = listOf(kcal(pebble, "18:00", 60.5), kcal(pebble, "18:10", 80.0), kcal(WorkoutMapper.FIT_APP, "18:00", 150.0), kcal(pebble, "18:40", 9.0))
+        assertEquals(140.5, WorkoutMapper.entry(walk, both).getDouble("totalEnergyKcal"), 0.0)
+
+        assertFalse(WorkoutMapper.entry(walk, listOf(kcal(pebble, "18:00", 0.0))).has("totalEnergyKcal"))
+        assertFalse(WorkoutMapper.entry(walk, listOf(kcal(pebble, "18:00", 50_001.0))).has("totalEnergyKcal"))
+    }
 }

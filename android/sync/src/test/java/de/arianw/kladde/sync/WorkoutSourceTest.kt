@@ -2,11 +2,14 @@ package de.arianw.kladde.sync
 
 import androidx.health.connect.client.changes.DeletionChange
 import androidx.health.connect.client.changes.UpsertionChange
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord.Companion.EXERCISE_TYPE_RUNNING
 import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.units.Energy
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -189,5 +192,20 @@ class WorkoutSourceTest {
         val apps = WorkoutSource(fake.client).apps(Instant.parse("2026-10-01T00:00:00Z"), now)
 
         assertEquals(setOf("org.example.other"), apps)
+    }
+
+    @Test
+    fun activeEnergyOnlyOnceAllowed() = runBlocking {
+        val fake = FakeHealthConnect()
+        val r = run("r1", 0)
+        fake.records = listOf(r, ActiveCaloriesBurnedRecord(r.startTime, null, r.endTime, null, Energy.kilocalories(312.0), Metadata.manualEntryWithId("k")))
+
+        // Reading a kind not allowed throws and would take the training with it.
+        val without = WorkoutSource(fake.client).read(null, null, zone, 3, now)
+        assertTrue(ActiveCaloriesBurnedRecord::class !in fake.reads)
+        assertFalse(without.entries.getValue("r1").has("totalEnergyKcal"))
+
+        val with = WorkoutSource(fake.client, allowed = WorkoutSource.OPTIONAL_STATS).read(null, null, zone, 3, now)
+        assertEquals(312.0, with.entries.getValue("r1").getDouble("totalEnergyKcal"), 0.001)
     }
 }

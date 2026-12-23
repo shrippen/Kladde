@@ -1,6 +1,7 @@
 package de.arianw.kladde.sync
 
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
@@ -19,12 +20,13 @@ import kotlin.reflect.KClass
  *
  * Each run reads the sessions around the days that changed and since the last read (a
  * training held until it settled comes again, however late the next run), maps them
- * (WorkoutMapper) and adds heart rate, steps and distance of its time. Changed and deleted
+ * (WorkoutMapper) and adds heart rate, steps, distance and active energy of its time. Changed and deleted
  * trainings: Revisions.
  */
 class WorkoutSource(
     client: HealthConnectClient,
     ranking: Ranking = Ranking(WorkoutMapper.DEFAULT_ORDER),
+    private val allowed: Set<KClass<out Record>> = emptySet(), // of OPTIONAL_STATS: reading another one fails the run
 ) {
 
     private val reader = HealthReader(client)
@@ -65,7 +67,7 @@ class WorkoutSource(
         for (group in clusters(workouts)) {
             val from = group.minOf { it.start }
             val to = group.maxOf { it.end }
-            val samples = STAT_TYPES.flatMap { type -> reader.all(type, from, to).flatMap(RecordSamples::samplesOf) }
+            val samples = (STAT_TYPES + OPTIONAL_STATS.intersect(allowed)).flatMap { type -> reader.all(type, from, to).flatMap(RecordSamples::samplesOf) }
             group.associateTo(entries) { it.first.id to WorkoutMapper.entry(it, samples) }
         }
         val absorbed = workouts.flatMap { w -> w.sessions.drop(1).map { it.id } }.toSet()
@@ -101,5 +103,8 @@ class WorkoutSource(
 
         /** What a training's figures come from; read with DayTotalSource's permissions. */
         private val STAT_TYPES: List<KClass<out Record>> = listOf(HeartRateRecord::class, StepsRecord::class, DistanceRecord::class)
+
+        /** The figures the user may leave out. */
+        val OPTIONAL_STATS: Set<KClass<out Record>> = setOf(ActiveCaloriesBurnedRecord::class)
     }
 }
