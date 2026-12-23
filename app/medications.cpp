@@ -26,6 +26,7 @@ Medications::Medications(kladde::Session *session, kladde::Cache *cache, const M
         ++m_request;
         m_list.clear();
         m_plan = {};
+        m_current.reset();
         m_adherence.clear();
         m_loadedAt = {};
         m_error.clear();
@@ -43,7 +44,21 @@ bool Medications::available() const
 
 bool Medications::known() const
 {
-    return m_plan.covers(m_clock().date());
+    const QDateTime now = m_clock();
+    const QList<kladde::Dose> today = kladde::dosesOfToday(doses(), now);
+    const bool named = std::all_of(today.begin(), today.end(), [this](const kladde::Dose &d) { return find(d.medication) != nullptr; });
+    return m_current && m_plan.covers(now.date()) && named;
+}
+
+QList<kladde::Dose> Medications::doses() const
+{
+    return kladde::joined(m_plan.doses, m_current.value_or(QList<kladde::Dose>()));
+}
+
+const kladde::Medication *Medications::find(const QString &id) const
+{
+    const auto m = std::find_if(m_list.begin(), m_list.end(), [&id](const kladde::Medication &m) { return m.id == id; });
+    return m == m_list.end() ? nullptr : &*m;
 }
 
 void Medications::reload()
@@ -57,7 +72,10 @@ void Medications::reload()
     m_loadedAt = {};
     ask(QStringLiteral("/api/medications"), [this](const QJsonValue &data) { m_list = kladde::parseMedications(data.toArray()); });
     ask(QStringLiteral("/api/medications/resolved-slots"), [this](const QJsonValue &data) { m_plan = kladde::parseDoses(data.toObject()); });
-    ask(QStringLiteral("/api/medications/compliance"), [this](const QJsonValue &data) { m_adherence = kladde::parseAdherence(data.toArray()); });
+    ask(QStringLiteral("/api/medications/compliance"), [this](const QJsonValue &data) {
+        m_adherence = kladde::parseAdherence(data.toArray());
+        m_current = kladde::parseCurrentDoses(data.toArray());
+    });
     m_minute.start();
     Q_EMIT changed();
 }
@@ -94,10 +112,10 @@ QVariantList Medications::today() const
     const QDateTime now = m_clock();
     const QLocale locale;
     QVariantList out;
-    const QList<kladde::Dose> doses = kladde::dosesOfToday(m_plan.doses, now);
-    for (const kladde::Dose &d : doses) {
-        const auto m = std::find_if(m_list.begin(), m_list.end(), [&d](const kladde::Medication &m) { return m.id == d.medication; });
-        if (m == m_list.end()) {
+    const QList<kladde::Dose> today = kladde::dosesOfToday(doses(), now);
+    for (const kladde::Dose &d : today) {
+        const kladde::Medication *m = find(d.medication);
+        if (!m) {
             continue; // the list is still on its way
         }
         out << QVariantMap{
@@ -117,6 +135,7 @@ QVariantList Medications::list() const
 {
     constexpr int None = -1;
     const QDateTime now = m_clock();
+    const QList<kladde::Dose> all = doses();
     QVariantList out;
     for (const kladde::Medication &m : m_list) {
         const kladde::Adherence taken = m_adherence.value(m.id);
@@ -125,7 +144,7 @@ QVariantList Medications::list() const
             {QStringLiteral("amount"), m.dose},
             {QStringLiteral("active"), m.active},
             {QStringLiteral("asNeeded"), m.asNeeded},
-            {QStringLiteral("next"), Moments::near(kladde::nextDose(m, m_plan.doses, now), now)},
+            {QStringLiteral("next"), Moments::near(kladde::nextDose(m, all, now), now)},
             {QStringLiteral("last"), Moments::near(m.lastTakenAt, now)},
             {QStringLiteral("week"), taken.week.value_or(None)},
             {QStringLiteral("month"), taken.month.value_or(None)},

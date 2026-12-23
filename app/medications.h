@@ -10,6 +10,7 @@
 #include <QVariantList>
 
 #include <functional>
+#include <optional>
 
 class Modules;
 
@@ -56,12 +57,15 @@ Q_SIGNALS:
 private:
     using Take = std::function<void(const QJsonValue &)>;
     void ask(const QString &path, const Take &take);
+    QList<kladde::Dose> doses() const;
+    const kladde::Medication *find(const QString &id) const;
 
     kladde::Cache *m_cache;
     const Modules *m_modules;
     std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTime(); };
     QList<kladde::Medication> m_list;
     kladde::DosePlan m_plan;
+    std::optional<QList<kladde::Dose>> m_current; // none: not answered yet
     QHash<QString, kladde::Adherence> m_adherence;
     QDateTime m_loadedAt; // of the oldest answer shown
     QString m_error;

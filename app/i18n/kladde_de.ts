@@ -854,8 +854,8 @@
     </message>
     <message>
         <location filename="../qml/MedicineView.qml" line="93"/>
-        <source>Kladde does not have all of today&apos;s doses. It needs a connection to HealthLog.</source>
-        <translation>Kladde kennt nicht alle Dosen von heute. Dafür braucht es eine Verbindung zu HealthLog.</translation>
+        <source>Kladde does not have all of today&apos;s doses.</source>
+        <translation>Kladde kennt nicht alle Dosen von heute.</translation>
     </message>
     <message>
         <location filename="../qml/MedicineView.qml" line="116"/>

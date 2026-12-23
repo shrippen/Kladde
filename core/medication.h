@@ -58,14 +58,21 @@ struct DosePlan {
 };
 DosePlan parseDoses(const QJsonObject &data);
 
+// GET /api/medications/compliance: of each medication the dose now open, or the next one. The
+// plan leaves out a dose that depends on the last one taken, and one late for more than two days.
+QList<Dose> parseCurrentDoses(const QJsonArray &data);
+
+// Both, by time; a dose in both is the plan's.
+QList<Dose> joined(const QList<Dose> &plan, const QList<Dose> &current);
+
 // An answer of a while ago moves on with the clock; what is taken, skipped or missed stays.
 DoseState stateAt(const Dose &dose, const QDateTime &now);
 
 // The doses of this day, and those of earlier ones that can still be taken.
 QList<Dose> dosesOfToday(const QList<Dose> &doses, const QDateTime &now);
 
-// The next dose of a medication: the one HealthLog named, or once that has gone by the first
-// still open; invalid where neither is known.
+// The next dose of a medication: the one HealthLog named (it may be late), or once that is
+// over the first still open; invalid where neither is known.
 QDateTime nextDose(const Medication &medication, const QList<Dose> &doses, const QDateTime &now);
 
 // How much of the plan was taken, in percent; none where nothing was taken or missed (all
