@@ -101,6 +101,25 @@ private Q_SLOTS:
         QCOMPARE(FakeSync::appLoads, loads + 1);
     }
 
+    void theSettingsKeepTheModulesLimits()
+    {
+        SyncBridge sync;
+        QCOMPARE(sync.property("intervalMin").toInt(), 20);
+        QCOMPARE(sync.property("intervalMax").toInt(), 200);
+        QCOMPARE(sync.property("intervalStep").toInt(), 20);
+        QCOMPARE(sync.property("backfillMin").toInt(), 2);
+        QCOMPARE(sync.property("backfillMax").toInt(), 90);
+
+        sync.setIntervalMinutes(1);
+        QCOMPARE(sync.intervalMinutes(), 20);
+        sync.setIntervalMinutes(1000);
+        QCOMPARE(sync.intervalMinutes(), 200);
+        sync.setBackfillDays(1);
+        QCOMPARE(sync.backfillDays(), 2);
+        sync.setBackfillDays(1000);
+        QCOMPARE(sync.backfillDays(), 90);
+    }
+
     void aMovedAppIsStoredInItsOrder()
     {
         FakeSync::apps = R"({"sleep": [{"app": "coredevices.coreapp", "label": "Pebble"},

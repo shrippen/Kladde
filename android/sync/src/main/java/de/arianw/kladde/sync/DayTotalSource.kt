@@ -222,8 +222,8 @@ class DayTotalSource(
 
         private const val MAPPING = ";day-at-start"
         // A day before the earliest 0.1/0.2 can have read: 0.1.0 (1 November 2026) minus the
-        // largest window the setting allows (365 days, MoreView).
-        private val MIGRATION_FIRST: LocalDate = LocalDate.of(2026, 11, 1).minusDays(365)
+        // largest window the setting allows.
+        private val MIGRATION_FIRST: LocalDate = LocalDate.of(2026, 11, 1).minusDays(KladdeSync.MAX_BACKFILL)
         private const val MIGRATION_CHUNK = 31L
         private const val AGGREGATE = "health-connect" // the app of a sample Health Connect summed
         private val BUCKET: Duration = Duration.ofMinutes(10)

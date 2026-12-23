@@ -771,8 +771,8 @@
     </message>
     <message>
         <location filename="../qml/MoreView.qml" line="158"/>
-        <source>Minutes between background runs; Android allows 15 at the least.</source>
-        <translation>Minuten zwischen zwei Läufen im Hintergrund; Android erlaubt mindestens 15.</translation>
+        <source>Minutes between background runs; Android allows %1 at the least.</source>
+        <translation>Minuten zwischen zwei Läufen im Hintergrund; Android erlaubt mindestens %1.</translation>
     </message>
     <message>
         <location filename="../qml/MoreView.qml" line="169"/>
