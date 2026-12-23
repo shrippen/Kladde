@@ -36,16 +36,16 @@ Kirigami.ApplicationWindow {
         if (signedIn && pageStack.currentItem.back()) {
             return "handled"
         }
-        if (signedIn && tab !== 0) {
-            tab = 0
+        if (signedIn && tab !== "home") {
+            tab = "home"
             return "handled"
         }
         return "leave"
     }
 
-    // Signed in: the four tabs; otherwise where the server is and who signs in.
-    // The open tab of the main page.
-    property int tab: 0
+    // Signed in: the tabs; otherwise where the server is and who signs in.
+    // The open tab of the main page, by its key there.
+    property string tab: "home"
 
     readonly property bool signedIn: account.open
     onSignedInChanged: show()

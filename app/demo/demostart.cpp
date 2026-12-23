@@ -64,19 +64,18 @@ const QImage &keep(const QImage &shot)
 void runShots(QGuiApplication &app, QQuickWindow *window, History &history, const QJsonArray &plan,
               const QString &shotDir)
 {
-    const QStringList tabs{QStringLiteral("home"), QStringLiteral("log"), QStringLiteral("history"), QStringLiteral("more")};
     int delay = FirstShotMs;
 
     for (const QJsonValue &v : plan) {
         const QJsonObject shot = v.toObject();
-        QTimer::singleShot(delay, &app, [window, shot, tabs, &history] {
+        QTimer::singleShot(delay, &app, [window, shot, &history] {
             if (shot.contains(QLatin1String("kind"))) {
                 history.setKind(shot.value(QLatin1String("kind")).toString());
             }
             if (shot.contains(QLatin1String("days"))) {
                 history.setDays(shot.value(QLatin1String("days")).toInt());
             }
-            window->setProperty("tab", int(tabs.indexOf(shot.value(QLatin1String("page")).toString())));
+            window->setProperty("tab", shot.value(QLatin1String("page")).toString());
 
             // "viewport" [w, h]: this shot's own window size (a whole page, e.g. More).
             const QJsonArray size = shot.value(QLatin1String("viewport")).toArray();

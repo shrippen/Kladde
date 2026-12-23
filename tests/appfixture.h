@@ -5,6 +5,7 @@
 #include "entries.h"
 #include "entry.h"
 #include "history.h"
+#include "medications.h"
 #include "modules.h"
 #include "secretstore.h"
 
@@ -83,6 +84,7 @@ struct Fixture {
     History history{&session, &cache, &modules, &units, &outbox};
     Entry entry{&outbox, &modules, &units, &cache};
     Entries entries{&session, &cache, &units, &outbox};
+    Medications medications{&session, &cache, &modules};
 
     // Waits for the next call of this kind and takes it out.
     Call next(const QByteArray &verb, const QString &path)

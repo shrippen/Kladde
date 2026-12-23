@@ -17,6 +17,7 @@ function title(kind) {
         boneMass: qsTr("Bone mass"),
         oxygenSaturation: qsTr("Oxygen saturation"),
         mood: qsTr("Mood"),
+        medications: qsTr("Medication"),
         recovery: qsTr("Recovery (HRV, resting heart rate)"),
         bmi: qsTr("BMI"),
         ketones: qsTr("Ketones"),

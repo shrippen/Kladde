@@ -28,7 +28,7 @@ ServerInfo parseVersion(const QJsonObject &data);
 // HealthLog's modules Kladde shows something of. A module switched off is off for the whole
 // account; its values stay on the server.
 // Not for QML by name (no Q_ENUM_NS): its Mood would take the place of EntryKind.Mood there.
-enum class Module { Sleep, Recovery, Glucose, Mood };
+enum class Module { Sleep, Recovery, Glucose, Mood, Medications };
 
 QList<Module> allModules();
 
@@ -153,6 +153,10 @@ enum class EntryKind {
     Waist, WaistToHeight, GripStrength, Pain,
 };
 Q_ENUM_NS(EntryKind)
+
+// How a planned dose stands (core/medication). Here, with the other enums QML gets.
+enum class DoseState { Upcoming, Due, Overdue, Taken, Skipped, Missed };
+Q_ENUM_NS(DoseState)
 
 QList<EntryKind> entryKinds();
 

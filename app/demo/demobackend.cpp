@@ -79,6 +79,8 @@ DemoBackend::DemoBackend(const QJsonObject &world)
     : m_health(world.value(QLatin1String("health")).toObject())
 {
     m_today = now().date();
+    // The world has no medication yet: without the module the app leaves its page out.
+    m_modules.insert(QStringLiteral("medications"), false);
 }
 
 QDateTime DemoBackend::now()

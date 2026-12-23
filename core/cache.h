@@ -59,7 +59,7 @@ Q_SIGNALS:
 private:
     struct Entry {
         QDateTime at;
-        QJsonObject data;
+        QJsonValue data;
         quint64 asked = 0; // 0: in an earlier start
     };
     // A question without a good answer yet, while the file is being opened.

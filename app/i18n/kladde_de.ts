@@ -31,56 +31,46 @@
     <name>Dashboard</name>
     <message>
         <location filename="../dashboard.cpp" line="25"/>
-        <source>today %1</source>
-        <translation>heute %1</translation>
-    </message>
-    <message>
-        <location filename="../dashboard.cpp" line="25"/>
         <source>today</source>
         <translation>heute</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="28"/>
-        <source>yesterday %1</source>
-        <translation>gestern %1</translation>
-    </message>
-    <message>
-        <location filename="../dashboard.cpp" line="28"/>
+        <location filename="../dashboard.cpp" line="25"/>
         <source>yesterday</source>
         <translation>gestern</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="37"/>
+        <location filename="../dashboard.cpp" line="32"/>
         <source>higher than last month</source>
         <translation>höher als im Vormonat</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="37"/>
+        <location filename="../dashboard.cpp" line="32"/>
         <source>rising</source>
         <translation>steigend</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="40"/>
+        <location filename="../dashboard.cpp" line="35"/>
         <source>lower than last month</source>
         <translation>niedriger als im Vormonat</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="40"/>
+        <location filename="../dashboard.cpp" line="35"/>
         <source>falling</source>
         <translation>fallend</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="43"/>
+        <location filename="../dashboard.cpp" line="38"/>
         <source>as last month</source>
         <translation>wie im Vormonat</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="43"/>
+        <location filename="../dashboard.cpp" line="38"/>
         <source>steady</source>
         <translation>gleichbleibend</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="129"/>
+        <location filename="../dashboard.cpp" line="131"/>
         <source>%1, waiting</source>
         <extracomment>%1: &quot;today 07:30&quot;</extracomment>
         <translation>%1, wartet</translation>
@@ -112,72 +102,72 @@
 <context>
     <name>EntriesPage</name>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="48"/>
+        <location filename="../qml/EntriesPage.qml" line="49"/>
         <source>waits</source>
         <translation>wartet</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="76"/>
+        <location filename="../qml/EntriesPage.qml" line="77"/>
         <source>Deleted: %1</source>
         <translation>Gelöscht: %1</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="78"/>
+        <location filename="../qml/EntriesPage.qml" line="79"/>
         <source>Undo</source>
         <translation>Rückgängig</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="85"/>
+        <location filename="../qml/EntriesPage.qml" line="86"/>
         <source>No entries yet</source>
         <translation>Noch keine Einträge</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="110"/>
+        <location filename="../qml/EntriesPage.qml" line="111"/>
         <source>Older entries</source>
         <translation>Ältere Einträge</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="132"/>
+        <location filename="../qml/EntriesPage.qml" line="133"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="139"/>
+        <location filename="../qml/EntriesPage.qml" line="140"/>
         <source>Change the entry</source>
         <translation>Eintrag ändern</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="45"/>
+        <location filename="../qml/EntriesPage.qml" line="46"/>
         <source>Source: %1. HealthLog keeps its value; time and note can be changed.</source>
         <translation>Quelle: %1. Den Wert behält HealthLog; Zeit und Notiz lassen sich ändern.</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="42"/>
+        <location filename="../qml/EntriesPage.qml" line="43"/>
         <source>Source: %1. Its time stays; value and note can be changed.</source>
         <translation>Quelle: %1. Die Zeit bleibt; Wert und Notiz lassen sich ändern.</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="43"/>
+        <location filename="../qml/EntriesPage.qml" line="44"/>
         <source>Source: %1. HealthLog keeps its value and time; the note can be changed.</source>
         <translation>Quelle: %1. HealthLog behält Wert und Zeit; die Notiz lässt sich ändern.</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="44"/>
+        <location filename="../qml/EntriesPage.qml" line="45"/>
         <source>Source: %1</source>
         <translation>Quelle: %1</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="153"/>
+        <location filename="../qml/EntriesPage.qml" line="154"/>
         <source>This entry is no longer in the list. Nothing was changed; open it again.</source>
         <translation>Dieser Eintrag steht nicht mehr in der Liste. Nichts wurde geändert; öffne ihn neu.</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="163"/>
+        <location filename="../qml/EntriesPage.qml" line="164"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="176"/>
+        <location filename="../qml/EntriesPage.qml" line="177"/>
         <source>Delete</source>
         <translation>Löschen</translation>
     </message>
@@ -190,17 +180,17 @@
         <translation>Den Eintrag gibt es in HealthLog nicht mehr.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="125"/>
+        <location filename="../entry.cpp" line="130"/>
         <source>Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.</source>
         <translation>Frühere Einträge lassen sich nicht lesen: Der Schlüsselbund des Systems gibt keinen Schlüssel dafür her. Kladde versucht es bei jedem Start wieder.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="128"/>
+        <location filename="../entry.cpp" line="133"/>
         <source>Entries of an earlier start wait here, but the system keychain does not give their key right now. Kladde keeps asking.</source>
         <translation>Hier warten Einträge von einem früheren Start, aber der Schlüsselbund des Systems gibt ihren Schlüssel gerade nicht her. Kladde fragt weiter nach.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="122"/>
+        <location filename="../entry.cpp" line="127"/>
         <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.</source>
         <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht, oder Kladde läuft doppelt.</translation>
     </message>
@@ -208,54 +198,54 @@
 <context>
     <name>EntryForm</name>
     <message>
-        <location filename="../qml/EntryForm.qml" line="119"/>
+        <location filename="../qml/EntryForm.qml" line="128"/>
         <source>Between %1 mmHg and below the systolic value</source>
         <translation>Zwischen %1 mmHg und unter dem systolischen Wert</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="120"/>
+        <location filename="../qml/EntryForm.qml" line="129"/>
         <source>Expected %1</source>
         <translation>Erwartet: %1</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="128"/>
+        <location filename="../qml/EntryForm.qml" line="137"/>
         <source>How are you?</source>
         <translation>Wie geht es dir?</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="143"/>
-        <location filename="../qml/EntryForm.qml" line="149"/>
+        <location filename="../qml/EntryForm.qml" line="152"/>
+        <location filename="../qml/EntryForm.qml" line="158"/>
         <source>Measured</source>
         <translation>Gemessen</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="148"/>
+        <location filename="../qml/EntryForm.qml" line="157"/>
         <source>Not given</source>
         <translation>Nicht angegeben</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="158"/>
+        <location filename="../qml/EntryForm.qml" line="167"/>
         <source>When</source>
         <translation>Wann</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="165"/>
+        <location filename="../qml/EntryForm.qml" line="174"/>
         <source>Date</source>
         <translation>Datum</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="172"/>
+        <location filename="../qml/EntryForm.qml" line="181"/>
         <source>Time</source>
         <translation>Uhrzeit</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="177"/>
-        <location filename="../qml/EntryForm.qml" line="182"/>
+        <location filename="../qml/EntryForm.qml" line="186"/>
+        <location filename="../qml/EntryForm.qml" line="191"/>
         <source>Note</source>
         <translation>Notiz</translation>
     </message>
     <message>
-        <location filename="../qml/EntryForm.qml" line="181"/>
+        <location filename="../qml/EntryForm.qml" line="190"/>
         <source>Optional</source>
         <translation>Optional</translation>
     </message>
@@ -430,7 +420,7 @@
 <context>
     <name>History</name>
     <message>
-        <location filename="../history.cpp" line="250"/>
+        <location filename="../history.cpp" line="263"/>
         <source>As of %1</source>
         <translation>Stand: %1</translation>
     </message>
@@ -463,27 +453,27 @@
         <translation>Jahr</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="109"/>
+        <location filename="../qml/HistoryView.qml" line="110"/>
         <source>With an entry HealthLog does not count in the figures below yet.</source>
         <translation>Mit einem Eintrag, den HealthLog in den Zahlen darunter noch nicht zählt.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="110"/>
+        <location filename="../qml/HistoryView.qml" line="111"/>
         <source>With %1 entries HealthLog does not count in the figures below yet.</source>
         <translation>Mit %1 Einträgen, die HealthLog in den Zahlen darunter noch nicht zählt.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="120"/>
+        <location filename="../qml/HistoryView.qml" line="121"/>
         <source>Systolic</source>
         <translation>Systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="120"/>
+        <location filename="../qml/HistoryView.qml" line="121"/>
         <source>Diastolic</source>
         <translation>Diastolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="166"/>
+        <location filename="../qml/HistoryView.qml" line="167"/>
         <source>Single entries</source>
         <translation>Einzelne Einträge</translation>
     </message>
@@ -498,27 +488,27 @@
         <translation>Einen längeren Zeitraum oder einen anderen Messwert wählen.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="140"/>
+        <location filename="../qml/HistoryView.qml" line="141"/>
         <source>Average</source>
         <translation>Durchschnitt</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="146"/>
+        <location filename="../qml/HistoryView.qml" line="147"/>
         <source>Change</source>
         <translation>Veränderung</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="146"/>
+        <location filename="../qml/HistoryView.qml" line="147"/>
         <source>Change, systolic</source>
         <translation>Veränderung, systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="153"/>
+        <location filename="../qml/HistoryView.qml" line="154"/>
         <source>Lowest</source>
         <translation>Niedrigster</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="158"/>
+        <location filename="../qml/HistoryView.qml" line="159"/>
         <source>Highest</source>
         <translation>Höchster</translation>
     </message>
@@ -735,24 +725,157 @@
 <context>
     <name>MainPage</name>
     <message>
-        <location filename="../qml/MainPage.qml" line="59"/>
+        <location filename="../qml/MainPage.qml" line="15"/>
         <source>Home</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../qml/MainPage.qml" line="59"/>
+        <location filename="../qml/MainPage.qml" line="16"/>
+        <source>Medication</source>
+        <translation>Medikamente</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainPage.qml" line="17"/>
         <source>Log</source>
         <translation>Erfassen</translation>
     </message>
     <message>
-        <location filename="../qml/MainPage.qml" line="59"/>
+        <location filename="../qml/MainPage.qml" line="18"/>
         <source>History</source>
         <translation>Verlauf</translation>
     </message>
     <message>
-        <location filename="../qml/MainPage.qml" line="59"/>
+        <location filename="../qml/MainPage.qml" line="19"/>
         <source>More</source>
         <translation>Mehr</translation>
+    </message>
+</context>
+<context>
+    <name>MedicineView</name>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="25"/>
+        <source>due</source>
+        <translation>fällig</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="26"/>
+        <source>late</source>
+        <translation>überfällig</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="27"/>
+        <source>taken</source>
+        <translation>genommen</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="28"/>
+        <source>skipped</source>
+        <translation>ausgelassen</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="29"/>
+        <source>missed</source>
+        <translation>verpasst</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="31"/>
+        <source>later</source>
+        <translation>später</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="37"/>
+        <source>taken late, %1</source>
+        <translation>verspätet genommen, %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="37"/>
+        <source>taken %1</source>
+        <translation>genommen %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="41"/>
+        <source>7 days: %1%</source>
+        <translation>7 Tage: %1&#xa0;%</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="41"/>
+        <source>30 days: %1%</source>
+        <translation>30 Tage: %1&#xa0;%</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="44"/>
+        <source>Supply for %1 days</source>
+        <translation>Vorrat für %1 Tage</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="44"/>
+        <source>Doses left: %1</source>
+        <translation>Noch %1 Dosen</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="45"/>
+        <source>%1, running low</source>
+        <translation>%1, geht zur Neige</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="48"/>
+        <source>not active</source>
+        <translation>nicht aktiv</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="48"/>
+        <source>as needed</source>
+        <translation>bei Bedarf</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="48"/>
+        <source>next: %1</source>
+        <translation>nächste: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="80"/>
+        <source>No medication yet</source>
+        <translation>Noch keine Medikamente</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="81"/>
+        <source>Add one in HealthLog; it appears here.</source>
+        <translation>In HealthLog angelegt, erscheinen sie hier.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="86"/>
+        <source>Today</source>
+        <translation>Heute</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="93"/>
+        <source>Kladde does not have all of today&apos;s doses.</source>
+        <translation>Kladde kennt nicht alle Dosen von heute.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="93"/>
+        <source>HealthLog&apos;s daily plan has no dose for today.</source>
+        <translation>HealthLogs Tagesplan hat heute keine Dosis.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="119"/>
+        <source>Outside the daily plan, due by today: %1. See below.</source>
+        <translation>Außerhalb des Tagesplans, bis heute fällig: %1. Siehe unten.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="125"/>
+        <source>Medication</source>
+        <translation>Medikamente</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="134"/>
+        <source>last: %1</source>
+        <translation>letzte: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="148"/>
+        <source>Kladde shows the plan in HealthLog. It is no medical device and gives no advice on doses.</source>
+        <translation>Kladde zeigt den Plan aus HealthLog. Es ist kein Medizinprodukt und rät nicht zu Dosen.</translation>
     </message>
 </context>
 <context>
@@ -824,101 +947,106 @@
     </message>
     <message>
         <location filename="../qml/Metrics.js" line="20"/>
+        <source>Medication</source>
+        <translation>Medikamente</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="21"/>
         <source>Recovery (HRV, resting heart rate)</source>
         <translation>Erholung (HRV, Ruhepuls)</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="21"/>
+        <location filename="../qml/Metrics.js" line="22"/>
         <source>BMI</source>
         <translation>BMI</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="22"/>
+        <location filename="../qml/Metrics.js" line="23"/>
         <source>Ketones</source>
         <translation>Ketone</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="23"/>
+        <location filename="../qml/Metrics.js" line="24"/>
         <source>Body temperature</source>
         <translation>Körpertemperatur</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="24"/>
+        <location filename="../qml/Metrics.js" line="25"/>
         <source>Fat mass</source>
         <translation>Fettmasse</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="25"/>
+        <location filename="../qml/Metrics.js" line="26"/>
         <source>Fat-free mass</source>
         <translation>Fettfreie Masse</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="26"/>
+        <location filename="../qml/Metrics.js" line="27"/>
         <source>Lean mass</source>
         <translation>Magermasse</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="27"/>
+        <location filename="../qml/Metrics.js" line="28"/>
         <source>Muscle mass</source>
         <translation>Muskelmasse</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="28"/>
+        <location filename="../qml/Metrics.js" line="29"/>
         <source>Visceral fat</source>
         <translation>Viszeralfett</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="29"/>
+        <location filename="../qml/Metrics.js" line="30"/>
         <source>Waist</source>
         <translation>Taillenumfang</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="30"/>
+        <location filename="../qml/Metrics.js" line="31"/>
         <source>Waist to height</source>
         <translation>Taille zu Größe</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="31"/>
+        <location filename="../qml/Metrics.js" line="32"/>
         <source>Grip strength</source>
         <translation>Griffkraft</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="32"/>
+        <location filename="../qml/Metrics.js" line="33"/>
         <source>Pain</source>
         <translation>Schmerz</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="33"/>
+        <location filename="../qml/Metrics.js" line="34"/>
         <source>Distance</source>
         <translation>Strecke</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="34"/>
+        <location filename="../qml/Metrics.js" line="35"/>
         <source>Active energy</source>
         <translation>Aktive Energie</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="35"/>
+        <location filename="../qml/Metrics.js" line="36"/>
         <source>Floors climbed</source>
         <translation>Stockwerke</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="36"/>
+        <location filename="../qml/Metrics.js" line="37"/>
         <source>Trainings</source>
         <translation>Training</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="37"/>
+        <location filename="../qml/Metrics.js" line="38"/>
         <source>Breathing rate</source>
         <translation>Atemfrequenz</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="38"/>
+        <location filename="../qml/Metrics.js" line="39"/>
         <source>VO₂max</source>
         <translation>VO₂max</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="46"/>
+        <location filename="../qml/Metrics.js" line="47"/>
         <source>bpm</source>
         <translation>S/min</translation>
     </message>
@@ -929,6 +1057,24 @@
         <location filename="../modules.cpp" line="84"/>
         <source>HealthLog did not change this. The server&apos;s operator may have switched the module off.</source>
         <translation>HealthLog hat das nicht geändert. Vielleicht hat der Betreiber des Servers das Modul abgeschaltet.</translation>
+    </message>
+</context>
+<context>
+    <name>Moments</name>
+    <message>
+        <location filename="../moments.cpp" line="17"/>
+        <source>today %1</source>
+        <translation>heute %1</translation>
+    </message>
+    <message>
+        <location filename="../moments.cpp" line="19"/>
+        <source>yesterday %1</source>
+        <translation>gestern %1</translation>
+    </message>
+    <message>
+        <location filename="../moments.cpp" line="21"/>
+        <source>tomorrow %1</source>
+        <translation>morgen %1</translation>
     </message>
 </context>
 <context>

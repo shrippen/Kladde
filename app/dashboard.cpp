@@ -3,6 +3,7 @@
 #include "api.h"
 #include "errors.h"
 #include "modules.h"
+#include "moments.h"
 
 #include <QJsonObject>
 
@@ -17,17 +18,11 @@ QString Dashboard::when(const QString &kind, const QDateTime &at) const
     if (!at.isValid()) {
         return {};
     }
-    const QLocale locale;
-    const QString time = locale.toString(at.toLocalTime().time(), QLocale::ShortFormat);
     const qint64 days = kladde::daysAgo(at, m_clock());
-    const bool whole = kladde::isDayValue(kind);
-    if (days == 0) {
-        return whole ? tr("today") : tr("today %1").arg(time);
+    if (!kladde::isDayValue(kind) || days < 0 || days > 1) {
+        return Moments::near(at, m_clock());
     }
-    if (days == 1) {
-        return whole ? tr("yesterday") : tr("yesterday %1").arg(time);
-    }
-    return locale.toString(at.toLocalTime().date(), QLocale::ShortFormat);
+    return days == 0 ? tr("today") : tr("yesterday");
 }
 
 // HealthLog compares month with month where it can; else the direction is that of the line.
