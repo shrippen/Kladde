@@ -170,6 +170,34 @@ Q_ENUM_NS(PackKind)
 enum class PackState { Opened, Unopened, Expired, UsedUp };
 Q_ENUM_NS(PackState)
 
+// Side effects, as HealthLog lists them.
+enum class Symptom {
+    Nausea,
+    Vomiting,
+    Diarrhea,
+    Constipation,
+    AbdominalPain,
+    LowSugar,
+    Dehydration,
+    NoAppetite,
+    ElectrolyteFatigue,
+    InjectionRedness,
+    InjectionSwelling,
+    InjectionBruise,
+    InjectionHardening,
+    BrainFog,
+    Dizziness,
+    Headache,
+    LowMood,
+    LowEnergy,
+    EarlyFullness,
+    SlowStomach,
+    ChangedTaste,
+    GallbladderPain,
+    OtherSymptom, // none of these
+};
+Q_ENUM_NS(Symptom)
+
 QList<EntryKind> entryKinds();
 
 // The metric an entry is a value of ("weight"), and the unit its value is kept in ("kg").

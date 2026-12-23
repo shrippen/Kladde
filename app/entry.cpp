@@ -4,6 +4,7 @@
 #include "errors.h"
 #include "modules.h"
 #include "pending.h"
+#include "symptoms.h"
 
 #include <QJsonArray>
 #include <QLocale>
@@ -91,6 +92,16 @@ QString wordsOf(const kladde::PackChange &change)
     return Entry::tr("delete a pack");
 }
 
+// "Nausea, mild"
+QString wordsOf(const kladde::SideEffectChange &change)
+{
+    const QString word = Symptoms::word(change.effect.symptom);
+    if (change.what == kladde::SideEffectChange::What::Deletion) {
+        return Entry::tr("delete the side effect: %1").arg(word);
+    }
+    return Entry::tr("side effect: %1, %2").arg(word, Symptoms::severity(change.effect.severity));
+}
+
 // "new name: Ramipril, paused"
 QString wordsOf(const kladde::MedicationChange &change)
 {
@@ -113,7 +124,7 @@ QString wordsOf(const kladde::MedicationChange &change)
     return out.join(QStringLiteral(", "));
 }
 
-// What a row says of a change to a medication or its supply; empty: the item is something else.
+// What a row says of a change to a medication, its supply or its side effects; empty: the item is something else.
 QVariantMap changeOf(const OutboxItem &item)
 {
     const auto row = [](const QString &medication, const QString &change, const QDateTime &at, const QString &note) {
@@ -121,6 +132,9 @@ QVariantMap changeOf(const OutboxItem &item)
     };
     if (const auto pack = EnteredPack::fromJson(item.about)) {
         return row(pack->name, wordsOf(pack->change), pack->at, problem(*pack, item));
+    }
+    if (const auto effect = EnteredSideEffect::fromJson(item.about)) {
+        return row(effect->name, wordsOf(effect->change), effect->change.effect.at, problem(item));
     }
     if (const auto medication = EnteredMedication::fromJson(item.about)) {
         const QString change = medication->isNew() ? Entry::tr("new, %1").arg(medication->change.dose.value_or(QString())) : wordsOf(medication->change);

@@ -1,6 +1,6 @@
 find_package(Qt6 REQUIRED COMPONENTS Test Gui)
 
-foreach(name test_mapper test_batch test_client test_api test_units test_medication test_newmedication test_plan test_pack test_session test_outbox test_cache)
+foreach(name test_mapper test_batch test_client test_api test_units test_medication test_newmedication test_plan test_pack test_sideeffect test_session test_outbox test_cache)
     qt_add_executable(${name} ${name}.cpp fakeserver.h)
     target_link_libraries(${name} PRIVATE kladde-core Qt6::Test)
     target_compile_definitions(${name} PRIVATE
@@ -17,14 +17,14 @@ if(KLADDE_APP)
     target_link_libraries(test_account PRIVATE kladde-core Qt6::Gui Qt6::Test)
     add_test(NAME test_account COMMAND test_account)
 
-    qt_add_executable(test_entry test_entry.cpp ${app}/entry.cpp ${app}/entries.cpp ${app}/pending.cpp ${app}/modules.cpp ${app}/accountunits.cpp ${app}/errors.cpp)
+    qt_add_executable(test_entry test_entry.cpp ${app}/entry.cpp ${app}/symptoms.cpp ${app}/entries.cpp ${app}/pending.cpp ${app}/modules.cpp ${app}/accountunits.cpp ${app}/errors.cpp)
     target_include_directories(test_entry PRIVATE ${app})
     target_link_libraries(test_entry PRIVATE kladde-core Qt6::Test)
     add_test(NAME test_entry COMMAND test_entry)
 
     # Every model of the app, with a server the test answers for.
-    foreach(name test_modules test_pending test_entries test_medications test_takes test_packs)
-        qt_add_executable(${name} ${name}.cpp appfixture.h ${app}/modules.cpp ${app}/accountunits.cpp ${app}/dashboard.cpp ${app}/medications.cpp ${app}/takes.cpp ${app}/packs.cpp ${app}/moments.cpp ${app}/arrangement.cpp
+    foreach(name test_modules test_pending test_entries test_medications test_takes test_packs test_sideeffects)
+        qt_add_executable(${name} ${name}.cpp appfixture.h ${app}/modules.cpp ${app}/accountunits.cpp ${app}/dashboard.cpp ${app}/medications.cpp ${app}/takes.cpp ${app}/packs.cpp ${app}/sideeffects.cpp ${app}/symptoms.cpp ${app}/moments.cpp ${app}/arrangement.cpp
             ${app}/history.cpp ${app}/entry.cpp ${app}/entries.cpp ${app}/pending.cpp ${app}/errors.cpp)
         target_include_directories(${name} PRIVATE ${app})
         target_link_libraries(${name} PRIVATE kladde-core Qt6::Test)
@@ -52,7 +52,7 @@ if(KLADDE_APP)
     find_package(Qt6 REQUIRED COMPONENTS Quick)
     foreach(name test_views test_medicineview test_logview)
         qt_add_executable(${name} ${name}.cpp viewfixture.h homepage.h ${app}/arrangement.cpp ${app}/modules.cpp ${app}/accountunits.cpp ${app}/entry.cpp ${app}/entries.cpp ${app}/pending.cpp
-            ${app}/dashboard.cpp ${app}/medications.cpp ${app}/takes.cpp ${app}/packs.cpp ${app}/moments.cpp ${app}/history.cpp ${app}/errors.cpp ${app}/account.cpp ${app}/syncbridge.cpp syncbridge_fake.h syncbridge_fake.cpp)
+            ${app}/dashboard.cpp ${app}/medications.cpp ${app}/takes.cpp ${app}/packs.cpp ${app}/sideeffects.cpp ${app}/symptoms.cpp ${app}/moments.cpp ${app}/history.cpp ${app}/errors.cpp ${app}/account.cpp ${app}/syncbridge.cpp syncbridge_fake.h syncbridge_fake.cpp)
         target_include_directories(${name} PRIVATE ${app})
         target_link_libraries(${name} PRIVATE kladde-core Qt6::Quick Qt6::Test)
         target_compile_definitions(${name} PRIVATE KLADDE_QML="${app}/qml")

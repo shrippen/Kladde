@@ -5,6 +5,7 @@
 #include "medication.h"
 #include "outbox.h"
 #include "pack.h"
+#include "sideeffect.h"
 
 #include <QDateTime>
 #include <QHash>
@@ -30,7 +31,7 @@ struct Entered {
 
     // "Weight", as the queue and the settings write it.
     static QString nameOf(kladde::EntryKind kind);
-    // None: the queue holds something else, a dose, a medication or a pack.
+    // None: the queue holds something else, a dose, a medication, a pack or a side effect.
     static std::optional<Entered> fromJson(const QJsonObject &about);
     QJsonObject toJson() const;
 };
@@ -80,6 +81,17 @@ struct EnteredPack {
     QJsonObject toJson() const;
 };
 
+// What the queue keeps of a side effect (Lastenheft LF-56):
+//   {"sideEffect": "clx…", "name": "Ramipril 5 mg", "symptom": "NAUSEA", "severity": 2, "at": …, "note": …}
+// Deleted: "what" and its "id".
+struct EnteredSideEffect {
+    kladde::SideEffectChange change;
+    QString name; // of the medication
+
+    static std::optional<EnteredSideEffect> fromJson(const QJsonObject &about);
+    QJsonObject toJson() const;
+};
+
 // What was entered and HealthLog's values on screen do not know yet.
 //
 //   entered ─► waits in the queue ─► in HealthLog ─► in its next answer
@@ -116,6 +128,11 @@ public:
         State state = State::Waits;
     };
 
+    struct SideEffect {
+        EnteredSideEffect entered;
+        State state = State::Waits;
+    };
+
     explicit Pending(const kladde::Outbox *outbox)
         : m_outbox(outbox)
     {
@@ -132,6 +149,8 @@ public:
     QList<Medication> medications(quint64 asked) const;
     // What is said of packs among them.
     QList<Pack> packs(quint64 asked) const;
+    // The side effects among them.
+    QList<SideEffect> sideEffects(quint64 asked) const;
     void sent(const kladde::OutboxItem &item) { m_sent << Sent{item, kladde::Cache::moment()}; }
     // Another user.
     void clear() { m_sent.clear(); }

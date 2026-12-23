@@ -90,6 +90,14 @@
 - {method: patch, path: "/api/medications/{id}/inventory/{itemId}", sends: [unitsRemaining]}
 - {method: delete, path: "/api/medications/{id}/inventory/{itemId}"}
 
+# Side effects (core/sideeffect)
+- method: get
+  path: "/api/medications/{id}/side-effects"
+  query: [limit]
+  reads: [data.items.*.id, data.items.*.entry, data.items.*.severity, data.items.*.occurredAt, data.items.*.notes]
+- {method: post, path: "/api/medications/{id}/side-effects", sends: [entry, severity, occurredAt, notes]}
+- {method: delete, path: "/api/medications/{id}/side-effects/{logId}"}
+
 # Units (app/accountunits)
 - {method: get, path: /api/auth/me/unit-preference, reads: [data.unitPreference]}
 - {method: get, path: /api/auth/me/glucose-unit, reads: [data.glucoseUnit]}

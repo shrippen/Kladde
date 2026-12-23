@@ -8,6 +8,7 @@
 #include "medications.h"
 #include "modules.h"
 #include "packs.h"
+#include "sideeffects.h"
 #include "secretstore.h"
 #include "takes.h"
 
@@ -89,6 +90,7 @@ struct Fixture {
     Medications medications{&session, &cache, &modules, &outbox};
     Takes takes{&session, &cache, &outbox};
     Packs packs{&session, &cache, &outbox};
+    SideEffects sideEffects{&session, &cache, &outbox};
 
     // Waits for the next call of this kind and takes it out.
     Call next(const QByteArray &verb, const QString &path)

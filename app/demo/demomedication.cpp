@@ -36,6 +36,9 @@ QJsonValue DemoMedication::answer(const QByteArray &verb, const QString &route, 
     if (route.contains(QLatin1String("/inventory"))) {
         return supply(verb, route, request);
     }
+    if (route.contains(QLatin1String("/side-effects"))) {
+        return effects(verb, route, request);
+    }
     if (verb == "POST" && route.count(QLatin1Char('/')) == 2) { // /api/medications
         const QJsonObject added{{QStringLiteral("id"), QStringLiteral("added-%1").arg(m_list.size())}, {QStringLiteral("name"), request.value(QLatin1String("name"))},
                                 {QStringLiteral("amount"), request.value(QLatin1String("dose"))}, {QStringLiteral("as_needed"), request.value(QLatin1String("asNeeded"))}};
@@ -228,6 +231,27 @@ QJsonValue DemoMedication::supply(const QByteArray &verb, const QString &route, 
         packs.replace(i, changed);
     }
     return QJsonObject{{QStringLiteral("items"), packs}};
+}
+
+// None to begin with; those noted in the demo, the latest first.
+QJsonValue DemoMedication::effects(const QByteArray &verb, const QString &route, const QJsonObject &request)
+{
+    QJsonArray &effects = m_effects[route.section(QLatin1Char('/'), 3, 3)];
+    if (verb == "POST") {
+        QJsonObject added = request;
+        added.insert(QStringLiteral("id"), QStringLiteral("effect-%1").arg(++m_effectsNoted));
+        qsizetype place = 0;
+        while (place < effects.size() && effects.at(place)[QLatin1String("occurredAt")].toString() > added.value(QLatin1String("occurredAt")).toString()) {
+            ++place;
+        }
+        effects.insert(place, added);
+    }
+    for (qsizetype i = effects.size() - 1; i >= 0 && verb == "DELETE"; --i) {
+        if (effects.at(i)[QLatin1String("id")] == route.section(QLatin1Char('/'), 5)) {
+            effects.removeAt(i);
+        }
+    }
+    return QJsonObject{{QStringLiteral("items"), effects}};
 }
 
 QJsonArray DemoMedication::compliance() const

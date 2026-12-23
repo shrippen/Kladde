@@ -119,6 +119,16 @@ private Q_SLOTS:
         QCOMPARE(slot()[QLatin1String("state")].toString(), QStringLiteral("due"));
         QVERIFY(ask("GET", "/m/intake?limit=50")[QLatin1String("events")].toArray().isEmpty());
 
+        // Side effects: the latest first, until deleted.
+        const auto noted = [&ask] { return ask("GET", "/m/side-effects?limit=200")[QLatin1String("items")].toArray(); };
+        QVERIFY(noted().isEmpty());
+        ask("POST", "/m/side-effects", {{QStringLiteral("entry"), QStringLiteral("NAUSEA")}, {QStringLiteral("occurredAt"), at}});
+        ask("POST", "/m/side-effects", {{QStringLiteral("entry"), QStringLiteral("HEADACHE")}, {QStringLiteral("occurredAt"), dueAt}});
+        QCOMPARE(noted().size(), 2);
+        QCOMPARE(noted()[0][QLatin1String("entry")].toString(), QStringLiteral("NAUSEA"));
+        ask("DELETE", ("/m/side-effects/" + noted()[0][QLatin1String("id")].toString().toLatin1()).constData());
+        QCOMPARE(noted().size(), 1);
+
         // A changed medication stays changed.
         ask("PUT", "/m", {{QStringLiteral("active"), false}});
         QVERIFY(!ask("GET", "")[0][QLatin1String("active")].toBool(true));

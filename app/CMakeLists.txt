@@ -14,6 +14,8 @@ qt_add_executable(kladde
     medications.h medications.cpp
     takes.h takes.cpp
     packs.h packs.cpp
+    sideeffects.h sideeffects.cpp
+    symptoms.h symptoms.cpp
     moments.h moments.cpp
     pending.h pending.cpp
     errors.h errors.cpp
@@ -43,7 +45,7 @@ endif()
 # after changing a text, then translate in i18n/kladde_de.ts).
 file(GLOB kladde_qml CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/qml/*.qml ${CMAKE_CURRENT_SOURCE_DIR}/qml/*.js)
 qt_add_lupdate(kladde TS_FILES i18n/kladde_de.ts SOURCES
-    ${kladde_qml} account.cpp modules.cpp dashboard.cpp history.cpp arrangement.cpp entry.cpp entries.cpp medications.cpp takes.cpp packs.cpp moments.cpp errors.cpp syncbridge_none.cpp syncbridge_android.cpp NO_GLOBAL_TARGET OPTIONS -no-obsolete)
+    ${kladde_qml} account.cpp modules.cpp dashboard.cpp history.cpp arrangement.cpp entry.cpp entries.cpp medications.cpp takes.cpp packs.cpp sideeffects.cpp symptoms.cpp moments.cpp errors.cpp syncbridge_none.cpp syncbridge_android.cpp NO_GLOBAL_TARGET OPTIONS -no-obsolete)
 qt_add_lrelease(kladde TS_FILES i18n/kladde_de.ts QM_FILES_OUTPUT_VARIABLE kladde_qm NO_GLOBAL_TARGET)
 qt_add_resources(kladde kladde_i18n PREFIX /i18n BASE ${CMAKE_CURRENT_BINARY_DIR} FILES ${kladde_qm})
 
