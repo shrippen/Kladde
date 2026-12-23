@@ -422,6 +422,7 @@ QList<OutboxItem> Outbox::items() const
     QList<OutboxItem> out = m_items;
     const QString mine = account();
     for (OutboxItem &item : out) {
+        item.ours = item.signIn == m_signIn || (!mine.isEmpty() && item.account == mine);
         if (item.account.isEmpty() && item.signIn != m_signIn) {
             item.state = State::Unassigned;
         } else if (!mine.isEmpty() && !item.account.isEmpty() && item.account != mine) {

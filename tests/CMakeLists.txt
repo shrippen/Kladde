@@ -22,11 +22,14 @@ if(KLADDE_APP)
     target_link_libraries(test_entry PRIVATE kladde-core Qt6::Test)
     add_test(NAME test_entry COMMAND test_entry)
 
-    qt_add_executable(test_modules test_modules.cpp ${app}/modules.cpp ${app}/dashboard.cpp ${app}/arrangement.cpp ${app}/history.cpp
-        ${app}/entry.cpp ${app}/pending.cpp ${app}/errors.cpp)
-    target_include_directories(test_modules PRIVATE ${app})
-    target_link_libraries(test_modules PRIVATE kladde-core Qt6::Test)
-    add_test(NAME test_modules COMMAND test_modules)
+    # Every model of the app, with a server the test answers for.
+    foreach(name test_modules test_pending)
+        qt_add_executable(${name} ${name}.cpp appfixture.h ${app}/modules.cpp ${app}/dashboard.cpp ${app}/arrangement.cpp
+            ${app}/history.cpp ${app}/entry.cpp ${app}/pending.cpp ${app}/errors.cpp)
+        target_include_directories(${name} PRIVATE ${app})
+        target_link_libraries(${name} PRIVATE kladde-core Qt6::Test)
+        add_test(NAME ${name} COMMAND ${name})
+    endforeach()
 
     qt_add_executable(test_syncbridge test_syncbridge.cpp syncbridge_fake.h syncbridge_fake.cpp ${app}/syncbridge.cpp)
     target_include_directories(test_syncbridge PRIVATE ${app})

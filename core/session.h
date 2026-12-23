@@ -92,6 +92,8 @@ Q_SIGNALS:
     void stateChanged();
     // isOpen became true.
     void opened();
+    // restore() found no sign-in; not where the keychain only did not answer.
+    void foundNobody();
     // The refresh token was refused: the user has to sign in again.
     void signedOutByServer();
     // The user signed out (logout), after generationChanged.

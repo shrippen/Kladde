@@ -43,7 +43,7 @@ QJsonObject Entered::toJson() const
             {AtKey, at.toUTC().toString(Qt::ISODateWithMs)}};
 }
 
-QList<Pending::Value> Pending::values() const
+QList<Pending::Value> Pending::values(quint64 asked) const
 {
     QList<Value> out;
     const auto take = [&out](const OutboxItem &item, State state) {
@@ -53,12 +53,15 @@ QList<Pending::Value> Pending::values() const
         }
     };
 
-    for (const OutboxItem &item : m_sent) {
-        take(item, State::Sent);
+    for (const Sent &sent : m_sent) {
+        if (sent.at > asked) {
+            take(sent.item, State::Sent);
+        }
     }
     const QList<OutboxItem> items = m_outbox->items();
     for (const OutboxItem &item : items) {
-        if (item.state == OutboxItem::State::Waiting || item.state == OutboxItem::State::Sending) {
+        const bool goes = item.state == OutboxItem::State::Waiting || item.state == OutboxItem::State::Sending;
+        if (goes && item.ours) {
             take(item, State::Waits);
         }
     }

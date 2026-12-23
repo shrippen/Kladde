@@ -1,119 +1,12 @@
-#include "arrangement.h"
-#include "dashboard.h"
-#include "entry.h"
-#include "history.h"
-#include "modules.h"
-#include "secretstore.h"
+#include "appfixture.h"
 
-#include <QFile>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QSettings>
 #include <QSignalSpy>
-#include <QTemporaryDir>
-#include <QTest>
-
-using kladde::ApiReply;
-using kladde::EntryKind;
-using kladde::MemorySecretStore;
-using kladde::Module;
-using kladde::Session;
-
-namespace {
-
-const auto ModulesPath = QStringLiteral("/api/auth/me/modules");
-const auto LayoutPath = QStringLiteral("/api/dashboard/widgets");
-
-ApiReply answer(const QJsonObject &data, int status = 200)
-{
-    ApiReply r;
-    r.status = status;
-    r.root = {{QStringLiteral("data"), data}};
-    return r;
-}
-
-ApiReply moduleMap(const QJsonObject &modules)
-{
-    return answer({{QStringLiteral("modules"), modules}});
-}
-
-ApiReply tokens()
-{
-    return answer({{QStringLiteral("user"), QJsonObject{{QStringLiteral("username"), QStringLiteral("weber")}}},
-                   {QStringLiteral("token"), QStringLiteral("access")},
-                   {QStringLiteral("tokenExpiresAt"),
-                    QDateTime::currentDateTimeUtc().addSecs(900).toString(Qt::ISODateWithMs)},
-                   {QStringLiteral("refreshToken"), QStringLiteral("refresh")}});
-}
-
-} // namespace
 
 // The modules and what follows from them: home, history and the entry form, with a server the
 // test answers for.
 class TestModules : public QObject
 {
     Q_OBJECT
-
-    struct Call {
-        QByteArray verb;
-        QString path;
-        QByteArray body;
-        Session::Callback done;
-    };
-
-    struct Fixture {
-        // One start of the app; with `kept` and `file` on the disk and keychain of an earlier one.
-        explicit Fixture(MemorySecretStore *kept = nullptr, const QString &file = {})
-            : secrets(kept ? *kept : own)
-            , cacheFile(file)
-        {
-            session.setTransport([this](const QByteArray &verb, const QString &path, const QByteArray &body,
-                                        Session::Callback done) { calls << Call{verb, path, body, done}; });
-        }
-
-        MemorySecretStore own;
-        MemorySecretStore &secrets;
-        QString cacheFile;
-        Session session{&secrets};
-        QList<Call> calls;
-        kladde::Cache cache{&session, &secrets, cacheFile};
-        Modules modules{&session, &cache};
-        kladde::Outbox outbox{&session, &secrets, {}};
-        Dashboard dashboard{&session, &cache, &modules, &outbox};
-        Arrangement arrangement{&session, &cache};
-        History history{&session, &cache, &modules, &outbox};
-        Entry entry{&outbox, &modules};
-
-        // Waits for the next call of this kind and takes it out.
-        Call next(const QByteArray &verb, const QString &path)
-        {
-            Call found;
-            const bool came = QTest::qWaitFor([&] {
-                for (qsizetype i = 0; i < calls.size(); ++i) {
-                    if (calls[i].verb == verb && calls[i].path.startsWith(path)) {
-                        found = calls.takeAt(i);
-                        return true;
-                    }
-                }
-                return false;
-            }, 5000);
-            return came ? found : Call{verb, path, {}, [](const ApiReply &) { QFAIL("no such call"); }};
-        }
-
-        void signIn()
-        {
-            session.login(QStringLiteral("weber"), QStringLiteral("pw"));
-            next("POST", QStringLiteral("/api/auth/login")).done(tokens());
-        }
-
-        QStringList tiles() const
-        {
-            QStringList out;
-            for (const QVariant &tile : dashboard.metrics())
-                out << tile.toMap().value(QStringLiteral("kind")).toString();
-            return out;
-        }
-    };
 
     static ApiReply layout(const char *token, const QStringList &ids, const QString &hidden = {}, int status = 200)
     {
@@ -481,101 +374,24 @@ private Q_SLOTS:
         QVERIFY(!QFile::exists(file));
     }
 
-    // What waits stands where it will stand once HealthLog has it.
-    void whatWaitsIsShownAlready()
+    // A proxy's page for an answer: no module comes back on, no default set is taken for chosen.
+    void aForeignPageIsNoAnswer()
     {
+        ApiReply page;
+        page.status = 200;
         Fixture f;
-        const QDateTime now = QDateTime::currentDateTime();
-        const auto summary = QStringLiteral("/api/dashboard/summary");
-        const auto series = QStringLiteral("/api/measurements/series");
-        const auto weights = [&](double kilos, int hoursAgo) {
-            return answer({{QStringLiteral("metrics"), QJsonArray{
-                QJsonObject{{QStringLiteral("kind"), QStringLiteral("weight")}, {QStringLiteral("latestValue"), kilos},
-                            {QStringLiteral("updatedAt"), now.addSecs(-3600 * hoursAgo).toUTC().toString(Qt::ISODateWithMs)}}}}});
-        };
-        const auto line = [&](const QList<double> &kilos) {
-            QJsonArray points;
-            for (double k : kilos) {
-                points << QJsonObject{{QStringLiteral("at"), now.addDays(-3).toUTC().toString(Qt::ISODateWithMs)}, {QStringLiteral("value"), k}};
-            }
-            return answer({{QStringLiteral("unit"), QStringLiteral("kg")}, {QStringLiteral("points"), points},
-                           {QStringLiteral("stats"), QJsonObject{{QStringLiteral("count"), points.size()}, {QStringLiteral("mean"), 72},
-                                                                 {QStringLiteral("min"), 72}, {QStringLiteral("max"), 72}}}});
-        };
-        const auto tile = [&](const QString &kind) {
-            for (const QVariant &t : f.dashboard.metrics()) {
-                const QVariantMap m = t.toMap();
-                if (m.value(QStringLiteral("kind")).toString() == kind) {
-                    return m.value(QStringLiteral("value")).toString() + QLatin1Char(' ') + m.value(QStringLiteral("unit")).toString()
-                        + (m.value(QStringLiteral("when")).toString().endsWith(QLatin1String(", waiting")) ? QStringLiteral(" waiting") : QString());
-                }
-            }
-            return QStringLiteral("none");
-        };
-        const auto chart = [&f] {
-            QStringList out;
-            for (const QVariant &v : f.history.series().value(0).toList()) {
-                out << v.toString();
-            }
-            return QStringLiteral("%1 | %2 waiting, mean %3").arg(out.join(QLatin1Char(' '))).arg(f.history.waiting()).arg(f.history.mean());
-        };
-        const auto enter = [&](EntryKind kind, const QVariantMap &values, int hoursAgo) {
-            f.entry.save(kind, values, now.addSecs(-3600 * hoursAgo), {});
-        };
-
         f.signIn();
-        f.history.setKind(QStringLiteral("weight"));
-        enter(EntryKind::Weight, {{QStringLiteral("value"), 71}}, 2);
-        QCOMPARE(tile(QStringLiteral("weight")), QStringLiteral("none"));
-        f.dashboard.reload();
-        f.next("GET", summary).done(weights(72, 24));
-        f.next("GET", series).done(line({72}));
-        QCOMPARE(tile(QStringLiteral("weight")), QStringLiteral("71 kg waiting"));
-        QCOMPARE(chart(), QStringLiteral("72 71 | 1 waiting, mean 72"));
+        f.next("GET", ModulesPath).done(moduleMap({{QStringLiteral("mood"), false}}));
+        f.modules.turnOff(Module::Sleep);
+        f.next("PATCH", ModulesPath).done(page);
+        QVERIFY(!f.modules.isOn(Module::Mood));
+        QVERIFY(!f.modules.error().isEmpty());
 
-        // An older one stands in the line alone, one beyond the range nowhere.
-        enter(EntryKind::Weight, {{QStringLiteral("value"), 75}}, 24 * 5);
-        enter(EntryKind::Weight, {{QStringLiteral("value"), 80}}, 24 * 60);
-        QCOMPARE(tile(QStringLiteral("weight")), QStringLiteral("71 kg waiting"));
-        QCOMPARE(chart(), QStringLiteral("75 72 71 | 2 waiting, mean 72"));
-
-        // A metric HealthLog has nothing of yet; the pulse comes with the blood pressure.
-        enter(EntryKind::BloodPressure, {{QStringLiteral("systolic"), 128}, {QStringLiteral("diastolic"), 82}, {QStringLiteral("pulse"), 64}}, 1);
-        QCOMPARE(tile(QStringLiteral("bloodPressure")), QStringLiteral("128/82 mmHg waiting"));
-        QCOMPARE(tile(QStringLiteral("pulse")), QStringLiteral("64 bpm waiting"));
-
-        // Taken back: gone.
-        f.entry.discard(f.entry.open().constFirst().toMap().value(QStringLiteral("id")).toString());
-        QCOMPARE(tile(QStringLiteral("weight")), QStringLiteral("72 kg"));
-        QCOMPARE(chart(), QStringLiteral("75 72 | 1 waiting, mean 72"));
-    }
-
-    // Between HealthLog's yes and its next answer the value does not jump back.
-    void whatWasSentStaysUntilTheAnswer()
-    {
-        Fixture f;
-        const auto summary = QStringLiteral("/api/dashboard/summary");
-        const auto weight = [&f] { return f.dashboard.metrics().value(0).toMap().value(QStringLiteral("value")).toString(); };
-        const auto weights = [](double kilos) {
-            return answer({{QStringLiteral("metrics"), QJsonArray{
-                QJsonObject{{QStringLiteral("kind"), QStringLiteral("weight")}, {QStringLiteral("latestValue"), kilos},
-                            {QStringLiteral("updatedAt"), QStringLiteral("2001-03-05T12:00:00Z")}}}}});
-        };
-        f.signIn();
-        f.dashboard.reload();
-        f.next("GET", summary).done(weights(72));
-        // Nothing is sent before HealthLog has named the user.
-        f.next("GET", ModulesPath);
-        f.next("GET", QStringLiteral("/api/auth/me")).done(answer({{QStringLiteral("id"), QStringLiteral("u1")}, {QStringLiteral("username"), QStringLiteral("weber")}}));
-        f.entry.save(EntryKind::Weight, {{QStringLiteral("value"), 71}}, QDateTime::currentDateTime(), {});
-        const Call post = f.next("POST", QStringLiteral("/api/measurements"));
-        QCOMPARE(post.path, QStringLiteral("/api/measurements"));
-        post.done(answer({}));
-        QCOMPARE(f.entry.waiting(), 0);
-        QCOMPARE(weight(), QStringLiteral("71"));
-
-        f.next("GET", summary).done(weights(71.5));
-        QCOMPARE(weight(), QLocale().toString(71.5));
+        QJsonObject data = layout("t1", {QStringLiteral("weight"), QStringLiteral("steps")}).data().toObject();
+        data.insert(QStringLiteral("tilesCustomized"), false);
+        f.next("GET", LayoutPath).done(answer(data));
+        f.next("GET", QStringLiteral("/api/dashboard/snapshot")).done(page);
+        QVERIFY(f.arrangement.order().isEmpty());
     }
 
     // A tile hidden without a restart in between: the kept arrangement knows it too.

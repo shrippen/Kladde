@@ -65,7 +65,7 @@ Dashboard::Dashboard(kladde::Session *session, kladde::Cache *cache, const Modul
     // under way for them is dropped.
     connect(session, &kladde::Session::generationChanged, this, [this] {
         ++m_request;
-        m_pending.answered();
+        m_pending.clear();
         m_metrics.clear();
         m_loadedAt = {};
         m_error.clear();
@@ -107,7 +107,7 @@ QVariantList Dashboard::metrics() const
     QVariantList tiles = m_metrics;
     // Before HealthLog has said anything, one value alone would pass for all there is.
     if (m_loadedAt.isValid()) {
-        const QList<Pending::Value> pending = m_pending.values();
+        const QList<Pending::Value> pending = m_pending.values(m_asked);
         for (const Pending::Value &entered : pending) {
             show(entered, tiles);
         }
@@ -160,11 +160,9 @@ void Dashboard::fetch()
         if (!kept) {
             m_loading = false;
             m_error = a.reply.ok() ? QString() : Errors::describe(a.reply);
-            if (a.reply.ok()) {
-                m_pending.answered();
-            }
         }
         if (a.reply.ok()) {
+            m_asked = a.asked;
             m_loadedAt = kept ? a.keptAt : m_clock();
             take(a.reply.data().toObject());
         }

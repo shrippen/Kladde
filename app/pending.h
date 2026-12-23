@@ -1,6 +1,7 @@
 #pragma once
 
 #include "api.h"
+#include "cache.h"
 #include "outbox.h"
 
 #include <QDateTime>
@@ -41,14 +42,19 @@ public:
     {
     }
 
-    // Oldest first. Not what HealthLog refused, nor another account's.
-    QList<Value> values() const;
-    // In HealthLog, while the values on screen are older.
-    void sent(const kladde::OutboxItem &item) { m_sent << item; }
-    // Those on screen are new.
-    void answered() { m_sent.clear(); }
+    // What an answer asked for at the moment `asked` (Cache) cannot know, oldest first. Not what HealthLog
+    // refused, nor another account's.
+    QList<Value> values(quint64 asked) const;
+    void sent(const kladde::OutboxItem &item) { m_sent << Sent{item, kladde::Cache::moment()}; }
+    // Another user.
+    void clear() { m_sent.clear(); }
 
 private:
+    struct Sent {
+        kladde::OutboxItem item;
+        quint64 at;
+    };
+
     const kladde::Outbox *m_outbox;
-    QList<kladde::OutboxItem> m_sent;
+    QList<Sent> m_sent;
 };

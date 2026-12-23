@@ -114,6 +114,20 @@ private Q_SLOTS:
         QCOMPARE(next.got, QStringList{QStringLiteral("failed")});
     }
 
+    // The keychain does not answer right now: the sign-in is still in it, and so is the key.
+    void aSilentKeychainCostsNothing()
+    {
+        MoodySecretStore secrets;
+        App first(&secrets, m_file);
+        first.ask();
+        first.answer(answered(72));
+        secrets.silent = true;
+        App next(&secrets, m_file);
+        next.session.restore();
+        QTRY_COMPARE(next.session.state(), Session::State::SignedOut);
+        QVERIFY(QFile::exists(m_file));
+    }
+
     // The server refuses the sign-in while an answer is still under way.
     void aLateAnswerIsNotKept()
     {

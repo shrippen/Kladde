@@ -35,7 +35,7 @@ History::History(kladde::Session *session, kladde::Cache *cache, const Modules *
     // is dropped (a new request number).
     connect(session, &kladde::Session::generationChanged, this, [this] {
         ++m_request;
-        m_pending.answered();
+        m_pending.clear();
         m_loading = false;
         m_loadedAt = {};
         m_error.clear();
@@ -106,11 +106,9 @@ void History::reload()
         if (!kept) {
             m_loading = false;
             m_error = a.reply.ok() ? QString() : Errors::describe(a.reply);
-            if (a.reply.ok()) {
-                m_pending.answered();
-            }
         }
         if (a.reply.ok()) {
+            m_asked = a.asked;
             m_kept = kept;
             m_loadedAt = kept ? a.keptAt : QDateTime::currentDateTimeUtc();
             m_answer = kladde::parseSeries(a.reply.data().toObject());
@@ -130,10 +128,10 @@ QString History::error() const
 
 void History::sent(const kladde::OutboxItem &item)
 {
+    m_pending.sent(item);
     const Entered entered = Entered::fromJson(item.about);
     const QList<kladde::MetricValue> metrics = kladde::metricValues(entered.kind, entered.values);
     if (std::any_of(metrics.begin(), metrics.end(), [this](const kladde::MetricValue &m) { return m.kind == m_kind; })) {
-        m_pending.sent(item);
         reload();
     }
 }
@@ -142,9 +140,13 @@ QList<kladde::SeriesPoint> History::waitingPoints() const
 {
     const QDateTime from = QDateTime::currentDateTime().addDays(-m_days);
     QList<kladde::SeriesPoint> out;
-    const QList<Pending::Value> pending = m_pending.values();
+    const QList<Pending::Value> pending = m_pending.values(m_asked);
     for (const Pending::Value &v : pending) {
-        if (v.metric.kind == m_kind && v.at >= from) {
+        // Its yes got lost: it waits and is in the answer all the same.
+        const bool known = std::any_of(m_answer.points.begin(), m_answer.points.end(), [&v](const kladde::SeriesPoint &p) {
+            return p.at == v.at && p.value == v.metric.value;
+        });
+        if (v.metric.kind == m_kind && v.at >= from && !known) {
             kladde::SeriesPoint p;
             p.at = v.at;
             p.value = v.metric.value;

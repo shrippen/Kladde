@@ -56,6 +56,7 @@ private:
     kladde::Cache *m_cache;
     const Modules *m_modules;
     QVariantList m_metrics; // all the server sent
+    quint64 m_asked = 0; // for them
     QDateTime m_loadedAt; // when the server sent them; invalid: nothing loaded
     std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTime(); };
     Pending m_pending;

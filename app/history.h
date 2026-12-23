@@ -81,6 +81,7 @@ private:
     QString m_kind = QStringLiteral("steps");
     int m_days = 30;
     int m_request = 0;
+    quint64 m_asked = 0; // for what is shown
     bool m_kept = false; // of an earlier answer
     QDateTime m_loadedAt; // when the server sent what is shown; invalid: nothing of this range
     kladde::Series m_answer; // HealthLog's own

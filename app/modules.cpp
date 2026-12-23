@@ -71,7 +71,8 @@ void Modules::set(kladde::Module module, kladde::ModuleState state)
         return;
     m_busy = true;
     Q_EMIT changed();
-    m_session->patch(Path, kladde::moduleBody(module, state), [=, this, request = ++m_request](const ApiReply &r) {
+    m_session->patch(Path, kladde::moduleBody(module, state), [=, this, request = ++m_request](const ApiReply &reply) {
+        const ApiReply r = reply.trusted();
         if (request != m_request)
             return;
         m_busy = false;
