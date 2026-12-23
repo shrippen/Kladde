@@ -12,7 +12,6 @@ import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
-import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Mass
 import androidx.health.connect.client.units.Pressure
@@ -64,9 +63,8 @@ abstract class CorrectionsTest {
 
     /** [record] as written by [app] (Health Connect sets that itself), last at [modified]. */
     private fun <T : Record> by(app: String, record: T, modified: String = "01T00:00"): T {
-        fun put(field: String, value: Any) = Metadata::class.java.getDeclaredField(field).apply { isAccessible = true }.set(record.metadata, value)
-        put("dataOrigin", DataOrigin(app))
-        put("lastModifiedTime", at(modified))
+        FixtureRecords.withOrigin(record.metadata, app)
+        Metadata::class.java.getDeclaredField("lastModifiedTime").apply { isAccessible = true }.set(record.metadata, at(modified))
         return record
     }
 
