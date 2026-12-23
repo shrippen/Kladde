@@ -50,6 +50,7 @@ Account::Account(kladde::SecretStore *secrets, SyncBridge *sync, QObject *parent
     connect(&m_session, &Session::signedOutByServer, m_sync, &SyncBridge::forget);
     // What the check asked with the ended session failed with it.
     connect(&m_session, &Session::signedOutByServer, this, &Account::checkServer);
+    connect(&m_session, &Session::loggedOut, this, &Account::checkServer);
 
     if (BrowserCallback) {
         QDesktopServices::setUrlHandler(CallbackScheme, this, "finishInBrowser");
