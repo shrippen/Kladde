@@ -186,7 +186,7 @@ private:
     QByteArray m_signIn;
     QSet<QByteArray> m_passed; // tried in this run, wait for the next
     bool m_sending = false;
-    qsizetype m_unsure = 0; // as last told
+    QSet<QByteArray> m_unsure; // as last told
     QTimer m_retry{this};
     // The pause of a keychain that did not answer; apart from the server's.
     QTimer m_askAgain{this};

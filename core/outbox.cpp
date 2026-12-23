@@ -527,7 +527,12 @@ void Outbox::flush()
 
 void Outbox::tellUnsure()
 {
-    const qsizetype unsure = std::count_if(m_items.begin(), m_items.end(), [this](const OutboxItem &i) { return isUnsure(i); });
+    QSet<QByteArray> unsure;
+    for (const OutboxItem &item : std::as_const(m_items)) {
+        if (isUnsure(item)) {
+            unsure << item.id;
+        }
+    }
     if (std::exchange(m_unsure, unsure) != unsure) {
         Q_EMIT changed();
     }

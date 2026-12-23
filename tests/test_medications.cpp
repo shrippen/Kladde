@@ -481,6 +481,38 @@ private Q_SLOTS:
         QVERIFY(f.outbox.items().isEmpty());
     }
 
+    // One discarded and the next one unsure: as many as before, and still to be told.
+    void theNextLostAnswerIsAskedAboutToo()
+    {
+        Fixture f;
+        QDateTime now = m_dose;
+        f.outbox.setClock([&now] { return now; });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        load(f);
+        const QString path = QStringLiteral("/api/medications");
+        const auto add = [&f](const char *name) {
+            return f.medications.add({{QStringLiteral("name"), QLatin1String(name)}, {QStringLiteral("amount"), QStringLiteral("5 mg")},
+                                      {QStringLiteral("rhythm"), int(kladde::Rhythm::AsNeeded)}, {QStringLiteral("firstDay"), QDate(2001, 3, 5).startOfDay()}});
+        };
+        QVERIFY(add("A"));
+        f.next("POST", path).done(answer({}, 504));
+        now = now.addSecs(12 * 3600);
+        QVERIFY(add("B"));
+        f.next("POST", path).done(answer({}, 504)); // A once more
+        f.next("POST", path).done(answer({}, 504));
+        now = now.addSecs(12 * 3600);
+        f.outbox.resume();
+        f.next("POST", path).done(answer({}, 504));
+        f.outbox.discard(f.outbox.items().constFirst().id);
+
+        now = now.addSecs(12 * 3600);
+        QSignalSpy told(&f.outbox, &kladde::Outbox::changed);
+        f.outbox.resume();
+        QCOMPARE(f.outbox.items().constFirst().state, kladde::OutboxItem::State::Unsure);
+        QCOMPARE(told.size(), 1);
+    }
+
     // What the form holds goes in one call; a form without a change saves nothing.
     void aMedicationIsEdited()
     {
