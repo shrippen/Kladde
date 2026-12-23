@@ -38,7 +38,11 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
         var dropped: String? = null
 
         while (true) {
-            val pending = store.next(now)
+            val pending = try {
+                store.next(now)
+            } catch (e: Exception) {
+                return Result(Outcome.STOPPED, uploaded, inserted, unreadable(e))
+            }
             if (pending == null) {
                 return if (store.pendingCount() == 0) {
                     Result(Outcome.EMPTY, uploaded, inserted, dropped)
@@ -84,6 +88,10 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
         }
     }
 
+    /** Why the queue cannot be read, for the user. Any other error is not the queue's. */
+    private fun unreadable(e: Exception): String =
+        if (e is QueueLostException) QUEUE_LOST else keystoreError(e) ?: throw e
+
     private fun post(batch: Batch): Response = try {
         transport.postBatch(batch.target, batch.body, batch.key)
     } catch (e: IOException) {
@@ -104,6 +112,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
         val LAST_RETRY: Duration = Duration.ofHours(6)
 
         const val WAITING = "upload waiting for retry"
+        const val QUEUE_LOST = "Android Keystore: the key of the queue is gone, the next run reads everything again"
 
         /** Indices of entries a 200 reports as `failed`: retryable on the server's side. */
         fun failedEntries(body: String): Set<Int> {

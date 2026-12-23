@@ -140,8 +140,9 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
        den OpenAPI-Vertrag (NF-07). Fähigkeiten (`features`) liest die erste Funktion, die eine
        neuere Version braucht.
        - [x] Vertragsprüfung in die CI (vom Eigentümer bestätigt, 22.12.2026).
-2. [ ] **Vorhandene Warteschlange verschlüsseln** (NF-02): Messwerte liegen heute im Klartext in
-       `kladde-sync.db`. Wartendes wird übernommen.
+2. [x] **Vorhandene Warteschlange verschlüsseln** (NF-02): Der Inhalt wartender Pakete in
+       `kladde-sync.db` ist verschlüsselt, der Schlüssel liegt im Android Keystore. Wartendes wird
+       übernommen; geht der Schlüssel verloren, liest der nächste Lauf neu.
 3. [ ] **Löschen und Korrigieren** (LF-12):
        - Einzelwerte und Schlaf: alte Id löschen, danach den neuen Stand mit neuer Id senden
          (Datensatz und Fassung). Tagessummen und Puls-Blöcke überschreiben unter derselben Id;
@@ -182,7 +183,8 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
 7. [ ] **Einträge ansehen, ändern, löschen, zurückholen** (LF-60) und **alle Arten von Hand** (LF-33).
 8. [ ] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
        Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.
-9. [ ] **Abnahme** 1 bis 4 auf dem Telefon, Demo-Welt, Screenshots, Release.
+9. [ ] **Abnahme** 1 bis 4 auf dem Telefon, Demo-Welt, Screenshots, Release; README und Landing
+       Page nennen HealthLog 1.50 statt 1.46.
 
 ### Bento (E8)
 

@@ -10,6 +10,9 @@ enum class Stream(val key: String) {
     SLEEP("sleep"),
 }
 
+/** The key of the queue is gone and with it what waited; every cursor starts over. */
+class QueueLostException : Exception()
+
 /** A batch waiting for upload. */
 class Pending(val batch: Batch, val attempts: Int)
 
@@ -29,7 +32,7 @@ interface QueueStore {
 
     /**
      * The oldest batch if it is due at [now], else null: the queue goes strictly in order,
-     * a newer day total must not overtake an older one in backoff.
+     * a newer day total must not overtake an older one in backoff. Throws [QueueLostException].
      */
     fun next(now: Instant): Pending?
 
