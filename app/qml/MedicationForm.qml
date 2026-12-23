@@ -14,9 +14,9 @@ QQC2.ScrollView {
 
     // It can go from the list while the form is open.
     readonly property var about: medications.list.find(m => m.id === medication) ?? null
-    // What was typed, and nothing else: the rest stays as HealthLog has it.
+    // What was typed, and nothing else: the rest stays as HealthLog has it. The plan goes whole.
     property var edits: ({})
-    readonly property var wanted: planFields.touched ? Object.assign({}, edits, { plan: planFields.entered }) : edits
+    readonly property var wanted: planFields.touched ? Object.assign({}, edits, { plan: planFields.entered, planWas: planFields.loaded }) : edits
     readonly property bool touched: Object.keys(wanted).length > 0
     // Asked anew with every edit and every answer.
     readonly property string fault: dayField.invalid ? qsTr("The last day is not a date.")
@@ -121,8 +121,8 @@ QQC2.ScrollView {
             font: KanteStyle.smallFont
             color: KanteStyle.mutedTextColor
             text: !planFields.visible ? qsTr("When it is taken is changed in HealthLog: this form cannot hold its plan.")
-                : form.about.since.length > 0 ? qsTr("The new plan counts from now on, the days before keep theirs. Its first day is %1.").arg(form.about.since)
-                : qsTr("The new plan counts from now on, the days before keep theirs.")
+                : form.about.since.length > 0 ? qsTr("A new plan counts as soon as HealthLog has it, the days before keep theirs. Its first day is %1.").arg(form.about.since)
+                : qsTr("A new plan counts as soon as HealthLog has it, the days before keep theirs.")
         }
         KanteSectionLabel {
             visible: dayField.visible

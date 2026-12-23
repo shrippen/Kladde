@@ -942,13 +942,13 @@
     </message>
     <message>
         <location filename="../qml/MedicationForm.qml" line="124"/>
-        <source>The new plan counts from now on, the days before keep theirs. Its first day is %1.</source>
-        <translation>Der neue Zeitplan gilt ab jetzt, die Tage davor behalten ihren. Erster Tag ist der %1.</translation>
+        <source>A new plan counts as soon as HealthLog has it, the days before keep theirs. Its first day is %1.</source>
+        <translation>Ein neuer Zeitplan gilt, sobald HealthLog ihn hat, die Tage davor behalten ihren. Erster Tag ist der %1.</translation>
     </message>
     <message>
         <location filename="../qml/MedicationForm.qml" line="125"/>
-        <source>The new plan counts from now on, the days before keep theirs.</source>
-        <translation>Der neue Zeitplan gilt ab jetzt, die Tage davor behalten ihren.</translation>
+        <source>A new plan counts as soon as HealthLog has it, the days before keep theirs.</source>
+        <translation>Ein neuer Zeitplan gilt, sobald HealthLog ihn hat, die Tage davor behalten ihren.</translation>
     </message>
     <message>
         <location filename="../qml/MedicationForm.qml" line="129"/>
@@ -990,19 +990,19 @@
 <context>
     <name>Medications</name>
     <message>
-        <location filename="../medications.cpp" line="317"/>
-        <location filename="../medications.cpp" line="352"/>
+        <location filename="../medications.cpp" line="342"/>
+        <location filename="../medications.cpp" line="377"/>
         <source>The name is missing.</source>
         <translation>Der Name fehlt.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="319"/>
-        <location filename="../medications.cpp" line="354"/>
+        <location filename="../medications.cpp" line="344"/>
+        <location filename="../medications.cpp" line="379"/>
         <source>The dose is missing.</source>
         <translation>Die Dosis fehlt.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="323"/>
+        <location filename="../medications.cpp" line="348"/>
         <source>The last day lies before the first one, %1.</source>
         <translation>Der letzte Tag liegt vor dem ersten, dem %1.</translation>
     </message>
@@ -1022,12 +1022,22 @@
         <translation>Eine Uhrzeit steht zweimal da.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="358"/>
+        <location filename="../medications.cpp" line="314"/>
+        <source>The plan was changed elsewhere in the meantime. Go back and open this form again.</source>
+        <translation>Der Zeitplan wurde inzwischen anderswo geändert. Geh zurück und öffne das Formular neu.</translation>
+    </message>
+    <message>
+        <location filename="../medications.cpp" line="325"/>
+        <source>The dose of %1 is still open. Record or skip it first: with this plan Kladde no longer shows it.</source>
+        <translation>Die Dosis von %1 ist noch offen. Trage sie zuerst ein oder lass sie aus: Mit diesem Zeitplan zeigt Kladde sie nicht mehr.</translation>
+    </message>
+    <message>
+        <location filename="../medications.cpp" line="383"/>
         <source>The first day is missing.</source>
         <translation>Der erste Tag fehlt.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="360"/>
+        <location filename="../medications.cpp" line="385"/>
         <source>The last day lies before the first one.</source>
         <translation>Der letzte Tag liegt vor dem ersten.</translation>
     </message>
@@ -1741,77 +1751,77 @@
         <translation>Bei Bedarf</translation>
     </message>
     <message>
-        <location filename="../qml/PlanFields.qml" line="38"/>
+        <location filename="../qml/PlanFields.qml" line="40"/>
         <source>One of the times is not a time.</source>
         <translation>Eine der Uhrzeiten ist keine.</translation>
     </message>
     <message>
-        <location filename="../qml/PlanFields.qml" line="92"/>
-        <location filename="../qml/PlanFields.qml" line="98"/>
+        <location filename="../qml/PlanFields.qml" line="95"/>
+        <location filename="../qml/PlanFields.qml" line="101"/>
         <source>How often</source>
         <translation>Wie oft</translation>
     </message>
     <message>
-        <location filename="../qml/PlanFields.qml" line="124"/>
-        <location filename="../qml/PlanFields.qml" line="131"/>
+        <location filename="../qml/PlanFields.qml" line="127"/>
+        <location filename="../qml/PlanFields.qml" line="134"/>
         <source>Every how many weeks</source>
         <translation>Alle wie viele Wochen</translation>
     </message>
     <message>
-        <location filename="../qml/PlanFields.qml" line="125"/>
+        <location filename="../qml/PlanFields.qml" line="128"/>
         <source>Counted from the week of the first day.</source>
         <translation>Gezählt ab der Woche des ersten Tags.</translation>
     </message>
     <message>
-        <location filename="../qml/PlanFields.qml" line="138"/>
-        <location filename="../qml/PlanFields.qml" line="146"/>
+        <location filename="../qml/PlanFields.qml" line="141"/>
+        <location filename="../qml/PlanFields.qml" line="149"/>
         <source>Days after the last dose</source>
         <translation>Tage nach der letzten Dosis</translation>
     </message>
     <message>
-        <location filename="../qml/PlanFields.qml" line="139"/>
+        <location filename="../qml/PlanFields.qml" line="142"/>
         <source>Taken late, the next one moves too. HealthLog&apos;s daily plan leaves such doses out: Kladde only names them, they are recorded in HealthLog.</source>
         <translation>Nimmst du sie später, rückt auch die nächste. HealthLogs Tagesplan lässt solche Dosen aus: Kladde nennt sie nur, eingetragen werden sie in HealthLog.</translation>
     </message>
     <message>
-        <location filename="../qml/PlanFields.qml" line="153"/>
-        <location filename="../qml/PlanFields.qml" line="160"/>
+        <location filename="../qml/PlanFields.qml" line="156"/>
+        <location filename="../qml/PlanFields.qml" line="163"/>
         <source>Weeks with doses</source>
         <translation>Wochen mit Dosen</translation>
     </message>
     <message>
-        <location filename="../qml/PlanFields.qml" line="154"/>
+        <location filename="../qml/PlanFields.qml" line="157"/>
         <source>From the first day on, every day.</source>
         <translation>Ab dem ersten Tag, täglich.</translation>
     </message>
     <message>
-        <location filename="../qml/PlanFields.qml" line="167"/>
-        <location filename="../qml/PlanFields.qml" line="174"/>
+        <location filename="../qml/PlanFields.qml" line="170"/>
+        <location filename="../qml/PlanFields.qml" line="177"/>
         <source>Weeks without</source>
         <translation>Wochen ohne</translation>
     </message>
     <message>
-        <location filename="../qml/PlanFields.qml" line="168"/>
+        <location filename="../qml/PlanFields.qml" line="171"/>
         <source>Then it starts again.</source>
         <translation>Danach geht es von vorn los.</translation>
     </message>
     <message>
-        <location filename="../qml/PlanFields.qml" line="182"/>
+        <location filename="../qml/PlanFields.qml" line="185"/>
         <source>At</source>
         <translation>Um</translation>
     </message>
     <message>
-        <location filename="../qml/PlanFields.qml" line="203"/>
+        <location filename="../qml/PlanFields.qml" line="206"/>
         <source>Time</source>
         <translation>Uhrzeit</translation>
     </message>
     <message>
-        <location filename="../qml/PlanFields.qml" line="210"/>
+        <location filename="../qml/PlanFields.qml" line="213"/>
         <source>Remove this time</source>
         <translation>Diese Uhrzeit entfernen</translation>
     </message>
     <message>
-        <location filename="../qml/PlanFields.qml" line="219"/>
+        <location filename="../qml/PlanFields.qml" line="222"/>
         <source>Another time</source>
         <translation>Weitere Uhrzeit</translation>
     </message>

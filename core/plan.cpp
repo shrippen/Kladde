@@ -11,6 +11,7 @@ namespace {
 
 // HealthLog keeps "every n weeks" a second time, for its older readers, and only up to this.
 constexpr int OldMostWeeks = 4;
+constexpr int MostWeeks = 52; // the form's; HealthLog's rules go further
 
 const auto AsNeededKey = QStringLiteral("asNeeded");
 const auto SchedulesKey = QStringLiteral("schedules");
@@ -76,7 +77,7 @@ bool readRule(const QString &rule, Plan &plan)
         return every == 1 && parts.isEmpty();
     }
     const QStringList by = parts.take(QStringLiteral("BYDAY")).split(QLatin1Char(','), Qt::SkipEmptyParts);
-    if (often != QLatin1String("WEEKLY") || every < 1 || by.isEmpty() || !parts.isEmpty()) {
+    if (often != QLatin1String("WEEKLY") || every < 1 || every > MostWeeks || by.isEmpty() || !parts.isEmpty()) {
         return false;
     }
     plan.rhythm = Rhythm::Weekly;

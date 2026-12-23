@@ -70,8 +70,8 @@ public:
     Q_INVOKABLE QString takenAs(const QString &id, const QString &slot, int hour, int minute) const;
     Q_INVOKABLE void skip(const QString &id, const QString &slot);
 
-    // What a form holds of it: name, amount, lastDay (null: no end), plan (as in `list`); what is
-    // missing stays as it is.
+    // What a form holds of it: name, amount, lastDay (null: no end), plan and planWas (as in
+    // `list`, now and when the form was opened); what is missing stays as it is.
     // False: not like this (editFault). Nothing changed is fine, and sends nothing.
     Q_INVOKABLE bool edit(const QString &id, const QVariantMap &edits);
     // Why not, for the reader; empty: nothing is wrong.
@@ -100,6 +100,8 @@ private:
     void change(const kladde::MedicationChange &wanted);
     static kladde::NewMedication newOf(const QVariantMap &entered);
     kladde::MedicationChange wanted(const QString &id, const QVariantMap &edits) const;
+    // Why it cannot have this plan now; empty: it can.
+    QString replanFault(const kladde::Medication &medication, const QVariantMap &edits) const;
     // When the user gave it another plan; invalid: its doses are HealthLog's.
     QDateTime replannedAt(const QString &id) const;
     // m_list anew, from the answer and what the user changed; settle() tells the page too.

@@ -29,6 +29,8 @@ ColumnLayout {
     // As of the last look at the fields.
     property bool readable: true
     onRhythmChanged: readable = true
+    // What load() was given.
+    property var loaded: undefined
     // The user changed something.
     property bool touched: false
     readonly property var entered: ({
@@ -41,6 +43,7 @@ ColumnLayout {
 
     // Shows this one, as medications.list has it.
     function load(plan) {
+        loaded = plan
         days = plan.days
         times = plan.times.length > 0 ? plan.times : ["08:00"]
         // The rest stays at what is offered.

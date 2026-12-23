@@ -4,6 +4,7 @@
 #include "modules.h"
 #include "moments.h"
 
+#include <QJsonValue>
 #include <QLocale>
 #include <QSet>
 #include <QUuid>
@@ -304,12 +305,38 @@ bool Medications::edit(const QString &id, const QVariantMap &edits)
     return true;
 }
 
+QString Medications::replanFault(const kladde::Medication &medication, const QVariantMap &edits) const
+{
+    const auto plan = edits.constFind(QStringLiteral("plan"));
+    if (plan == edits.cend()) {
+        return {};
+    }
+    // As JSON: a page gives lists and numbers back as other types.
+    if (QJsonValue::fromVariant(edits.value(QStringLiteral("planWas"))) != QJsonValue::fromVariant(shown(medication.plan))) {
+        return tr("The plan was changed elsewhere in the meantime. Go back and open this form again.");
+    }
+    if (medication.spaced || planOf(plan->toMap()).rhythm != kladde::Rhythm::Spaced) {
+        return {};
+    }
+    // Doses of such a plan are not among today's, and HealthLog does not say which are of the one before.
+    const QDateTime now = m_clock();
+    const QList<kladde::Dose> all = doses();
+    const auto open = std::find_if(all.begin(), all.end(), [&](const kladde::Dose &d) {
+        return d.medication == medication.id && d.at <= now && kladde::standsToday(d, now) && kladde::canRecord(d, now);
+    });
+    return open == all.end() ? QString() : tr("The dose of %1 is still open. Record or skip it first: with this plan Kladde no longer shows it.").arg(Moments::near(open->at, now));
+}
+
 QString Medications::editFault(const QString &id, const QVariantMap &edits) const
 {
     using Fault = kladde::MedicationChange::Fault;
     const kladde::Medication *m = find(id);
     if (!m) {
         return {};
+    }
+    const QString replan = replanFault(*m, edits);
+    if (!replan.isEmpty()) {
+        return replan;
     }
     const kladde::MedicationChange change = wanted(id, edits);
     switch (change.fault(*m)) {

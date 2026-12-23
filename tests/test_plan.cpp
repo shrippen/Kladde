@@ -106,6 +106,7 @@ private Q_SLOTS:
         QTest::addColumn<QByteArray>("plan");
         QTest::newRow("monthly") << QByteArray(R"("rrule": "FREQ=MONTHLY;BYMONTHDAY=1")");
         QTest::newRow("every other day") << QByteArray(R"("rrule": "FREQ=DAILY;INTERVAL=2")");
+        QTest::newRow("every sixty weeks") << QByteArray(R"("rrule": "FREQ=WEEKLY;INTERVAL=60;BYDAY=MO")");
         QTest::newRow("a number of times") << QByteArray(R"("rrule": "FREQ=WEEKLY;BYDAY=MO;COUNT=4")");
         QTest::newRow("weekly without a day") << QByteArray(R"("rrule": "FREQ=WEEKLY")");
         QTest::newRow("cyclic on weekdays") << QByteArray(R"("rrule": "FREQ=WEEKLY;BYDAY=MO", "scheduleType": "CYCLIC", "cyclicOnWeeks": 3, "cyclicOffWeeks": 1)");
