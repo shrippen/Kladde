@@ -341,7 +341,7 @@ private Q_SLOTS:
         }
         rows.sort();
         QCOMPARE(rows, QStringList({QStringLiteral("Ramipril | 5 mg"), QStringLiteral("Ramipril | 5 mg"),
-                                    QStringLiteral("Ramipril · 5 mg | Supply for 4 days, running low"), QStringLiteral("due"), QStringLiteral("missed")}));
+                                    QStringLiteral("Ramipril · 5 mg | next: today %1 · Supply for 4 days, running low").arg(QLocale().toString(noon.time(), QLocale::ShortFormat)), QStringLiteral("due"), QStringLiteral("missed")}));
     }
 
     void moreShowsTheAppOrder()

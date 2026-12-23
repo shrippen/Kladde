@@ -60,7 +60,8 @@
           data.*.compliance30.taken, data.*.compliance30.missed, data.*.compliance30.rate,
           data.*.complianceDisplay.currentDose.targetAt, data.*.complianceDisplay.currentDose.state,
           data.*.complianceDisplay.currentDose.takenLate, data.*.complianceDisplay.currentDose.dueAt,
-          data.*.complianceDisplay.currentDose.overdueSince, data.*.complianceDisplay.currentDose.missedAfter]
+          data.*.complianceDisplay.currentDose.overdueSince, data.*.complianceDisplay.currentDose.missedAfter,
+          data.*.complianceDisplay.currentDose.lateTakeCounts]
 
 # Units (app/accountunits)
 - {method: get, path: /api/auth/me/unit-preference, reads: [data.unitPreference]}

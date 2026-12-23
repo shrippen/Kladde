@@ -52,7 +52,13 @@ bool Medications::known() const
 
 QList<kladde::Dose> Medications::doses() const
 {
-    return kladde::joined(m_plan.doses, m_current.value_or(QList<kladde::Dose>()));
+    QList<kladde::Dose> out = kladde::joined(m_plan.doses, m_current.value_or(QList<kladde::Dose>()));
+    // A paused medication must not ask to be taken.
+    out.removeIf([this](const kladde::Dose &d) {
+        const kladde::Medication *m = find(d.medication);
+        return m && !m->active;
+    });
+    return out;
 }
 
 const kladde::Medication *Medications::find(const QString &id) const
