@@ -12,7 +12,10 @@ ColumnLayout {
     readonly property bool unsure: !medications.loading && !medications.known
                                    && (medications.list.length > 0 || medications.error.length > 0)
 
-    visible: medications.available && (medications.due.length > 0 || unsure)
+    // Due, but not in HealthLog's daily plan.
+    readonly property bool outside: medications.known && medications.outside.length > 0
+
+    visible: medications.available && (medications.due.length > 0 || outside || unsure)
     spacing: Kirigami.Units.smallSpacing
 
     KanteSectionLabel { text: qsTr("Due") }
@@ -30,5 +33,13 @@ ColumnLayout {
             Layout.fillWidth: true
             choice: due.choice
         }
+    }
+    QQC2.Label {
+        objectName: "outside"
+        Layout.fillWidth: true
+        visible: due.outside
+        wrapMode: Text.Wrap
+        color: KanteStyle.mutedTextColor
+        text: qsTr("Outside the daily plan, due by today: %1. See Medication.").arg(medications.outside.join(", "))
     }
 }

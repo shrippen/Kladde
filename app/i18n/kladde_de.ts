@@ -160,14 +160,19 @@
 <context>
     <name>DueList</name>
     <message>
-        <location filename="../qml/DueList.qml" line="18"/>
+        <location filename="../qml/DueList.qml" line="21"/>
         <source>Due</source>
         <translation>Steht an</translation>
     </message>
     <message>
-        <location filename="../qml/DueList.qml" line="24"/>
+        <location filename="../qml/DueList.qml" line="27"/>
         <source>Kladde does not have all of today&apos;s doses.</source>
         <translation>Kladde kennt nicht alle Dosen von heute.</translation>
+    </message>
+    <message>
+        <location filename="../qml/DueList.qml" line="43"/>
+        <source>Outside the daily plan, due by today: %1. See Medication.</source>
+        <translation>Außerhalb des Tagesplans, bis heute fällig: %1. Siehe Medikamente.</translation>
     </message>
 </context>
 <context>
@@ -908,26 +913,31 @@
     </message>
     <message>
         <location filename="../qml/MedicineView.qml" line="75"/>
-        <source>No dose planned today.</source>
-        <translation>Heute ist keine Dosis geplant.</translation>
-    </message>
-    <message>
-        <location filename="../qml/MedicineView.qml" line="75"/>
         <source>Kladde does not have all of today&apos;s doses.</source>
         <translation>Kladde kennt nicht alle Dosen von heute.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="89"/>
+        <location filename="../qml/MedicineView.qml" line="75"/>
+        <source>Nothing open in HealthLog&apos;s daily plan for today.</source>
+        <translation>In HealthLogs Tagesplan ist heute nichts offen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="92"/>
+        <source>Outside the daily plan, due by today: %1. See below.</source>
+        <translation>Außerhalb des Tagesplans, bis heute fällig: %1. Siehe unten.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="98"/>
         <source>Medication</source>
         <translation>Medikamente</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="103"/>
+        <location filename="../qml/MedicineView.qml" line="112"/>
         <source>last: %1</source>
         <translation>letzte: %1</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="128"/>
+        <location filename="../qml/MedicineView.qml" line="137"/>
         <source>Kladde shows the plan in HealthLog. It is no medical device and gives no advice on doses.</source>
         <translation>Kladde zeigt den Plan aus HealthLog. Es ist kein Medizinprodukt und rät nicht zu Dosen.</translation>
     </message>

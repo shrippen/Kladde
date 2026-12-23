@@ -72,7 +72,7 @@ QQC2.ScrollView {
             visible: medications.list.length > 0 && !medications.loading && (!medications.known || medications.today.length === 0)
             wrapMode: Text.Wrap
             color: KanteStyle.mutedTextColor
-            text: medications.known ? qsTr("No dose planned today.") : qsTr("Kladde does not have all of today's doses.")
+            text: medications.known ? qsTr("Nothing open in HealthLog's daily plan for today.") : qsTr("Kladde does not have all of today's doses.")
         }
         Repeater {
             model: medications.today
@@ -81,6 +81,15 @@ QQC2.ScrollView {
                 Layout.fillWidth: true
                 choice: view.choice
             }
+        }
+
+        QQC2.Label {
+            objectName: "outside"
+            Layout.fillWidth: true
+            visible: medications.known && medications.outside.length > 0
+            wrapMode: Text.Wrap
+            color: KanteStyle.mutedTextColor
+            text: qsTr("Outside the daily plan, due by today: %1. See below.").arg(medications.outside.join(", "))
         }
 
         KanteSectionLabel {
