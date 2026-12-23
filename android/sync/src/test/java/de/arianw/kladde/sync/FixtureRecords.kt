@@ -115,9 +115,10 @@ object FixtureRecords {
         return Read(records, buckets, skipped)
     }
 
-    /** Metadata as Health Connect hands it out: it sets the origin itself, so tests need reflection. */
-    fun metadata(id: String, app: String): Metadata {
-        val m = Metadata.manualEntryWithId(id)
+    fun metadata(id: String, app: String): Metadata = withOrigin(Metadata.manualEntryWithId(id), app)
+
+    /** [m] as written by [app]: Health Connect sets the origin itself, so tests need reflection. */
+    fun withOrigin(m: Metadata, app: String): Metadata {
         Metadata::class.java.getDeclaredField("dataOrigin").apply { isAccessible = true }.set(m, DataOrigin(app))
         return m
     }

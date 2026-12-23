@@ -1,7 +1,6 @@
 package de.arianw.kladde.sync
 
 import androidx.health.connect.client.records.SleepSessionRecord
-import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.records.metadata.Metadata
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -17,17 +16,9 @@ class SleepSourceTest {
     private fun night(id: String, app: String, from: String, to: String) = SleepSessionRecord(
         Instant.parse(from), null, Instant.parse(to), null,
         metadata = Metadata.autoRecordedWithId(id, androidx.health.connect.client.records.metadata.Device(type = 0)).let {
-            withOrigin(it, app)
+            FixtureRecords.withOrigin(it, app)
         },
     )
-
-    // Metadata's origin is set by Health Connect; the tests need one per app.
-    private fun withOrigin(m: Metadata, app: String): Metadata {
-        val field = Metadata::class.java.getDeclaredField("dataOrigin")
-        field.isAccessible = true
-        field.set(m, DataOrigin(app))
-        return m
-    }
 
     private val pebble = night("p", RecordSamples.PEBBLE_APP, "2026-10-31T22:00:00Z", "2026-11-01T05:00:00Z")
     private val phone = night("s", SleepSource.SLEEP_AS_ANDROID_APP, "2026-10-31T21:50:00Z", "2026-11-01T05:10:00Z")
