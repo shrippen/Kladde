@@ -109,10 +109,9 @@ class MapperTest {
         assertEquals(listOf(hr), DayWindow.keep(listOf(hr), setOf(LocalDate.of(2026, 10, 31)), zone))
         assertEquals(emptyList<Sample>(), DayWindow.keep(listOf(hr), setOf(LocalDate.of(2026, 11, 1)), zone))
         val (_, end) = DayWindow.bounds(LocalDate.of(2026, 10, 31), zone)
-        assertEquals(Instant.parse("2026-10-31T18:20:00Z"), DayWindow.readEnd(Kind.HEART_RATE, end))
-        assertEquals(end, DayWindow.readEnd(Kind.STEPS, end))
+        assertEquals(Instant.parse("2026-10-31T18:20:00Z"), DayWindow.readEnd(end))
         val berlin = DayWindow.bounds(LocalDate.of(2026, 10, 31), ZoneId.of("Europe/Berlin")).second
-        assertEquals(berlin, DayWindow.readEnd(Kind.HEART_RATE, berlin))
+        assertEquals(berlin, DayWindow.readEnd(berlin))
     }
 
 }

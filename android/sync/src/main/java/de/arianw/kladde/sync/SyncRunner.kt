@@ -12,6 +12,7 @@ import java.time.ZoneId
  *
  *   Health Connect ──read──▶ samples ──Mapper──▶ batches ──QueueStore──▶ Uploader ──▶ HealthLog
  *                     cursor ───────────────────────────────┘ (same transaction)
+ *                 ├──read──▶ sleep (SleepSource, own cursor) ──Mapper──▶ batches ─────┤
  *                 ├──read──▶ readings (ReadingSource, own cursor) ──Mapper──▶ batches ┤
  *                 └──read──▶ trainings (WorkoutSource, own cursor) ──▶ workout batches ┘
  */

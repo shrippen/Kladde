@@ -28,7 +28,7 @@ object Mapper {
     const val HEART_RATE_ID = "HKQuantityTypeIdentifierHeartRate"
     const val SLEEP_ID = "HKCategoryTypeIdentifierSleepAnalysis"
 
-    private const val BUCKET_MS = 10 * 60 * 1000L
+    internal const val BUCKET_MS = 10 * 60 * 1000L
     private const val MAX_EXTERNAL_ID = 120 // HealthLog's limit
     private const val UNIT_PER_MINUTE = "count/min"
 
@@ -38,7 +38,7 @@ object Mapper {
     class Result(val entries: List<JSONObject>, val skipped: List<String>)
 
     /** Kinds sent as one total per local day, with HealthKit identifier and unit. */
-    private val DAY_TOTALS: Map<Kind, Pair<String, String>> = mapOf(
+    internal val DAY_TOTALS: Map<Kind, Pair<String, String>> = mapOf(
         Kind.STEPS to (STEPS_ID to "count"),
         Kind.DISTANCE to (DISTANCE_ID to "m"),
         Kind.ACTIVE_ENERGY to (ACTIVE_ENERGY_ID to "kcal"),
@@ -79,7 +79,7 @@ object Mapper {
 
         for (s in samples) {
             when (s.kind) {
-                Kind.STEPS, Kind.DISTANCE, Kind.ACTIVE_ENERGY, Kind.FLIGHTS_CLIMBED -> {
+                in DAY_TOTALS.keys -> {
                     // A sample counts for the local day it starts on.
                     val day = s.start.atZone(zone).toLocalDate()
                     val days = totals.getValue(s.kind)
