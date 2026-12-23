@@ -33,7 +33,8 @@ app; where two saw the same night, the first in Kladde's order wins (Pebble app,
 - **Background sync** every 60 minutes (from 15 on), 30 days back on the first run, then only what changed;
   "Sync now" and "Read everything again" by hand.
 - **Queue:** what could not be sent waits and goes out later, strictly in order and without duplicates.
-- **Status:** last run, entries waiting, errors, a warning when a kind of data has been silent for two days.
+- **Status:** last run, entries waiting, errors, a warning when a kind of data has been silent for two days;
+  a notification when the sync stands still (if allowed).
 - **Home** (latest value and last seven days per metric), **History** (a week to a year, with scale, legend and figures),
   **Log** (every kind HealthLog takes by hand, the last used first). English and German.
 

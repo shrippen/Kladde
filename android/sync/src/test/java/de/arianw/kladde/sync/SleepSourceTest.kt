@@ -19,7 +19,7 @@ class SleepSourceTest {
     private fun night(id: String, app: String, from: String, to: String) = SleepSessionRecord(
         Instant.parse(from), null, Instant.parse(to), null,
         metadata = Metadata.autoRecordedWithId(id, androidx.health.connect.client.records.metadata.Device(type = 0)).let {
-            FixtureRecords.withOrigin(it, app)
+            withOrigin(it, app)
         },
     )
 
