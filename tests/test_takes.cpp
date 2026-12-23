@@ -169,6 +169,32 @@ private Q_SLOTS:
         QVERIFY(f.takes.remove(QStringLiteral("e1")));
     }
 
+    // Its answer was lost, and the list too: what it replaced must not go before HealthLog is asked.
+    void aLostCorrectionHoldsTheOthers()
+    {
+        Fixture f;
+        start(f, {event(QStringLiteral("e2"), m_dose.addSecs(3 * 3600), m_dose.addSecs(3 * 3600)), event(QStringLiteral("e1"), m_dose, {})});
+        QVERIFY(f.takes.change(QStringLiteral("e2"), m_dose.addSecs(600)));
+        const QString path = QStringLiteral("/api/medications/a/intake/e2");
+        f.next("PUT", path).done(ApiReply());
+        f.outbox.flush();
+        ApiReply gone;
+        gone.status = 404;
+        gone.root = {{QStringLiteral("data"), QJsonValue()}, {QStringLiteral("error"), QStringLiteral("Intake not found")}};
+        f.next("PUT", path).done(gone);
+        f.next("GET", m_path).done(ApiReply());
+        QVERIFY(f.takes.unsure());
+        QVERIFY(!f.takes.remove(QStringLiteral("e1")));
+
+        // Opened again, still without a connection.
+        f.takes.open(QStringLiteral("a"), QStringLiteral("Ramipril 5 mg"));
+        const Call asked = f.next("GET", m_path);
+        QVERIFY(f.takes.unsure());
+        asked.done(events({event(QStringLiteral("e1"), m_dose, m_dose.addSecs(600))}));
+        QVERIFY(!f.takes.unsure());
+        QVERIFY(f.takes.remove(QStringLiteral("e1")));
+    }
+
     // Taken hours before and pinned to its dose: it stays there, here and in HealthLog.
     void anEarlyTakeStaysPinned()
     {
@@ -193,6 +219,8 @@ private Q_SLOTS:
         Fixture f;
         start(f, {event(QStringLiteral("e1"), m_dose, {})});
         loadPlan(f);
+        QVERIFY(f.takes.keepsDose(QStringLiteral("e1"), m_dose.addSecs(2 * 3600)));
+        QVERIFY(!f.takes.keepsDose(QStringLiteral("e1"), m_dose.addSecs(-3600)));
         QVERIFY(f.takes.change(QStringLiteral("e1"), m_dose.addSecs(2 * 3600)));
         QCOMPARE(dose(f).value(QStringLiteral("state")).toInt(), int(DoseState::Taken));
         QVERIFY(!QJsonDocument::fromJson(f.next("PUT", m_event).body).object().contains(QStringLiteral("forceSlotInstant")));

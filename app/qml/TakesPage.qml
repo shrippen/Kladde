@@ -18,6 +18,8 @@ Kirigami.Page {
     // The time in the form can be saved; asked anew with every edit.
     property bool past: false
     property bool touched: false
+    // The dose of the plan stays the same with the time in the form.
+    property bool keeps: false
 
     // Another medication chosen beside this page (a wide window): its form goes.
     Connections {
@@ -34,6 +36,7 @@ Kirigami.Page {
     function edit(row) {
         time.show(row.at)
         past = takes.isPast(row.at)
+        keeps = takes.keepsDose(row.id, row.at)
         gone = false
         touched = false
         edited = row
@@ -158,13 +161,16 @@ Kirigami.Page {
                 onEdited: {
                     page.touched = true
                     page.past = takes.isPast(when())
+                    page.keeps = takes.keepsDose(page.edited.id, when())
                 }
             }
             QQC2.Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: KanteStyle.mutedTextColor
-                text: page.past ? qsTr("HealthLog looks which planned dose this time belongs to.") : qsTr("This time has not come yet.")
+                text: !page.past ? qsTr("This time has not come yet.")
+                    : page.keeps ? qsTr("It stays with its planned dose.")
+                    : qsTr("HealthLog looks which planned dose this time belongs to.")
             }
             KanteButton {
                 objectName: "save"
