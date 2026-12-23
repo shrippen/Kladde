@@ -166,7 +166,9 @@ private Q_SLOTS:
         log.modulesAnswer(answered({{QStringLiteral("unitPreference"), QStringLiteral("imperial")}}));
         const std::unique_ptr<QQuickItem> list(made(log.engine, "EntriesPage.qml"));
         QVERIFY(list);
+        log.modulesAnswer = {};
         log.entries.open(kladde::EntryKind::Waist);
+        QTRY_VERIFY(log.modulesAnswer);
         log.modulesAnswer(answered({{QStringLiteral("measurements"), QJsonArray{QJsonObject{
             {QStringLiteral("id"), QStringLiteral("kladde-test-1")}, {QStringLiteral("value"), 40},
             {QStringLiteral("measuredAt"), QStringLiteral("2001-03-05T06:30:00.000Z")}, {QStringLiteral("source"), QStringLiteral("MANUAL")}}}}}));
