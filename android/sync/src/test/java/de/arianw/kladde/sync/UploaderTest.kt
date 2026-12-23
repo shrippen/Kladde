@@ -8,7 +8,9 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.EOFException
 import java.io.IOException
+import java.security.cert.CertificateException
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -130,8 +132,13 @@ abstract class UploaderTest {
     fun aRefusedCertificateIsNoLostConnection() {
         val store = newStore()
         store.enqueue(Batches.make(entries(1), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
-        val refused = Uploader(store) { _, _, _ -> throw SSLHandshakeException("health.example.org: expired") }
+        fun handshake(cause: Exception) = SSLHandshakeException("health.example.org").apply { initCause(cause) }
+        val refused = Uploader(store) { _, _, _ -> throw handshake(CertificateException("expired")) }
         assertEquals("sync.certificate", refused.flush(now).error)
+
+        // The connection broke in the middle of the handshake: Java throws the same.
+        val broken = Uploader(store) { _, _, _ -> throw handshake(EOFException()) }
+        assertEquals("sync.offline", broken.flush(now.plus(Uploader.LAST_RETRY)).error)
     }
 
     @Test

@@ -2,17 +2,20 @@ package de.arianw.kladde.sync
 
 import org.json.JSONObject
 import java.io.IOException
+import java.security.cert.CertificateException
 import java.time.Duration
 import java.time.Instant
-import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.SSLPeerUnverifiedException
 
 /** One HTTP answer; status 0 means no answer (network down, timeout). */
 class Response(val status: Int, val body: String)
 
 /** No answer, and why: a code of [SyncError] in place of a body, never the exception's text (NF-12). */
-internal fun noAnswer(e: IOException) =
-    Response(0, if (e is SSLHandshakeException || e is SSLPeerUnverifiedException) SyncError.CERTIFICATE else SyncError.OFFLINE)
+internal fun noAnswer(e: IOException): Response {
+    // A handshake that merely broke off throws an SSLException too, without this cause.
+    val refused = e is SSLPeerUnverifiedException || generateSequence<Throwable>(e) { it.cause }.any { it is CertificateException }
+    return Response(0, if (refused) SyncError.CERTIFICATE else SyncError.OFFLINE)
+}
 
 /** Sends a batch to HealthLog. HttpTransport in the app, a fake in the tests. */
 fun interface Transport {

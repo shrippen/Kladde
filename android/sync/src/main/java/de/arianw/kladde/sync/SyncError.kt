@@ -8,7 +8,7 @@ package de.arianw.kladde.sync
 internal object SyncError {
     /** No detail: an IOException's text names the server (NF-12). */
     const val OFFLINE = "sync.offline"
-    /** The secure connection was refused: trying again does not help. */
+    /** The server's certificate was refused: trying again does not help. */
     const val CERTIFICATE = "sync.certificate"
     const val WAITING = "sync.waiting"
     const val QUEUE_LOST = "sync.queue_lost"
