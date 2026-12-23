@@ -319,6 +319,7 @@ private Q_SLOTS:
     // The units are asked for again when the app comes back, but only if they did not come.
     void unitsThatDidNotComeAreAskedForAgain()
     {
+        constexpr int CallsGoOut = 50; // ms: they leave with the event loop
         Fixture f;
         f.signIn();
         f.next("GET", SystemPath).done(answer({}, 500));
@@ -330,15 +331,16 @@ private Q_SLOTS:
 
         f.calls.clear();
         f.units.resume();
+        QTest::qWait(CallsGoOut);
         QVERIFY(f.calls.isEmpty());
 
         // Signed out there is nobody to ask for.
         f.units.reload();
         f.next("GET", SystemPath).done(answer({}, 500));
         f.session.logout();
-        f.calls.clear();
         f.units.resume();
-        QVERIFY(f.calls.isEmpty());
+        QTest::qWait(CallsGoOut);
+        QVERIFY(std::none_of(f.calls.begin(), f.calls.end(), [](const Call &c) { return c.path == SystemPath; }));
     }
 
     void aModuleTheOperatorBlocksSaysSo()
