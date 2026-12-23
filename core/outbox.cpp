@@ -608,7 +608,7 @@ bool Outbox::isHeld(const OutboxItem &item) const
             break;
         }
         const bool same = std::any_of(earlier.calls.begin(), earlier.calls.end(), [&places](const OutboxCall &c) { return places.contains(c.path); });
-        if (same && earlier.state == State::Waiting && earlier.account == item.account) {
+        if (same && earlier.state == State::Waiting && earlier.account == item.account && !isOld(earlier)) {
             return true;
         }
     }

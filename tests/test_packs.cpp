@@ -101,6 +101,39 @@ private Q_SLOTS:
         QCOMPARE(QJsonDocument::fromJson(f.next("PATCH", m_pack).body).object().value(QStringLiteral("unitsRemaining")).toInt(), 9);
     }
 
+    // Being sent when the pack was deleted, and never answered: once old, it does not hold that up.
+    void anOldCountHoldsNothingUp()
+    {
+        Fixture f;
+        QDateTime now = QDateTime::currentDateTimeUtc();
+        f.outbox.setClock([&now] { return now; });
+        start(f, {pack(QStringLiteral("p1"), 12)});
+        QVERIFY(f.packs.count(QStringLiteral("p1"), QStringLiteral("10")));
+        const Call sent = f.next("PATCH", m_pack);
+        QVERIFY(f.packs.remove(QStringLiteral("p1")));
+        ApiReply offline;
+        offline.neverSent = true;
+        sent.done(offline);
+        now = now.addSecs(11 * 60);
+        f.outbox.flush();
+        const auto deletes = [&f] { return std::any_of(f.calls.begin(), f.calls.end(), [](const Call &c) { return c.verb == "DELETE"; }); };
+        QTRY_VERIFY(deletes());
+    }
+
+    // The deletion taken back: the count before it still stands.
+    void aDeletionTakenBackKeepsTheCount()
+    {
+        Fixture f;
+        start(f, {pack(QStringLiteral("p1"), 12)});
+        ApiReply offline;
+        offline.neverSent = true;
+        QVERIFY(f.packs.count(QStringLiteral("p1"), QStringLiteral("10")));
+        f.next("PATCH", m_pack).done(offline);
+        QVERIFY(f.packs.remove(QStringLiteral("p1")));
+        f.entry.discard(f.entry.open().constLast().toMap().value(QStringLiteral("id")).toString());
+        QCOMPARE(f.packs.left(), QStringLiteral("10"));
+    }
+
     // The user says it still holds: it goes.
     void anOldCountCanBeSent()
     {

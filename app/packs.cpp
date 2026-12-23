@@ -222,11 +222,12 @@ bool Packs::remove(const QString &id)
 
 void Packs::queue(const PackChange &change)
 {
-    // An earlier count of the same pack says nothing any more, and an old one would hold this up.
+    // An earlier count of the same pack says nothing any more.
+    const bool counted = change.what == PackChange::What::Count;
     const QList<kladde::OutboxItem> items = m_outbox->items();
     for (const kladde::OutboxItem &item : items) {
         const auto earlier = EnteredPack::fromJson(item.about);
-        if (earlier && item.ours && !change.pack.isEmpty() && earlier->change.what == PackChange::What::Count && earlier->change.pack == change.pack) {
+        if (counted && earlier && item.ours && earlier->change.what == PackChange::What::Count && earlier->change.pack == change.pack) {
             m_outbox->discard(item.id);
         }
     }

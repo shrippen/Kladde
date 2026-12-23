@@ -168,7 +168,8 @@ private:
     // The clock alone makes an entry unsure or old: the pages hear of it here.
     void tellAged();
     void sendNext();
-    // An earlier write to the same place still waits: this one must not overtake it.
+    // An earlier write to the same place still waits: this one must not overtake it. Not an old
+    // one: it may never go.
     bool isHeld(const OutboxItem &item) const;
     // It may be in HealthLog, which no longer knows it again (OutboxCall::Known).
     bool isUnsure(const OutboxItem &item) const;
