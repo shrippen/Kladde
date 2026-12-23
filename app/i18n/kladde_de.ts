@@ -108,66 +108,66 @@
         <source>from another app</source>
         <translation>aus einer anderen App</translation>
     </message>
-    <message>
-        <location filename="../entries.cpp" line="251"/>
-        <source>This entry is no longer in the list. Nothing was changed; open it again.</source>
-        <translation>Dieser Eintrag steht nicht mehr in der Liste. Nichts wurde geändert; öffne ihn neu.</translation>
-    </message>
 </context>
 <context>
     <name>EntriesPage</name>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="37"/>
+        <location filename="../qml/EntriesPage.qml" line="40"/>
         <source>waits</source>
         <translation>wartet</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="65"/>
+        <location filename="../qml/EntriesPage.qml" line="68"/>
         <source>Deleted: %1</source>
         <translation>Gelöscht: %1</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="67"/>
+        <location filename="../qml/EntriesPage.qml" line="70"/>
         <source>Undo</source>
         <translation>Rückgängig</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="74"/>
+        <location filename="../qml/EntriesPage.qml" line="77"/>
         <source>No entries yet</source>
         <translation>Noch keine Einträge</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="99"/>
+        <location filename="../qml/EntriesPage.qml" line="102"/>
         <source>Older entries</source>
         <translation>Ältere Einträge</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="121"/>
+        <location filename="../qml/EntriesPage.qml" line="124"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="128"/>
+        <location filename="../qml/EntriesPage.qml" line="131"/>
         <source>Change the entry</source>
         <translation>Eintrag ändern</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="136"/>
+        <location filename="../qml/EntriesPage.qml" line="139"/>
         <source>Source: %1. HealthLog keeps its value; time and note can be changed.</source>
         <translation>Quelle: %1. Den Wert behält HealthLog; Zeit und Notiz lassen sich ändern.</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="137"/>
+        <location filename="../qml/EntriesPage.qml" line="140"/>
         <source>Source: %1</source>
         <translation>Quelle: %1</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="152"/>
+        <location filename="../qml/EntriesPage.qml" line="146"/>
+        <source>This entry is no longer in the list. Nothing was changed; open it again.</source>
+        <translation>Dieser Eintrag steht nicht mehr in der Liste. Nichts wurde geändert; öffne ihn neu.</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntriesPage.qml" line="155"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../qml/EntriesPage.qml" line="164"/>
+        <location filename="../qml/EntriesPage.qml" line="168"/>
         <source>Delete</source>
         <translation>Löschen</translation>
     </message>

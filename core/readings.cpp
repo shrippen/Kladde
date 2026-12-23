@@ -215,7 +215,8 @@ QList<OutboxCall> restoreCalls(const Reading &reading)
     QJsonArray ids;
     const QList<StoredField> fields = storedFields(reading.kind);
     for (const StoredField &f : fields) {
-        if (reading.ids.contains(f.field)) {
+        // A pulse taken out before was deleted on its own: it stays so.
+        if (reading.ids.contains(f.field) && reading.values.contains(f.field)) {
             ids << reading.ids.value(f.field);
         }
     }

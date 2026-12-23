@@ -101,7 +101,6 @@ void Entries::clear()
     m_keptAt = {};
     m_loading = false;
     m_error.clear();
-    m_gone = false;
     m_deleted.reset();
 }
 
@@ -148,7 +147,7 @@ void Entries::fetch(int offset, int limit)
 {
     m_loading = true;
     Q_EMIT changed();
-    const QString path = kladde::listPath(m_kind, mainField(m_kind), {limit, offset, {}, {}});
+    const auto pathOf = [this, offset](int rows) { return kladde::listPath(m_kind, mainField(m_kind), {rows, offset, {}, {}}); };
     const auto done = [this, offset, request = ++m_request](const kladde::Cache::Answer &answer) {
         if (request == m_request) {
             take({offset, {}, 0, answer.asked, answer.keptAt}, answer);
@@ -156,10 +155,18 @@ void Entries::fetch(int offset, int limit)
     };
     // Without a connection there is the first page alone.
     if (offset == 0 && limit == PageSize) {
-        m_cache->get(path, done);
-    } else {
-        m_session->get(path, [done, asked = kladde::Cache::moment()](const kladde::ApiReply &r) { done({r.trusted(), {}, asked}); });
+        m_cache->get(pathOf(limit), done);
+        return;
     }
+    // More than that asked for again: it takes the first page's place there.
+    const QString kept = offset == 0 ? pathOf(PageSize) : QString();
+    m_session->get(pathOf(limit), [this, done, kept, request = m_request, asked = kladde::Cache::moment()](const kladde::ApiReply &r) {
+        const kladde::ApiReply reply = r.trusted();
+        if (!kept.isEmpty() && request == m_request && reply.ok()) {
+            m_cache->put(kept, reply.data().toObject());
+        }
+        done({reply, {}, asked});
+    });
 }
 
 void Entries::take(Page page, const kladde::Cache::Answer &answer)
@@ -233,7 +240,6 @@ void Entries::finish(const Page &page)
     if (!page.keptAt.isValid()) {
         m_loading = false;
         m_error.clear();
-        m_gone = false;
     }
     Q_EMIT changed();
 }
@@ -247,9 +253,6 @@ void Entries::fail(const kladde::ApiReply &reply)
 
 QString Entries::error() const
 {
-    if (m_gone) {
-        return tr("This entry is no longer in the list. Nothing was changed; open it again.");
-    }
     return m_error.isEmpty() || !m_keptAt.isValid() ? m_error : Errors::describeKept(m_error, m_keptAt);
 }
 
@@ -334,20 +337,11 @@ QString Entries::deleted() const
 
 // ── Doing ──
 
-bool Entries::isThere(const std::optional<Reading> &reading)
-{
-    m_gone = !reading;
-    if (m_gone) {
-        Q_EMIT changed();
-    }
-    return !m_gone;
-}
-
 bool Entries::change(const QString &id, const QVariantMap &values, const QDateTime &at, const QString &note)
 {
     const std::optional<Reading> before = find(id);
     const QHash<QString, double> typed = Entry::numbers(values);
-    if (!isThere(before)) {
+    if (!before) {
         return false;
     }
     QStringList invalid = kladde::validateEntry(m_kind, typed);
@@ -373,7 +367,7 @@ bool Entries::change(const QString &id, const QVariantMap &values, const QDateTi
 bool Entries::remove(const QString &id)
 {
     const std::optional<Reading> reading = find(id);
-    if (!isThere(reading)) {
+    if (!reading) {
         return false;
     }
     m_deleted = reading;
