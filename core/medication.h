@@ -192,5 +192,8 @@ struct PastDose {
 // GET /api/medications/{id}/dose-history for the month this day is in, by the time here.
 QString doseHistoryPath(const QString &medication, const QDate &day);
 QList<PastDose> parseDoseHistory(const QJsonObject &data);
+// The planned doses one taken at this time could be: the one before and the one after, as far as
+// HealthLog's windows reach at most. It names none for a month.
+QList<qsizetype> dosesAround(const QList<PastDose> &doses, const QDateTime &time);
 
 } // namespace kladde

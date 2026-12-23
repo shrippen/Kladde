@@ -133,6 +133,36 @@ private Q_SLOTS:
         QVERIFY(!doses[5].late); // before its time: HealthLog says late of that too
     }
 
+    void aTimeReachesTheDosesAroundIt_data()
+    {
+        QTest::addColumn<QStringList>("planned");
+        QTest::addColumn<QString>("time");
+        QTest::addColumn<QList<qsizetype>>("could");
+        const QStringList daily{QStringLiteral("05T08:00"), QStringLiteral("05T20:00"), QStringLiteral("06T08:00")};
+        const QStringList weekly{QStringLiteral("01T08:00"), QStringLiteral("08T08:00")};
+        QTest::newRow("daily, between two") << daily << "05T19:00" << QList<qsizetype>{0, 1};
+        QTest::newRow("daily, not the next day's") << daily << "05T21:00" << QList<qsizetype>{1};
+        QTest::newRow("daily, past midnight") << daily << "06T02:59" << QList<qsizetype>{1, 2};
+        QTest::newRow("daily, over") << daily << "07T03:01" << QList<qsizetype>{};
+        QTest::newRow("weekly, a day early") << weekly << "07T07:00" << QList<qsizetype>{0, 1};
+        QTest::newRow("weekly, earlier") << weekly << "07T06:59" << QList<qsizetype>{0};
+        QTest::newRow("weekly, late") << weekly << "14T08:00" << QList<qsizetype>{1};
+        QTest::newRow("weekly, over") << weekly << "14T08:01" << QList<qsizetype>{};
+        QTest::newRow("a single one") << QStringList{QStringLiteral("08T20:00")} << "08T00:00" << QList<qsizetype>{0};
+    }
+    void aTimeReachesTheDosesAroundIt()
+    {
+        QFETCH(QStringList, planned);
+        QFETCH(QString, time);
+        const auto when = [](const QString &t) { return QDateTime::fromString(QStringLiteral("2001-03-%1").arg(t), Qt::ISODate); };
+        QList<PastDose> doses;
+        for (const QString &t : planned) {
+            doses << PastDose{{}, when(t)};
+        }
+        doses << PastDose{{}, when(time), false}; // beside the plan: never one of them
+        QTEST(dosesAround(doses, when(time)), "could");
+    }
+
     void dosesStandByTime()
     {
         const QList<Dose> doses = parseDoses(json(R"({"medications": [

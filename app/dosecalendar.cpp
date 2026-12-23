@@ -32,29 +32,6 @@ PastDose said(const EnteredDose &entered)
     return d;
 }
 
-// The furthest before a dose that counts as it here; HealthLog names no window in the month.
-constexpr qint64 AheadSeconds = 6 * 3600;
-
-// Corrected to this time it can belong to the planned dose before it or the next one soon: which
-// one, only HealthLog knows (LF-51). `loadedTo`: past it other doses may lie between.
-void leaveUnsure(QList<PastDose> &doses, const QDateTime &time, const QDateTime &loadedTo, bool waits)
-{
-    PastDose *before = nullptr;
-    for (PastDose &d : doses) {
-        if (!d.planned) {
-            continue;
-        }
-        if (d.at > time && time.secsTo(d.at) <= AheadSeconds) {
-            d = unsure(d, waits);
-        } else if (d.at <= time && (!before || d.at > before->at)) {
-            before = &d;
-        }
-    }
-    if (before && time < loadedTo) {
-        *before = unsure(*before, waits);
-    }
-}
-
 // What is said of a dose and HealthLog has not answered yet.
 void apply(QList<PastDose> &doses, const EnteredDose &entered, bool waits)
 {
@@ -233,7 +210,10 @@ QList<PastDose> DoseCalendar::current() const
             const bool waits = p.state == Pending::State::Waits;
             apply(out, p.entered, waits);
             if (p.entered.unsure()) {
-                leaveUnsure(out, p.entered.intake.at, m_first.addMonths(1).startOfDay(), waits);
+                const QList<qsizetype> could = kladde::dosesAround(out, p.entered.intake.at);
+                for (const qsizetype i : could) {
+                    out[i] = unsure(out[i], waits);
+                }
             }
         }
     }

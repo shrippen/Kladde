@@ -151,6 +151,29 @@ private Q_SLOTS:
         QCOMPARE(marks(f, 1), QList<int>{int(DoseState::Unsure)});
     }
 
+    // A dose taken once a week counts from a day before to five after it, also into the next month.
+    void aWeeklyDoseIsLeftUnsureFromAfar()
+    {
+        Fixture f;
+        start(f, {planned(at(1, 8), QStringLiteral("taken"), QStringLiteral("i1")), planned(at(8, 8), QStringLiteral("missed")), planned(at(15, 8), QStringLiteral("overdue"))});
+        queue(f, {{QStringLiteral("a"), at(1, 8), {}, at(7, 20)}, {}, Entered::What::Change, QStringLiteral("i1")});
+        QCOMPARE(marks(f, 8), QList<int>{int(DoseState::Unsure)});
+        QVERIFY(marks(f, 15).isEmpty());
+    }
+
+    void theLastDoseOfTheMonthIsLeftUnsureFromTheNext()
+    {
+        Fixture f;
+        start(f, {});
+        f.doseCalendar.previous();
+        answerMonth(f, {planned(at(27, 22, 2), QStringLiteral("missed")), planned(at(28, 22, 2), QStringLiteral("missed"))});
+        queue(f, {{QStringLiteral("a"), at(1, 22), {}, at(1, 0)}, {}, Entered::What::Change, QStringLiteral("i1")});
+        QCOMPARE(marks(f, 28), QList<int>{int(DoseState::Unsure)});
+        QCOMPARE(marks(f, 27), QList<int>{int(DoseState::Missed)});
+        queue(f, {{QStringLiteral("a"), at(5, 22), {}, at(6, 0)}, {}, Entered::What::Change, QStringLiteral("i2")});
+        QCOMPARE(marks(f, 27), QList<int>{int(DoseState::Missed)});
+    }
+
     // HealthLog calls a dose upcoming until it is missed; an answer kept longer says so still.
     void anOpenDoseOfThePastIsNotLater()
     {
