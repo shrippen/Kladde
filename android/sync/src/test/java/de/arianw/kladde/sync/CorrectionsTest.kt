@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.health.connect.client.changes.Change
 import androidx.health.connect.client.changes.DeletionChange
 import androidx.health.connect.client.changes.UpsertionChange
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.BloodPressureRecord
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
@@ -14,6 +15,7 @@ import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Mass
 import androidx.health.connect.client.units.Pressure
 import androidx.test.core.app.ApplicationProvider
@@ -107,7 +109,7 @@ abstract class CorrectionsTest {
             },
             workouts = { cursor, since, z, n ->
                 tell(WorkoutSource.TYPES)
-                WorkoutSource(phone.client).read(cursor, since, z, days, n, from::daysOf)
+                WorkoutSource(phone.client, allowed = WorkoutSource.OPTIONAL_STATS).read(cursor, since, z, days, n, from::daysOf)
             },
         )
     }
@@ -603,6 +605,16 @@ abstract class CorrectionsTest {
         server.routes += "hc:t"
         phone.records += HeartRateRecord(at("04T07:10"), null, at("04T07:11"), null,
             listOf(HeartRateRecord.Sample(at("04T07:10"), 120)), Metadata.manualEntryWithId("late"))
+        store.resetCursor()
+        sync()
+        assertEquals(setOf("hc:t"), server.routes)
+    }
+
+    @Test
+    fun energyReadSinceAnUpdateLeavesASentTrainingAlone() {
+        sync(training("t", "04T07:00", "04T07:30"))
+        server.routes += "hc:t"
+        phone.records += ActiveCaloriesBurnedRecord(at("04T07:00"), null, at("04T07:30"), null, Energy.kilocalories(312.0), Metadata.manualEntryWithId("k"))
         store.resetCursor()
         sync()
         assertEquals(setOf("hc:t"), server.routes)

@@ -43,7 +43,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         // Not asked (Health Connect busy): nothing read this run, the queue still goes.
         val granted = runCatching { client.permissionController.getGrantedPermissions() }.getOrDefault(emptySet())
         val order = AppOrder(applicationContext)
-        val workouts = WorkoutSource(client, order.of(Ranked.WORKOUTS)).takeIf { exercise in granted }
+        val stats = WorkoutSource.OPTIONAL_STATS.filter { HealthPermission.getReadPermission(it) in granted }.toSet()
+        val workouts = WorkoutSource(client, order.of(Ranked.WORKOUTS), stats).takeIf { exercise in granted }
         val sleep = SleepSource(client, order.of(Ranked.SLEEP)).takeIf { HealthPermission.getReadPermission(SleepSessionRecord::class) in granted }
         val source = DayTotalSource(client, (DayTotalSource.TYPES + DayTotalSource.OPTIONAL_TYPES).filter { HealthPermission.getReadPermission(it) in granted }.toSet())
         val allowed = ReadingSource.TYPES.filter { HealthPermission.getReadPermission(it) in granted }.toSet()

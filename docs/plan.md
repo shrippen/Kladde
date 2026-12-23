@@ -108,7 +108,8 @@ Mapper ─▶ /api/measurements/batch   |   Training ─▶ /api/workouts/batch 
       gesendet 4 h nach dem Ende; Auswahl mit Training gemeinsam in `Sessions.select`).
 - [x] Training → `/api/workouts/batch` (Sportart, Pause, Puls, Schritte, Strecke), eigener
       Changes-Token, Batches mit Ziel in derselben Warteschlange (`WorkoutSource`, `WorkoutMapper`).
-- [ ] Training: Energie (braucht `READ_*_CALORIES_BURNED`).
+- [x] Training: Energie aus den aktiven Kalorien der eigenen App (`READ_ACTIVE_CALORIES_BURNED`,
+      freiwillig); nur Gesamtkalorien: bleibt leer.
 - [x] Berechtigungen je Art (Pflicht und optional, „Weitere Arten erlauben“).
 - [x] App-Reihenfolge für Schlaf und Training unter „Mehr“ änderbar (`AppOrder`; gezeigt nur
       Apps, die die Art im Rücklesefenster geschrieben haben; gilt für Sitzungen, die danach
