@@ -36,6 +36,7 @@ BrowserRoute routeOf(Session::Browser way)
 
 const auto UserPath = QStringLiteral("/api/auth/me");
 
+constexpr int HttpUnauthorized = 401;
 // Refresh this long before the access token runs out, not on the first 401.
 constexpr qint64 RefreshMarginSecs = 60;
 
@@ -64,6 +65,7 @@ void Session::setServer(const QUrl &server)
     // Tokens belong to one server; a new address starts signed out.
     endGeneration();
     m_server = server;
+    m_verifier.clear();
     m_accessToken.clear();
     m_refreshToken.clear();
     m_accessExpires = {};
@@ -326,10 +328,16 @@ void Session::finishInBrowser(const QUrl &callback)
     setState(State::SigningIn);
     const QJsonObject body{{QStringLiteral("code"), code}, {QStringLiteral("codeVerifier"), QString::fromLatin1(verifier)}};
     raw("POST", route.token, QJsonDocument(body).toJson(QJsonDocument::Compact),
-        false, {}, [this, g = m_generation](const ApiReply &r) {
-            if (g == m_generation) {
-                signIn(r);
+        false, {}, [this, g = m_generation, refused = route.errorPrefix + QStringLiteral("code_expired")](const ApiReply &r) {
+            if (g != m_generation) {
+                return;
             }
+            // The code holds for 90 seconds; no password was asked for here.
+            if (r.status == HttpUnauthorized) {
+                setState(State::SignedOut, refused);
+                return;
+            }
+            signIn(r);
         });
 }
 

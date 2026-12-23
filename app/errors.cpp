@@ -17,6 +17,9 @@ QString describeBrowser(const QString &code)
     if (code == QLatin1String("sso.oidc_link_required")) {
         return tr("Link this account with the SSO once in HealthLog's web app (sign in there with the password), then try again.");
     }
+    if (code.endsWith(QLatin1String(".code_expired"))) {
+        return tr("The way back from the browser took too long. Please try again.");
+    }
     if (code.startsWith(SsoPrefix)) {
         return tr("The SSO sign-in did not work (%1).").arg(code.mid(SsoPrefix.size()));
     }

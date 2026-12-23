@@ -75,7 +75,6 @@ void Account::setServer(const QString &server)
     m_server = s;
     QSettings().setValue(ServerKey, s);
     m_session.setServer(QUrl(s));
-    m_ssoLabel.clear();
     setProbe(Probe::Unknown);
     Q_EMIT serverChanged();
 }
@@ -92,6 +91,10 @@ void Account::setProbe(Probe probe, const kladde::ServerInfo &info, const QStrin
     m_probe = probe;
     m_info = info;
     m_probeError = error;
+    if (probe != Probe::Reachable) {
+        m_ssoLabel.clear();
+        m_ssoOnly = false;
+    }
     Q_EMIT probeChanged();
 }
 
@@ -124,11 +127,7 @@ void Account::checkServer()
 
 void Account::checkSso()
 {
-    m_ssoLabel.clear();
-    if (!BrowserCallback) {
-        return;
-    }
-    // e.g. {"enabled": true, "buttonLabel": "authentik"}
+    // e.g. {"enabled": true, "buttonLabel": "authentik", "only": false}
     m_session.get(QStringLiteral("/api/auth/oidc/status"), [this, server = m_server](const ApiReply &r) {
         if (server != m_server || !r.ok()) {
             return;
@@ -141,6 +140,7 @@ void Account::checkSso()
         if (m_ssoLabel.isEmpty()) {
             m_ssoLabel = QStringLiteral("SSO");
         }
+        m_ssoOnly = sso.value(QLatin1String("only")).toBool();
         Q_EMIT probeChanged();
     });
 }
@@ -158,6 +158,11 @@ bool Account::hasBrowser() const
 
 void Account::loginInBrowser(Session::Browser way)
 {
+    // Also the only guard against a page on http, which would take the password as it is.
+    if (m_probe != Probe::Reachable) {
+        checkServer();
+        return;
+    }
     m_signingIn = true;
     QDesktopServices::openUrl(m_session.startInBrowser(way));
 }

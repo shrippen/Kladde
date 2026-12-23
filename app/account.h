@@ -31,6 +31,8 @@ class Account : public QObject
     Q_PROPERTY(QString probeError READ probeError NOTIFY probeChanged)
     // The server's SSO button text ("authentik"), empty where there is no SSO sign-in.
     Q_PROPERTY(QString ssoLabel READ ssoLabel NOTIFY probeChanged)
+    // The server takes no password: its own page has no way back to an app.
+    Q_PROPERTY(bool ssoOnly READ ssoOnly NOTIFY probeChanged)
     // A sign-in in the browser finds back to Kladde on this device.
     Q_PROPERTY(bool hasBrowser READ hasBrowser CONSTANT)
 public:
@@ -53,6 +55,7 @@ public:
     QString serverTooOld() const;
     QString probeError() const { return m_probeError; }
     QString ssoLabel() const { return m_ssoLabel; }
+    bool ssoOnly() const { return m_ssoOnly; }
     bool hasBrowser() const;
 
     // Keeps the session of the last start, if the keychain still has it.
@@ -61,7 +64,7 @@ public:
     Q_INVOKABLE void checkServer();
     Q_INVOKABLE void login(const QString &email, const QString &password);
     // Opens the server's sign-in page (passkeys work there) or its SSO in the browser; both
-    // come back on healthlog://.
+    // come back on healthlog://. A server not checked yet is checked first, nothing opens.
     Q_INVOKABLE void loginInBrowser(kladde::Session::Browser way);
     Q_INVOKABLE void verifyMfa(const QString &code, bool recoveryCode);
     Q_INVOKABLE void logout();
@@ -87,6 +90,7 @@ private:
     kladde::ServerInfo m_info;
     QString m_probeError;
     QString m_ssoLabel;
+    bool m_ssoOnly = false;
     // A sign-in with password or code is under way: a 401 means wrong input, not an ended session.
     bool m_signingIn = false;
 };

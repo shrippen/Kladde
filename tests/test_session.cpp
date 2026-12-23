@@ -496,6 +496,27 @@ private Q_SLOTS:
         session.startInBrowser(Session::Browser::Page);
         session.finishInBrowser(QUrl(QStringLiteral("healthlog://login-callback?error=stale_session")));
         QCOMPARE(session.lastError(), QStringLiteral("browser.stale_session"));
+
+        // A code too old is not a wrong password.
+        session.startInBrowser(Session::Browser::Page);
+        session.finishInBrowser(QUrl(QStringLiteral("healthlog://login-callback?code=old")));
+        QVERIFY(QTest::qWaitFor([&] { return session.state() == Session::State::SignedOut; }, 5000));
+        QCOMPARE(session.lastError(), QStringLiteral("browser.code_expired"));
+    }
+
+    // Begun at one server, the address changed, finished there: its code stays with it.
+    void aCodeGoesToNoOtherServer()
+    {
+        MemorySecretStore secrets;
+        Session session(&secrets);
+        int calls = 0;
+        session.setTransport([&](const QByteArray &, const QString &, const QByteArray &, Session::Callback) { ++calls; });
+        session.setServer(QUrl(QStringLiteral("https://a.example.org")));
+        session.startInBrowser(Session::Browser::Page);
+        session.setServer(QUrl(QStringLiteral("https://b.example.org")));
+        session.finishInBrowser(QUrl(QStringLiteral("healthlog://login-callback?code=hlh_code")));
+        QTest::qWait(20);
+        QCOMPARE(calls, 0);
     }
 
     void requestsLookNative()

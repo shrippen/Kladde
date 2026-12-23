@@ -17,6 +17,9 @@ Kirigami.ScrollablePage {
     // The way through the server's page comes first, where it finds back (passkeys work there).
     readonly property bool inBrowser: account.hasBrowser && !needsMfa
 
+    // A server for SSO alone takes no password.
+    readonly property bool withPassword: !needsMfa && !(inBrowser && account.ssoOnly)
+
     function openBrowser(way) {
         account.server = serverField.text
         account.loginInBrowser(way)
@@ -89,15 +92,15 @@ Kirigami.ScrollablePage {
         }
         KanteButton {
             Layout.fillWidth: true
-            visible: page.inBrowser
+            visible: page.inBrowser && !account.ssoOnly
             text: qsTr("Sign in on the server's page")
             emphasis: KanteButton.Emphasis.Primary
-            enabled: serverField.text.length > 0 && !page.working
+            enabled: account.probe === Account.Reachable && !page.working
             onClicked: page.openBrowser(Session.Page)
         }
         QQC2.Label {
             Layout.fillWidth: true
-            visible: page.inBrowser
+            visible: page.inBrowser && !account.ssoOnly
             wrapMode: Text.Wrap
             font: KanteStyle.smallFont
             color: KanteStyle.mutedTextColor
@@ -107,18 +110,19 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.inBrowser && account.ssoLabel.length > 0
             text: qsTr("Sign in with %1").arg(account.ssoLabel)
+            emphasis: account.ssoOnly ? KanteButton.Emphasis.Primary : KanteButton.Emphasis.Normal
             enabled: !page.working
             onClicked: page.openBrowser(Session.Sso)
         }
         KanteSectionLabel {
             Layout.topMargin: Kirigami.Units.largeSpacing
-            visible: page.inBrowser
+            visible: page.inBrowser && !account.ssoOnly
             text: qsTr("Or here with the password")
         }
         KanteTextField {
             id: emailField
             Layout.fillWidth: true
-            visible: !page.needsMfa
+            visible: page.withPassword
             placeholderText: qsTr("E-mail or user name")
             inputMethodHints: Qt.ImhEmailCharactersOnly | Qt.ImhNoAutoUppercase
             Accessible.name: placeholderText
@@ -126,7 +130,7 @@ Kirigami.ScrollablePage {
         KanteTextField {
             id: passwordField
             Layout.fillWidth: true
-            visible: !page.needsMfa
+            visible: page.withPassword
             placeholderText: qsTr("Password")
             echoMode: TextInput.Password
             Accessible.name: placeholderText
@@ -149,6 +153,7 @@ Kirigami.ScrollablePage {
         KanteButton {
             id: signIn
             Layout.fillWidth: true
+            visible: page.needsMfa || page.withPassword
             text: page.needsMfa ? qsTr("Confirm") : qsTr("Sign in")
             emphasis: page.inBrowser ? KanteButton.Emphasis.Normal : KanteButton.Emphasis.Primary
             busy: page.working

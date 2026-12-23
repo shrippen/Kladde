@@ -5,8 +5,10 @@
 #include "laterstore.h"
 
 #include <QCoreApplication>
+#include <QDesktopServices>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QScopeGuard>
 #include <QStandardPaths>
 #include <QTest>
 #include <QThread>
@@ -59,6 +61,8 @@ class TestAccount : public QObject
     // Requests the account sends, answered by the test.
     QList<Pending> m_pending;
 
+    QStringList m_opened; // in the browser
+
     void capture(Account &account)
     {
         account.session()->setTransport([this](const QByteArray &, const QString &path, const QByteArray &body, Session::Callback done) {
@@ -71,6 +75,9 @@ class TestAccount : public QObject
         return std::count_if(m_pending.begin(), m_pending.end(), [&](const Pending &p) { return p.path == path; });
     }
 
+public Q_SLOTS:
+    void opened(const QUrl &url) { m_opened << url.toString(); }
+
 private Q_SLOTS:
     void initTestCase()
     {
@@ -80,10 +87,51 @@ private Q_SLOTS:
     void init()
     {
         m_pending.clear();
+        m_opened.clear();
         FakeSync::forgets = 0;
         FakeSync::server.clear();
         FakeSync::device.clear();
         FakeSync::queueDrops = 0;
+    }
+
+    // Nothing opens before the address was checked: a page on http would take the password as
+    // it is, and a server for SSO alone has no way back from its page.
+    void theBrowserOpensOnlyWhatWasChecked()
+    {
+        MemorySecretStore secrets;
+        SyncBridge sync;
+        Account account(&secrets, &sync);
+        capture(account);
+        QDesktopServices::setUrlHandler(QStringLiteral("http"), this, "opened");
+        QDesktopServices::setUrlHandler(QStringLiteral("https"), this, "opened");
+        const auto done = qScopeGuard([] {
+            QDesktopServices::unsetUrlHandler(QStringLiteral("http"));
+            QDesktopServices::unsetUrlHandler(QStringLiteral("https"));
+        });
+
+        account.setServer(QStringLiteral("http://hl.example.org"));
+        account.loginInBrowser(Session::Browser::Page);
+        QCOMPARE(m_opened, QStringList());
+        QVERIFY(!account.probeError().isEmpty());
+
+        account.setServer(ServerA);
+        account.loginInBrowser(Session::Browser::Page);
+        QCOMPARE(m_opened, QStringList());
+        ApiReply version;
+        version.status = 200;
+        version.root = QJsonObject{{QStringLiteral("data"), QJsonObject{{QStringLiteral("version"), QStringLiteral("1.50.2")}}}};
+        QTRY_COMPARE(m_pending.size(), 1);
+        m_pending.takeLast().done(version);
+        QTRY_COMPARE(m_pending.size(), 1);
+        QCOMPARE(m_pending.last().path, QStringLiteral("/api/auth/oidc/status"));
+        ApiReply sso;
+        sso.status = 200;
+        sso.root = QJsonObject{{QStringLiteral("data"), QJsonObject{{QStringLiteral("enabled"), true}, {QStringLiteral("only"), true}}}};
+        m_pending.takeLast().done(sso);
+        QVERIFY(account.ssoOnly());
+        account.loginInBrowser(Session::Browser::Sso);
+        QCOMPARE(m_opened.size(), 1);
+        QVERIFY(m_opened.first().startsWith(ServerA + QStringLiteral("/api/auth/oidc/login")));
     }
 
     void aServerTooOldIsNamed()
