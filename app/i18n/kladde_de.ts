@@ -869,6 +869,11 @@
         <source>Changes from Health Connect that are not in HealthLog yet: %1. Signing out drops them from this device.</source>
         <translation>Änderungen aus Health Connect, die noch nicht in HealthLog sind: %1. Beim Abmelden verfallen sie auf diesem Gerät.</translation>
     </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="327"/>
+        <source>Changes from Health Connect may still wait here, but the queue cannot be read right now. Signing out drops them from this device.</source>
+        <translation>Hier warten vielleicht noch Änderungen aus Health Connect, die Warteschlange lässt sich aber gerade nicht lesen. Beim Abmelden verfallen sie auf diesem Gerät.</translation>
+    </message>
 </context>
 <context>
     <name>OpenEntries</name>

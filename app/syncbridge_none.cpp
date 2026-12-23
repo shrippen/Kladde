@@ -48,7 +48,7 @@ void SyncBridge::resync()
 
 void SyncBridge::refresh()
 {
-    Q_EMIT refreshed();
+    Q_EMIT refreshed(Queue::Read);
 }
 
 void SyncBridge::loadApps()

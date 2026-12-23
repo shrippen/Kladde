@@ -48,6 +48,10 @@ public:
         Fresh,  // a new sign-in: maybe another account or server, drop it
     };
 
+    // Whether refresh() could read the queue; it may be locked by a run. Then `pending` says nothing.
+    enum class Queue { Read, Unreadable };
+    Q_ENUM(Queue)
+
     explicit SyncBridge(QObject *parent = nullptr);
 
     bool available() const;
@@ -96,8 +100,8 @@ public:
 
 Q_SIGNALS:
     void changed();
-    // refresh() has its answer: what is shown now is as fresh as it gets.
-    void refreshed();
+    // refresh() is through: what is shown now is as fresh as it gets.
+    void refreshed(SyncBridge::Queue queue);
     void appsChanged();
 
 private:

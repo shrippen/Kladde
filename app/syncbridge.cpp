@@ -112,7 +112,7 @@ void SyncBridge::applyStatus(const QByteArray &status, const QByteArray &permiss
         m_watch.start();
     }
     Q_EMIT changed();
-    Q_EMIT refreshed();
+    Q_EMIT refreshed(s.contains(QLatin1String("pending")) ? Queue::Read : Queue::Unreadable);
 }
 
 QString SyncBridge::keyOf(Ranked kind)

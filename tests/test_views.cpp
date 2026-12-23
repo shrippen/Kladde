@@ -441,11 +441,25 @@ private Q_SLOTS:
         view->setParentItem(nullptr);
     }
 
+    void signingOutAsksAboutTheSyncQueue_data()
+    {
+        QTest::addColumn<QByteArray>("status");
+        QTest::addColumn<QString>("said");
+        QTest::newRow("waiting") << QByteArray(R"({"pending": 12})")
+            << QStringLiteral("Changes from Health Connect that are not in HealthLog yet: 12. Signing out drops them from this device.");
+        // KladdeSync threw, e.g. the queue is locked by a run: no answer is not an empty queue.
+        QTest::newRow("unreadable") << QByteArray()
+            << QStringLiteral("Changes from Health Connect may still wait here, but the queue cannot be read right now. Signing out drops them from this device.");
+    }
+
     // What the sync still has to send is dropped too: the question comes for it alone, with the
     // number of now, not of when the page was shown (a run in the background may have added it).
     void signingOutAsksAboutTheSyncQueue()
     {
+        QFETCH(QByteArray, status);
+        QFETCH(QString, said);
         FakeSync::apps = Apps;
+        FakeSync::status = R"({"pending": 0})";
         const auto reset = qScopeGuard([] { FakeSync::status.clear(); });
         QTemporaryDir dir;
         MemorySecretStore secrets;
@@ -464,7 +478,7 @@ private Q_SLOTS:
         QVERIFY(view);
         view->setParentItem(window.contentItem());
         QCOMPARE(sync.pending(), 0);
-        FakeSync::status = R"({"pending": 12})";
+        FakeSync::status = status;
         const int forgets = FakeSync::forgets;
         for (QQuickItem *i : itemsBelow(view.get())) {
             if (i->property("text").toString() == QLatin1String("Sign out")) {
@@ -480,10 +494,7 @@ private Q_SLOTS:
         });
         QVERIFY(asked != dialogs.end());
         const auto below = (*asked)->findChildren<QObject *>();
-        QVERIFY(std::any_of(below.begin(), below.end(), [](QObject *o) {
-            return o->property("text").toString()
-                == QLatin1String("Changes from Health Connect that are not in HealthLog yet: 12. Signing out drops them from this device.");
-        }));
+        QVERIFY(std::any_of(below.begin(), below.end(), [&said](QObject *o) { return o->property("text").toString() == said; }));
         view->setParentItem(nullptr);
     }
 
