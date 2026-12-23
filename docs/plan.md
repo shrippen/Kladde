@@ -160,8 +160,8 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
          zum alten Lesestand, dann der neue.
        - Ein Server vor 1.50 bekommt nichts; Gelesenes wartet auf dem Telefon.
        - Ein korrigiertes Training verliert, was in HealthLog daran hängt (Strecke, Pulsverlauf
-         aus einer FIT-Datei). Später gelieferter Puls, Schritte und Strecke gelten darum nicht
-         als Korrektur.
+         aus einer FIT-Datei). Später gelieferter Puls, Schritte, Strecke und Energie gelten
+         darum nicht als Korrektur.
        - [ ] Stand vom Server lesen (`externalId` in `/api/measurements`), wo das Telefon ihn nicht
              kennt: nach neuer Anmeldung und für Nächte aus der Zeit vor 0.3.
 4. [x] **Keine doppelten Einzelwerte, spät gelieferte Nächte** (LF-15, `Readings.kt`, `Sessions.kt`):
