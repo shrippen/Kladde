@@ -217,7 +217,6 @@ private Q_SLOTS:
         QVERIFY(tap("change"));
         QQuickItem *form = firstBelow(list.get(), "MedicationForm");
         QVERIFY(form);
-        QVERIFY(!tap("save")); // nothing was changed
         QCOMPARE(form->findChild<QQuickItem *>(QStringLiteral("name"))->property("text").toString(), QStringLiteral("Ramipril"));
 
         QMetaObject::invokeMethod(form->findChild<QQuickItem *>(QStringLiteral("lastDay")), "dateEdited", Q_ARG(QVariant, Noon.date().startOfDay()));
@@ -225,6 +224,21 @@ private Q_SLOTS:
         QVERIFY(!firstBelow(list.get(), "MedicationForm"));
         QCOMPARE(page.outbox.items().size(), 1);
         QCOMPARE(page.outbox.items().constFirst().calls.constFirst().body.toObject(), QJsonObject({{QStringLiteral("endsOn"), QStringLiteral("2001-03-05")}}));
+
+        // Typed and not left yet: it counts, or stops the saving.
+        QVERIFY(tap("change"));
+        QQuickItem *day = firstBelow(list.get(), "MedicationForm")->findChild<QQuickItem *>(QStringLiteral("lastDay"));
+        QQuickItem *input = firstBelow(day, "KanteTextField");
+        input->setProperty("text", QStringLiteral("31.02.2001"));
+        QVERIFY(tap("save"));
+        QVERIFY(firstBelow(list.get(), "MedicationForm"));
+        QVERIFY(!tap("save")); // it says why
+        QCOMPARE(page.outbox.items().size(), 1);
+        input->setProperty("text", QStringLiteral("09.03.2001"));
+        QMetaObject::invokeMethod(day, "commit");
+        QVERIFY(!tap("pause")); // it would be lost
+        QVERIFY(tap("save"));
+        QCOMPARE(page.medications.list().constFirst().toMap().value(QStringLiteral("lastDay")).toDateTime(), QDate(2001, 3, 9).startOfDay());
 
         QVERIFY(tap("change"));
         QVERIFY(tap("pause"));

@@ -534,7 +534,7 @@ void Outbox::sendNext()
 {
     const QString mine = account();
     const auto next = std::find_if(m_items.begin(), m_items.end(), [&](const OutboxItem &i) {
-        return i.state == State::Waiting && i.account == mine && !mine.isEmpty() && !m_passed.contains(i.id);
+        return i.state == State::Waiting && i.account == mine && !mine.isEmpty() && !m_passed.contains(i.id) && !isHeld(i);
     });
     if (next == m_items.end()) {
         later();
@@ -552,6 +552,24 @@ void Outbox::sendNext()
             settle(id, r, wasUncertain);
         }
     });
+}
+
+bool Outbox::isHeld(const OutboxItem &item) const
+{
+    const OutboxCall call = item.calls.value(0);
+    // A POST adds something new, whatever went before.
+    if (call.verb == OutboxCall::Verb::Post) {
+        return false;
+    }
+    for (const OutboxItem &earlier : m_items) {
+        if (earlier.id == item.id) {
+            break;
+        }
+        if (m_passed.contains(earlier.id) && earlier.calls.value(0).path == call.path) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void Outbox::transmit(const OutboxCall &call, const QByteArray &id, const Session::Callback &done)

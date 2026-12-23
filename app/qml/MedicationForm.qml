@@ -16,9 +16,10 @@ QQC2.ScrollView {
     readonly property var about: medications.list.find(m => m.id === medication) ?? null
     // What was typed, and nothing else: the rest stays as HealthLog has it.
     property var edits: ({})
+    readonly property bool touched: Object.keys(edits).length > 0
     // Asked anew with every edit and every answer.
-    readonly property bool ready: about !== null && medications.canEdit(medication, edits)
-    readonly property string fault: about === null ? "" : medications.editFault(medication, edits)
+    readonly property string fault: dayField.invalid ? qsTr("The last day is not a date.")
+        : about === null ? qsTr("This medication is no longer in HealthLog.") : medications.editFault(medication, edits)
 
     contentWidth: availableWidth
 
@@ -26,6 +27,25 @@ QQC2.ScrollView {
         const next = Object.assign({}, edits)
         next[key] = value
         edits = next
+    }
+    // A date still being typed counts too: the field tells it only when it is left.
+    function save() {
+        dayField.commit()
+        if (fault.length === 0 && medications.edit(medication, edits)) {
+            done()
+        }
+    }
+    function switchRun() {
+        dayField.commit()
+        if (touched || dayField.invalid) {
+            return
+        }
+        if (about.paused) {
+            medications.resume(medication)
+        } else {
+            medications.pause(medication)
+        }
+        done()
     }
     Component.onCompleted: {
         if (about) {
@@ -72,6 +92,14 @@ QQC2.ScrollView {
             Accessible.name: qsTr("Dose")
             onTextEdited: form.put("amount", text)
         }
+        QQC2.Label {
+            Layout.fillWidth: true
+            visible: form.about !== null && form.about.ownDoses
+            wrapMode: Text.Wrap
+            font: KanteStyle.smallFont
+            color: KanteStyle.mutedTextColor
+            text: qsTr("Some of its times have a dose of their own in HealthLog. It stays, and HealthLog's reminder names it.")
+        }
         KanteSectionLabel {
             visible: dayField.visible
             text: qsTr("Last day")
@@ -104,22 +132,17 @@ QQC2.ScrollView {
             Layout.fillWidth: true
             text: qsTr("Save")
             emphasis: KanteButton.Emphasis.Primary
-            enabled: form.ready
-            onClicked: if (medications.edit(form.medication, form.edits)) { form.done() }
+            enabled: form.fault.length === 0
+            onClicked: form.save()
         }
         KanteButton {
             objectName: "pause"
             Layout.fillWidth: true
             visible: form.about !== null && !form.about.ended
+            // What was typed would be lost with it: saved first.
+            enabled: !form.touched
             text: form.about !== null && form.about.paused ? qsTr("Resume") : qsTr("Pause")
-            onClicked: {
-                if (form.about.paused) {
-                    medications.resume(form.medication)
-                } else {
-                    medications.pause(form.medication)
-                }
-                form.done()
-            }
+            onClicked: form.switchRun()
         }
         QQC2.Label {
             Layout.fillWidth: true

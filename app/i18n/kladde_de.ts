@@ -889,60 +889,75 @@
 <context>
     <name>MedicationForm</name>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="48"/>
+        <location filename="../qml/MedicationForm.qml" line="21"/>
+        <source>The last day is not a date.</source>
+        <translation>Der letzte Tag ist kein Datum.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="22"/>
+        <source>This medication is no longer in HealthLog.</source>
+        <translation>Dieses Medikament ist nicht mehr in HealthLog.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="68"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="55"/>
+        <location filename="../qml/MedicationForm.qml" line="75"/>
         <source>Change the medication</source>
         <translation>Medikament ändern</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="58"/>
-        <location filename="../qml/MedicationForm.qml" line="64"/>
+        <location filename="../qml/MedicationForm.qml" line="78"/>
+        <location filename="../qml/MedicationForm.qml" line="84"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="67"/>
-        <location filename="../qml/MedicationForm.qml" line="72"/>
+        <location filename="../qml/MedicationForm.qml" line="87"/>
+        <location filename="../qml/MedicationForm.qml" line="92"/>
         <source>Dose</source>
         <translation>Dosis</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="77"/>
-        <location filename="../qml/MedicationForm.qml" line="85"/>
+        <location filename="../qml/MedicationForm.qml" line="101"/>
+        <source>Some of its times have a dose of their own in HealthLog. It stays, and HealthLog&apos;s reminder names it.</source>
+        <translation>Einzelne Uhrzeiten haben in HealthLog eine eigene Dosis. Sie bleibt, und HealthLogs Erinnerung nennt sie.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="105"/>
+        <location filename="../qml/MedicationForm.qml" line="113"/>
         <source>Last day</source>
         <translation>Letzter Tag</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="94"/>
+        <location filename="../qml/MedicationForm.qml" line="122"/>
         <source>Its doses still count on that day, none after it. Empty: no end.</source>
         <translation>An diesem Tag zählen seine Dosen noch, danach keine mehr. Leer: ohne Ende.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="105"/>
+        <location filename="../qml/MedicationForm.qml" line="133"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="114"/>
+        <location filename="../qml/MedicationForm.qml" line="144"/>
         <source>Resume</source>
         <translation>Fortsetzen</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="114"/>
+        <location filename="../qml/MedicationForm.qml" line="144"/>
         <source>Pause</source>
         <translation>Pausieren</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="130"/>
+        <location filename="../qml/MedicationForm.qml" line="153"/>
         <source>Its course has ended. A new one is started in HealthLog.</source>
         <translation>Die Einnahme ist beendet. Neu begonnen wird sie in HealthLog.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="131"/>
+        <location filename="../qml/MedicationForm.qml" line="154"/>
         <source>Paused, no dose is due until it goes on. When it is taken is changed in HealthLog.</source>
         <translation>Pausiert ist keine Dosis fällig, bis es weitergeht. Die Einnahmezeiten änderst du in HealthLog.</translation>
     </message>
@@ -950,22 +965,17 @@
 <context>
     <name>Medications</name>
     <message>
-        <location filename="../medications.cpp" line="258"/>
-        <source>This medication is no longer in HealthLog.</source>
-        <translation>Dieses Medikament ist nicht mehr in HealthLog.</translation>
-    </message>
-    <message>
-        <location filename="../medications.cpp" line="262"/>
+        <location filename="../medications.cpp" line="254"/>
         <source>The name is missing.</source>
         <translation>Der Name fehlt.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="264"/>
+        <location filename="../medications.cpp" line="256"/>
         <source>The dose is missing.</source>
         <translation>Die Dosis fehlt.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="266"/>
+        <location filename="../medications.cpp" line="258"/>
         <source>The last day lies before the first one, %1.</source>
         <translation>Der letzte Tag liegt vor dem ersten, dem %1.</translation>
     </message>

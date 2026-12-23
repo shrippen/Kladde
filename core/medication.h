@@ -21,11 +21,13 @@ struct Medication {
     QString name;
     QString dose; // "5 mg"
     bool active = true; // false when paused, or its course has ended
-    bool paused = false;
-    bool ended = false; // HealthLog says so
+    bool paused = false; // not when it is over
+    bool ended = false; // its course, or the single dose is taken
     QDate firstDay; // of its course; invalid: taken since it was added
     QDate lastDay; // invalid: no end
     bool once = false; // a single dose: its day is HealthLog's
+    bool tracked = true; // HealthLog keeps its doses; else it is a record only
+    bool hasOwnDoses = false; // a time of its plan has a dose of its own
     bool asNeeded = false; // no plan: it has no doses
     bool takesIntake = false; // HealthLog takes a dose of it today
     // Due some days after the last take: HealthLog's daily plan does not hold its open dose.

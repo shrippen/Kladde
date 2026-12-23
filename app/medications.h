@@ -37,7 +37,7 @@ class Medications : public QObject
     // The medications with a dose for today or before that `today` does not have (kladde::isOutside).
     Q_PROPERTY(QStringList outside READ outside NOTIFY changed)
     // id, name, amount, active, paused, ended (its course is over), once (a single dose), lastDay
-    // (undefined: no end), until (the same as text), waits (a change is not in HealthLog yet), asNeeded, takable (a dose as needed can be recorded), next,
+    // (undefined: no end), ownDoses (a time of its plan has its own), until (the same as text), waits (a change is not in HealthLog yet), asNeeded, takable (a dose as needed can be recorded), next,
     // last, week, month (percent, -1: none), days, doses (left, -1: not counted), low.
     Q_PROPERTY(QVariantList list READ list NOTIFY changed)
     // Whether `today` is all of HealthLog's plan for today: an old answer ends some days ahead, a failed one says nothing.
@@ -67,8 +67,7 @@ public:
     Q_INVOKABLE void skip(const QString &id, const QString &slot);
 
     // What a form holds of it: name, amount, lastDay (null: no end); what is missing stays as it is.
-    // Both false: nothing to save, or not like this (editFault).
-    Q_INVOKABLE bool canEdit(const QString &id, const QVariantMap &edits) const;
+    // False: not like this (editFault). Nothing changed is fine, and sends nothing.
     Q_INVOKABLE bool edit(const QString &id, const QVariantMap &edits);
     // Why not, for the reader; empty: nothing is wrong.
     Q_INVOKABLE QString editFault(const QString &id, const QVariantMap &edits) const;

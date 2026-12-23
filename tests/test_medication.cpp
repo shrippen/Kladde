@@ -236,6 +236,28 @@ private Q_SLOTS:
         QCOMPARE((Change{QStringLiteral("a"), {}, {}, {}, m.firstDay.addDays(-1)}).fault(m), Change::Fault::EndsBeforeStart);
     }
 
+    // Switched off is paused only while there is something left to take.
+    void whatIsOverIsNotPaused_data()
+    {
+        QTest::addColumn<QByteArray>("more");
+        QTest::addColumn<bool>("paused");
+        QTest::newRow("paused") << QByteArray(R"("courseStatus": "CURRENT")") << true;
+        QTest::newRow("single dose, taken today") << QByteArray(R"("courseStatus": "CURRENT", "oneShot": true)") << false;
+        QTest::newRow("single dose, taken before") << QByteArray(R"("courseStatus": "ENDED", "oneShot": true)") << false;
+        QTest::newRow("paused, then over") << QByteArray(R"("courseStatus": "ENDED")") << false;
+        QTest::newRow("over since the answer") << QByteArray(R"("courseStatus": "CURRENT", "endsOn": "2001-03-04")") << false;
+    }
+    void whatIsOverIsNotPaused()
+    {
+        QFETCH(QByteArray, more);
+        QFETCH(bool, paused);
+        const QList<Medication> list = parseMedications(QJsonDocument::fromJson(R"([{"id": "a", "name": "M", "active": false, )" + more + "}]").array());
+        const Medication m = withChanges(list, {}, QDate(2001, 3, 5)).value(0);
+        QVERIFY(!m.active);
+        QCOMPARE(m.paused, paused);
+        QCOMPARE(m.ended, !paused);
+    }
+
     // The last day still counts, the day after does not.
     void aMedicationEndsAfterItsLastDay()
     {

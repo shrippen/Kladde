@@ -233,17 +233,9 @@ kladde::MedicationChange Medications::wanted(const QString &id, const QVariantMa
     return out;
 }
 
-bool Medications::canEdit(const QString &id, const QVariantMap &edits) const
-{
-    using Fault = kladde::MedicationChange::Fault;
-    const kladde::Medication *m = find(id);
-    const kladde::MedicationChange change = wanted(id, edits);
-    return m && !change.against(*m).body().isEmpty() && change.fault(*m) == Fault::None;
-}
-
 bool Medications::edit(const QString &id, const QVariantMap &edits)
 {
-    if (!canEdit(id, edits)) {
+    if (!find(id) || !editFault(id, edits).isEmpty()) {
         return false;
     }
     change(wanted(id, edits));
@@ -255,7 +247,7 @@ QString Medications::editFault(const QString &id, const QVariantMap &edits) cons
     using Fault = kladde::MedicationChange::Fault;
     const kladde::Medication *m = find(id);
     if (!m) {
-        return tr("This medication is no longer in HealthLog.");
+        return {};
     }
     switch (wanted(id, edits).fault(*m)) {
     case Fault::NameMissing:
@@ -441,6 +433,7 @@ QVariantList Medications::list() const
             {QStringLiteral("paused"), m.paused},
             {QStringLiteral("ended"), m.ended},
             {QStringLiteral("once"), m.once},
+            {QStringLiteral("ownDoses"), m.hasOwnDoses},
             {QStringLiteral("lastDay"), m.lastDay.isValid() ? QVariant(m.lastDay.startOfDay()) : QVariant()},
             {QStringLiteral("until"), m.lastDay.isValid() ? QLocale().toString(m.lastDay, QLocale::ShortFormat) : QString()},
             {QStringLiteral("waits"), waiting.contains(m.id)},

@@ -49,7 +49,8 @@
   path: /api/medications
   reads: [data.*.id, data.*.name, data.*.dose, data.*.active, data.*.asNeeded, data.*.intakeActionable, data.*.lastTakenAt, data.*.nextDueAt,
           data.*.stockDosesRemaining, data.*.runwayDays, data.*.lowStockTriggerDays, data.*.courseStatus,
-          data.*.startsOn, data.*.endsOn, data.*.oneShot, data.*.schedules.*.rollingIntervalDays]
+          data.*.startsOn, data.*.endsOn, data.*.oneShot, data.*.trackIntake,
+          data.*.schedules.*.dose, data.*.schedules.*.rollingIntervalDays]
 - {method: put, path: "/api/medications/{id}", sends: [name, dose, active, endsOn]}
 - method: get
   path: /api/medications/resolved-slots
