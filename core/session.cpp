@@ -173,6 +173,9 @@ void Session::restore()
     m_secrets->read(secretKey(), [this](SecretRead result, const QString &value) {
         if (result != SecretRead::Found || value.isEmpty()) {
             setState(State::SignedOut);
+            if (result != SecretRead::NoAnswer) {
+                Q_EMIT foundNobody();
+            }
             return;
         }
         m_refreshToken = value;

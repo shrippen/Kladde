@@ -80,7 +80,8 @@ void Arrangement::read(From from, Read done)
             }
             return;
         }
-        m_session->get(SnapshotPath, [this, done, layout, request](const ApiReply &r) mutable {
+        m_session->get(SnapshotPath, [this, done, layout, request](const ApiReply &reply) mutable {
+            const ApiReply r = reply.trusted();
             if (request != m_request) {
                 return;
             }

@@ -60,6 +60,9 @@ struct Metric {
     int allTimeCount = 0;
 };
 
+// The unit of a metric's values on the dashboard ("kg"); the server names only that of sleep.
+QString unitOf(const QString &metricKind);
+
 QList<Metric> parseDashboard(const QJsonObject &data);
 
 // GET /api/measurements/series?kind=…&days=…
@@ -140,6 +143,15 @@ QList<EntryKind> entryKinds();
 
 // The module an entry belongs to; none for the values HealthLog always takes.
 std::optional<Module> moduleOf(EntryKind kind);
+
+// What an entry says about the metrics: a blood pressure typed with its pulse about two.
+struct MetricValue {
+    QString kind; // as Metric::kind
+    double value = 0;
+    std::optional<double> secondary;
+};
+
+QList<MetricValue> metricValues(EntryKind kind, const QHash<QString, double> &values);
 
 struct EntryField {
     QString name; // value, systolic, diastolic, pulse

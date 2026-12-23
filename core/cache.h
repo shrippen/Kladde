@@ -28,8 +28,12 @@ public:
     struct Answer {
         ApiReply reply;
         QDateTime keptAt; // when HealthLog said so; invalid: this is its answer now
+        quint64 asked = 0; // moment() of the question; what HealthLog took later is not in it
     };
     using Done = std::function<void(const Answer &)>;
+
+    // Counts up with every call, from 1 at each start: what came first, whatever the clock says.
+    static quint64 moment();
 
     // Without a file in memory only (demo).
     Cache(Session *session, SecretStore *secrets, const QString &file, QObject *parent = nullptr);
@@ -48,6 +52,7 @@ private:
     struct Entry {
         QDateTime at;
         QJsonObject data;
+        quint64 asked = 0; // 0: in an earlier start
     };
     // A question without a good answer yet, while the file is being opened.
     struct Waiting {
@@ -59,7 +64,7 @@ private:
     void open();
     void load(const QByteArray &key);
     void startAnew();
-    void store(const QString &path, const ApiReply &reply);
+    void store(const QString &path, const ApiReply &reply, quint64 asked);
     void save();
     void clear();
 

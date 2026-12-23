@@ -30,6 +30,8 @@ struct OutboxItem {
     QJsonValue body;
     QJsonObject about; // what the app shows of it; Outbox only keeps it
     State state = State::Waiting;
+    // Surely of the account signed in; not while HealthLog has yet to say who that is.
+    bool ours = false;
     // A try whose answer never came: HealthLog may have it already.
     bool uncertain = false;
     // The last answer that was not a yes (Errors::describe); empty before the first.
@@ -99,7 +101,7 @@ public:
 Q_SIGNALS:
     void changed();
     // One more is in HealthLog.
-    void sent();
+    void sent(const kladde::OutboxItem &item);
 
 private:
     enum class Run { GoesOn, Stops };

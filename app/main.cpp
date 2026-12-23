@@ -190,7 +190,7 @@ int main(int argc, char **argv)
     kladde::Outbox outbox(account.session(), &keys, dataFile(QStringLiteral("outbox")));
     Dashboard dashboard(account.session(), &cache, &modules, &outbox);
     Arrangement arrangement(account.session(), &cache);
-    History history(account.session(), &cache, &modules);
+    History history(account.session(), &cache, &modules, &outbox);
     refreshWhenOpened(app, outbox, dashboard, arrangement, history, modules);
     Entry entry(&outbox, &modules);
 

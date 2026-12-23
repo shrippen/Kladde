@@ -9,6 +9,7 @@ qt_add_executable(kladde
     arrangement.h arrangement.cpp
     history.h history.cpp
     entry.h entry.cpp
+    pending.h pending.cpp
     errors.h errors.cpp
     syncbridge.h syncbridge.cpp
     keychainstore.h keychainstore.cpp

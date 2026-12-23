@@ -190,7 +190,8 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
              zeigt Zusammenfassungen.
        - [ ] Beim Hintergrundlauf (LF-27): `android/sync` liest sie nicht; der Stand ohne Netz ist
              der vom letzten Öffnen.
-       - [ ] Wartendes schon in Startseite und Verlauf.
+       - [x] Wartendes steht schon in Startseite („wartet“) und Verlauf (Linie; Mittel und Spanne
+             zählen es erst mit HealthLogs Antwort) und bleibt bis dahin auch nach dem Senden stehen.
 7. [ ] **Einträge ansehen, ändern, löschen, zurückholen** (LF-60) und **alle Arten von Hand** (LF-33).
 8. [ ] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
        Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.

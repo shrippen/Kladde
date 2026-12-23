@@ -1,119 +1,12 @@
-#include "arrangement.h"
-#include "dashboard.h"
-#include "entry.h"
-#include "history.h"
-#include "modules.h"
-#include "secretstore.h"
+#include "appfixture.h"
 
-#include <QFile>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QSettings>
 #include <QSignalSpy>
-#include <QTemporaryDir>
-#include <QTest>
-
-using kladde::ApiReply;
-using kladde::EntryKind;
-using kladde::MemorySecretStore;
-using kladde::Module;
-using kladde::Session;
-
-namespace {
-
-const auto ModulesPath = QStringLiteral("/api/auth/me/modules");
-const auto LayoutPath = QStringLiteral("/api/dashboard/widgets");
-
-ApiReply answer(const QJsonObject &data, int status = 200)
-{
-    ApiReply r;
-    r.status = status;
-    r.root = {{QStringLiteral("data"), data}};
-    return r;
-}
-
-ApiReply moduleMap(const QJsonObject &modules)
-{
-    return answer({{QStringLiteral("modules"), modules}});
-}
-
-ApiReply tokens()
-{
-    return answer({{QStringLiteral("user"), QJsonObject{{QStringLiteral("username"), QStringLiteral("weber")}}},
-                   {QStringLiteral("token"), QStringLiteral("access")},
-                   {QStringLiteral("tokenExpiresAt"),
-                    QDateTime::currentDateTimeUtc().addSecs(900).toString(Qt::ISODateWithMs)},
-                   {QStringLiteral("refreshToken"), QStringLiteral("refresh")}});
-}
-
-} // namespace
 
 // The modules and what follows from them: home, history and the entry form, with a server the
 // test answers for.
 class TestModules : public QObject
 {
     Q_OBJECT
-
-    struct Call {
-        QByteArray verb;
-        QString path;
-        QByteArray body;
-        Session::Callback done;
-    };
-
-    struct Fixture {
-        // One start of the app; with `kept` and `file` on the disk and keychain of an earlier one.
-        explicit Fixture(MemorySecretStore *kept = nullptr, const QString &file = {})
-            : secrets(kept ? *kept : own)
-            , cacheFile(file)
-        {
-            session.setTransport([this](const QByteArray &verb, const QString &path, const QByteArray &body,
-                                        Session::Callback done) { calls << Call{verb, path, body, done}; });
-        }
-
-        MemorySecretStore own;
-        MemorySecretStore &secrets;
-        QString cacheFile;
-        Session session{&secrets};
-        QList<Call> calls;
-        kladde::Cache cache{&session, &secrets, cacheFile};
-        Modules modules{&session, &cache};
-        kladde::Outbox outbox{&session, &secrets, {}};
-        Dashboard dashboard{&session, &cache, &modules, &outbox};
-        Arrangement arrangement{&session, &cache};
-        History history{&session, &cache, &modules};
-        Entry entry{&outbox, &modules};
-
-        // Waits for the next call of this kind and takes it out.
-        Call next(const QByteArray &verb, const QString &path)
-        {
-            Call found;
-            const bool came = QTest::qWaitFor([&] {
-                for (qsizetype i = 0; i < calls.size(); ++i) {
-                    if (calls[i].verb == verb && calls[i].path.startsWith(path)) {
-                        found = calls.takeAt(i);
-                        return true;
-                    }
-                }
-                return false;
-            }, 5000);
-            return came ? found : Call{verb, path, {}, [](const ApiReply &) { QFAIL("no such call"); }};
-        }
-
-        void signIn()
-        {
-            session.login(QStringLiteral("weber"), QStringLiteral("pw"));
-            next("POST", QStringLiteral("/api/auth/login")).done(tokens());
-        }
-
-        QStringList tiles() const
-        {
-            QStringList out;
-            for (const QVariant &tile : dashboard.metrics())
-                out << tile.toMap().value(QStringLiteral("kind")).toString();
-            return out;
-        }
-    };
 
     static ApiReply layout(const char *token, const QStringList &ids, const QString &hidden = {}, int status = 200)
     {
@@ -479,6 +372,26 @@ private Q_SLOTS:
         f.session.logout();
         QCOMPARE(shown(), QStringLiteral(" |  | 0"));
         QVERIFY(!QFile::exists(file));
+    }
+
+    // A proxy's page for an answer: no module comes back on, no default set is taken for chosen.
+    void aForeignPageIsNoAnswer()
+    {
+        ApiReply page;
+        page.status = 200;
+        Fixture f;
+        f.signIn();
+        f.next("GET", ModulesPath).done(moduleMap({{QStringLiteral("mood"), false}}));
+        f.modules.turnOff(Module::Sleep);
+        f.next("PATCH", ModulesPath).done(page);
+        QVERIFY(!f.modules.isOn(Module::Mood));
+        QVERIFY(!f.modules.error().isEmpty());
+
+        QJsonObject data = layout("t1", {QStringLiteral("weight"), QStringLiteral("steps")}).data().toObject();
+        data.insert(QStringLiteral("tilesCustomized"), false);
+        f.next("GET", LayoutPath).done(answer(data));
+        f.next("GET", QStringLiteral("/api/dashboard/snapshot")).done(page);
+        QVERIFY(f.arrangement.order().isEmpty());
     }
 
     // A tile hidden without a restart in between: the kept arrangement knows it too.

@@ -8,10 +8,13 @@
 #include <QLocale>
 #include <QUrlQuery>
 
-History::History(kladde::Session *session, kladde::Cache *cache, const Modules *modules, QObject *parent)
+#include <algorithm>
+
+History::History(kladde::Session *session, kladde::Cache *cache, const Modules *modules, const kladde::Outbox *outbox, QObject *parent)
     : QObject(parent)
     , m_cache(cache)
     , m_modules(modules)
+    , m_pending(outbox)
 {
     connect(modules, &Modules::changed, this, [this] {
         Q_EMIT kindsChanged();
@@ -20,10 +23,19 @@ History::History(kladde::Session *session, kladde::Cache *cache, const Modules *
             setKind(kinds().constFirst());
     });
 
+    connect(outbox, &kladde::Outbox::sent, this, &History::sent);
+    connect(outbox, &kladde::Outbox::changed, this, [this] {
+        if (m_loadedAt.isValid()) {
+            show();
+            Q_EMIT changed();
+        }
+    });
+
     // Signed out or in again: the last user's series goes, an answer under way for them
     // is dropped (a new request number).
     connect(session, &kladde::Session::generationChanged, this, [this] {
         ++m_request;
+        m_pending.clear();
         m_loading = false;
         m_loadedAt = {};
         m_error.clear();
@@ -70,6 +82,7 @@ void History::clear()
     m_changeTrend = 0;
     m_changeGood = 0;
     m_count = 0;
+    m_waiting = 0;
     Q_EMIT changed();
 }
 
@@ -95,9 +108,11 @@ void History::reload()
             m_error = a.reply.ok() ? QString() : Errors::describe(a.reply);
         }
         if (a.reply.ok()) {
+            m_asked = a.asked;
             m_kept = kept;
             m_loadedAt = kept ? a.keptAt : QDateTime::currentDateTimeUtc();
-            take(kladde::parseSeries(a.reply.data().toObject()));
+            m_answer = kladde::parseSeries(a.reply.data().toObject());
+            show();
         } else if (!m_loadedAt.isValid()) {
             // What is on screen belongs to another range or metric.
             clear();
@@ -111,19 +126,58 @@ QString History::error() const
     return m_error.isEmpty() || !m_loadedAt.isValid() ? m_error : Errors::describeKept(m_error, m_loadedAt);
 }
 
-void History::take(const kladde::Series &s)
+void History::sent(const kladde::OutboxItem &item)
 {
+    m_pending.sent(item);
+    const Entered entered = Entered::fromJson(item.about);
+    const QList<kladde::MetricValue> metrics = kladde::metricValues(entered.kind, entered.values);
+    if (std::any_of(metrics.begin(), metrics.end(), [this](const kladde::MetricValue &m) { return m.kind == m_kind; })) {
+        reload();
+    }
+}
+
+QList<kladde::SeriesPoint> History::waitingPoints() const
+{
+    const QDateTime from = QDateTime::currentDateTime().addDays(-m_days);
+    QList<kladde::SeriesPoint> out;
+    const QList<Pending::Value> pending = m_pending.values(m_asked);
+    for (const Pending::Value &v : pending) {
+        // Its yes got lost: it waits and is in the answer all the same.
+        const bool known = std::any_of(m_answer.points.begin(), m_answer.points.end(), [&v](const kladde::SeriesPoint &p) {
+            return p.at == v.at && p.value == v.metric.value;
+        });
+        if (v.metric.kind == m_kind && v.at >= from && !known) {
+            kladde::SeriesPoint p;
+            p.at = v.at;
+            p.value = v.metric.value;
+            p.secondary = v.metric.secondary;
+            out << p;
+        }
+    }
+    return out;
+}
+
+// The line with what waits, the figures as HealthLog's answer gives them.
+void History::show()
+{
+    const kladde::Series &s = m_answer;
     const QLocale locale;
     const QString dateFormat = m_days <= 31 ? QStringLiteral("d.M.") : QStringLiteral("d.M.yy");
 
     const kladde::SeriesSummary sum = kladde::summarize(m_kind, s);
+    const QList<kladde::SeriesPoint> waiting = waitingPoints();
+    kladde::Series all = s;
+    all.points += waiting;
+    std::stable_sort(all.points.begin(), all.points.end(),
+                     [](const kladde::SeriesPoint &a, const kladde::SeriesPoint &b) { return a.at < b.at; });
+    const kladde::SeriesSummary line = kladde::summarize(m_kind, all);
 
     // Blood pressure is drawn as a pair of lines.
     const bool pairs = m_kind == QLatin1String("bloodPressure");
     QVariantList first;
     QVariantList second;
     m_labels.clear();
-    for (const kladde::SeriesPoint &p : sum.points) {
+    for (const kladde::SeriesPoint &p : line.points) {
         first << p.value;
         if (pairs) {
             second << *p.secondary;
@@ -131,9 +185,10 @@ void History::take(const kladde::Series &s)
         m_labels << locale.toString(p.at.toLocalTime(), dateFormat);
     }
     m_series = pairs ? QVariantList{QVariant(first), QVariant(second)} : QVariantList{QVariant(first)};
-    m_unit = s.unit;
-    m_min = sum.scaleMin;
-    m_count = sum.count;
+    m_unit = s.unit.isEmpty() ? kladde::unitOf(m_kind) : s.unit;
+    m_min = line.scaleMin;
+    m_waiting = int(waiting.size());
+    m_count = sum.count + m_waiting;
     m_mean = sum.mean;
     m_low = sum.low;
     m_high = sum.high;

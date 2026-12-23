@@ -26,12 +26,8 @@ Cache::Cache(Session *session, SecretStore *secrets, const QString &file, QObjec
     // Another sign-in, or none: what was the last user's goes (NF-02).
     connect(session, &Session::generationChanged, this, &Cache::clear);
     connect(session, &Session::signedOutByServer, this, &Cache::clear);
-    // Also a start that finds no sign-in: refused in a background run.
-    connect(session, &Session::stateChanged, this, [this] {
-        if (m_session->state() == Session::State::SignedOut) {
-            clear();
-        }
-    });
+    // Refused in a background run.
+    connect(session, &Session::foundNobody, this, &Cache::clear);
     open();
 }
 
@@ -90,6 +86,12 @@ void Cache::startAnew()
     });
 }
 
+quint64 Cache::moment()
+{
+    static quint64 last = 0;
+    return ++last;
+}
+
 void Cache::get(const QString &path, const Done &done)
 {
     if (m_opening) {
@@ -99,26 +101,27 @@ void Cache::get(const QString &path, const Done &done)
         done(*answer);
     }
 
-    m_session->get(path, [this, self = QPointer(this), path, done, id = m_asked, epoch = m_epoch](const ApiReply &r) {
+    m_session->get(path, [this, self = QPointer(this), path, done, id = m_asked, epoch = m_epoch,
+                          asked = moment()](const ApiReply &r) {
         const ApiReply reply = r.trusted();
         if (self && reply.ok() && epoch == m_epoch) {
             m_waiting.removeIf([id](const Waiting &w) { return w.id == id; });
-            store(path, reply);
+            store(path, reply, asked);
         }
-        done({reply, {}});
+        done({reply, {}, asked});
     });
 }
 
 void Cache::keep(const QString &path, const ApiReply &reply)
 {
     if (m_session->isOpen() && reply.trusted().ok()) {
-        store(path, reply);
+        store(path, reply, moment());
     }
 }
 
-void Cache::store(const QString &path, const ApiReply &reply)
+void Cache::store(const QString &path, const ApiReply &reply, quint64 asked)
 {
-    m_entries.insert(path, {QDateTime::currentDateTimeUtc(), reply.data().toObject()});
+    m_entries.insert(path, {QDateTime::currentDateTimeUtc(), reply.data().toObject(), asked});
     save();
 }
 
@@ -132,7 +135,7 @@ std::optional<Cache::Answer> Cache::kept(const QString &path) const
     ApiReply reply;
     reply.status = HttpOk;
     reply.root = {{QStringLiteral("data"), entry->data}};
-    return Answer{reply, entry->at};
+    return Answer{reply, entry->at, entry->asked};
 }
 
 void Cache::save()

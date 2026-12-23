@@ -2,6 +2,7 @@
 
 #include "api.h"
 #include "cache.h"
+#include "pending.h"
 #include "session.h"
 
 #include <QObject>
@@ -31,10 +32,12 @@ class History : public QObject
     Q_PROPERTY(int changeGood READ changeGood NOTIFY changed)
     Q_PROPERTY(int count READ count NOTIFY changed)
     Q_PROPERTY(QString asOf READ asOf NOTIFY changed)
+    // Entries in the line that HealthLog's figures do not count yet.
+    Q_PROPERTY(int waiting READ waiting NOTIFY changed)
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 public:
-    History(kladde::Session *session, kladde::Cache *cache, const Modules *modules, QObject *parent = nullptr);
+    History(kladde::Session *session, kladde::Cache *cache, const Modules *modules, const kladde::Outbox *outbox, QObject *parent = nullptr);
 
     QStringList kinds() const;
     QString kind() const { return m_kind; }
@@ -53,6 +56,7 @@ public:
     int changeTrend() const { return m_changeTrend; }
     int changeGood() const { return m_changeGood; }
     int count() const { return m_count; }
+    int waiting() const { return m_waiting; }
     bool loading() const { return m_loading; }
     // "As of …" while the values shown are those of an earlier answer; empty where error() says it.
     QString asOf() const;
@@ -68,15 +72,20 @@ Q_SIGNALS:
 
 private:
     void clear();
-    void take(const kladde::Series &series);
+    void sent(const kladde::OutboxItem &item);
+    void show();
+    QList<kladde::SeriesPoint> waitingPoints() const;
 
     kladde::Cache *m_cache;
     const Modules *m_modules;
     QString m_kind = QStringLiteral("steps");
     int m_days = 30;
     int m_request = 0;
+    quint64 m_asked = 0; // for what is shown
     bool m_kept = false; // of an earlier answer
     QDateTime m_loadedAt; // when the server sent what is shown; invalid: nothing of this range
+    kladde::Series m_answer; // HealthLog's own
+    Pending m_pending;
     QVariantList m_series;
     QStringList m_labels;
     QString m_unit;
@@ -88,6 +97,7 @@ private:
     int m_changeTrend = 0;
     int m_changeGood = 0;
     int m_count = 0;
+    int m_waiting = 0;
     bool m_loading = false;
     QString m_error;
 };
