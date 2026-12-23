@@ -368,15 +368,18 @@ private Q_SLOTS:
     }
 
     // Left with Back, the setup is gone: under it no other page would open any more. Also when
-    // Back comes before the page has slid into sight.
+    // Back comes before the page has slid into sight, or both stand side by side (a tablet).
     void backLeavesTheSetupForGood_data()
     {
+        QTest::addColumn<int>("width");
         QTest::addColumn<bool>("there");
-        QTest::newRow("at once") << false;
-        QTest::newRow("once it is there") << true;
+        QTest::newRow("at once") << 420 << false;
+        QTest::newRow("once it is there") << 420 << true;
+        QTest::newRow("side by side") << 1200 << true;
     }
     void backLeavesTheSetupForGood()
     {
+        QFETCH(int, width);
         QFETCH(bool, there);
         FakeSync::status = "{}";
         FakeSync::permissions = R"({"available": true, "missing": ["READ_STEPS"]})";
@@ -403,15 +406,23 @@ private Q_SLOTS:
         QQmlComponent component(&home.engine, page("Main.qml"));
         const std::unique_ptr<QObject> window(component.create());
         QVERIFY2(window, qPrintable(component.errorString()));
+        window->setProperty("width", width);
         window->setProperty("visible", true);
 
         auto *pages = window->property("pageStack").value<QObject *>();
         QTRY_COMPARE(pages->property("currentIndex").toInt(), 1);
         const auto *columns = pages->property("columnView").value<QObject *>();
         if (there) {
-            QTRY_VERIFY(columns->property("contentX").toReal() > 0 && columns->property("contentX") == columns->property("width"));
+            const bool wide = width > 420;
+            QTRY_VERIFY(wide ? pages->property("wideMode").toBool() && columns->property("visibleItems").toList().size() == 2
+                             : columns->property("contentX").toReal() > 0 && columns->property("contentX") == columns->property("width"));
         }
-        QMetaObject::invokeMethod(pages, "goBack", Q_ARG(QVariant, {}));
+        // As the Back key does: what the app does not handle goes to Kirigami.
+        QVariant done;
+        QVERIFY(QMetaObject::invokeMethod(window.get(), "androidBack", Q_RETURN_ARG(QVariant, done)));
+        if (done.toString() == QLatin1String("pass")) {
+            QMetaObject::invokeMethod(pages, "goBack", Q_ARG(QVariant, {}));
+        }
         QTRY_COMPARE(pages->property("depth").toInt(), 1);
         FakeSync::status.clear();
     }

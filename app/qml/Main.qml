@@ -43,7 +43,15 @@ Kirigami.ApplicationWindow {
     // (pages, dialogs), "handled" means done here, "leave" sends the app to the background.
     function androidBack() {
         if (pageStack.depth > 1) {
-            return pageStack.currentItem.back() ? "handled" : "pass"
+            if (pageStack.currentItem.back()) {
+                return "handled"
+            }
+            // Side by side Kirigami would only move from one page to the other.
+            if (pageStack.wideMode) {
+                pageStack.pop()
+                return "handled"
+            }
+            return "pass"
         }
         if (signedIn && pageStack.currentItem.back()) {
             return "handled"
