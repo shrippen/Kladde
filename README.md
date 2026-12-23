@@ -56,8 +56,8 @@ Requirements: [docs/lastenheft.md](docs/lastenheft.md), plan: [docs/plan.md](doc
 ## Install
 
 The APK from the [latest release](https://github.com/shrippen/Kladde/releases/latest). Needs Android 14 or newer on
-a 64-bit ARM phone, the Pebble app writing to Health Connect, and HealthLog 1.46 or newer. In the app: enter the server,
-sign in, allow Health Connect.
+a 64-bit ARM phone, at least one app writing to Health Connect (the Pebble app, Sleep as Android, Freeletics …), and
+HealthLog 1.46 or newer. In the app: enter the server, sign in, allow Health Connect.
 
 ## Development
 

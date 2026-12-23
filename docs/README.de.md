@@ -58,8 +58,8 @@ Anforderungen: [lastenheft.md](lastenheft.md), Plan: [plan.md](plan.md).
 ## Installieren
 
 Die APK aus dem [neuesten Release](https://github.com/shrippen/Kladde/releases/latest). Braucht Android 14 oder neuer
-auf einem Telefon mit 64-Bit-ARM, die Pebble-App, die nach Health Connect schreibt, und HealthLog 1.46 oder neuer. In
-der App: Server eingeben, anmelden, Health Connect erlauben.
+auf einem Telefon mit 64-Bit-ARM, mindestens eine App, die nach Health Connect schreibt (Pebble-App, Sleep as Android,
+Freeletics …), und HealthLog 1.46 oder neuer. In der App: Server eingeben, anmelden, Health Connect erlauben.
 
 ## Entwicklung
 
