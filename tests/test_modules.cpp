@@ -316,6 +316,23 @@ private Q_SLOTS:
         QCOMPARE(f.tiles(), QStringList({QStringLiteral("sleep")}));
     }
 
+    // The units are asked for again when the app comes back, but only if they did not come.
+    void unitsThatDidNotComeAreAskedForAgain()
+    {
+        Fixture f;
+        f.signIn();
+        f.next("GET", SystemPath).done(answer({}, 500));
+        f.next("GET", GlucosePath).done(answer({{QStringLiteral("glucoseUnit"), QStringLiteral("mg/dL")}}));
+        f.units.resume();
+        f.next("GET", SystemPath).done(answer({{QStringLiteral("unitPreference"), QStringLiteral("imperial")}}));
+        f.next("GET", GlucosePath).done(answer({{QStringLiteral("glucoseUnit"), QStringLiteral("mg/dL")}}));
+        QCOMPARE(kladde::scaleOf(QStringLiteral("kg"), f.units.current()).unit, QStringLiteral("lb"));
+
+        f.calls.clear();
+        f.units.resume();
+        QVERIFY(f.calls.isEmpty());
+    }
+
     void aModuleTheOperatorBlocksSaysSo()
     {
         Fixture f;

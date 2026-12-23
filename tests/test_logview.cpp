@@ -140,6 +140,23 @@ private Q_SLOTS:
         QVERIFY(!typed().contains(QStringLiteral("value")));
     }
 
+    // Only the glucose is read otherwise from now on: a weight just typed stays.
+    void anotherKindsUnitLeavesTheForm()
+    {
+        LogPage log;
+        QVERIFY(log.view);
+        QMetaObject::invokeMethod(log.tile("weight"), "clicked");
+        QQuickItem *form = firstBelow(log.view.get(), "EntryForm");
+        QVERIFY(form);
+        form->setProperty("values", QVariantMap{{QStringLiteral("value"), QStringLiteral("82")}});
+        QSignalSpy changed(&log.units, &AccountUnits::changed);
+        log.units.reload();
+        QTRY_VERIFY(log.modulesAnswer);
+        log.modulesAnswer(answered({{QStringLiteral("glucoseUnit"), QStringLiteral("mmol/L")}}));
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(QQmlProperty::read(form, QStringLiteral("values")).value<QVariantMap>().value(QStringLiteral("value")).toString(), QStringLiteral("82"));
+    }
+
     // Tapped, an entry opens in the form with its values; the Back key closes the form first.
     void anEntryOpensInItsForm()
     {

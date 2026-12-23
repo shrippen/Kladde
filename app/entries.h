@@ -49,6 +49,8 @@ public:
     Q_INVOKABLE void loadMore();
     // Both false: it is no longer among the rows; the page says so.
     Q_INVOKABLE bool change(const QString &id, const QVariantMap &values, const QDateTime &at, const QString &note);
+    // The fields of an entry changed to `values` that are out of range or missing.
+    Q_INVOKABLE QStringList invalidFields(const QString &id, const QVariantMap &values) const;
     Q_INVOKABLE bool remove(const QString &id);
     Q_INVOKABLE void restore();
 

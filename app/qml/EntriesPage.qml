@@ -32,6 +32,7 @@ Kirigami.Page {
     }
     function edit(row) {
         editor.kind = entries.kind
+        editor.entryId = row.id
         editor.load(row.fields, row.at, row.note)
         gone = false
         edited = row
