@@ -291,21 +291,52 @@
     </message>
     <message>
         <location filename="../entry.cpp" line="58"/>
+        <location filename="../entry.cpp" line="65"/>
         <source>The medication is no longer in HealthLog.</source>
         <translation>Das Medikament ist nicht mehr in HealthLog.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="152"/>
+        <location filename="../entry.cpp" line="73"/>
+        <source>new name: %1</source>
+        <translation>neuer Name: %1</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="76"/>
+        <source>new dose: %1</source>
+        <translation>neue Dosis: %1</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="79"/>
+        <source>pause</source>
+        <translation>pausieren</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="79"/>
+        <source>resume</source>
+        <translation>fortsetzen</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="82"/>
+        <source>last day: %1</source>
+        <translation>letzter Tag: %1</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="82"/>
+        <source>no last day</source>
+        <translation>kein letzter Tag</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="181"/>
         <source>Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.</source>
         <translation>Frühere Einträge lassen sich nicht lesen: Der Schlüsselbund des Systems gibt keinen Schlüssel dafür her. Kladde versucht es bei jedem Start wieder.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="155"/>
+        <location filename="../entry.cpp" line="184"/>
         <source>Entries of an earlier start wait here, but the system keychain does not give their key right now. Kladde keeps asking.</source>
         <translation>Hier warten Einträge von einem früheren Start, aber der Schlüsselbund des Systems gibt ihren Schlüssel gerade nicht her. Kladde fragt weiter nach.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="149"/>
+        <location filename="../entry.cpp" line="178"/>
         <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.</source>
         <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht, oder Kladde läuft doppelt.</translation>
     </message>
@@ -856,6 +887,90 @@
     </message>
 </context>
 <context>
+    <name>MedicationForm</name>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="48"/>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="55"/>
+        <source>Change the medication</source>
+        <translation>Medikament ändern</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="58"/>
+        <location filename="../qml/MedicationForm.qml" line="64"/>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="67"/>
+        <location filename="../qml/MedicationForm.qml" line="72"/>
+        <source>Dose</source>
+        <translation>Dosis</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="77"/>
+        <location filename="../qml/MedicationForm.qml" line="85"/>
+        <source>Last day</source>
+        <translation>Letzter Tag</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="94"/>
+        <source>Its doses still count on that day, none after it. Empty: no end.</source>
+        <translation>An diesem Tag zählen seine Dosen noch, danach keine mehr. Leer: ohne Ende.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="105"/>
+        <source>Save</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="114"/>
+        <source>Resume</source>
+        <translation>Fortsetzen</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="114"/>
+        <source>Pause</source>
+        <translation>Pausieren</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="130"/>
+        <source>Its course has ended. A new one is started in HealthLog.</source>
+        <translation>Die Einnahme ist beendet. Neu begonnen wird sie in HealthLog.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="131"/>
+        <source>Paused, no dose is due until it goes on. When it is taken is changed in HealthLog.</source>
+        <translation>Pausiert ist keine Dosis fällig, bis es weitergeht. Die Einnahmezeiten änderst du in HealthLog.</translation>
+    </message>
+</context>
+<context>
+    <name>Medications</name>
+    <message>
+        <location filename="../medications.cpp" line="258"/>
+        <source>This medication is no longer in HealthLog.</source>
+        <translation>Dieses Medikament ist nicht mehr in HealthLog.</translation>
+    </message>
+    <message>
+        <location filename="../medications.cpp" line="262"/>
+        <source>The name is missing.</source>
+        <translation>Der Name fehlt.</translation>
+    </message>
+    <message>
+        <location filename="../medications.cpp" line="264"/>
+        <source>The dose is missing.</source>
+        <translation>Die Dosis fehlt.</translation>
+    </message>
+    <message>
+        <location filename="../medications.cpp" line="266"/>
+        <source>The last day lies before the first one, %1.</source>
+        <translation>Der letzte Tag liegt vor dem ersten, dem %1.</translation>
+    </message>
+</context>
+<context>
     <name>MedicineView</name>
     <message>
         <location filename="../qml/MedicineView.qml" line="24"/>
@@ -884,11 +999,6 @@
     </message>
     <message>
         <location filename="../qml/MedicineView.qml" line="31"/>
-        <source>not active</source>
-        <translation>nicht aktiv</translation>
-    </message>
-    <message>
-        <location filename="../qml/MedicineView.qml" line="31"/>
         <source>as needed</source>
         <translation>bei Bedarf</translation>
     </message>
@@ -896,6 +1006,16 @@
         <location filename="../qml/MedicineView.qml" line="31"/>
         <source>next: %1</source>
         <translation>nächste: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="31"/>
+        <source>paused</source>
+        <translation>pausiert</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="31"/>
+        <source>ended</source>
+        <translation>beendet</translation>
     </message>
     <message>
         <location filename="../qml/MedicineView.qml" line="63"/>
@@ -934,16 +1054,26 @@
     </message>
     <message>
         <location filename="../qml/MedicineView.qml" line="113"/>
+        <source>until %1</source>
+        <translation>bis %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="114"/>
         <source>last: %1</source>
         <translation>letzte: %1</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="120"/>
-        <source>Recorded doses</source>
-        <translation>Eingetragene Dosen</translation>
+        <location filename="../qml/MedicineView.qml" line="114"/>
+        <source>change waits</source>
+        <translation>Änderung wartet</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="144"/>
+        <location filename="../qml/MedicineView.qml" line="121"/>
+        <source>Recorded doses, change</source>
+        <translation>Eingetragene Dosen, ändern</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="145"/>
         <source>Kladde shows the plan in HealthLog. It is no medical device and gives no advice on doses.</source>
         <translation>Kladde zeigt den Plan aus HealthLog. Es ist kein Medizinprodukt und rät nicht zu Dosen.</translation>
     </message>
@@ -1359,92 +1489,92 @@
 <context>
     <name>OpenEntries</name>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="18"/>
+        <location filename="../qml/OpenEntries.qml" line="21"/>
         <source>%1: skipped</source>
         <translation>%1: ausgelassen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="18"/>
+        <location filename="../qml/OpenEntries.qml" line="21"/>
         <source>%1: taken</source>
         <translation>%1: genommen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="22"/>
+        <location filename="../qml/OpenEntries.qml" line="25"/>
         <source>Change to %1</source>
         <translation>Ändern in %1</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="24"/>
+        <location filename="../qml/OpenEntries.qml" line="27"/>
         <source>Delete %1</source>
         <translation>%1 löschen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="26"/>
+        <location filename="../qml/OpenEntries.qml" line="29"/>
         <source>Bring back %1</source>
         <translation>%1 zurückholen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="34"/>
+        <location filename="../qml/OpenEntries.qml" line="37"/>
         <source>Being sent …</source>
         <translation>Wird gesendet …</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="36"/>
+        <location filename="../qml/OpenEntries.qml" line="39"/>
         <source>Not accepted: %1</source>
         <translation>Nicht angenommen: %1</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="38"/>
+        <location filename="../qml/OpenEntries.qml" line="41"/>
         <source>Entered in another account.</source>
         <translation>In einem anderen Konto eingegeben.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="40"/>
+        <location filename="../qml/OpenEntries.qml" line="43"/>
         <source>Entered before Kladde knew the account. Send it to the one signed in now?</source>
         <translation>Eingegeben, bevor Kladde das Konto kannte. An das jetzt angemeldete senden?</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="42"/>
+        <location filename="../qml/OpenEntries.qml" line="45"/>
         <source>Waits: %1</source>
         <translation>Wartet: %1</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="42"/>
+        <location filename="../qml/OpenEntries.qml" line="45"/>
         <source>Waits for the server.</source>
         <translation>Wartet auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="43"/>
+        <location filename="../qml/OpenEntries.qml" line="46"/>
         <source>It may have arrived already; taking it back here does not undo it there.</source>
         <translation>Er ist vielleicht schon angekommen; hier zurücknehmen macht ihn dort nicht rückgängig.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="48"/>
+        <location filename="../qml/OpenEntries.qml" line="51"/>
         <source>Not in HealthLog yet</source>
         <translation>Noch nicht in HealthLog</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="57"/>
+        <location filename="../qml/OpenEntries.qml" line="60"/>
         <source>Delete the earlier entries</source>
         <translation>Frühere Einträge löschen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="76"/>
+        <location filename="../qml/OpenEntries.qml" line="79"/>
         <source>Send again</source>
         <translation>Noch einmal senden</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="76"/>
+        <location filename="../qml/OpenEntries.qml" line="79"/>
         <source>Send</source>
         <translation>Senden</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="83"/>
+        <location filename="../qml/OpenEntries.qml" line="86"/>
         <source>Take back</source>
         <translation>Zurücknehmen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="83"/>
+        <location filename="../qml/OpenEntries.qml" line="86"/>
         <source>Discard</source>
         <translation>Verwerfen</translation>
     </message>
@@ -1631,97 +1761,102 @@
 <context>
     <name>TakesPage</name>
     <message>
-        <location filename="../qml/TakesPage.qml" line="52"/>
+        <location filename="../qml/TakesPage.qml" line="60"/>
         <source>skipped</source>
         <translation>ausgelassen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="52"/>
+        <location filename="../qml/TakesPage.qml" line="60"/>
         <source>taken</source>
         <translation>genommen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="53"/>
+        <location filename="../qml/TakesPage.qml" line="61"/>
         <source>planned: %1</source>
         <translation>geplant: %1</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="54"/>
+        <location filename="../qml/TakesPage.qml" line="62"/>
         <source>recorded automatically</source>
         <translation>automatisch eingetragen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="54"/>
+        <location filename="../qml/TakesPage.qml" line="62"/>
         <source>waits</source>
         <translation>wartet</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="93"/>
+        <location filename="../qml/TakesPage.qml" line="86"/>
+        <source>Change the medication</source>
+        <translation>Medikament ändern</translation>
+    </message>
+    <message>
+        <location filename="../qml/TakesPage.qml" line="109"/>
         <source>No doses recorded yet</source>
         <translation>Noch keine Dosen eingetragen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="118"/>
+        <location filename="../qml/TakesPage.qml" line="134"/>
         <source>Older doses</source>
         <translation>Ältere Dosen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="140"/>
+        <location filename="../qml/TakesPage.qml" line="166"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="147"/>
+        <location filename="../qml/TakesPage.qml" line="173"/>
         <source>Correct the dose</source>
         <translation>Dosis berichtigen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="161"/>
+        <location filename="../qml/TakesPage.qml" line="187"/>
         <source>This dose has changed meanwhile. Nothing was saved; open it again.</source>
         <translation>Diese Dosis hat sich inzwischen geändert. Nichts wurde gespeichert; öffne sie noch einmal.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="163"/>
+        <location filename="../qml/TakesPage.qml" line="189"/>
         <source>Taken at</source>
         <translation>Genommen um</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="178"/>
+        <location filename="../qml/TakesPage.qml" line="204"/>
         <source>It stays with its planned dose.</source>
         <translation>Sie bleibt bei ihrer geplanten Dosis.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="179"/>
+        <location filename="../qml/TakesPage.qml" line="205"/>
         <source>HealthLog looks which planned dose this time belongs to.</source>
         <translation>HealthLog ordnet die Zeit der passenden geplanten Dosis zu.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="177"/>
+        <location filename="../qml/TakesPage.qml" line="203"/>
         <source>This time has not come yet.</source>
         <translation>Diese Zeit liegt in der Zukunft.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="82"/>
+        <location filename="../qml/TakesPage.qml" line="98"/>
         <source>HealthLog has yet to say to which dose a correction belongs. Until then no other dose here can be changed.</source>
         <translation>HealthLog hat noch nicht gesagt, zu welcher Dosis eine Berichtigung gehört. Bis dahin lässt sich hier keine andere Dosis ändern.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="87"/>
+        <location filename="../qml/TakesPage.qml" line="103"/>
         <source>Try again</source>
         <translation>Erneut versuchen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="184"/>
+        <location filename="../qml/TakesPage.qml" line="210"/>
         <source>Save as taken</source>
         <translation>Als genommen speichern</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="184"/>
+        <location filename="../qml/TakesPage.qml" line="210"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="192"/>
+        <location filename="../qml/TakesPage.qml" line="218"/>
         <source>Delete</source>
         <translation>Löschen</translation>
     </message>

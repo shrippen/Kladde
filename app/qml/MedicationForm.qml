@@ -1,0 +1,134 @@
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import Kante
+
+// A medication in HealthLog (Lastenheft LF-54): its name and dose, until when it is taken, and
+// a pause. Its plan stays as it is.
+QQC2.ScrollView {
+    id: form
+    // Its id.
+    required property string medication
+    signal done()
+
+    // It can go from the list while the form is open.
+    readonly property var about: medications.list.find(m => m.id === medication) ?? null
+    // What was typed, and nothing else: the rest stays as HealthLog has it.
+    property var edits: ({})
+    // Asked anew with every edit and every answer.
+    readonly property bool ready: about !== null && medications.canEdit(medication, edits)
+    readonly property string fault: about === null ? "" : medications.editFault(medication, edits)
+
+    contentWidth: availableWidth
+
+    function put(key, value) {
+        const next = Object.assign({}, edits)
+        next[key] = value
+        edits = next
+    }
+    Component.onCompleted: {
+        if (about) {
+            nameField.text = about.name
+            doseField.text = about.amount
+            dayField.date = about.lastDay ?? null
+        }
+    }
+
+    ColumnLayout {
+        width: form.availableWidth - 2 * Kirigami.Units.largeSpacing
+        x: Kirigami.Units.largeSpacing
+        spacing: Kirigami.Units.largeSpacing
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            KanteToolButton {
+                icon.name: "go-previous"
+                text: qsTr("Back")
+                display: QQC2.AbstractButton.IconOnly
+                onClicked: form.done()
+            }
+            KanteHeading {
+                Layout.fillWidth: true
+                level: 4
+                text: qsTr("Change the medication")
+            }
+        }
+        KanteSectionLabel { text: qsTr("Name") }
+        KanteTextField {
+            id: nameField
+            objectName: "name"
+            Layout.fillWidth: true
+            maximumLength: 100 // HealthLog's limits, here and below
+            Accessible.name: qsTr("Name")
+            onTextEdited: form.put("name", text)
+        }
+        KanteSectionLabel { text: qsTr("Dose") }
+        KanteTextField {
+            id: doseField
+            Layout.fillWidth: true
+            maximumLength: 50
+            Accessible.name: qsTr("Dose")
+            onTextEdited: form.put("amount", text)
+        }
+        KanteSectionLabel {
+            visible: dayField.visible
+            text: qsTr("Last day")
+        }
+        KanteDateField {
+            id: dayField
+            objectName: "lastDay"
+            Layout.fillWidth: true
+            // HealthLog ends a single dose by itself; one that has ended starts anew there.
+            visible: form.about !== null && !form.about.once && !form.about.ended
+            Accessible.name: qsTr("Last day")
+            onDateEdited: date => form.put("lastDay", date)
+        }
+        QQC2.Label {
+            Layout.fillWidth: true
+            visible: dayField.visible
+            wrapMode: Text.Wrap
+            font: KanteStyle.smallFont
+            color: KanteStyle.mutedTextColor
+            text: qsTr("Its doses still count on that day, none after it. Empty: no end.")
+        }
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            type: Kirigami.MessageType.Error
+            visible: form.fault.length > 0
+            text: form.fault
+        }
+        KanteButton {
+            objectName: "save"
+            Layout.fillWidth: true
+            text: qsTr("Save")
+            emphasis: KanteButton.Emphasis.Primary
+            enabled: form.ready
+            onClicked: if (medications.edit(form.medication, form.edits)) { form.done() }
+        }
+        KanteButton {
+            objectName: "pause"
+            Layout.fillWidth: true
+            visible: form.about !== null && !form.about.ended
+            text: form.about !== null && form.about.paused ? qsTr("Resume") : qsTr("Pause")
+            onClicked: {
+                if (form.about.paused) {
+                    medications.resume(form.medication)
+                } else {
+                    medications.pause(form.medication)
+                }
+                form.done()
+            }
+        }
+        QQC2.Label {
+            Layout.fillWidth: true
+            Layout.bottomMargin: Kirigami.Units.largeSpacing
+            wrapMode: Text.Wrap
+            font: KanteStyle.smallFont
+            color: KanteStyle.mutedTextColor
+            text: form.about !== null && form.about.ended ? qsTr("Its course has ended. A new one is started in HealthLog.")
+                : qsTr("Paused, no dose is due until it goes on. When it is taken is changed in HealthLog.")
+        }
+    }
+}

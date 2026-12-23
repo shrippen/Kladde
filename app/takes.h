@@ -18,6 +18,7 @@ class Takes : public QObject
     Q_OBJECT
     // Its name with the amount, "Ramipril 5 mg".
     Q_PROPERTY(QString name READ name NOTIFY opened)
+    Q_PROPERTY(QString medication READ medication NOTIFY opened)
     // id (empty: not to be changed now, something of it or a correction waits), when ("today 08:05"),
     // at (when taken, else when planned), planned ("today 08:00", empty: as needed), skipped,
     // amount (if another than usual), automatic (HealthLog recorded it by itself), waits.
@@ -32,6 +33,7 @@ public:
     Takes(kladde::Session *session, kladde::Cache *cache, kladde::Outbox *outbox, QObject *parent = nullptr);
 
     QString name() const { return m_name; }
+    QString medication() const { return m_medication; }
     QVariantList rows() const;
     bool loading() const { return m_loading; }
     bool unsure() const;
@@ -39,6 +41,7 @@ public:
     bool more() const { return m_total > m_limit && m_limit < MostRows; }
 
     Q_INVOKABLE void open(const QString &medication, const QString &name);
+    // Sends what waits, and asks for the list again.
     Q_INVOKABLE void reload();
     Q_INVOKABLE void loadMore();
     // A dose can have been taken then: not after now.

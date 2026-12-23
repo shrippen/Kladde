@@ -5,14 +5,18 @@ import org.kde.kirigami as Kirigami
 import Kante
 
 // What HealthLog has recorded of one medication (Lastenheft LF-51): tapping a dose opens its
-// form to correct the time or to remove it.
+// form to correct the time or to remove it. On top the way to change the medication (LF-54).
 Kirigami.Page {
     id: page
-    title: takes.name
+    title: about ? [about.name, about.amount].filter(part => part.length > 0).join(" ") : takes.name
     padding: 0
 
     // The row whose form is open.
     property var edited: null
+    // The medication itself; null: not in the list.
+    readonly property var about: medications.list.find(m => m.id === takes.medication) ?? null
+    // Its form is open.
+    property bool changing: false
     // Saving or removing found it changed meanwhile.
     property bool gone: false
     // The time in the form can be saved; asked anew with every edit.
@@ -24,13 +28,17 @@ Kirigami.Page {
     // Another medication chosen beside this page (a wide window): its form goes.
     Connections {
         target: takes
-        function onOpened() { page.edited = null }
+        function onOpened() {
+            page.edited = null
+            page.changing = false
+        }
     }
 
     // Android's Back key: the form first; false: the list is what is shown.
     function back() {
-        const was = edited !== null
+        const was = edited !== null || changing
         edited = null
+        changing = false
         return was
     }
     function edit(row) {
@@ -58,7 +66,7 @@ Kirigami.Page {
     ListView {
         id: list
         anchors.fill: parent
-        visible: page.edited === null
+        visible: page.edited === null && !page.changing
         clip: true
         model: takes.rows
         // A new answer must not throw the reader back to the top.
@@ -70,6 +78,14 @@ Kirigami.Page {
             width: list.width
             spacing: Kirigami.Units.smallSpacing
 
+            KanteButton {
+                objectName: "change"
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                visible: page.about !== null
+                text: qsTr("Change the medication")
+                onClicked: page.changing = true
+            }
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
                 type: takes.rows.length > 0 ? Kirigami.MessageType.Warning : Kirigami.MessageType.Error
@@ -118,6 +134,16 @@ Kirigami.Page {
                 text: qsTr("Older doses")
                 onClicked: takes.loadMore()
             }
+        }
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: page.changing
+        visible: active
+        sourceComponent: MedicationForm {
+            medication: takes.medication
+            onDone: page.back()
         }
     }
 

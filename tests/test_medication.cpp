@@ -206,6 +206,55 @@ private Q_SLOTS:
         QVERIFY(!taken[QStringLiteral("a")].week);
         QCOMPARE(taken[QStringLiteral("a")].month, 95);
     }
+
+    // LF-54: only what differs is sent, and HealthLog's words are read again from the queue.
+    void aChangeSendsWhatDiffers()
+    {
+        using Change = MedicationChange;
+        const auto listed = [](const QByteArray &more) {
+            return parseMedications(QJsonDocument::fromJson(R"([{"id": "a", "name": "Ramipril", "dose": "5 mg", "startsOn": "2001-03-01")" + more + "}]").array()).value(0);
+        };
+        const Medication m = listed("");
+        const QDate last(2001, 3, 9);
+        Change wanted{QStringLiteral("a"), QStringLiteral("Ramipril"), QStringLiteral("10 mg"), Change::Run::Resumed, last};
+        QCOMPARE(wanted.against(m).body(), QJsonObject({{QStringLiteral("dose"), QStringLiteral("10 mg")}, {QStringLiteral("endsOn"), QStringLiteral("2001-03-09")}}));
+        const OutboxCall call = changeMedicationCall(wanted.against(m));
+        QCOMPARE(call.verb, OutboxCall::Verb::Put);
+        QCOMPARE(call.path, QStringLiteral("/api/medications/a"));
+        QCOMPARE(Change::fromBody(QStringLiteral("a"), wanted.body()).body(), wanted.body());
+
+        // No end any more is something else than nothing said of it.
+        wanted = {QStringLiteral("a"), {}, {}, {}, QDate()};
+        QVERIFY(wanted.against(m).body().isEmpty());
+        const QJsonObject open = wanted.against(listed(R"(, "endsOn": "2001-03-09")")).body();
+        QVERIFY(open.value(QStringLiteral("endsOn")).isNull() && open.contains(QStringLiteral("endsOn")));
+        QVERIFY(Change::fromBody(QStringLiteral("a"), open).lastDay == QDate());
+
+        QCOMPARE((Change{QStringLiteral("a"), QString(), {}, {}, {}}).fault(m), Change::Fault::NameMissing);
+        QCOMPARE((Change{QStringLiteral("a"), {}, QString(), {}, {}}).fault(m), Change::Fault::DoseMissing);
+        QCOMPARE((Change{QStringLiteral("a"), {}, {}, {}, m.firstDay}).fault(m), Change::Fault::None);
+        QCOMPARE((Change{QStringLiteral("a"), {}, {}, {}, m.firstDay.addDays(-1)}).fault(m), Change::Fault::EndsBeforeStart);
+    }
+
+    // The last day still counts, the day after does not.
+    void aMedicationEndsAfterItsLastDay()
+    {
+        const QDate last(2001, 3, 5);
+        Medication m;
+        m.id = QStringLiteral("a");
+        m.takesIntake = true;
+        m.nextDueAt = last.addDays(1).startOfDay();
+        Medication other;
+        other.id = QStringLiteral("b");
+        const MedicationChange change{QStringLiteral("a"), {}, {}, {}, last};
+        const Medication on = withChanges({m, other}, {change}, last).value(0);
+        QVERIFY(on.active && on.takesIntake);
+        QVERIFY(!on.nextDueAt.isValid());
+        // Those still taken stand first.
+        const QList<Medication> after = withChanges({m, other}, {change}, last.addDays(1));
+        QCOMPARE(after.value(0).id, QStringLiteral("b"));
+        QVERIFY(!after.value(1).active && !after.value(1).takesIntake);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestMedication)

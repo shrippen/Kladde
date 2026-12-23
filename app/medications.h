@@ -9,6 +9,7 @@
 #include <QObject>
 #include <QTimer>
 #include <QVariantList>
+#include <QVariantMap>
 
 #include <functional>
 
@@ -22,7 +23,8 @@ class Modules;
 //   …/compliance ──────────────── how much of it was taken ───────┘
 //
 // What HealthLog said a while ago moves on with the clock: a dose falls due without a new answer.
-// What the user says of a dose goes to the queue (kladde::Outbox) and counts here at once.
+// What the user says of a dose or changes of a medication (LF-54) goes to the queue
+// (kladde::Outbox) and counts here at once.
 class Medications : public QObject
 {
     Q_OBJECT
@@ -34,7 +36,8 @@ class Medications : public QObject
     Q_PROPERTY(QVariantList due READ due NOTIFY changed)
     // The medications with a dose for today or before that `today` does not have (kladde::isOutside).
     Q_PROPERTY(QStringList outside READ outside NOTIFY changed)
-    // id, name, amount, active, asNeeded, takable (a dose as needed can be recorded), next,
+    // id, name, amount, active, paused, ended (its course is over), once (a single dose), lastDay
+    // (undefined: no end), until (the same as text), waits (a change is not in HealthLog yet), asNeeded, takable (a dose as needed can be recorded), next,
     // last, week, month (percent, -1: none), days, doses (left, -1: not counted), low.
     Q_PROPERTY(QVariantList list READ list NOTIFY changed)
     // Whether `today` is all of HealthLog's plan for today: an old answer ends some days ahead, a failed one says nothing.
@@ -63,6 +66,16 @@ public:
     Q_INVOKABLE QString takenAs(const QString &id, const QString &slot, int hour, int minute) const;
     Q_INVOKABLE void skip(const QString &id, const QString &slot);
 
+    // What a form holds of it: name, amount, lastDay (null: no end); what is missing stays as it is.
+    // Both false: nothing to save, or not like this (editFault).
+    Q_INVOKABLE bool canEdit(const QString &id, const QVariantMap &edits) const;
+    Q_INVOKABLE bool edit(const QString &id, const QVariantMap &edits);
+    // Why not, for the reader; empty: nothing is wrong.
+    Q_INVOKABLE QString editFault(const QString &id, const QVariantMap &edits) const;
+    // Paused: no dose is due and none is missed until it goes on.
+    Q_INVOKABLE void pause(const QString &id);
+    Q_INVOKABLE void resume(const QString &id);
+
     void setClock(const std::function<QDateTime()> &clock) { m_clock = clock; }
 
 Q_SIGNALS:
@@ -74,6 +87,11 @@ private:
     void ask(const QString &path, const Take &take);
     void tick();
     void record(const std::optional<kladde::Intake> &intake);
+    void change(const kladde::MedicationChange &wanted);
+    static kladde::MedicationChange wanted(const QString &id, const QVariantMap &edits);
+    // m_list anew, from the answer and what the user changed; settle() tells the page too.
+    void applyChanges();
+    void settle();
     // Those of the daily plan that ask to be taken, with what HealthLog does not know yet.
     QList<kladde::Dose> doses() const;
     QList<kladde::Dose> withPending() const;
@@ -87,7 +105,8 @@ private:
     kladde::Outbox *m_outbox;
     Pending m_pending;
     std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTime(); };
-    QList<kladde::Medication> m_list;
+    QList<kladde::Medication> m_answered; // the list as HealthLog said it
+    QList<kladde::Medication> m_list; // with what the user changed, as of today
     kladde::DosePlan m_plan;
     // Which moment they know (Cache::moment).
     quint64 m_listAsked = 0;

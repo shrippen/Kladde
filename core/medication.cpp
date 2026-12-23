@@ -12,6 +12,24 @@ constexpr qint64 EarlySeconds = 3600;
 // ... and one this long before its own dose keeps it (TAKEN_SLOT_FORWARD_GRACE_MS).
 constexpr qint64 OwnAheadSeconds = 5 * 60;
 
+// Of a medication, read and sent.
+const auto Name = QStringLiteral("name");
+const auto DoseText = QStringLiteral("dose");
+const auto Active = QStringLiteral("active");
+const auto StartsOn = QStringLiteral("startsOn");
+const auto EndsOn = QStringLiteral("endsOn");
+
+// "2001-03-05", or a moment on it.
+QDate day(const QJsonValue &v)
+{
+    return QDate::fromString(v.toString().left(10), Qt::ISODate);
+}
+
+void activeFirst(QList<Medication> &list)
+{
+    std::stable_partition(list.begin(), list.end(), [](const Medication &m) { return m.active; });
+}
+
 QDateTime moment(const QJsonValue &v)
 {
     return QDateTime::fromString(v.toString(), Qt::ISODateWithMs);
@@ -79,7 +97,12 @@ QList<Medication> parseMedications(const QJsonArray &data)
         }
         m.dose = o.value(QLatin1String("dose")).toString();
         // HealthLog leaves `active` on when a course ends.
-        m.active = o.value(QLatin1String("active")).toBool(true) && o.value(QLatin1String("courseStatus")) != QLatin1String("ENDED");
+        m.paused = !o.value(QLatin1String("active")).toBool(true);
+        m.ended = o.value(QLatin1String("courseStatus")) == QLatin1String("ENDED");
+        m.active = !m.paused && !m.ended;
+        m.firstDay = day(o.value(StartsOn));
+        m.lastDay = day(o.value(EndsOn));
+        m.once = o.value(QLatin1String("oneShot")).toBool();
         m.asNeeded = o.value(QLatin1String("asNeeded")).toBool();
         m.takesIntake = o.value(QLatin1String("intakeActionable")).toBool();
         const QJsonArray schedules = o.value(QLatin1String("schedules")).toArray();
@@ -92,8 +115,105 @@ QList<Medication> parseMedications(const QJsonArray &data)
         m.runsLow = trigger && m.daysLeft && *m.daysLeft <= *trigger;
         out << m;
     }
-    std::stable_partition(out.begin(), out.end(), [](const Medication &m) { return m.active; });
+    activeFirst(out);
     return out;
+}
+
+MedicationChange MedicationChange::fromBody(const QString &medication, const QJsonObject &body)
+{
+    MedicationChange out;
+    out.medication = medication;
+    if (body.contains(Name)) {
+        out.name = body.value(Name).toString();
+    }
+    if (body.contains(DoseText)) {
+        out.dose = body.value(DoseText).toString();
+    }
+    if (body.contains(Active)) {
+        out.run = body.value(Active).toBool() ? Run::Resumed : Run::Paused;
+    }
+    if (body.contains(EndsOn)) {
+        out.lastDay = day(body.value(EndsOn));
+    }
+    return out;
+}
+
+QJsonObject MedicationChange::body() const
+{
+    QJsonObject out;
+    if (name) {
+        out.insert(Name, *name);
+    }
+    if (dose) {
+        out.insert(DoseText, *dose);
+    }
+    if (run) {
+        out.insert(Active, *run == Run::Resumed);
+    }
+    if (lastDay) {
+        out.insert(EndsOn, lastDay->isValid() ? QJsonValue(lastDay->toString(Qt::ISODate)) : QJsonValue());
+    }
+    return out;
+}
+
+MedicationChange MedicationChange::against(const Medication &medication) const
+{
+    MedicationChange out = *this;
+    if (name == medication.name) {
+        out.name.reset();
+    }
+    if (dose == medication.dose) {
+        out.dose.reset();
+    }
+    if (run == (medication.paused ? Run::Paused : Run::Resumed)) {
+        out.run.reset();
+    }
+    if (lastDay == medication.lastDay) {
+        out.lastDay.reset();
+    }
+    return out;
+}
+
+MedicationChange::Fault MedicationChange::fault(const Medication &medication) const
+{
+    if (name && name->isEmpty()) {
+        return Fault::NameMissing;
+    }
+    if (dose && dose->isEmpty()) {
+        return Fault::DoseMissing;
+    }
+    if (lastDay && lastDay->isValid() && medication.firstDay.isValid() && *lastDay < medication.firstDay) {
+        return Fault::EndsBeforeStart;
+    }
+    return Fault::None;
+}
+
+OutboxCall changeMedicationCall(const MedicationChange &change)
+{
+    return {OutboxCall::Verb::Put, QStringLiteral("/api/medications/%1").arg(change.medication), change.body()};
+}
+
+QList<Medication> withChanges(QList<Medication> list, const QList<MedicationChange> &changes, const QDate &today)
+{
+    for (Medication &m : list) {
+        for (const MedicationChange &c : changes) {
+            if (c.medication != m.id) {
+                continue;
+            }
+            m.name = c.name.value_or(m.name);
+            m.dose = c.dose.value_or(m.dose);
+            m.paused = c.run ? *c.run == MedicationChange::Run::Paused : m.paused;
+            m.lastDay = c.lastDay.value_or(m.lastDay);
+        }
+        const bool over = m.lastDay.isValid() && m.lastDay < today;
+        m.active = !m.paused && !m.ended && !over;
+        m.takesIntake = m.takesIntake && m.active;
+        if (m.lastDay.isValid() && m.nextDueAt.toLocalTime().date() > m.lastDay) {
+            m.nextDueAt = {};
+        }
+    }
+    activeFirst(list);
+    return list;
 }
 
 bool DosePlan::covers(const QDate &day) const
