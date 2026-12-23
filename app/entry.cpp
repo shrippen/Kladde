@@ -134,7 +134,7 @@ QVariantList Entry::open() const
             row.insert(QStringLiteral("note"), problem(*dose, item));
         } else if (const auto medication = EnteredMedication::fromJson(item.about)) {
             row.insert(QStringLiteral("medication"), medication->name);
-            row.insert(QStringLiteral("change"), wordsOf(medication->change));
+            row.insert(QStringLiteral("change"), medication->isNew() ? tr("new, %1").arg(medication->change.dose.value_or(QString())) : wordsOf(medication->change));
             row.insert(QStringLiteral("at"), medication->at);
             row.insert(QStringLiteral("note"), problem(item));
         } else if (const auto entered = Entered::fromJson(item.about)) {

@@ -252,6 +252,55 @@ private Q_SLOTS:
         QVERIFY(!firstBelow(list.get(), "MedicationForm"));
     }
 
+    // LF-54: the form of a new one says what is missing, and counts a time still being typed.
+    void aMedicationIsAddedInItsForm()
+    {
+        Page page(Noon);
+        QTRY_COMPARE(page.asked.size(), 3);
+        page.answerTwo();
+        const auto tap = [&page](const char *name) {
+            const QList<QQuickItem *> below = itemsBelow(page.view.get());
+            const auto button = std::find_if(below.begin(), below.end(), [name](const QQuickItem *i) { return i->objectName() == QLatin1String(name) && i->isVisible(); });
+            return button != below.end() && QMetaObject::invokeMethod(*button, "clicked");
+        };
+        const auto form = [&page] { return firstBelow(page.view.get(), "NewMedicationForm"); };
+        QVERIFY(tap("add"));
+        QVERIFY(form());
+        const auto fault = [&form] { return form()->findChild<QQuickItem *>(QStringLiteral("fault")); };
+        QVERIFY(!fault()->isVisible());
+        QVERIFY(tap("save"));
+        QVERIFY(fault()->isVisible());
+
+        form()->findChild<QQuickItem *>(QStringLiteral("name"))->setProperty("text", QStringLiteral("Metformin"));
+        form()->findChild<QQuickItem *>(QStringLiteral("dose"))->setProperty("text", QStringLiteral("500 mg"));
+        form()->setProperty("rhythm", int(kladde::Rhythm::Weekly));
+        QMetaObject::invokeMethod(form(), "toggleDay", Q_ARG(QVariant, 7));
+        QMetaObject::invokeMethod(form(), "toggleDay", Q_ARG(QVariant, 1));
+        QQuickItem *time = firstBelow(form(), "KanteTimeField");
+        firstBelow(time, "KanteTextField")->setProperty("text", QStringLiteral("25:00"));
+        QVERIFY(tap("more")); // it cannot be read: nothing is added
+        QCOMPARE(form()->property("times").toList().size(), 1);
+        QVERIFY(tap("save"));
+        QVERIFY(form());
+        QVERIFY(fault()->isVisible());
+        firstBelow(time, "KanteTextField")->setProperty("text", QStringLiteral("07:30"));
+        QVERIFY(tap("more"));
+        QVERIFY(tap("save"));
+        QVERIFY(!form());
+        QCOMPARE(page.outbox.items().size(), 1);
+        const QJsonValue plan = page.outbox.items().constFirst().calls.constFirst().body[QLatin1String("schedules")][0];
+        QCOMPARE(plan[QLatin1String("timesOfDay")].toArray(), QJsonArray({QStringLiteral("07:30"), QStringLiteral("20:00")}));
+        QCOMPARE(plan[QLatin1String("rrule")].toString(), QStringLiteral("FREQ=WEEKLY;BYDAY=MO,SU"));
+        QVERIFY(page.view->findChild<QQuickItem *>(QStringLiteral("added"))->isVisible());
+
+        // Android's Back key closes the form first.
+        QVERIFY(tap("add"));
+        QVariant handled;
+        QMetaObject::invokeMethod(page.view.get(), "back", Q_RETURN_ARG(QVariant, handled));
+        QVERIFY(handled.toBool());
+        QVERIFY(!form());
+    }
+
     // LF-51: a tap opens the form, only a time that has come is saved.
     void aDoseIsCorrectedInItsForm()
     {

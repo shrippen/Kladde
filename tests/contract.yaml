@@ -51,6 +51,11 @@
           data.*.stockDosesRemaining, data.*.runwayDays, data.*.lowStockTriggerDays, data.*.courseStatus,
           data.*.startsOn, data.*.endsOn, data.*.oneShot, data.*.trackIntake,
           data.*.schedules.*.dose, data.*.schedules.*.rollingIntervalDays]
+- method: post
+  path: /api/medications
+  sends: [name, dose, startsOn, endsOn, asNeeded, schedules.*.windowStart, schedules.*.windowEnd, schedules.*.timesOfDay,
+          schedules.*.rrule, schedules.*.daysOfWeek, schedules.*.intervalWeeks, schedules.*.rollingIntervalDays,
+          schedules.*.scheduleType, schedules.*.cyclicOnWeeks, schedules.*.cyclicOffWeeks]
 - {method: put, path: "/api/medications/{id}", sends: [name, dose, active, endsOn]}
 - method: get
   path: /api/medications/resolved-slots

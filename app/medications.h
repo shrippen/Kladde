@@ -2,6 +2,7 @@
 
 #include "cache.h"
 #include "medication.h"
+#include "newmedication.h"
 #include "pending.h"
 #include "session.h"
 
@@ -40,6 +41,8 @@ class Medications : public QObject
     // (undefined: no end), ownDoses (a time of its plan has its own), until (the same as text), waits (a change is not in HealthLog yet), asNeeded, takable (a dose as needed can be recorded), next,
     // last, week, month (percent, -1: none), days, doses (left, -1: not counted), low.
     Q_PROPERTY(QVariantList list READ list NOTIFY changed)
+    // The names of the new ones that are not in `list` yet.
+    Q_PROPERTY(QStringList added READ added NOTIFY changed)
     // Whether `today` is all of HealthLog's plan for today: an old answer ends some days ahead, a failed one says nothing.
     Q_PROPERTY(bool known READ known NOTIFY changed)
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
@@ -53,6 +56,7 @@ public:
     QVariantList due() const;
     QStringList outside() const;
     QVariantList list() const;
+    QStringList added() const;
     bool loading() const { return m_open > 0; }
     QString error() const;
     bool available() const;
@@ -75,6 +79,12 @@ public:
     Q_INVOKABLE void pause(const QString &id);
     Q_INVOKABLE void resume(const QString &id);
 
+    // A new one, as its form holds it: name, amount, rhythm (kladde::Rhythm), days (1: Monday),
+    // everyWeeks, spacing, weeksOn, weeksOff, times ("08:00"), firstDay, lastDay (null: no end).
+    // False: not like this (addFault).
+    Q_INVOKABLE bool add(const QVariantMap &entered);
+    Q_INVOKABLE QString addFault(const QVariantMap &entered) const;
+
     void setClock(const std::function<QDateTime()> &clock) { m_clock = clock; }
 
 Q_SIGNALS:
@@ -87,6 +97,7 @@ private:
     void tick();
     void record(const std::optional<kladde::Intake> &intake);
     void change(const kladde::MedicationChange &wanted);
+    static kladde::NewMedication newOf(const QVariantMap &entered);
     static kladde::MedicationChange wanted(const QString &id, const QVariantMap &edits);
     // m_list anew, from the answer and what the user changed; settle() tells the page too.
     void applyChanges();

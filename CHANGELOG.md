@@ -14,6 +14,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 - A page for medication: today's doses and how they stand, every medication with its next and last dose, how much of the plan was taken over 7 and 30 days, and the supply. A medication taken some days after the last dose, or a dose more than two days late, is in the list only, with a line when it is due; such doses are still recorded in HealthLog. It works without a connection and is there while the module is on in HealthLog.
 - Say of a dose that you took or skipped it, now or at an earlier time, and record medication taken as needed. It counts at once and goes to HealthLog as soon as there is a connection.
 - See what is recorded of a medication, dose by dose, and correct when you took one or remove it.
+- Add a medication: every day, on certain weekdays, some days after the last dose, in weeks with and without, or as needed.
 - Change a medication: its name and dose, pause it and let it go on, or set its last day.
 - Home lists the doses that are due, late or missed; a tap records them there.
 - Mood has a history: tapping its tile on Home opens it.
@@ -41,6 +42,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Eine Seite für Medikamente: die Dosen von heute und wie sie stehen, jedes Medikament mit nächster und letzter Einnahme, der Treue zum Plan über 7 und 30 Tage und dem Vorrat. Medikamente im Abstand zur letzten Einnahme und Dosen, die mehr als zwei Tage überfällig sind, stehen nur in der Liste, mit einem Satz, sobald sie fällig sind; solche Dosen trägst du weiter in HealthLog ein. Die Seite geht ohne Netz und ist da, solange das Modul in HealthLog an ist.
 - Trage eine Dosis als genommen oder ausgelassen ein, jetzt oder zu einer früheren Uhrzeit, auch Medikamente bei Bedarf. Es zählt sofort und geht an HealthLog, sobald es eine Verbindung gibt.
 - Sieh nach, was zu einem Medikament eingetragen ist, Dosis für Dosis, und berichtige die Zeit einer Einnahme oder lösche sie.
+- Lege ein Medikament an: jeden Tag, an bestimmten Wochentagen, einige Tage nach der letzten Dosis, in Wochen mit und ohne oder bei Bedarf.
 - Ändere ein Medikament: Name und Dosis, pausiere es und setze es fort oder lege den letzten Tag fest.
 - Die Startseite nennt unter „Steht an“ fällige, überfällige und verpasste Dosen; ein Tipp trägt sie dort ein.
 - Die Stimmung hat einen Verlauf: Ein Tipp auf ihre Kachel auf Start öffnet ihn.

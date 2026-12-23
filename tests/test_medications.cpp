@@ -416,6 +416,38 @@ private Q_SLOTS:
         QCOMPARE(f.medications.list().value(0).toMap().value(QStringLiteral("takable")).toBool(), tracked);
     }
 
+    // A new one waits under its name until HealthLog lists it; sent twice, it is there once.
+    void aNewOneIsAddedOnce()
+    {
+        Fixture f;
+        f.medications.setClock([this] { return m_dose; });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        load(f);
+        QVariantMap form{{QStringLiteral("name"), QStringLiteral(" Metformin ")}, {QStringLiteral("rhythm"), int(kladde::Rhythm::Daily)},
+                         {QStringLiteral("times"), QStringList{QStringLiteral("08:00")}}, {QStringLiteral("firstDay"), QDate(2001, 3, 5).startOfDay()}};
+        QVERIFY(!f.medications.add(form));
+        QCOMPARE(f.medications.addFault(form), QStringLiteral("The dose is missing."));
+        QVERIFY(f.outbox.items().isEmpty());
+
+        form.insert(QStringLiteral("amount"), QStringLiteral("500 mg"));
+        const qsizetype known = f.medications.list().size();
+        QVERIFY(f.medications.add(form));
+        QCOMPARE(f.medications.added(), QStringList{QStringLiteral("Metformin")});
+        QCOMPARE(f.medications.list().size(), known);
+        const Call first = f.next("POST", QStringLiteral("/api/medications"));
+        QCOMPARE(QJsonDocument::fromJson(first.body).object().value(QLatin1String("name")).toString(), QStringLiteral("Metformin"));
+        const QByteArray key = f.outbox.items().constFirst().id;
+        first.done(answer({}, 503));
+        f.outbox.flush();
+        QCOMPARE(f.outbox.items().constFirst().id, key);
+        f.next("POST", QStringLiteral("/api/medications")).done(answer({}, 201));
+        QVERIFY(f.outbox.items().isEmpty());
+        QCOMPARE(f.medications.added(), QStringList{QStringLiteral("Metformin")});
+        f.next("GET", QStringLiteral("/api/medications")).done(answer({}));
+        QVERIFY(f.medications.added().isEmpty());
+    }
+
     // What the form holds goes in one call; a form without a change saves nothing.
     void aMedicationIsEdited()
     {
