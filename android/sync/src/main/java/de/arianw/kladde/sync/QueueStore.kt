@@ -50,16 +50,19 @@ interface QueueStore {
     /** When a stream last read; what it held then is due later. */
     fun readAt(stream: Stream): Instant?
 
-    /** Every cursor: the next run reads everything again. */
+    /** The next run reads everything again; one under way still saves where it stands. */
     fun resetCursor()
+
+    /** The start of a run: drops every cursor if [resetCursor] was asked since the last. */
+    fun startAgain()
 
     /** The days a record went into, for re-reading them when it is deleted. */
     fun daysOf(recordId: String): Set<LocalDate>
 
     fun pendingCount(): Int
 
-    /** Every batch waiting, one by one, for the count per kind. */
-    fun eachPending(action: (Batch) -> Unit)
+    /** How many entries of each kind wait. */
+    fun waiting(): Map<Topic, Int>
 
     /** When each kind last brought data; the status page warns about a silent kind (LF-24). */
     fun lastSeen(): Map<Kind, Instant>
@@ -85,6 +88,8 @@ data class SyncStatus(
     val lastSuccess: Instant? = null,
     val lastError: String? = null,
     val uploaded: Int = 0,
-    /** What went wrong with one kind alone: its source not read, entries HealthLog refused. */
+    /** Kinds whose source could not be read in this run. */
     val errors: Map<Topic, String> = emptyMap(),
+    /** Kinds with entries HealthLog refused for good, until one of the kind comes through. */
+    val refused: Map<Topic, String> = emptyMap(),
 )

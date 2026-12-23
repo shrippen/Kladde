@@ -85,8 +85,9 @@ public:
 
     Q_INVOKABLE void requestPermissions();
     Q_INVOKABLE void requestNotifications();
-    // The first run after a sign-in, once the user chose how far it reads back.
-    Q_INVOKABLE void begin(int days);
+    // How far to read back, chosen after the sign-in: a run since may have read the days set
+    // before, so the next one reads everything again.
+    Q_INVOKABLE void readBack(int days);
     Q_INVOKABLE void syncNow();
     // Read the backfill window again (after a wrong time zone, a new phone …).
     Q_INVOKABLE void resync();
@@ -112,6 +113,7 @@ private:
     void platformInit();
     void storeInterval();
     void storeBackfill();
+    void readAgain();
     void startSync();
     // Takes KladdeSync's statusJson and permissionsJson (see there).
     void applyStatus(const QByteArray &status, const QByteArray &permissions);

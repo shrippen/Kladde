@@ -4,17 +4,17 @@
 <context>
     <name>Account</name>
     <message>
-        <location filename="../account.cpp" line="105"/>
+        <location filename="../account.cpp" line="106"/>
         <source>Kladde needs HealthLog %1 or newer. Please update the server.</source>
         <translation>Kladde braucht HealthLog %1 oder neuer. Bitte aktualisiere den Server.</translation>
     </message>
     <message>
-        <location filename="../account.cpp" line="112"/>
+        <location filename="../account.cpp" line="113"/>
         <source>The address must start with https://</source>
         <translation>Die Adresse muss mit https:// beginnen</translation>
     </message>
     <message>
-        <location filename="../account.cpp" line="125"/>
+        <location filename="../account.cpp" line="126"/>
         <source>No HealthLog at this address</source>
         <translation>Unter dieser Adresse antwortet kein HealthLog</translation>
     </message>
@@ -1308,72 +1308,72 @@
         <translation>Telefon einrichten</translation>
     </message>
     <message>
-        <location filename="../qml/WatchSetupPage.qml" line="35"/>
+        <location filename="../qml/WatchSetupPage.qml" line="32"/>
         <source>Health Connect</source>
         <translation>Health Connect</translation>
     </message>
     <message>
-        <location filename="../qml/WatchSetupPage.qml" line="40"/>
+        <location filename="../qml/WatchSetupPage.qml" line="37"/>
         <source>Kladde reads what the watch and other apps wrote there and sends it to your HealthLog. It writes nothing.</source>
         <translation>Kladde liest, was die Uhr und andere Apps dort ablegen, und schickt es an dein HealthLog. Es schreibt nichts hinein.</translation>
     </message>
     <message>
-        <location filename="../qml/WatchSetupPage.qml" line="48"/>
+        <location filename="../qml/WatchSetupPage.qml" line="45"/>
         <source>Access allowed</source>
         <translation>Zugriff erlaubt</translation>
     </message>
     <message>
-        <location filename="../qml/WatchSetupPage.qml" line="48"/>
+        <location filename="../qml/WatchSetupPage.qml" line="45"/>
         <source>Allow more kinds</source>
         <translation>Weitere Arten erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/WatchSetupPage.qml" line="48"/>
+        <location filename="../qml/WatchSetupPage.qml" line="45"/>
         <source>Allow access</source>
         <translation>Zugriff erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/WatchSetupPage.qml" line="54"/>
+        <location filename="../qml/WatchSetupPage.qml" line="51"/>
         <source>Notifications</source>
         <translation>Benachrichtigungen</translation>
     </message>
     <message>
-        <location filename="../qml/WatchSetupPage.qml" line="59"/>
+        <location filename="../qml/WatchSetupPage.qml" line="56"/>
         <source>For what will be due: doses, measurements, a sync that stopped. This version sends none yet.</source>
         <translation>Für das, was ansteht: Dosen, Messungen, ein stockender Abgleich. Diese Version schickt noch keine.</translation>
     </message>
     <message>
-        <location filename="../qml/WatchSetupPage.qml" line="64"/>
+        <location filename="../qml/WatchSetupPage.qml" line="61"/>
         <source>Notifications allowed</source>
         <translation>Benachrichtigungen erlaubt</translation>
     </message>
     <message>
-        <location filename="../qml/WatchSetupPage.qml" line="64"/>
+        <location filename="../qml/WatchSetupPage.qml" line="61"/>
         <source>Allow notifications</source>
         <translation>Benachrichtigungen erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/WatchSetupPage.qml" line="71"/>
+        <location filename="../qml/WatchSetupPage.qml" line="68"/>
         <source>Look back</source>
         <translation>Rückblick</translation>
     </message>
     <message>
-        <location filename="../qml/WatchSetupPage.qml" line="76"/>
+        <location filename="../qml/WatchSetupPage.qml" line="73"/>
         <source>Days to read back</source>
         <translation>Tage zurück lesen</translation>
     </message>
     <message>
-        <location filename="../qml/WatchSetupPage.qml" line="77"/>
+        <location filename="../qml/WatchSetupPage.qml" line="74"/>
         <source>How much of what is there already goes to HealthLog.</source>
         <translation>Wie viel vom schon Vorhandenen an HealthLog geht.</translation>
     </message>
     <message>
-        <location filename="../qml/WatchSetupPage.qml" line="90"/>
+        <location filename="../qml/WatchSetupPage.qml" line="87"/>
         <source>Done</source>
         <translation>Fertig</translation>
     </message>
     <message>
-        <location filename="../qml/WatchSetupPage.qml" line="90"/>
+        <location filename="../qml/WatchSetupPage.qml" line="87"/>
         <source>Skip</source>
         <translation>Überspringen</translation>
     </message>

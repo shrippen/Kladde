@@ -11,9 +11,6 @@ Kirigami.ScrollablePage {
     id: page
     title: qsTr("Set up the phone")
 
-    // The last value is sent once, on leaving: every change would read everything again.
-    property int days: sync.backfillDays
-
     signal finished()
 
     // Android's Back key: skipping is leaving the page.
@@ -78,8 +75,8 @@ Kirigami.ScrollablePage {
             KanteSpinBox {
                 from: 1
                 to: 365
-                value: page.days
-                onValueModified: page.days = value
+                value: sync.backfillDays
+                onValueModified: sync.readBack(value)
             }
         }
 
@@ -89,7 +86,9 @@ Kirigami.ScrollablePage {
             emphasis: sync.permitted ? KanteButton.Emphasis.Primary : KanteButton.Emphasis.Normal
             text: sync.permitted ? qsTr("Done") : qsTr("Skip")
             onClicked: {
-                sync.begin(page.days)
+                if (sync.permitted) {
+                    sync.syncNow()
+                }
                 page.finished()
             }
         }

@@ -106,6 +106,11 @@ void SyncBridge::startSync()
     QJniObject::callStaticMethod<void>(Sync, "syncNow", "(Landroid/content/Context;)V", context().object());
 }
 
+void SyncBridge::readAgain()
+{
+    QJniObject::callStaticMethod<void>(Sync, "readAgain", "(Landroid/content/Context;)V", context().object());
+}
+
 void SyncBridge::resync()
 {
     QJniObject::callStaticMethod<void>(Sync, "resync", "(Landroid/content/Context;)V", context().object());

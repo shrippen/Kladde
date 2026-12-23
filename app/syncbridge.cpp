@@ -36,6 +36,7 @@ void SyncBridge::showDemo(const QDateTime &lastRun, const QDateTime &lastSuccess
     m_configured = true;
     m_permitted = true;
     m_complete = true;
+    m_notifies = true;
     m_lastRun = lastRun;
     m_lastSuccess = lastSuccess;
     m_uploaded = uploaded;
@@ -73,20 +74,13 @@ void SyncBridge::syncNow()
     refresh();
 }
 
-void SyncBridge::begin(int days)
+void SyncBridge::readBack(int days)
 {
-    const bool other = days != m_backfill;
-    setBackfillDays(days);
-    if (!m_permitted) {
+    if (days == m_backfill) {
         return;
     }
-    // A run since the sign-in may have read back the days set before.
-    if (other) {
-        resync();
-        refresh();
-    } else {
-        syncNow();
-    }
+    setBackfillDays(days);
+    readAgain();
 }
 
 void SyncBridge::applyStatus(const QByteArray &status, const QByteArray &permissions)

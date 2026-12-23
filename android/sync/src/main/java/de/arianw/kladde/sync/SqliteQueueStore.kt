@@ -13,7 +13,7 @@ class SqliteQueueStore(context: Context) :
     SQLiteOpenHelper(context, NAME, null, VERSION), QueueStore {
 
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE pending (key TEXT PRIMARY KEY, body TEXT NOT NULL, size INTEGER NOT NULL, created INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL, $TARGET_COLUMN)")
+        db.execSQL("CREATE TABLE pending (key TEXT PRIMARY KEY, body TEXT NOT NULL, size INTEGER NOT NULL, created INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL, $TARGET_COLUMN, $KINDS_COLUMN)")
         db.execSQL("CREATE TABLE kv (name TEXT PRIMARY KEY, value TEXT)")
         db.execSQL("CREATE TABLE record_day (id TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (id, day))")
         db.execSQL("CREATE TABLE seen (kind TEXT PRIMARY KEY, at INTEGER NOT NULL)")
@@ -32,6 +32,10 @@ class SqliteQueueStore(context: Context) :
         // 0.1.0 -> 0.2: batches name their endpoint; the queued ones are all measurements.
         if (oldVersion < TARGET_VERSION) {
             db.execSQL("ALTER TABLE pending ADD COLUMN $TARGET_COLUMN")
+        }
+        // 0.2 -> 0.3: batches count their kinds; the queued ones go without.
+        if (oldVersion < KINDS_VERSION) {
+            db.execSQL("ALTER TABLE pending ADD COLUMN $KINDS_COLUMN")
         }
     }
 
@@ -90,6 +94,7 @@ class SqliteQueueStore(context: Context) :
                 put("created", now)
                 put("due", 0L)
                 put("target", b.target.name)
+                put("kinds", kindsOf(b))
             }, SQLiteDatabase.CONFLICT_IGNORE)
         }
     }
@@ -122,8 +127,8 @@ class SqliteQueueStore(context: Context) :
         }
         // In place: same rowid, so the batch keeps its turn in the queue.
         val attempts = if (keepAttempts) "attempts" else "0"
-        writableDatabase.execSQL("UPDATE pending SET key = ?, body = ?, size = ?, attempts = $attempts, due = 0 WHERE key = ?",
-            arrayOf(with.key, with.body, with.size, key))
+        writableDatabase.execSQL("UPDATE pending SET key = ?, body = ?, size = ?, kinds = ?, attempts = $attempts, due = 0 WHERE key = ?",
+            arrayOf(with.key, with.body, with.size, kindsOf(with), key))
     }
 
     override fun cursor(): String? = value(KEY_CURSOR)
@@ -133,7 +138,14 @@ class SqliteQueueStore(context: Context) :
     override fun readAt(stream: Stream): Instant? = value(readKey(stream))?.let(Instant::parse)
 
     override fun resetCursor() {
-        val keys = listOf(KEY_CURSOR) + Stream.entries.flatMap { listOf(cursorKey(it), readKey(it)) }
+        putValue(writableDatabase, KEY_AGAIN, "1")
+    }
+
+    override fun startAgain() {
+        if (value(KEY_AGAIN) == null) {
+            return
+        }
+        val keys = listOf(KEY_CURSOR, KEY_AGAIN) + Stream.entries.flatMap { listOf(cursorKey(it), readKey(it)) }
         writableDatabase.delete("kv", "name IN (${keys.joinToString { "?" }})", keys.toTypedArray())
     }
 
@@ -156,13 +168,18 @@ class SqliteQueueStore(context: Context) :
             if (it.moveToFirst()) it.getInt(0) else 0
         }
 
-    override fun eachPending(action: (Batch) -> Unit) {
-        readableDatabase.rawQuery("SELECT body, key, size, target FROM pending ORDER BY rowid", null).use { c ->
+    override fun waiting(): Map<Topic, Int> =
+        readableDatabase.rawQuery("SELECT kinds FROM pending", null).use { c ->
+            val out = mutableMapOf<Topic, Int>()
             while (c.moveToNext()) {
-                action(Batch(c.getString(0), c.getString(1), c.getInt(2), targetOf(c.getString(3))))
+                val counts = JSONObject(c.getString(0))
+                Topic.entries.filter { counts.has(it.name) }.forEach { out.merge(it, counts.getInt(it.name), Int::plus) }
             }
+            out
         }
-    }
+
+    // {"STEPS": 12, "HEART_RATE": 144}
+    private fun kindsOf(batch: Batch) = JSONObject(Topic.countOf(batch).mapKeys { it.key.name }).toString()
 
     private fun targetOf(name: String) = Target.entries.firstOrNull { it.name == name } ?: Target.MEASUREMENTS
 
@@ -183,6 +200,7 @@ class SqliteQueueStore(context: Context) :
         putValue(db, "status.lastError", status.lastError)
         putValue(db, "status.uploaded", status.uploaded.toString())
         putValue(db, "status.errors", JSONObject(status.errors.mapKeys { it.key.name }).toString())
+        putValue(db, "status.refused", JSONObject(status.refused.mapKeys { it.key.name }).toString())
     }
 
     override fun status(): SyncStatus = SyncStatus(
@@ -191,6 +209,7 @@ class SqliteQueueStore(context: Context) :
         lastError = value("status.lastError"),
         uploaded = value("status.uploaded")?.toIntOrNull() ?: 0,
         errors = errorsOf(value("status.errors")),
+        refused = errorsOf(value("status.refused")),
     )
 
     private fun errorsOf(json: String?): Map<Topic, String> {
@@ -214,8 +233,11 @@ class SqliteQueueStore(context: Context) :
         const val NAME = "kladde-sync.db"
         private const val RELEASED_VERSION = 2 // the schema of 0.1.0
         private const val TARGET_VERSION = 3 // pending.target
-        private const val VERSION = TARGET_VERSION
+        private const val KINDS_VERSION = 4 // pending.kinds
+        private const val VERSION = KINDS_VERSION
         private const val KEY_CURSOR = "hc.changesToken"
+        private const val KEY_AGAIN = "hc.readAgain"
+        private const val KINDS_COLUMN = "kinds TEXT NOT NULL DEFAULT '{}'"
         private const val TARGET_COLUMN = "target TEXT NOT NULL DEFAULT 'MEASUREMENTS'"
     }
 }

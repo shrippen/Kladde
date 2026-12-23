@@ -58,9 +58,13 @@ void SyncBridge::startSync()
     ++FakeSync::syncs;
 }
 
+void SyncBridge::readAgain()
+{
+    ++FakeSync::readAgains;
+}
+
 void SyncBridge::resync()
 {
-    ++FakeSync::resyncs;
 }
 
 void SyncBridge::refresh()

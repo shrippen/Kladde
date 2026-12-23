@@ -1,6 +1,8 @@
 package de.arianw.kladde.sync
 
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -327,9 +329,9 @@ abstract class UploaderTest {
         assertEquals("Health Connect: IllegalStateException: busy", store.status().errors[Topic.SLEEP])
 
         // Refused for good: the error stands at the kind it names.
-        val waiting = mutableListOf<String>()
-        store.eachPending { waiting += it.key }
-        waiting.forEach(store::done)
+        while (store.pendingCount() > 0) {
+            store.done(store.next(now.plus(Duration.ofHours(1)))!!.batch.key)
+        }
         store.enqueue(Batches.make(Mapper.map(pressure + steps, ZoneId.of("UTC")).entries, Trigger.MANUAL), null, emptyMap(), emptyMap())
         val refused = Uploader(store) { _, body, _ ->
             if (JSONObject(body).getJSONArray("entries").length() == 3) {
@@ -339,6 +341,52 @@ abstract class UploaderTest {
             }
         }.flush(now).refused
         assertEquals(mapOf(Topic.BLOOD_PRESSURE to "HTTP 422"), refused)
+    }
+
+    /** Dropped for good: said until the kind comes through again, not only until the next run. */
+    @Test
+    fun aRefusalStaysUntilTheKindComesThrough() = runBlocking {
+        val store = newStore()
+        val t = Instant.parse("2026-11-01T06:30:00Z")
+        suspend fun run(weights: List<Double>, answer: Response): Any? {
+            SyncRunner(store, { _, _, _ -> answer }, ZoneId.of("UTC")).run({ _, _, _ ->
+                DayTotalSource.Read(emptyList(), "t1", emptyMap())
+            }, Trigger.MANUAL, now, readings = { _, _, _ ->
+                ReadingSource.Read(weights.map { Sample(Kind.WEIGHT, "w$it", "p", t, t, it) }, "r1")
+            })
+            return KladdeSync.kindsJson(store).getJSONObject(0).opt("error")
+        }
+
+        assertEquals("HTTP 422", run(listOf(700.0), Response(422, "{}")))
+        assertEquals("HTTP 422", run(emptyList(), ok(0)))
+        assertEquals(JSONObject.NULL, run(listOf(70.0), ok(1)))
+    }
+
+    /** Asked to read everything again while a run reads: that run must not save its place over it. */
+    @Test
+    fun readingAgainHoldsAgainstARunUnderWay() = runBlocking {
+        val store = newStore()
+        val cursors = mutableListOf<String?>()
+        suspend fun run(during: suspend () -> Unit) = SyncRunner(store, { _, _, _ -> ok(0) }, ZoneId.of("UTC")).run({ cursor, _, _ ->
+            cursors += cursor
+            during()
+            DayTotalSource.Read(emptyList(), "days", emptyMap())
+        }, Trigger.MANUAL, now, readings = { cursor, _, _ -> cursors += cursor; ReadingSource.Read(emptyList(), "readings") },
+            sleep = { cursor, _, _, _ -> cursors += cursor; SleepSource.Read(emptyList(), "sleep") },
+            workouts = { cursor, _, _, _ -> cursors += cursor; WorkoutSource.Read(emptyList(), "workouts") })
+
+        run {
+            store.resetCursor()
+            launch { run { repeat(5) { yield() } } }
+            yield()
+        }
+        yield()
+        while (cursors.size < 8) {
+            yield()
+        }
+        assertEquals(List<String?>(8) { null }, cursors)
+        run { }
+        assertEquals(listOf("days", "readings", "sleep", "workouts"), cursors.drop(8))
     }
 
     @Test

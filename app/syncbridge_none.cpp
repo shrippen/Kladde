@@ -46,6 +46,10 @@ void SyncBridge::startSync()
 {
 }
 
+void SyncBridge::readAgain()
+{
+}
+
 void SyncBridge::resync()
 {
 }

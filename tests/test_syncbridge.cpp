@@ -62,22 +62,18 @@ private Q_SLOTS:
         QCOMPARE(pressure.value(QStringLiteral("error")).toString(), QStringLiteral("HTTP 422"));
     }
 
-    // The days chosen after the sign-in come late: what ran meanwhile read back the usual ones.
-    void theFirstRunReadsBackAsChosen()
+    // The days chosen after the sign-in come late: a run since then read back the usual ones.
+    void otherDaysReadEverythingAgain()
     {
-        FakeSync::status = Done;
-        FakeSync::resyncs = 0;
+        FakeSync::readAgains = 0;
+        FakeSync::syncs = 0;
         SyncBridge sync;
-        sync.begin(90); // no access yet: kept for the first run
+        sync.readBack(sync.backfillDays());
+        QCOMPARE(FakeSync::readAgains, 0);
+        sync.readBack(90);
         QCOMPARE(sync.backfillDays(), 90);
-        QCOMPARE(FakeSync::syncs + FakeSync::resyncs, 0);
-
-        sync.refresh();
-        sync.begin(90);
-        QCOMPARE(FakeSync::syncs, 1);
-        sync.begin(7);
-        QCOMPARE(FakeSync::resyncs, 1);
-        QCOMPARE(FakeSync::syncs, 1);
+        QCOMPARE(FakeSync::readAgains, 1);
+        QCOMPARE(FakeSync::syncs, 0); // the page starts it, or the next run in the background
     }
 
     void syncNowShowsTheRun()

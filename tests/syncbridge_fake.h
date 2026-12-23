@@ -17,7 +17,7 @@ inline QByteArray status;
 inline QByteArray permissions;
 inline int refreshes = 0;
 inline int syncs = 0;
-inline int resyncs = 0;
+inline int readAgains = 0;
 // Queues of an earlier session dropped at configure (a fresh sign-in).
 inline int queueDrops = 0;
 // What appsJson answers, and the orders stored per kind ("sleep" → app ids).

@@ -29,7 +29,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val trigger = Trigger.entries.firstOrNull { it.wire == inputData.getString(KEY_TRIGGER) } ?: Trigger.BACKGROUND
         val store = SqliteQueueStore(applicationContext)
         val client = HealthConnectClient.getOrCreate(applicationContext)
-        val backfill = KladdeSync.backfillDays(applicationContext)
+        // Asked when it reads: the run may wait for another, and the user change it meanwhile.
+        val backfill = { KladdeSync.backfillDays(applicationContext) }
         // Trainings only once allowed: an update to 0.2 asks for the new permission in the app.
         val exercise = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
         // Not asked (Health Connect busy): nothing read this run, the queue still goes.
@@ -43,13 +44,13 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
         store.use {
             SyncRunner(it, transport).run({ cursor, zone, now ->
-                source.read(cursor, zone, backfill, it::daysOf, now)
+                source.read(cursor, zone, backfill(), it::daysOf, now)
             }, trigger, readings = readings?.let { r ->
-                SyncRunner.ReadingReader { cursor, zone, now -> r.read(cursor, zone, backfill, now) }
+                SyncRunner.ReadingReader { cursor, zone, now -> r.read(cursor, zone, backfill(), now) }
             }, sleep = sleep?.let { s ->
-                SyncRunner.SleepReader { cursor, since, zone, now -> s.read(cursor, since, zone, backfill, now) }
+                SyncRunner.SleepReader { cursor, since, zone, now -> s.read(cursor, since, zone, backfill(), now) }
             }, workouts = workouts?.let { w ->
-                SyncRunner.WorkoutReader { cursor, since, zone, now -> w.read(cursor, since, zone, backfill, now) }
+                SyncRunner.WorkoutReader { cursor, since, zone, now -> w.read(cursor, since, zone, backfill(), now) }
             })
         }
         return Result.success()
