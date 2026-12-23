@@ -36,6 +36,14 @@ Kirigami.Page {
         gone = false
         edited = row
     }
+    // Where it is from and what of it stays as it is.
+    function origin(row) {
+        if (row.timeStays)
+            return row.ours ? qsTr("Source: %1. Its time stays; value and note can be changed.").arg(row.source)
+                : qsTr("Source: %1. HealthLog keeps its value and time; the note can be changed.").arg(row.source)
+        return row.ours ? qsTr("Source: %1").arg(row.source)
+            : qsTr("Source: %1. HealthLog keeps its value; time and note can be changed.").arg(row.source)
+    }
     function under(row) {
         return [row.at.toLocaleString(Qt.locale(), Locale.ShortFormat), row.source, row.waits ? qsTr("waits") : "", row.note]
             .filter(part => part.length > 0).join(" · ")
@@ -136,8 +144,7 @@ Kirigami.Page {
                 wrapMode: Text.Wrap
                 font: KanteStyle.smallFont
                 color: KanteStyle.mutedTextColor
-                text: editor.valuesLocked ? qsTr("Source: %1. HealthLog keeps its value; time and note can be changed.").arg(page.edited.source)
-                    : page.edited ? qsTr("Source: %1").arg(page.edited.source) : ""
+                text: page.edited ? page.origin(page.edited) : ""
             }
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
@@ -149,6 +156,7 @@ Kirigami.Page {
                 id: editor
                 Layout.fillWidth: true
                 valuesLocked: page.edited !== null && !page.edited.ours
+                timeLocked: page.edited !== null && page.edited.timeStays
             }
             KanteButton {
                 Layout.fillWidth: true

@@ -200,6 +200,8 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
              HealthLog schon in der Einheit des Kontos.
        - [x] Einträge ansehen, ändern, löschen, zurückholen, auch die von Uhr und Waage. Den Wert
              eines verbundenen Dienstes (z. B. Withings) behält HealthLog; Zeit und Notiz gehen.
+             Blutdruck vom Telefon steht ohne Puls da und behält seine Zeit: HealthLog trennt den
+             Puls des Messgeräts dort nicht von der übrigen Herzfrequenz.
        - [ ] Schlaf: HealthLog listet nur ganze Nächte, keine einzelnen Einträge.
 8. [x] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
        Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.

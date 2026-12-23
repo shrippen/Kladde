@@ -33,6 +33,7 @@ class TestEntries : public QObject
     }
     static QJsonObject bodyOf(const Call &call) { return QJsonDocument::fromJson(call.body).object(); }
 
+    static QString part(const char *type) { return QStringLiteral("/api/measurements?type=") + QLatin1String(type) + QLatin1Char('&'); }
     static inline const auto Weights = QStringLiteral("/api/measurements?type=WEIGHT&");
     static inline const auto Morning = QStringLiteral("2001-03-05T06:30:00.000Z");
     static inline const auto Earlier = QStringLiteral("2001-03-04T06:30:00.000Z");
@@ -241,7 +242,6 @@ private Q_SLOTS:
         f.signIn();
         f.name(QStringLiteral("weber"));
         f.entries.open(EntryKind::BloodPressure);
-        const auto part = [](const char *type) { return QStringLiteral("/api/measurements?type=") + QLatin1String(type) + QLatin1Char('&'); };
         f.next("GET", part("BLOOD_PRESSURE_SYS")).done(list({row(QStringLiteral("s"), 128, Morning)}));
         f.next("GET", part("BLOOD_PRESSURE_DIA")).done(list({row(QStringLiteral("d"), 82, Morning)}));
         f.next("GET", part("PULSE")).done(list({row(QStringLiteral("p"), 64, Morning)}));
@@ -251,6 +251,81 @@ private Q_SLOTS:
         f.next("DELETE", QStringLiteral("/api/measurements/s")).done(answer({}));
         f.entries.restore();
         QCOMPARE(bodyOf(f.next("POST", QStringLiteral("/api/measurements/restore"))), (QJsonObject{{QStringLiteral("ids"), QJsonArray{QStringLiteral("s"), QStringLiteral("d")}}}));
+    }
+
+    // What the phone syncs has no pulse here and keeps its time: a mean of the heart rate at the
+    // same moment, of the same source, is not the cuff's.
+    void thePhonesPressureKeepsItsTime()
+    {
+        const auto phone = QStringLiteral("APPLE_HEALTH");
+        QJsonObject mean = row(QStringLiteral("mean"), 71, Earlier);
+        mean.insert(QStringLiteral("externalId"), QStringLiteral("stats:HKQuantityTypeIdentifierHeartRate:1"));
+        const auto readings = kladde::parseReadings(EntryKind::BloodPressure, {
+            {QStringLiteral("systolic"), {row(QStringLiteral("s"), 128, Morning, phone), row(QStringLiteral("s2"), 130, Earlier)}},
+            {QStringLiteral("diastolic"), {row(QStringLiteral("d"), 82, Morning, phone), row(QStringLiteral("d2"), 85, Earlier)}},
+            {QStringLiteral("pulse"), {row(QStringLiteral("p"), 64, Morning, phone), mean}}});
+        QVERIFY(!readings[0].values.contains(QStringLiteral("pulse")));
+        QVERIFY(!readings[1].values.contains(QStringLiteral("pulse")));
+
+        Fixture f;
+        f.signIn();
+        f.name(QStringLiteral("weber"));
+        f.entries.open(EntryKind::BloodPressure);
+        f.next("GET", part("BLOOD_PRESSURE_SYS")).done(list({row(QStringLiteral("s"), 128, Morning, phone)}));
+        f.next("GET", part("BLOOD_PRESSURE_DIA")).done(list({row(QStringLiteral("d"), 82, Morning, phone)}));
+        QVERIFY(std::none_of(f.calls.begin(), f.calls.end(), [](const Call &c) { return c.path.contains(QLatin1String("type=PULSE")); }));
+        QVERIFY(f.entries.rows().value(0).toMap().value(QStringLiteral("timeStays")).toBool());
+
+        const QDateTime later = QDateTime::fromString(Morning, Qt::ISODateWithMs).addSecs(3600);
+        QVERIFY(f.entries.change(QStringLiteral("s"), {{QStringLiteral("systolic"), 126}, {QStringLiteral("diastolic"), 82}}, later, {}));
+        QCOMPARE(bodyOf(f.next("PUT", QStringLiteral("/api/measurements/s"))), (QJsonObject{{QStringLiteral("value"), 126}}));
+    }
+
+    // Every source of the page is asked for its own pulses, until HealthLog has no more: a moved
+    // pressure takes its pulse along.
+    void everyPulseIsFound()
+    {
+        Fixture f;
+        f.signIn();
+        f.name(QStringLiteral("weber"));
+        f.entries.open(EntryKind::BloodPressure);
+        f.next("GET", part("BLOOD_PRESSURE_SYS")).done(list({row(QStringLiteral("s1"), 128, Morning), row(QStringLiteral("s2"), 130, Earlier)}));
+        f.next("GET", part("BLOOD_PRESSURE_DIA")).done(list({row(QStringLiteral("d1"), 82, Morning), row(QStringLiteral("d2"), 85, Earlier)}));
+        const Call newer = f.next("GET", part("PULSE"));
+        QVERIFY2(newer.path.contains(QLatin1String("&sourceEq=MANUAL")), qPrintable(newer.path));
+        newer.done(list({row(QStringLiteral("p1"), 64, Morning)}, 2));
+        const Call older = f.next("GET", part("PULSE"));
+        QVERIFY2(older.path.contains(QLatin1String("offset=1&")), qPrintable(older.path));
+        older.done(list({row(QStringLiteral("p2"), 66, Earlier)}, 2));
+
+        const QDateTime later = QDateTime::fromString(Earlier, Qt::ISODateWithMs).addSecs(3600);
+        f.entries.change(QStringLiteral("s2"), {{QStringLiteral("systolic"), 130}, {QStringLiteral("diastolic"), 85}, {QStringLiteral("pulse"), 66}}, later, {});
+        f.next("PUT", QStringLiteral("/api/measurements/s2")).done(answer({}));
+        f.next("PUT", QStringLiteral("/api/measurements/d2")).done(answer({}));
+        f.next("PUT", QStringLiteral("/api/measurements/p2"));
+    }
+
+    // Sent, then loaded again as a long list: opened once more it is there once.
+    void aLongListKnowsWhatWasSent()
+    {
+        Fixture f;
+        f.signIn();
+        f.name(QStringLiteral("weber"));
+        f.entries.open(EntryKind::Weight);
+        QJsonArray all;
+        for (int i = 0; i < 51; ++i) {
+            all << row(QStringLiteral("a%1").arg(i), 70, Earlier);
+        }
+        f.next("GET", Weights).done(list(QJsonArray::fromVariantList(all.toVariantList().first(50)), 51));
+        f.entries.loadMore();
+        f.next("GET", Weights).done(list({all.last()}, 51));
+        f.entry.save(EntryKind::Weight, {{QStringLiteral("value"), QStringLiteral("71")}}, QDateTime::fromString(Morning, Qt::ISODateWithMs), {});
+        f.next("POST", QStringLiteral("/api/measurements")).done(answer({}));
+        all.prepend(row(QStringLiteral("new"), 71, Morning));
+        f.next("GET", Weights).done(list(all, 52));
+        QCOMPARE(shown(f).size(), 52);
+        f.entries.open(EntryKind::Weight);
+        QCOMPARE(shown(f).filter(QStringLiteral("71 ")).size(), 1);
     }
 
     // HealthLog keeps glucose without a context apart: a note does not give it one.
@@ -301,7 +376,6 @@ private Q_SLOTS:
         QTemporaryDir dir;
         const QString file = dir.filePath(QStringLiteral("cache"));
         const QString queue = dir.filePath(QStringLiteral("outbox"));
-        const auto part = [](const char *type) { return QStringLiteral("/api/measurements?type=") + QLatin1String(type) + QLatin1Char('&'); };
         {
             Fixture f(&secrets, file, queue);
             f.signIn();
