@@ -96,6 +96,8 @@ public:
 
 Q_SIGNALS:
     void changed();
+    // refresh() has its answer: what is shown now is as fresh as it gets.
+    void refreshed();
     void appsChanged();
 
 private:

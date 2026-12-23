@@ -441,17 +441,15 @@ private Q_SLOTS:
         view->setParentItem(nullptr);
     }
 
-    // Sync values that wait are dropped too: the question comes for them alone, with their number.
-    void signingOutAsksAboutWaitingSyncValues()
+    // What the sync still has to send is dropped too: the question comes for it alone, with the
+    // number of now, not of when the page was shown (a run in the background may have added it).
+    void signingOutAsksAboutTheSyncQueue()
     {
         FakeSync::apps = Apps;
-        FakeSync::status = R"({"pending": 12})";
         const auto reset = qScopeGuard([] { FakeSync::status.clear(); });
         QTemporaryDir dir;
         MemorySecretStore secrets;
         SyncBridge sync;
-        sync.refresh();
-        QCOMPARE(sync.pending(), 12);
         Account account(&secrets, &sync);
         kladde::Cache cache(account.session(), &secrets, {});
         Modules modules(account.session(), &cache);
@@ -465,6 +463,8 @@ private Q_SLOTS:
         std::unique_ptr<QQuickItem> view(more(engine, sync, account));
         QVERIFY(view);
         view->setParentItem(window.contentItem());
+        QCOMPARE(sync.pending(), 0);
+        FakeSync::status = R"({"pending": 12})";
         const int forgets = FakeSync::forgets;
         for (QQuickItem *i : itemsBelow(view.get())) {
             if (i->property("text").toString() == QLatin1String("Sign out")) {
@@ -482,7 +482,7 @@ private Q_SLOTS:
         const auto below = (*asked)->findChildren<QObject *>();
         QVERIFY(std::any_of(below.begin(), below.end(), [](QObject *o) {
             return o->property("text").toString()
-                == QLatin1String("Values from Health Connect still waiting to be sent: 12. Signing out drops them from the queue; in Health Connect they stay.");
+                == QLatin1String("Changes from Health Connect that are not in HealthLog yet: 12. Signing out drops them from this device.");
         }));
         view->setParentItem(nullptr);
     }

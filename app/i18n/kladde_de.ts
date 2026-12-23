@@ -866,8 +866,8 @@
     </message>
     <message>
         <location filename="../qml/MoreView.qml" line="294"/>
-        <source>Values from Health Connect still waiting to be sent: %1. Signing out drops them from the queue; in Health Connect they stay.</source>
-        <translation>Werte aus Health Connect, die noch auf das Senden warten: %1. Beim Abmelden fallen sie aus der Warteschlange; in Health Connect bleiben sie.</translation>
+        <source>Changes from Health Connect that are not in HealthLog yet: %1. Signing out drops them from this device.</source>
+        <translation>Änderungen aus Health Connect, die noch nicht in HealthLog sind: %1. Beim Abmelden verfallen sie auf diesem Gerät.</translation>
     </message>
 </context>
 <context>

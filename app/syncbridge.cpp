@@ -112,6 +112,7 @@ void SyncBridge::applyStatus(const QByteArray &status, const QByteArray &permiss
         m_watch.start();
     }
     Q_EMIT changed();
+    Q_EMIT refreshed();
 }
 
 QString SyncBridge::keyOf(Ranked kind)
