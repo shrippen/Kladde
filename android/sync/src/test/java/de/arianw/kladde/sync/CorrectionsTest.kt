@@ -65,7 +65,7 @@ abstract class CorrectionsTest {
 
     /** [record] as written by [app] (Health Connect sets that itself), last at [modified]. */
     private fun <T : Record> by(app: String, record: T, modified: String = "01T00:00"): T {
-        FixtureRecords.withOrigin(record.metadata, app)
+        withOrigin(record.metadata, app)
         Metadata::class.java.getDeclaredField("lastModifiedTime").apply { isAccessible = true }.set(record.metadata, at(modified))
         return record
     }

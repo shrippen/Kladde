@@ -18,7 +18,6 @@ import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.WeightRecord
-import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.BloodGlucose
 import androidx.health.connect.client.units.Energy
@@ -116,12 +115,6 @@ object FixtureRecords {
     }
 
     fun metadata(id: String, app: String): Metadata = withOrigin(Metadata.manualEntryWithId(id), app)
-
-    /** [m] as written by [app]: Health Connect sets the origin itself, so tests need reflection. */
-    fun withOrigin(m: Metadata, app: String): Metadata {
-        Metadata::class.java.getDeclaredField("dataOrigin").apply { isAccessible = true }.set(m, DataOrigin(app))
-        return m
-    }
 
     // Single readings make a series record; buckets with min and max are Health Connect's
     // aggregate, no record: samples right away, as DayTotalSource builds them.

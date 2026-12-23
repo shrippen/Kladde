@@ -11773,10 +11773,6 @@
    "last_success": "@-15m",
    "uploaded": 214,
    "pending": 0,
-   "settings": {
-    "interval": {"min": 15, "max": 1440, "step": 15, "value": 60},
-    "backfill": {"min": 1, "max": 365, "value": 30}
-   },
    "app_order": {
     "note": "The apps that wrote Mara's sleep and trainings, in her order on More (Pebble real, as Kladde is for it; the others invented): where two saw the same night or training, the upper one's goes to HealthLog.",
     "sleep": [

@@ -35,7 +35,8 @@ App; sahen zwei dieselbe Nacht, gilt die erste in Kladdes Reihenfolge (Pebble-Ap
   hat; „Jetzt abgleichen“ und „Alles neu lesen“ von Hand.
 - **Warteschlange:** was nicht gesendet werden konnte, wartet und geht später raus, streng der Reihe nach und ohne
   Duplikate.
-- **Status:** letzter Lauf, wartende Einträge, Fehler, eine Warnung, wenn eine Art Daten seit zwei Tagen fehlt.
+- **Status:** letzter Lauf, wartende Einträge, Fehler, eine Warnung, wenn eine Art Daten seit zwei Tagen fehlt;
+  eine Benachrichtigung, wenn der Abgleich stillsteht (wenn erlaubt).
 - **Start** (neuester Wert und letzte sieben Tage je Messgröße), **Verlauf** (eine Woche bis ein Jahr, mit Skala,
   Legende und Kennzahlen), **Erfassen** (alle Arten, die HealthLog von Hand annimmt, zuletzt genutzte zuerst), einzelne Einträge ändern, löschen und zurückholen. Deutsch und Englisch.
 
