@@ -31,6 +31,7 @@ void SyncBridge::platformInit()
 {
     const QJniObject ctx = context();
     m_configured = QJniObject::callStaticMethod<jboolean>(Sync, "configured", "(Landroid/content/Context;)Z", ctx.object());
+    applyLimits(QJniObject::callStaticMethod<jstring>(Sync, "limitsJson", "()Ljava/lang/String;").toString().toUtf8());
     m_interval = int(QJniObject::callStaticMethod<jlong>(Sync, "intervalMinutes", "(Landroid/content/Context;)J", ctx.object()));
     m_backfill = int(QJniObject::callStaticMethod<jlong>(Sync, "backfillDays", "(Landroid/content/Context;)J", ctx.object()));
     // Back from Health Connect's permission screen (or from anywhere): show what changed.

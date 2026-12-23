@@ -35,9 +35,14 @@ object KladdeSync {
     private const val PREFS = "kladde-sync"
     private const val KEY_INTERVAL = "intervalMinutes"
     private const val KEY_BACKFILL = "backfillDays"
-    private const val DEFAULT_INTERVAL = 60L // LF-13
+    // The limits and defaults of both settings; the app asks for them (limitsJson).
+    private const val DEFAULT_INTERVAL = 60L // LF-13, minutes
     private const val MIN_INTERVAL = 15L     // WorkManager's floor
-    private const val DEFAULT_BACKFILL = 30L
+    private const val MAX_INTERVAL = 24 * 60L
+    private const val INTERVAL_STEP = 15L
+    private const val DEFAULT_BACKFILL = 30L // days
+    private const val MIN_BACKFILL = 1L
+    private const val MAX_BACKFILL = 365L
     private val READINGS_LOOK: Duration = Duration.ofDays(30)
     const val PERMISSION_REQUEST = 4711
 
@@ -166,10 +171,17 @@ object KladdeSync {
         .put("missing", JSONArray((REQUIRED - granted).sorted()))
         .put("optional", JSONArray((OPTIONAL - granted).sorted()))
 
+    /** JSON: {"interval": {"min", "max", "step"}, "backfill": {"min", "max"}}, minutes and days. */
+    @JvmStatic
+    fun limitsJson(): String = JSONObject()
+        .put("interval", JSONObject().put("min", MIN_INTERVAL).put("max", MAX_INTERVAL).put("step", INTERVAL_STEP))
+        .put("backfill", JSONObject().put("min", MIN_BACKFILL).put("max", MAX_BACKFILL))
+        .toString()
+
     /** Starts or updates the periodic background sync (LF-13). */
     @JvmStatic
     fun schedule(context: Context, intervalMinutes: Long) {
-        val minutes = intervalMinutes.coerceAtLeast(MIN_INTERVAL)
+        val minutes = intervalMinutes.coerceIn(MIN_INTERVAL, MAX_INTERVAL)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(KEY_INTERVAL, minutes).apply()
         val request = PeriodicWorkRequestBuilder<SyncWorker>(minutes, TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
@@ -181,6 +193,7 @@ object KladdeSync {
     @JvmStatic
     fun intervalMinutes(context: Context): Long =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_INTERVAL, DEFAULT_INTERVAL)
+            .coerceIn(MIN_INTERVAL, MAX_INTERVAL)
 
     @JvmStatic
     fun syncNow(context: Context) = runOnce(context, SyncWorker.Reach.CHANGES, ExistingWorkPolicy.KEEP)
@@ -196,10 +209,11 @@ object KladdeSync {
     @JvmStatic
     fun backfillDays(context: Context): Long =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_BACKFILL, DEFAULT_BACKFILL)
+            .coerceIn(MIN_BACKFILL, MAX_BACKFILL)
 
     @JvmStatic
     fun setBackfillDays(context: Context, days: Long) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(KEY_BACKFILL, days.coerceIn(1, 3650)).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(KEY_BACKFILL, days.coerceIn(MIN_BACKFILL, MAX_BACKFILL)).apply()
     }
 
     /** The status page's data (LF-24) as JSON. */

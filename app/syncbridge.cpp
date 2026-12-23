@@ -31,8 +31,14 @@ SyncBridge::SyncBridge(QObject *parent)
 }
 
 #ifdef KLADDE_DEMO
-void SyncBridge::showDemo(const QDateTime &lastRun, const QDateTime &lastSuccess, int uploaded, int pending, const QByteArray &apps)
+void SyncBridge::showDemo(const QDateTime &lastRun, const QDateTime &lastSuccess, int uploaded, int pending, const QByteArray &apps,
+                          const QByteArray &settings)
 {
+    applyLimits(settings);
+    const QJsonObject values = QJsonDocument::fromJson(settings).object();
+    m_interval = values.value(QLatin1String("interval")).toObject().value(QLatin1String("value")).toInt();
+    m_backfill = values.value(QLatin1String("backfill")).toObject().value(QLatin1String("value")).toInt();
+
     m_demo = true;
     m_configured = true;
     m_permitted = true;
@@ -48,7 +54,7 @@ void SyncBridge::showDemo(const QDateTime &lastRun, const QDateTime &lastSuccess
 
 void SyncBridge::setIntervalMinutes(int minutes)
 {
-    minutes = std::max(15, minutes); // WorkManager's shortest period
+    minutes = std::clamp(minutes, m_intervalLimits.min, m_intervalLimits.max);
     if (minutes == m_interval)
         return;
     m_interval = minutes;
@@ -59,7 +65,7 @@ void SyncBridge::setIntervalMinutes(int minutes)
 
 void SyncBridge::setBackfillDays(int days)
 {
-    days = std::clamp(days, 1, 365);
+    days = std::clamp(days, m_backfillLimits.min, m_backfillLimits.max);
     if (days == m_backfill)
         return;
     m_backfill = days;
@@ -145,4 +151,18 @@ void SyncBridge::applyApps(const QByteArray &apps)
         m_apps[kind] = o.value(keyOf(kind)).toArray().toVariantList();
     }
     Q_EMIT appsChanged();
+}
+
+void SyncBridge::applyLimits(const QByteArray &limits)
+{
+    // {"interval": {"min": 15, "max": 1440, "step": 15}, "backfill": {"min": 1, "max": 365}}
+    const QJsonObject o = QJsonDocument::fromJson(limits).object();
+    const auto read = [&o](QLatin1String key, Limits &into) {
+        const QJsonObject l = o.value(key).toObject();
+        into.min = l.value(QLatin1String("min")).toInt(into.min);
+        into.max = l.value(QLatin1String("max")).toInt(into.max);
+        into.step = l.value(QLatin1String("step")).toInt(into.step);
+    };
+    read(QLatin1String("interval"), m_intervalLimits);
+    read(QLatin1String("backfill"), m_backfillLimits);
 }

@@ -40,7 +40,8 @@ void loadWorld(Account &account, SyncBridge &sync)
     sync.showDemo(QDateTime::fromString(status.value(QLatin1String("lastRun")).toString(), Qt::ISODateWithMs),
                   QDateTime::fromString(status.value(QLatin1String("lastSuccess")).toString(), Qt::ISODateWithMs),
                   status.value(QLatin1String("uploaded")).toInt(), status.value(QLatin1String("pending")).toInt(),
-                  QJsonDocument(status.value(QLatin1String("apps")).toObject()).toJson(QJsonDocument::Compact));
+                  QJsonDocument(status.value(QLatin1String("apps")).toObject()).toJson(QJsonDocument::Compact),
+                  QJsonDocument(status.value(QLatin1String("settings")).toObject()).toJson(QJsonDocument::Compact));
     account.setServer(demo.server());
 }
 

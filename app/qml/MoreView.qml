@@ -155,11 +155,11 @@ QQC2.ScrollView {
             KanteSettingRow {
                 Layout.fillWidth: true
                 title: qsTr("Every")
-                hint: qsTr("Minutes between background runs; Android allows 15 at the least.")
+                hint: qsTr("Minutes between background runs; Android allows %1 at the least.").arg(sync.intervalMin)
                 KanteSpinBox {
-                    from: 15
-                    to: 24 * 60
-                    stepSize: 15
+                    from: sync.intervalMin
+                    to: sync.intervalMax
+                    stepSize: sync.intervalStep
                     value: sync.intervalMinutes
                     onValueModified: sync.intervalMinutes = value
                 }
@@ -169,8 +169,8 @@ QQC2.ScrollView {
                 title: qsTr("Days to read back")
                 hint: qsTr("On the first run and after reading again.")
                 KanteSpinBox {
-                    from: 1
-                    to: 365
+                    from: sync.backfillMin
+                    to: sync.backfillMax
                     value: sync.backfillDays
                     onValueModified: sync.backfillDays = value
                 }

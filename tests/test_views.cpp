@@ -441,6 +441,26 @@ private Q_SLOTS:
         view->setParentItem(nullptr);
     }
 
+    // The bounds of both number fields are the sync's, none of the page's own.
+    void moreTakesTheLimitsFromSync()
+    {
+        MemorySecretStore secrets;
+        SyncBridge sync;
+        Account account(&secrets, &sync);
+        QQmlEngine engine;
+        std::unique_ptr<QQuickItem> view(more(engine, sync, account));
+        QVERIFY(view);
+
+        QStringList limits;
+        for (QQuickItem *i : itemsBelow(view.get())) {
+            if (QByteArray(i->metaObject()->className()).startsWith("KanteSpinBox")) {
+                limits << QStringLiteral("%1..%2 by %3").arg(i->property("from").toInt())
+                              .arg(i->property("to").toInt()).arg(i->property("stepSize").toInt());
+            }
+        }
+        QCOMPARE(limits, QStringList({QStringLiteral("20..200 by 20"), QStringLiteral("2..90 by 1")}));
+    }
+
     void moreReadsTheAppsOnlyWhenShown()
     {
         // The tabs create every page at the start; a hidden More reads nothing.
