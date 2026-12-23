@@ -1,4 +1,5 @@
 #include "account.h"
+#include "arrangement.h"
 #include "dashboard.h"
 #include "entry.h"
 #include "history.h"
@@ -68,13 +69,14 @@ static void setupIdentity()
 
 // Makes the C++ objects QML's only way to the core.
 static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules &modules, Dashboard &dashboard,
-                        History &history, Entry &entry, SyncBridge &sync)
+                        Arrangement &arrangement, History &history, Entry &entry, SyncBridge &sync)
 {
     registerTypes();
 
     engine.rootContext()->setContextProperty(QStringLiteral("account"), &account);
     engine.rootContext()->setContextProperty(QStringLiteral("modules"), &modules);
     engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), &dashboard);
+    engine.rootContext()->setContextProperty(QStringLiteral("arrangement"), &arrangement);
     engine.rootContext()->setContextProperty(QStringLiteral("history"), &history);
     engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
     engine.rootContext()->setContextProperty(QStringLiteral("sync"), &sync);
@@ -106,23 +108,31 @@ static QString outboxFile()
 
 // Coming back to the app sends what waits (Android stops its timers in the background) and
 // brings Home up to date.
-static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dashboard &dashboard)
+static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dashboard &dashboard, Arrangement &arrangement)
 {
-    QObject::connect(&app, &QGuiApplication::applicationStateChanged, &dashboard, [&outbox, &dashboard](Qt::ApplicationState state) {
+    QObject::connect(&app, &QGuiApplication::applicationStateChanged, &dashboard, [&](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive) {
             outbox.resume();
-            dashboard.resume();
+            if (dashboard.resume() == Dashboard::Resume::Asked) {
+                arrangement.reload();
+            }
         }
     });
 }
 
-int main(int argc, char **argv)
+// Before the application is made.
+static void chooseStyle()
 {
 #ifdef Q_OS_ANDROID
     // Android has no Kirigami platform theme: Material Dark, coloured by Kante (Main.qml).
     qputenv("QT_QUICK_CONTROLS_STYLE", "Material");
     qputenv("QT_QUICK_CONTROLS_MATERIAL_THEME", "Dark");
 #endif
+}
+
+int main(int argc, char **argv)
+{
+    chooseStyle();
     QGuiApplication app(argc, argv);
     setupIdentity();
 
@@ -161,12 +171,13 @@ int main(int argc, char **argv)
     // What the user enters: kept encrypted, its key in the keychain, sent when it can be.
     kladde::Outbox outbox(account.session(), &keys, outboxFile());
     Dashboard dashboard(account.session(), &modules, &outbox);
-    refreshWhenOpened(app, outbox, dashboard);
+    Arrangement arrangement(account.session());
+    refreshWhenOpened(app, outbox, dashboard, arrangement);
     History history(account.session(), &modules);
     Entry entry(&outbox, &modules);
 
     QQmlApplicationEngine engine;
-    exposeToQml(engine, account, modules, dashboard, history, entry, sync);
+    exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, sync);
 #ifdef Q_OS_ANDROID
     // Kirigami's style modules sit in the resources there.
     engine.addImportPath(QStringLiteral("qrc:/qt/qml"));

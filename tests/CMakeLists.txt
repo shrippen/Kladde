@@ -22,7 +22,7 @@ if(KLADDE_APP)
     target_link_libraries(test_entry PRIVATE kladde-core Qt6::Test)
     add_test(NAME test_entry COMMAND test_entry)
 
-    qt_add_executable(test_modules test_modules.cpp ${app}/modules.cpp ${app}/dashboard.cpp ${app}/history.cpp
+    qt_add_executable(test_modules test_modules.cpp ${app}/modules.cpp ${app}/dashboard.cpp ${app}/arrangement.cpp ${app}/history.cpp
         ${app}/entry.cpp ${app}/errors.cpp)
     target_include_directories(test_modules PRIVATE ${app})
     target_link_libraries(test_modules PRIVATE kladde-core Qt6::Test)
@@ -40,7 +40,7 @@ if(KLADDE_APP)
 
     # Pages with their C++ objects, the QML from the sources.
     find_package(Qt6 REQUIRED COMPONENTS Quick)
-    qt_add_executable(test_views test_views.cpp ${app}/modules.cpp ${app}/entry.cpp ${app}/dashboard.cpp ${app}/history.cpp ${app}/errors.cpp
+    qt_add_executable(test_views test_views.cpp ${app}/arrangement.cpp ${app}/modules.cpp ${app}/entry.cpp ${app}/dashboard.cpp ${app}/history.cpp ${app}/errors.cpp
         ${app}/account.cpp ${app}/syncbridge.cpp syncbridge_fake.h syncbridge_fake.cpp)
     target_include_directories(test_views PRIVATE ${app})
     target_link_libraries(test_views PRIVATE kladde-core Qt6::Quick Qt6::Test)

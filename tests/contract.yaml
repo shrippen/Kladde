@@ -44,6 +44,14 @@
           data.metrics.*.trend, data.metrics.*.trendWindowDays, data.metrics.*.trendSentiment, data.metrics.*.sparkline, data.metrics.*.updatedAt,
           data.metrics.*.allTimeCount]
 - method: get
+  path: /api/dashboard/widgets
+  reads: [data.updatedAt, data.tilesCustomized, data.widgets.*.id, data.widgets.*.visible, data.widgets.*.tileVisible, data.widgets.*.order]
+- {method: get, path: /api/dashboard/snapshot, reads: [data.tiles.defaultTiles]}
+- method: put
+  path: /api/dashboard/widgets
+  sends: [version, baseUpdatedAt, tilesCustomized, widgets.*.id, widgets.*.visible, widgets.*.tileVisible, widgets.*.order, widgets.*.pinned]
+  reads: [data.updatedAt, data.widgets.*.id, data.widgets.*.visible, data.widgets.*.tileVisible, data.widgets.*.order]
+- method: get
   path: /api/measurements/series
   query: [kind, days]
   reads: [data.kind, data.unit, data.points.*.at, data.points.*.value, data.points.*.secondary,

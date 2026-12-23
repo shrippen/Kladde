@@ -9,6 +9,7 @@
   <file>Kante/KanteBarScope.qml</file>
   <file>Kante/KanteBassStaff.qml</file>
   <file>Kante/KanteBento.qml</file>
+  <file>Kante/KanteBentoPanel.qml</file>
   <file>Kante/KanteBentoTile.qml</file>
   <file>Kante/KanteBrackets.qml</file>
   <file>Kante/KanteBulkBar.qml</file>

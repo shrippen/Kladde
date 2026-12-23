@@ -100,7 +100,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 |---|---|---|---|---|
 | LF-30 | Muss | Startseite *(geändert)*: Satz zum Tag und Hinweise vom Server, darunter „Steht an“ (LF-40) und Kacheln mit letztem Wert und Trend, dazu die Ringe aus LF-42, sobald es sie gibt. Heute nur Kacheln. | ◐ | 3 |
 | LF-40 | Muss | „Steht an“: fällige und verpasste Dosen, Mess-Erinnerungen, Vorsorge, Termine, der Zeit nach; erledigen, verschieben oder auslassen direkt in der Zeile. | ○ | 2 |
-| LF-41 | Soll | Auswahl und Reihenfolge der Kacheln, gemeinsam mit der Web-App gespeichert. | ○ | 3 |
+| LF-41 | Soll | Auswahl und Reihenfolge der Kacheln, gemeinsam mit der Web-App gespeichert. | ✓ | 3 |
 
 ### 4.5 Medikamente
 

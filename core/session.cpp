@@ -366,6 +366,11 @@ void Session::patch(const QString &path, const QJsonObject &body, Callback done)
     send({"PATCH", path, QJsonDocument(body).toJson(QJsonDocument::Compact), {}, std::move(done)});
 }
 
+void Session::put(const QString &path, const QJsonObject &body, Callback done)
+{
+    send({"PUT", path, QJsonDocument(body).toJson(QJsonDocument::Compact), {}, std::move(done)});
+}
+
 void Session::send(Call call)
 {
     const bool stale = m_accessToken.isEmpty()

@@ -83,6 +83,7 @@ public:
     void post(const QString &path, const QJsonValue &body, Callback done,
               const QByteArray &idempotencyKey = {});
     void patch(const QString &path, const QJsonObject &body, Callback done);
+    void put(const QString &path, const QJsonObject &body, Callback done);
 
 Q_SIGNALS:
     void stateChanged();

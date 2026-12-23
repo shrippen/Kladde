@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls as QQC2
 import "."
 
 /**
@@ -31,10 +32,22 @@ import "."
  * their place in it. Lifting needs a tile with
  * the signal `pressAndHold` (every button). The page does not scroll during a drag; for a way
  * without dragging (a menu) call `moveTile(key, steps)`.
+ *
+ * A page with an arranging mode of its own sets `picking` meanwhile (needs `arrangeable`): a tap
+ * then opens nothing but picks a tile (`pickedKey`), the next tap moves it to the place tapped,
+ * a tap on itself lets it go. Holding and dragging works there too. `KanteBentoPanel` goes with
+ * it: the size of the picked tile, hiding it, the hidden ones.
  * Arrows move the focus from tile to tile; Tab follows the order in which they are declared.
  */
 Item {
     id: bento
+
+    /** The sizes a person can choose from (`sizeOf`, `KanteBentoPanel`): 1 × 1, 2 × 1, 2 × 2. */
+    enum Size {
+        Small,
+        Wide,
+        Big
+    }
 
     property int columns: width >= KanteStyle.unit(680) ? 4 : 2
     property real spacing: KanteStyle.unit(8)
@@ -45,6 +58,10 @@ Item {
     /** Keys in the order of the tiles; tiles not named come after, as declared. */
     property var order: []
     property bool arrangeable: false
+    /** A tap picks or moves a tile instead of opening it. */
+    property bool picking: false
+    /** The tile picked by a tap, "" for none. */
+    readonly property string pickedKey: _picked
     /** The tile that is lifted now, "" for none. */
     readonly property string liftedKey: _held
     /** The keys of the tiles shown, in reading order. */
@@ -72,6 +89,15 @@ Item {
     // the drop the glide is on before the tile leaves the pointer.
     property string _held: ""
     property string _direct: ""
+    property string _picked: ""
+    readonly property bool _picks: arrangeable && picking
+    // `_picks`, set by `_cover`: the focus moves with it.
+    property bool _covered: false
+    // The tile whose cover has the focus, and whether it shows its ring.
+    property string _focusKey: ""
+    property bool _focusRing: false
+    // The tiles that have a lock.
+    property var _locks: []
     property bool _gliding: false
     property point _grip
     // Where the pointer is; kept when the press ends, as the handler forgets it.
@@ -81,10 +107,19 @@ Item {
     implicitWidth: KanteStyle.unit(360)
     implicitHeight: Math.max(0, rows * (cellHeight + spacing) - spacing)
 
+    on_PicksChanged: _cover()
+    on_TilesChanged: _lockTiles()
     onArrangeableChanged: if (!arrangeable) cancelArranging()
     onVisibleChanged: if (!visible) cancelArranging()
     // The lifted tile is gone or hidden. Later: the plan is being worked out right now.
-    on_PlanChanged: if (_held !== "" && !_cellOf(_plan, _held)) Qt.callLater(cancelArranging)
+    on_PlanChanged: {
+        if (_held !== "" && !_cellOf(_plan, _held)) {
+            Qt.callLater(cancelArranging)
+        }
+        if (_picked !== "" && !_cellOf(_plan, _picked)) {
+            _picked = ""
+        }
+    }
 
     /**
      * Moves a tile by `steps` places in reading order (negative: towards the start), further where
@@ -98,6 +133,13 @@ Item {
         }
         _startGlide()
         _tell(next)
+    }
+
+    /** The size of a tile as one of `Size`. */
+    function sizeOf(key) {
+        const tile = _tiles.find(t => t.key === key)
+        return !tile || (tile.columnSpan ?? 1) < 2 ? KanteBento.Size.Small
+             : (tile.rowSpan ?? 1) < 2 ? KanteBento.Size.Wide : KanteBento.Size.Big
     }
 
     /** Puts a lifted tile back where it was. */
@@ -256,6 +298,65 @@ Item {
         _live = null
     }
 
+    // A tap while picking: takes the tile, lets it go, or moves the picked one here.
+    function _tap(key) {
+        if (_picked === "" || _picked === key) {
+            _picked = _picked === key ? "" : key
+            return
+        }
+        moveTile(_picked, shownKeys.indexOf(key) - shownKeys.indexOf(_picked))
+    }
+
+    // The tiles take no press and no key while they are picked. The focus goes to the cover of its
+    // tile, and back.
+    function _cover() {
+        const focused = _tiles.find(t => _hasFocus(t))
+        const ring = bento.Window.activeFocusItem?.visualFocus ?? false
+        _picked = ""
+        _lockTiles()
+        _focusKey = ""
+        _covered = _picks
+        if (focused) {
+            _focus(_focusable(focused), ring)
+        }
+    }
+
+    // A button shows its ring after a key only.
+    function _focus(item, ring) {
+        item.forceActiveFocus(ring ? Qt.TabFocusReason : Qt.OtherFocusReason)
+    }
+
+    // A new tile makes all covers anew: later, when they are there, the key is still known.
+    function _forgetFocus() {
+        if (!_tiles.some(t => _hasFocus(t))) {
+            _focusKey = ""
+        }
+    }
+
+    // In the tile, in a button of its own or on its cover.
+    function _hasFocus(tile) {
+        const cover = _focusable(tile)
+        for (let item = bento.Window.activeFocusItem; item; item = item.parent) {
+            if (item === tile || item === cover) {
+                return true
+            }
+        }
+        return false
+    }
+
+    // One lock per tile, for its life: a slot is made anew when tiles come or go.
+    function _lockTiles() {
+        if (!_picks) {
+            return
+        }
+        _locks = _tiles.map(t => _locks.includes(t) || lock.createObject(t, { target: t }) ? t : null)
+    }
+
+    // What takes the focus for a tile: its cover while picking, else the tile.
+    function _focusable(tile) {
+        return _covered ? slots.itemAt(_tiles.indexOf(tile))?.cover ?? tile : tile
+    }
+
     // The nearest tile in a direction from the one with `key`, "" for none.
     function _neighbour(key, dx, dy) {
         const own = _rectOf(_cellOf(_plan, key))
@@ -278,7 +379,7 @@ Item {
     }
 
     function _arrow(event, dx, dy) {
-        const tile = _tiles.find(t => t.activeFocus)
+        const tile = _tiles.find(t => _focusable(t).activeFocus)
         const moving = event.modifiers & Qt.ControlModifier
         const next = tile && _held === "" && (!moving || arrangeable) ? _neighbour(tile.key, dx, dy) : ""
         event.accepted = next !== ""
@@ -289,7 +390,7 @@ Item {
             moveTile(tile.key, shownKeys.indexOf(next) - shownKeys.indexOf(tile.key))
             return
         }
-        _tiles.find(t => t.key === next).forceActiveFocus(Qt.TabFocusReason)
+        _focusable(_tiles.find(t => t.key === next)).forceActiveFocus(Qt.TabFocusReason)
     }
 
     Keys.onLeftPressed: event => _arrow(event, -1, 0)
@@ -299,6 +400,16 @@ Item {
     Keys.onEscapePressed: event => {
         event.accepted = _held !== ""
         cancelArranging()
+    }
+
+    // Off, with the buttons in it; afterwards what the app says counts again.
+    Component {
+        id: lock
+        Binding {
+            property: "enabled"
+            value: false
+            when: bento._covered
+        }
     }
 
     Timer {
@@ -340,6 +451,7 @@ Item {
         z: 3
 
         Repeater {
+            id: slots
             model: bento._tiles.length
 
             Item {
@@ -351,6 +463,7 @@ Item {
                 readonly property var cell: bento._cellOf(bento._plan, key)
                 readonly property rect spot: cell ? bento._rectOf(cell) : Qt.rect(0, 0, 0, 0)
                 readonly property bool held: bento._held === key
+                readonly property alias cover: coverLoader.item
 
                 x: held ? bento._at.x - bento._grip.x : spot.x
                 y: held ? bento._at.y - bento._grip.y : spot.y
@@ -376,8 +489,56 @@ Item {
 
                 Loader {
                     anchors.fill: parent
-                    active: slot.held
+                    active: slot.held || slot.key !== "" && bento._picked === slot.key
                     sourceComponent: KantePickedFrame {}
+                }
+                // While picking: over the tile, so that neither it nor a button in it is pressed.
+                Loader {
+                    id: coverLoader
+                    anchors.fill: parent
+                    active: bento._covered && slot.cell !== null
+                    sourceComponent: QQC2.AbstractButton {
+                        id: cover
+                        text: slot.tile?.text ?? slot.key
+                        checked: bento._picked === slot.key
+                        Accessible.role: Accessible.Button
+                        Accessible.checkable: true
+                        // Space alone clicks by itself.
+                        Keys.onReturnPressed: cover.click()
+                        Keys.onEnterPressed: cover.click()
+                        onVisualFocusChanged: {
+                            if (activeFocus) {
+                                bento._focusRing = visualFocus
+                            }
+                        }
+                        onActiveFocusChanged: {
+                            if (!activeFocus) {
+                                Qt.callLater(bento._forgetFocus)
+                                return
+                            }
+                            bento._focusKey = slot.key
+                            bento._focusRing = visualFocus
+                        }
+                        Component.onCompleted: {
+                            if (bento._focusKey === slot.key) {
+                                bento._focus(cover, bento._focusRing)
+                            }
+                        }
+                        onClicked: bento._tap(slot.key)
+                        onPressAndHold: bento._lift(slot.tile)
+                        background: Item {
+                            // Further in than the frame of the picked tile, which has its colour.
+                            Rectangle {
+                                objectName: "coverRing"
+                                anchors.fill: parent
+                                anchors.margins: KanteStyle.unit(5)
+                                visible: cover.visualFocus
+                                color: "transparent"
+                                border.width: 2
+                                border.color: KanteStyle.focusColor
+                            }
+                        }
+                    }
                 }
                 // Only while arranging is allowed: a button whose pressAndHold is heard sends no click
                 // after a long press.

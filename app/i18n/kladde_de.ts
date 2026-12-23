@@ -20,6 +20,14 @@
     </message>
 </context>
 <context>
+    <name>Arrangement</name>
+    <message>
+        <location filename="../arrangement.cpp" line="199"/>
+        <source>The arrangement is not saved: %1</source>
+        <translation>Die Anordnung ist nicht gespeichert: %1</translation>
+    </message>
+</context>
+<context>
     <name>Dashboard</name>
     <message>
         <location filename="../dashboard.cpp" line="25"/>
@@ -240,59 +248,114 @@
 <context>
     <name>HomeView</name>
     <message>
-        <location filename="../qml/HomeView.qml" line="51"/>
+        <location filename="../qml/HomeView.qml" line="72"/>
+        <source>Try again</source>
+        <translation>Erneut versuchen</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="84"/>
         <source>An entry was not accepted.</source>
         <translation>Ein Eintrag wurde nicht angenommen.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="52"/>
+        <location filename="../qml/HomeView.qml" line="85"/>
         <source>%1 entries were not accepted.</source>
         <translation>%1 Einträge wurden nicht angenommen.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="53"/>
+        <location filename="../qml/HomeView.qml" line="86"/>
         <source>An entry needs your decision.</source>
         <translation>Ein Eintrag wartet auf deine Entscheidung.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="54"/>
+        <location filename="../qml/HomeView.qml" line="87"/>
         <source>%1 entries need your decision.</source>
         <translation>%1 Einträge warten auf deine Entscheidung.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="55"/>
+        <location filename="../qml/HomeView.qml" line="88"/>
         <source>An entry waits for the server.</source>
         <translation>Ein Eintrag wartet auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="56"/>
+        <location filename="../qml/HomeView.qml" line="89"/>
         <source>%1 entries wait for the server.</source>
         <translation>%1 Einträge warten auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="58"/>
+        <location filename="../qml/HomeView.qml" line="91"/>
         <source>Show</source>
         <translation>Anzeigen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="70"/>
+        <location filename="../qml/HomeView.qml" line="103"/>
         <source>Delete the earlier entries</source>
         <translation>Frühere Einträge löschen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="86"/>
+        <location filename="../qml/HomeView.qml" line="119"/>
         <source>No measurements yet</source>
         <translation>Noch keine Messwerte</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="87"/>
+        <location filename="../qml/HomeView.qml" line="120"/>
         <source>Values arrive here from the watch and from the Log tab.</source>
         <translation>Werte kommen von der Uhr und aus „Erfassen“ hierher.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="119"/>
+        <location filename="../qml/HomeView.qml" line="129"/>
+        <source>No tile is shown</source>
+        <translation>Keine Kachel eingeblendet</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="130"/>
+        <source>Arrange brings hidden tiles back.</source>
+        <translation>„Anordnen“ holt ausgeblendete Kacheln zurück.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="178"/>
         <source>%1 days</source>
         <translation>%1 Tage</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="199"/>
+        <source>Arrange</source>
+        <translation>Anordnen</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="209"/>
+        <source>Small</source>
+        <translation>Klein</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="209"/>
+        <source>Wide</source>
+        <translation>Breit</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="209"/>
+        <source>Big</source>
+        <translation>Groß</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="210"/>
+        <source>Tap a tile, then its new place. Or hold and drag it.</source>
+        <translation>Tippe auf eine Kachel, dann auf ihren neuen Platz. Oder halte und ziehe sie.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="211"/>
+        <source>Hide</source>
+        <translation>Ausblenden</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="212"/>
+        <source>Hidden</source>
+        <translation>Ausgeblendet</translation>
+    </message>
+    <message>
+        <location filename="../qml/HomeView.qml" line="221"/>
+        <source>Done</source>
+        <translation>Fertig</translation>
     </message>
 </context>
 <context>
@@ -341,17 +404,17 @@
         <translation>Stimmung</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="190"/>
+        <location filename="../qml/LogView.qml" line="204"/>
         <source>Between %1 mmHg and below the systolic value</source>
         <translation>Zwischen %1 mmHg und unter dem systolischen Wert</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="191"/>
+        <location filename="../qml/LogView.qml" line="205"/>
         <source>Expected %1</source>
         <translation>Erwartet: %1</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="199"/>
+        <location filename="../qml/LogView.qml" line="213"/>
         <source>How are you?</source>
         <translation>Wie geht es dir?</translation>
     </message>
@@ -381,48 +444,48 @@
         <translation>Super</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="124"/>
+        <location filename="../qml/LogView.qml" line="137"/>
         <source>no value yet</source>
         <translation>noch kein Wert</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="124"/>
+        <location filename="../qml/LogView.qml" line="137"/>
         <source>not loaded</source>
         <translation>nicht geladen</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="139"/>
+        <location filename="../qml/LogView.qml" line="152"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="208"/>
+        <location filename="../qml/LogView.qml" line="225"/>
         <source>When</source>
         <translation>Wann</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="214"/>
+        <location filename="../qml/LogView.qml" line="231"/>
         <source>Date</source>
         <translation>Datum</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="220"/>
+        <location filename="../qml/LogView.qml" line="238"/>
         <source>Time</source>
         <translation>Uhrzeit</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="224"/>
-        <location filename="../qml/LogView.qml" line="229"/>
+        <location filename="../qml/LogView.qml" line="243"/>
+        <location filename="../qml/LogView.qml" line="248"/>
         <source>Note</source>
         <translation>Notiz</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="228"/>
+        <location filename="../qml/LogView.qml" line="247"/>
         <source>Optional</source>
         <translation>Optional</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="234"/>
+        <location filename="../qml/LogView.qml" line="254"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
@@ -430,22 +493,22 @@
 <context>
     <name>MainPage</name>
     <message>
-        <location filename="../qml/MainPage.qml" line="42"/>
+        <location filename="../qml/MainPage.qml" line="44"/>
         <source>Home</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../qml/MainPage.qml" line="42"/>
+        <location filename="../qml/MainPage.qml" line="44"/>
         <source>Log</source>
         <translation>Erfassen</translation>
     </message>
     <message>
-        <location filename="../qml/MainPage.qml" line="42"/>
+        <location filename="../qml/MainPage.qml" line="44"/>
         <source>History</source>
         <translation>Verlauf</translation>
     </message>
     <message>
-        <location filename="../qml/MainPage.qml" line="42"/>
+        <location filename="../qml/MainPage.qml" line="44"/>
         <source>More</source>
         <translation>Mehr</translation>
     </message>

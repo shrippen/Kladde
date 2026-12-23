@@ -1,4 +1,5 @@
 #include "api.h"
+#include "homelayout.h"
 
 #include <QJsonDocument>
 #include <QTest>
@@ -30,6 +31,54 @@ private Q_SLOTS:
             units << m.unit;
         }
         QCOMPARE(units, QStringList({QStringLiteral("kg"), QStringLiteral("mmHg"), QString(), QStringLiteral("h"), QString()}));
+    }
+
+    void homeLayoutKeepsWhatIsNotOurs()
+    {
+        // As the server sends it: any order, tiles of the web alone, fields the app does not know.
+        auto layout = kladde::HomeLayout::parse(json(R"({"version": 1, "updatedAt": "2001-03-01T10:00:00.000Z", "hero": "score", "widgets": [
+            {"id": "pulse", "visible": true, "tileVisible": true, "order": 7},
+            {"id": "weight", "visible": true, "tileVisible": false, "order": 0, "pinned": true},
+            {"id": "medications", "visible": true, "order": 3},
+            {"id": "bp", "visible": false, "tileVisible": true, "order": 1}]})"));
+        QVERIFY(layout.isRead());
+        QCOMPARE(layout.kinds(), QStringList({QStringLiteral("weight"), QStringLiteral("bloodPressure"),
+                                              QStringLiteral("medications"), QStringLiteral("pulse"),
+                                              // The web page has no such tile, so it is not named.
+                                              QStringLiteral("bmi")}));
+        QCOMPARE(layout.hidden(), QStringList{QStringLiteral("weight")});
+
+        layout.setOrder({QStringLiteral("pulse"), QStringLiteral("weight"), QStringLiteral("bloodPressure")});
+        layout.setTile(QStringLiteral("bmi"), kladde::HomeLayout::Tile::Hidden);
+        QCOMPARE(layout.body(), json(R"({"version": 1, "tilesCustomized": true, "baseUpdatedAt": "2001-03-01T10:00:00.000Z", "widgets": [
+            {"id": "pulse", "visible": true, "tileVisible": true, "order": 0},
+            {"id": "weight", "visible": true, "tileVisible": false, "order": 1, "pinned": true},
+            {"id": "medications", "visible": true, "order": 2},
+            {"id": "bp", "visible": false, "tileVisible": true, "order": 3},
+            {"id": "bmi", "visible": false, "tileVisible": false, "order": 4}]})"));
+
+        QVERIFY(!kladde::HomeLayout::parse({}).isRead());
+    }
+
+    // Nothing chosen yet: HealthLog switches every tile on here, but shows six at most.
+    void homeLayoutShowsTheDefaultSet()
+    {
+        const QJsonObject untouched = json(R"({"widgets": [
+            {"id": "weight", "tileVisible": true, "order": 0}, {"id": "bp", "tileVisible": true, "order": 1},
+            {"id": "boneMass", "tileVisible": true, "order": 2}]})");
+        auto layout = kladde::HomeLayout::parse(untouched);
+        QVERIFY(layout.mayBeDefault());
+        layout.setDefault(json(R"({"tiles": {"defaultTiles": ["bp", "weight"]}})"));
+        QCOMPARE(layout.hidden(), QStringList({QStringLiteral("boneMass"), QStringLiteral("bmi")}));
+
+        // null: chosen after all, as the tiles differ from the server's default.
+        auto chosen = kladde::HomeLayout::parse(untouched);
+        chosen.setDefault(json(R"({"tiles": {"defaultTiles": null}})"));
+        QVERIFY(chosen.hidden().isEmpty());
+
+        QJsonObject marked = untouched;
+        marked.insert(QStringLiteral("tilesCustomized"), true);
+        QVERIFY(!kladde::HomeLayout::parse(marked).mayBeDefault());
     }
 
     void daysAgoCountsCalendarDays()
