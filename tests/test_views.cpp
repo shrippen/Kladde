@@ -225,6 +225,48 @@ private Q_SLOTS:
         QVERIFY(showsLoader(view.get()));
     }
 
+    // Seen in 0.2.2: the Mood tile opened the history of the metric chosen before.
+    void aTileWithoutHistoryOpensNone()
+    {
+        MemorySecretStore secrets;
+        SyncBridge sync;
+        Account account(&secrets, &sync);
+        Session &session = *account.session();
+        session.setTransport([](const QByteArray &, const QString &, const QByteArray &, Session::Callback) {});
+        kladde::Cache cache(&session, &secrets, {});
+        Modules modules(&session, &cache);
+        kladde::Outbox outbox(&session, &secrets, {});
+        Dashboard dashboard(&session, &cache, &modules, &outbox);
+        Arrangement arrangement(&session, &cache);
+        Entry entry(&outbox, &modules, &cache);
+        History history(&session, &cache, &modules, &outbox);
+
+        qmlRegisterUncreatableType<SyncBridge>("Kladde.Core", 1, 0, "SyncBridge", QStringLiteral("test"));
+        QQmlEngine engine;
+        engine.addImportPath(QStringLiteral(KLADDE_QML));
+        const QList<std::pair<const char *, QObject *>> objects{
+            {"sync", &sync}, {"account", &account}, {"modules", &modules}, {"dashboard", &dashboard},
+            {"arrangement", &arrangement}, {"entry", &entry}, {"history", &history}};
+        for (const auto &[name, object] : objects) {
+            engine.rootContext()->setContextProperty(QLatin1String(name), object);
+        }
+        // The window the page asks for its tab.
+        QQmlComponent component(&engine);
+        component.setData("import QtQuick\nItem { id: window; property int tab: 0\n"
+                          "function applicationWindow() { return window }\n"
+                          "property Item page: MainPage {} }", page("Window.qml"));
+        const std::unique_ptr<QObject> window(component.create());
+        QVERIFY2(window, qPrintable(component.errorString()));
+        QObject *main = window->property("page").value<QObject *>();
+        const auto open = [&](const char *kind) {
+            QMetaObject::invokeMethod(main, "showHistory", Q_ARG(QVariant, QString::fromLatin1(kind)));
+            return QStringLiteral("%1 %2").arg(window->property("tab").toInt()).arg(history.kind());
+        };
+
+        QCOMPARE(open("bmi"), QStringLiteral("0 steps"));
+        QCOMPARE(open("mood"), QStringLiteral("2 mood"));
+    }
+
     void moreShowsTheAppOrder()
     {
         FakeSync::apps = Apps;

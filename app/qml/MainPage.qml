@@ -10,8 +10,11 @@ Kirigami.Page {
     title: tabs.model[tabs.currentIndex]
     padding: 0
 
-    // Home's tiles open the history of their kind.
+    // Home's tiles open the history of their kind; one without a history (BMI) opens nothing.
     function showHistory(kind) {
+        if (history.kinds.indexOf(kind) < 0) {
+            return
+        }
         history.kind = kind
         applicationWindow().tab = 2
     }

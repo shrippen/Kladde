@@ -53,6 +53,10 @@ const QHash<QString, QString> TypeKind{
 const QStringList MoodScale{QStringLiteral("LAUSIG"), QStringLiteral("SCHLECHT"), QStringLiteral("OKAY"),
                             QStringLiteral("GUT"), QStringLiteral("SUPER_GUT")};
 
+// What the history asks: the series of a metric, and the mood on a path of its own.
+const QString MoodRoute = QStringLiteral("/api/mood/analytics");
+const QStringList HistoryRoutes{QStringLiteral("/api/measurements/series"), MoodRoute};
+
 QString iso(const QDateTime &t)
 {
     return t.toUTC().toString(QStringLiteral("yyyy-MM-dd'T'HH:mm:ss.zzz'Z'"));
@@ -188,6 +192,28 @@ QJsonObject DemoBackend::series(const QString &kind, int days) const
                                                           {QStringLiteral("sentiment"), QStringLiteral("neutral")}});
     }
     return data;
+}
+
+// As GET /api/mood/analytics: a mean per day; the world's cycle back over the longest range.
+QJsonObject DemoBackend::moodDays() const
+{
+    constexpr int LongestRange = 365;
+    QJsonArray entries;
+    for (const Point &p : points(QStringLiteral("mood"), LongestRange)) {
+        entries << QJsonObject{{QStringLiteral("date"), p.at.date().toString(Qt::ISODate)},
+                               {QStringLiteral("score"), p.value},
+                               {QStringLiteral("samples"), 1}};
+    }
+    return {{QStringLiteral("entries"), entries}};
+}
+
+QJsonObject DemoBackend::history(const QUrl &url) const
+{
+    if (url.path() == MoodRoute) {
+        return moodDays();
+    }
+    const QUrlQuery q(url);
+    return series(q.queryItemValue(QStringLiteral("kind")), q.queryItemValue(QStringLiteral("days")).toInt());
 }
 
 // The values, or how their tiles stand: PUT brings the new arrangement, GET nothing. At first
@@ -332,9 +358,8 @@ void DemoBackend::answer(const QByteArray &verb, const QString &path, const QByt
         done(ok(QJsonObject{{QStringLiteral("modules"), m_modules}}));
     } else if (route.startsWith(QLatin1String("/api/dashboard/"))) {
         done(ok(home(route, request)));
-    } else if (route == QLatin1String("/api/measurements/series")) {
-        const QUrlQuery q(url);
-        done(ok(series(q.queryItemValue(QStringLiteral("kind")), q.queryItemValue(QStringLiteral("days")).toInt())));
+    } else if (HistoryRoutes.contains(route)) {
+        done(ok(history(url)));
     } else if (verb == "POST" && route == QLatin1String("/api/measurements")) {
         storeAll(document);
         done(ok(document.isArray() ? QJsonValue(document.array()) : QJsonValue(request)));

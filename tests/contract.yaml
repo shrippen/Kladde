@@ -58,6 +58,7 @@
           data.points.*.valueMin, data.points.*.valueMax, data.stats.mean, data.stats.min, data.stats.max, data.stats.count,
           data.change.delta, data.change.sentiment, data.referenceLines.*.value, data.referenceLines.*.kind,
           data.referenceLines.*.appliesTo, data.referenceLines.*.label]
+- {method: get, path: /api/mood/analytics, reads: [data.entries.*.date, data.entries.*.score]}
 
 # Entries by hand (app/entry)
 - {method: post, path: /api/measurements, sends: [type, value, measuredAt, notes, glucoseContext]}
