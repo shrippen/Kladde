@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Material
+import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
 import Kante
 import Kladde.Core
@@ -42,8 +43,14 @@ Kirigami.ApplicationWindow {
     // Android's Back key (platform/androidbackfilter.h): "pass" leaves it to Kirigami
     // (pages, dialogs), "handled" means done here, "leave" sends the app to the background.
     function androidBack() {
+        // An open list or dialog comes before the page and tab behind it. Kirigami's holder of
+        // notes lies there always, but is no control.
+        if (Array.from(Overlay.overlay.visibleChildren).some(over => over instanceof T.Control)) {
+            return "pass"
+        }
         if (pageStack.depth > 1) {
-            if (pageStack.currentItem.back()) {
+            // The page beside too: the main page may be the one tapped last.
+            if (pageStack.currentItem.back() || pageStack.wideMode && pageStack.lastItem.back()) {
                 return "handled"
             }
             // Side by side Kirigami would only move from one page to the other.

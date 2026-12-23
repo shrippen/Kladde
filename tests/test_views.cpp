@@ -8,6 +8,7 @@
 #include "homepage.h"
 #include "medications.h"
 #include "modules.h"
+#include "openapp.h"
 #include "secretstore.h"
 #include "syncbridge.h"
 #include "syncbridge_fake.h"
@@ -381,35 +382,9 @@ private Q_SLOTS:
     {
         QFETCH(int, width);
         QFETCH(bool, there);
-        FakeSync::status = "{}";
-        FakeSync::permissions = R"({"available": true, "missing": ["READ_STEPS"]})";
-        SyncBridge sync;
-        HomePage home;
-        Account account(&home.secrets, &sync);
-        account.session()->setTransport([](const QByteArray &, const QString &path, const QByteArray &, Session::Callback done) {
-            if (path == QLatin1String("/api/auth/login")) {
-                done(answered({{QStringLiteral("token"), QStringLiteral("access")},
-                               {QStringLiteral("tokenExpiresAt"), QDateTime::currentDateTimeUtc().addDays(1).toString(Qt::ISODateWithMs)},
-                               {QStringLiteral("refreshToken"), QStringLiteral("refresh")}}));
-            }
-        });
-        account.setServer(QStringLiteral("https://hl.example"));
-        account.login(QStringLiteral("weber"), QStringLiteral("pw"));
-        QTRY_VERIFY(account.isOpen());
-
-        QQmlContext *context = home.engine.rootContext();
-        context->setContextProperty(QStringLiteral("sync"), &sync);
-        context->setContextProperty(QStringLiteral("account"), &account);
-        context->setContextProperty(QStringLiteral("modules"), &home.modules);
-        context->setContextProperty(QStringLiteral("history"), new History(&home.session, &home.cache, &home.modules, &home.units, &home.outbox, &home.engine));
-        context->setContextProperty(QStringLiteral("entries"), new Entries(&home.session, &home.cache, &home.units, &home.outbox, &home.engine));
-        QQmlComponent component(&home.engine, page("Main.qml"));
-        const std::unique_ptr<QObject> window(component.create());
-        QVERIFY2(window, qPrintable(component.errorString()));
-        window->setProperty("width", width);
-        window->setProperty("visible", true);
-
-        auto *pages = window->property("pageStack").value<QObject *>();
+        OpenApp app(width);
+        QVERIFY2(app.window, qPrintable(app.error));
+        auto *pages = app.pages;
         QTRY_COMPARE(pages->property("currentIndex").toInt(), 1);
         const auto *columns = pages->property("columnView").value<QObject *>();
         if (there) {
@@ -418,13 +393,62 @@ private Q_SLOTS:
                              : columns->property("contentX").toReal() > 0 && columns->property("contentX") == columns->property("width"));
         }
         // As the Back key does: what the app does not handle goes to Kirigami.
-        QVariant done;
-        QVERIFY(QMetaObject::invokeMethod(window.get(), "androidBack", Q_RETURN_ARG(QVariant, done)));
-        if (done.toString() == QLatin1String("pass")) {
+        if (app.back() == QLatin1String("pass")) {
             QMetaObject::invokeMethod(pages, "goBack", Q_ARG(QVariant, {}));
         }
         QTRY_COMPARE(pages->property("depth").toInt(), 1);
-        FakeSync::status.clear();
+    }
+
+    // The form beside may hold something typed, also when the other page was tapped last.
+    void backClosesTheFormBesideFirst()
+    {
+        OpenApp app(1200);
+        QVERIFY2(app.window, qPrintable(app.error));
+        QTRY_VERIFY(app.pages->property("wideMode").toBool());
+        QCOMPARE(app.back(), QStringLiteral("handled"));
+        QTRY_COMPARE(app.pages->property("depth").toInt(), 1);
+
+        auto *main = app.pages->property("currentItem").value<QObject *>();
+        QVERIFY(QMetaObject::invokeMethod(main, "showEntries", Q_ARG(QVariant, int(kladde::EntryKind::Weight))));
+        QTRY_VERIFY(app.pages->property("wideMode").toBool());
+        auto *beside = app.pages->property("lastItem").value<QObject *>();
+        QVERIFY(beside && beside != main);
+        beside->setProperty("edited", QVariantMap{{QStringLiteral("id"), QStringLiteral("a")}});
+        app.pages->setProperty("currentIndex", 0);
+
+        QCOMPARE(app.back(), QStringLiteral("handled"));
+        QVERIFY(beside->property("edited").isNull());
+        QCOMPARE(app.pages->property("depth").toInt(), 2);
+        QCOMPARE(app.back(), QStringLiteral("handled"));
+        QTRY_COMPARE(app.pages->property("depth").toInt(), 1);
+    }
+
+    // An open list or dialog is Qt's to close, not the page or tab behind it.
+    void backLeavesAnOpenListToQt()
+    {
+        OpenApp app(1200);
+        QVERIFY2(app.window, qPrintable(app.error));
+        QTRY_VERIFY(app.pages->property("wideMode").toBool());
+        QQmlComponent component(&app.home.engine);
+        component.setData("import QtQuick.Controls\nDialog { modal: true }", {});
+        const std::unique_ptr<QObject> dialog(component.create());
+        dialog->setProperty("parent", QVariant::fromValue(qobject_cast<QQuickWindow *>(app.window.get())->contentItem()));
+        dialog->setProperty("visible", true);
+        QTRY_VERIFY(dialog->property("opened").toBool());
+
+        QCOMPARE(app.back(), QStringLiteral("pass"));
+        QCOMPARE(app.pages->property("depth").toInt(), 2);
+        dialog->setProperty("visible", false);
+        QTRY_VERIFY(!dialog->property("visible").toBool());
+        QCOMPARE(app.back(), QStringLiteral("handled"));
+        QTRY_COMPARE(app.pages->property("depth").toInt(), 1);
+
+        // The same over the main page alone.
+        app.window->setProperty("tab", QStringLiteral("more"));
+        dialog->setProperty("visible", true);
+        QTRY_VERIFY(dialog->property("opened").toBool());
+        QCOMPARE(app.back(), QStringLiteral("pass"));
+        QCOMPARE(app.window->property("tab").toString(), QStringLiteral("more"));
     }
 
     void aModuleSwitchReachesTheServer()
