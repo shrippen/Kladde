@@ -125,6 +125,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # Downloads of Gradle and Robolectric (~/.m2): Maven Central turns busy runners away (429).
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: gradle-sync-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/**', 'spikes/hc-probe/**/*.gradle.kts', 'spikes/hc-probe/gradle/**') }}
+          restore-keys: gradle-sync-
       # No setup-android: ubuntu-latest has the Android SDK (ANDROID_HOME); the action's
       # "sdkmanager tools" fails with the image's cmdline-tools 16.
       - name: Sync tests
@@ -166,6 +175,13 @@ jobs:
             ~/Qt
             ~/kf6-android
           key: android-deps-${{ hashFiles('scripts/build-android.sh', 'scripts/build-deps-android.sh') }}
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-app-${{ hashFiles('android/**/*.gradle.kts', 'app/android/build.gradle.in', 'scripts/build-android.sh') }}
+          restore-keys: gradle-app-
       - name: Build the APK
         env:
           KLADDE_VERBOSE: 1
