@@ -50,6 +50,7 @@ public:
         kladde::MetricValue metric;
         QDateTime at;
         State state = State::Waits;
+        QString id; // as Entered has it
     };
 
     explicit Pending(const kladde::Outbox *outbox)

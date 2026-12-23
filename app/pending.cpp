@@ -97,11 +97,15 @@ QList<Pending::Value> Pending::values(quint64 asked) const
     QList<Value> out;
     const QList<Item> all = items(asked);
     for (const Item &item : all) {
-        if (item.entered.what != Entered::What::New && item.entered.what != Entered::What::Change) {
+        // What it was before goes: changed again, or deleted.
+        if (item.entered.what != Entered::What::New) {
+            out.removeIf([&item](const Value &v) { return v.id == item.entered.id; });
+        }
+        if (item.entered.what == Entered::What::Deletion || item.entered.what == Entered::What::Restoration) {
             continue;
         }
         for (const kladde::MetricValue &metric : kladde::metricValues(item.entered.kind, item.entered.values)) {
-            out << Value{metric, item.entered.at, item.state};
+            out << Value{metric, item.entered.at, item.state, item.entered.id};
         }
     }
     std::stable_sort(out.begin(), out.end(), [](const Value &a, const Value &b) { return a.at < b.at; });

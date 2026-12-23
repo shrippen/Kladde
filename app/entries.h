@@ -45,8 +45,9 @@ public:
     Q_INVOKABLE void open(kladde::EntryKind kind);
     Q_INVOKABLE void reload();
     Q_INVOKABLE void loadMore();
-    Q_INVOKABLE void change(const QString &id, const QVariantMap &values, const QDateTime &at, const QString &note);
-    Q_INVOKABLE void remove(const QString &id);
+    // Both false: it is no longer among the rows, and `error` says so.
+    Q_INVOKABLE bool change(const QString &id, const QVariantMap &values, const QDateTime &at, const QString &note);
+    Q_INVOKABLE bool remove(const QString &id);
     Q_INVOKABLE void restore();
 
 Q_SIGNALS:
@@ -54,6 +55,10 @@ Q_SIGNALS:
     void changed();
 
 private:
+    static constexpr int PageSize = 50;
+    // The most HealthLog gives of every kind in one answer.
+    static constexpr int MostRows = 500;
+
     // The answers a page is made of: a blood pressure takes three.
     struct Page {
         int offset = 0;
@@ -68,7 +73,8 @@ private:
     };
 
     void clear();
-    void fetch(int offset);
+    void fetch(int offset, int limit = PageSize);
+    bool isThere(const std::optional<kladde::Reading> &reading);
     void take(Page page, const kladde::Cache::Answer &answer);
     void askRest(const Page &page);
     void finish(const Page &page);
@@ -92,5 +98,6 @@ private:
     bool m_loading = false;
     int m_request = 0;
     QString m_error;
+    bool m_gone = false; // what was to be changed is no longer among the rows
     std::optional<kladde::Reading> m_deleted;
 };
