@@ -115,6 +115,8 @@ Q_SIGNALS:
     void sent(const kladde::OutboxItem &item);
     // HealthLog said no to this one.
     void refused(const kladde::OutboxItem &item);
+    // Taken back by the user. `uncertain`: HealthLog may have it all the same.
+    void discarded(const kladde::OutboxItem &item);
 
 private:
     enum class Run { GoesOn, Stops };

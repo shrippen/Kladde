@@ -1656,67 +1656,72 @@
         <translation>wartet</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="82"/>
-        <source>A correction waits for HealthLog&apos;s answer. Until then no other dose here can be changed.</source>
-        <translation>Eine Berichtigung wartet auf HealthLogs Antwort. Bis dahin lässt sich hier keine andere Dosis ändern.</translation>
-    </message>
-    <message>
-        <location filename="../qml/TakesPage.qml" line="87"/>
+        <location filename="../qml/TakesPage.qml" line="93"/>
         <source>No doses recorded yet</source>
         <translation>Noch keine Dosen eingetragen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="112"/>
+        <location filename="../qml/TakesPage.qml" line="118"/>
         <source>Older doses</source>
         <translation>Ältere Dosen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="134"/>
+        <location filename="../qml/TakesPage.qml" line="140"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="141"/>
+        <location filename="../qml/TakesPage.qml" line="147"/>
         <source>Correct the dose</source>
         <translation>Dosis berichtigen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="155"/>
+        <location filename="../qml/TakesPage.qml" line="161"/>
         <source>This dose has changed meanwhile. Nothing was saved; open it again.</source>
         <translation>Diese Dosis hat sich inzwischen geändert. Nichts wurde gespeichert; öffne sie noch einmal.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="157"/>
+        <location filename="../qml/TakesPage.qml" line="163"/>
         <source>Taken at</source>
         <translation>Genommen um</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="172"/>
+        <location filename="../qml/TakesPage.qml" line="178"/>
         <source>It stays with its planned dose.</source>
         <translation>Sie bleibt bei ihrer geplanten Dosis.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="173"/>
+        <location filename="../qml/TakesPage.qml" line="179"/>
         <source>HealthLog looks which planned dose this time belongs to.</source>
         <translation>HealthLog ordnet die Zeit der passenden geplanten Dosis zu.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="171"/>
+        <location filename="../qml/TakesPage.qml" line="177"/>
         <source>This time has not come yet.</source>
         <translation>Diese Zeit liegt in der Zukunft.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="178"/>
+        <location filename="../qml/TakesPage.qml" line="82"/>
+        <source>HealthLog has yet to say to which dose a correction belongs. Until then no other dose here can be changed.</source>
+        <translation>HealthLog hat noch nicht gesagt, zu welcher Dosis eine Berichtigung gehört. Bis dahin lässt sich hier keine andere Dosis ändern.</translation>
+    </message>
+    <message>
+        <location filename="../qml/TakesPage.qml" line="87"/>
+        <source>Try again</source>
+        <translation>Erneut versuchen</translation>
+    </message>
+    <message>
+        <location filename="../qml/TakesPage.qml" line="184"/>
         <source>Save as taken</source>
         <translation>Als genommen speichern</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="178"/>
+        <location filename="../qml/TakesPage.qml" line="184"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="186"/>
+        <location filename="../qml/TakesPage.qml" line="192"/>
         <source>Delete</source>
         <translation>Löschen</translation>
     </message>

@@ -45,12 +45,18 @@ Takes::Takes(kladde::Session *session, kladde::Cache *cache, kladde::Outbox *out
         reload(item);
     });
     // What HealthLog has is not what is shown here.
-    connect(outbox, &kladde::Outbox::refused, this, [this, reload](const kladde::OutboxItem &item) {
+    const auto doubt = [this, reload](const kladde::OutboxItem &item) {
         const std::optional<EnteredDose> entered = EnteredDose::fromJson(item.about);
         if (entered && entered->unsure() && item.uncertain) {
             m_lost.insert(entered->intake.medication, kladde::Cache::moment());
         }
         reload(item);
+    };
+    connect(outbox, &kladde::Outbox::refused, this, doubt);
+    connect(outbox, &kladde::Outbox::discarded, this, [doubt](const kladde::OutboxItem &item) {
+        if (item.uncertain) {
+            doubt(item);
+        }
     });
 }
 
@@ -73,6 +79,13 @@ void Takes::open(const QString &medication, const QString &name)
     m_name = name;
     Q_EMIT opened();
     fetch(PageSize);
+}
+
+void Takes::reload()
+{
+    if (!m_loading) {
+        fetch(m_limit);
+    }
 }
 
 void Takes::loadMore()

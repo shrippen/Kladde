@@ -195,6 +195,25 @@ private Q_SLOTS:
         QVERIFY(f.takes.remove(QStringLiteral("e1")));
     }
 
+    // Taken back after its answer was lost: HealthLog may have it all the same.
+    void aLostCorrectionTakenBackHoldsTheOthers()
+    {
+        Fixture f;
+        start(f, {event(QStringLiteral("e2"), m_dose.addSecs(3 * 3600), m_dose.addSecs(3 * 3600)), event(QStringLiteral("e1"), m_dose, {})});
+        QVERIFY(f.takes.change(QStringLiteral("e2"), m_dose.addSecs(600)));
+        f.next("PUT", QStringLiteral("/api/medications/a/intake/e2")).done(ApiReply());
+        f.outbox.discard(f.outbox.items().constFirst().id);
+        QVERIFY(f.takes.unsure());
+        QVERIFY(!f.takes.remove(QStringLiteral("e1")));
+        f.next("GET", m_path).done(events({event(QStringLiteral("e1"), m_dose, m_dose.addSecs(600))}));
+        QVERIFY(!f.takes.unsure());
+
+        // Never sent: nothing to ask.
+        QVERIFY(f.takes.change(QStringLiteral("e1"), m_dose.addSecs(1200)));
+        f.outbox.discard(f.outbox.items().constFirst().id);
+        QVERIFY(!f.takes.loading());
+    }
+
     // Taken hours before and pinned to its dose: it stays there, here and in HealthLog.
     void anEarlyTakeStaysPinned()
     {

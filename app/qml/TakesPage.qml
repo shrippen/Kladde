@@ -79,7 +79,13 @@ Kirigami.Page {
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
                 visible: takes.unsure
-                text: qsTr("A correction waits for HealthLog's answer. Until then no other dose here can be changed.")
+                text: qsTr("HealthLog has yet to say to which dose a correction belongs. Until then no other dose here can be changed.")
+            }
+            KanteButton {
+                Layout.alignment: Qt.AlignHCenter
+                visible: takes.unsure && !takes.loading
+                text: qsTr("Try again")
+                onClicked: takes.reload()
             }
             KanteEmptyState {
                 Layout.fillWidth: true
