@@ -18,6 +18,7 @@ namespace {
 
 const auto RecentKey = QStringLiteral("entry/recent");
 const auto KindsKey = QStringLiteral("kinds");
+constexpr int HttpNotFound = 404;
 
 Entry::State shown(OutboxItem::State state)
 {
@@ -38,9 +39,16 @@ Entry::State shown(OutboxItem::State state)
 
 QString problem(const Entered &entered, const OutboxItem &item)
 {
-    constexpr int HttpNotFound = 404;
     if (entered.what != Entered::What::New && item.problemStatus == HttpNotFound) {
         return Entry::tr("The entry is no longer in HealthLog.");
+    }
+    return Errors::describe(item.problemStatus, item.problem);
+}
+
+QString problem(const EnteredDose &, const OutboxItem &item)
+{
+    if (item.problemStatus == HttpNotFound) {
+        return Entry::tr("The medication is no longer in HealthLog.");
     }
     return Errors::describe(item.problemStatus, item.problem);
 }
@@ -82,18 +90,24 @@ QVariantList Entry::open() const
     QVariantList out;
     const QList<OutboxItem> items = m_outbox->items();
     for (const OutboxItem &item : items) {
-        const Entered entered = Entered::fromJson(item.about);
-        const State state = shown(item.state);
-        out << QVariantMap{
+        QVariantMap row{
             {QStringLiteral("id"), QString::fromLatin1(item.id)},
-            {QStringLiteral("kind"), int(entered.kind)},
-            {QStringLiteral("what"), int(entered.what)},
-            {QStringLiteral("value"), kladde::entryText(entered.kind, kladde::shownValues(entered.kind, entered.values, m_units->current()))},
-            {QStringLiteral("at"), entered.at},
-            {QStringLiteral("state"), int(state)},
-            {QStringLiteral("note"), problem(entered, item)},
+            {QStringLiteral("state"), int(shown(item.state))},
             {QStringLiteral("certain"), !item.uncertain},
         };
+        if (const auto dose = EnteredDose::fromJson(item.about)) {
+            row.insert(QStringLiteral("dose"), dose->name);
+            row.insert(QStringLiteral("skipped"), dose->intake.what == kladde::Intake::What::Skipped);
+            row.insert(QStringLiteral("at"), dose->intake.at);
+            row.insert(QStringLiteral("note"), problem(*dose, item));
+        } else if (const auto entered = Entered::fromJson(item.about)) {
+            row.insert(QStringLiteral("kind"), int(entered->kind));
+            row.insert(QStringLiteral("what"), int(entered->what));
+            row.insert(QStringLiteral("value"), kladde::entryText(entered->kind, kladde::shownValues(entered->kind, entered->values, m_units->current())));
+            row.insert(QStringLiteral("at"), entered->at);
+            row.insert(QStringLiteral("note"), problem(*entered, item));
+        }
+        out << row;
     }
     return out;
 }

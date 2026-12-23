@@ -107,7 +107,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | Id | Prio | Anforderung | Stand | Stufe |
 |---|---|---|---|---|
 | LF-50 | Muss | Liste der Medikamente mit nächster und letzter Einnahme, Treue über 7 und 30 Tage, Vorrat. | ✓ | 2 |
-| LF-51 | Muss | Dosis als genommen, ausgelassen oder verschoben eintragen; Zeitpunkt und Menge nachträglich ändern; Bedarfsmedikation eintragen. | ○ | 2 |
+| LF-51 | Muss | Dosis als genommen, ausgelassen oder verschoben eintragen; Zeitpunkt und Menge nachträglich ändern; Bedarfsmedikation eintragen. | ◐ | 2 |
 | LF-52 | Muss | Lokale Erinnerung zur Dosiszeit, ohne Netz, im Ruhezustand und nach einem Neustart. Aktionen „Genommen“, „Später“, „Auslassen“ in der Benachrichtigung, ohne die App zu öffnen, über die Pebble-App auch am Handgelenk. | ○ | 2 |
 | LF-53 | Muss | Je Dosis genau eine Erinnerung. Eine anderswo eingetragene Dosis räumt sie spätestens beim nächsten Hintergrundlauf ab. | ○ | 2 |
 | LF-54 | Muss | Medikament anlegen, ändern, pausieren, beenden; Zeitpläne täglich, wöchentlich, im Abstand, zyklisch, bei Bedarf. | ○ | 2 |

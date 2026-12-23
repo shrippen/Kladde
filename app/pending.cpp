@@ -16,6 +16,10 @@ const auto WhatKey = QStringLiteral("what");
 const auto IdKey = QStringLiteral("id");
 const auto WasKey = QStringLiteral("was");
 const auto NoteKey = QStringLiteral("note");
+const auto MedicationKey = QStringLiteral("medication");
+const auto NameKey = QStringLiteral("name");
+const auto SlotKey = QStringLiteral("slot");
+const auto SkippedKey = QStringLiteral("skipped");
 
 const QHash<Entered::What, QString> &whatNames()
 {
@@ -42,8 +46,11 @@ QString Entered::nameOf(EntryKind kind)
     return QString::fromLatin1(kindNames().valueToKey(int(kind)));
 }
 
-Entered Entered::fromJson(const QJsonObject &about)
+std::optional<Entered> Entered::fromJson(const QJsonObject &about)
 {
+    if (about.contains(MedicationKey)) {
+        return {};
+    }
     Entered out;
     out.kind = EntryKind(kindNames().keyToValue(about.value(KindKey).toString().toLatin1().constData()));
     out.at = moment(about.value(AtKey));
@@ -74,19 +81,69 @@ QJsonObject Entered::toJson() const
     return out;
 }
 
-QList<Pending::Item> Pending::items(quint64 asked) const
+std::optional<EnteredDose> EnteredDose::fromJson(const QJsonObject &about)
 {
-    QList<Item> out;
+    if (!about.contains(MedicationKey)) {
+        return {};
+    }
+    EnteredDose out;
+    out.name = about.value(NameKey).toString();
+    out.intake.medication = about.value(MedicationKey).toString();
+    out.intake.slot = moment(about.value(SlotKey));
+    out.intake.at = moment(about.value(AtKey));
+    out.intake.what = about.value(SkippedKey).toBool() ? kladde::Intake::What::Skipped : kladde::Intake::What::Taken;
+    return out;
+}
+
+QJsonObject EnteredDose::toJson() const
+{
+    QJsonObject out{{MedicationKey, intake.medication}, {NameKey, name}, {AtKey, kladde::utc(intake.at)}};
+    if (intake.slot.isValid()) {
+        out.insert(SlotKey, kladde::utc(intake.slot));
+    }
+    if (intake.what == kladde::Intake::What::Skipped) {
+        out.insert(SkippedKey, true);
+    }
+    return out;
+}
+
+QList<Pending::About> Pending::abouts(quint64 asked) const
+{
+    QList<About> out;
     for (const Sent &sent : m_sent) {
         if (sent.at > asked) {
-            out << Item{Entered::fromJson(sent.item.about), State::Sent};
+            out << About{sent.item.about, State::Sent};
         }
     }
     const QList<OutboxItem> items = m_outbox->items();
     for (const OutboxItem &item : items) {
         const bool goes = item.state == OutboxItem::State::Waiting || item.state == OutboxItem::State::Sending;
         if (goes && item.ours) {
-            out << Item{Entered::fromJson(item.about), State::Waits};
+            out << About{item.about, State::Waits};
+        }
+    }
+    return out;
+}
+
+QList<Pending::Item> Pending::items(quint64 asked) const
+{
+    QList<Item> out;
+    const QList<About> all = abouts(asked);
+    for (const About &a : all) {
+        if (const auto entered = Entered::fromJson(a.about)) {
+            out << Item{*entered, a.state};
+        }
+    }
+    return out;
+}
+
+QList<Pending::Dose> Pending::doses(quint64 asked) const
+{
+    QList<Dose> out;
+    const QList<About> all = abouts(asked);
+    for (const About &a : all) {
+        if (const auto entered = EnteredDose::fromJson(a.about)) {
+            out << Dose{*entered, a.state};
         }
     }
     return out;

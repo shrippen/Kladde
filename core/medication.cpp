@@ -6,6 +6,8 @@ namespace kladde {
 
 namespace {
 
+constexpr qint64 AheadSeconds = 6 * 3600;
+
 QDateTime moment(const QJsonValue &v)
 {
     return QDateTime::fromString(v.toString(), Qt::ISODateWithMs);
@@ -75,6 +77,7 @@ QList<Medication> parseMedications(const QJsonArray &data)
         // HealthLog leaves `active` on when a course ends.
         m.active = o.value(QLatin1String("active")).toBool(true) && o.value(QLatin1String("courseStatus")) != QLatin1String("ENDED");
         m.asNeeded = o.value(QLatin1String("asNeeded")).toBool();
+        m.takesIntake = o.value(QLatin1String("intakeActionable")).toBool();
         const QJsonArray schedules = o.value(QLatin1String("schedules")).toArray();
         m.spaced = std::any_of(schedules.begin(), schedules.end(), [](const QJsonValue &s) { return s[QLatin1String("rollingIntervalDays")].isDouble(); });
         m.lastTakenAt = moment(o.value(QLatin1String("lastTakenAt")));
@@ -126,17 +129,50 @@ DoseState stateAt(const Dose &dose, const QDateTime &now)
     return now <= dose.missedAfter ? DoseState::Overdue : DoseState::Missed;
 }
 
-QList<Dose> dosesOfToday(const QList<Dose> &doses, const QDateTime &now)
+bool standsToday(const Dose &dose, const QDateTime &now)
 {
-    QList<Dose> out;
-    for (const Dose &d : doses) {
-        const DoseState state = stateAt(d, now);
-        const bool open = state == DoseState::Due || state == DoseState::Overdue;
-        if (daysAgo(d.at, now) == 0 || open) {
-            out << d;
+    const DoseState state = stateAt(dose, now);
+    const bool open = state == DoseState::Due || state == DoseState::Overdue;
+    const bool taken = dose.takenAt.isValid() && daysAgo(dose.takenAt, now) == 0;
+    return daysAgo(dose.at, now) == 0 || open || taken || dose.waits;
+}
+
+bool canRecord(const Dose &dose, const QDateTime &now)
+{
+    const DoseState state = stateAt(dose, now);
+    if (state == DoseState::Taken || state == DoseState::Skipped) {
+        return false;
+    }
+    return belongsTo(dose, now);
+}
+
+bool belongsTo(const Dose &dose, const QDateTime &taken)
+{
+    const bool due = dose.dueAt.isValid() && taken >= dose.dueAt;
+    return due || taken.secsTo(dose.at) <= AheadSeconds;
+}
+
+OutboxCall intakeCall(const Intake &intake, const QString &key)
+{
+    QJsonObject body{{QStringLiteral("idempotencyKey"), key}};
+    if (intake.what == Intake::What::Skipped) {
+        body.insert(QStringLiteral("scheduledFor"), utc(intake.slot));
+        body.insert(QStringLiteral("skipped"), true);
+    } else {
+        body.insert(QStringLiteral("takenAt"), utc(intake.at));
+        // Before its window HealthLog counts a take for a dose only if it is pinned to it.
+        const bool early = intake.at < intake.slot && intake.at < intake.dueAt;
+        if (intake.slot.isValid()) {
+            body.insert(early ? QStringLiteral("forceSlotInstant") : QStringLiteral("scheduledFor"), utc(intake.slot));
         }
     }
-    return out;
+    return {OutboxCall::Verb::Post, QStringLiteral("/api/medications/%1/intake").arg(intake.medication), body};
+}
+
+QDateTime lastTimeAt(const QTime &clock, const QDateTime &now)
+{
+    const QDateTime today(now.date(), clock);
+    return today <= now ? today : QDateTime(now.date().addDays(-1), clock);
 }
 
 bool isOutside(const Medication &medication, const QList<Dose> &doses, const QDateTime &now)

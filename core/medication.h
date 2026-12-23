@@ -1,6 +1,7 @@
 #pragma once
 
 #include "api.h"
+#include "outbox.h"
 
 #include <QDateTime>
 #include <QHash>
@@ -21,6 +22,7 @@ struct Medication {
     QString dose; // "5 mg"
     bool active = true; // false when paused, or its course has ended
     bool asNeeded = false; // no plan: it has no doses
+    bool takesIntake = false; // HealthLog takes a dose of it today
     // Due some days after the last take: HealthLog's daily plan does not hold its open dose.
     bool spaced = false;
     QDateTime lastTakenAt;
@@ -46,6 +48,7 @@ struct Dose {
     QDateTime missedAfter;
     QDateTime takenAt;
     bool takenLate = false;
+    bool waits = false; // said here, not in HealthLog yet
     DoseState state = DoseState::Upcoming; // as HealthLog answered; stateAt() for now
 };
 
@@ -63,8 +66,33 @@ DosePlan parseDoses(const QJsonObject &data);
 // An answer of a while ago moves on with the clock; what is taken, skipped or missed stays.
 DoseState stateAt(const Dose &dose, const QDateTime &now);
 
-// The doses of this day, and those of earlier ones that are still open.
-QList<Dose> dosesOfToday(const QList<Dose> &doses, const QDateTime &now);
+// A dose of this day, or of another one that is open, waits or was taken today.
+bool standsToday(const Dose &dose, const QDateTime &now);
+
+// Taken or skipped can still be said of it: open or missed, and now belongs to it.
+bool canRecord(const Dose &dose, const QDateTime &now);
+
+// A take at this moment can be of this dose: from when it is due on, or before that not earlier
+// than the six hours within which HealthLog counts an early take for a dose.
+bool belongsTo(const Dose &dose, const QDateTime &taken);
+
+// One dose the user says something about (Lastenheft LF-51).
+struct Intake {
+    enum class What { Taken, Skipped };
+
+    QString medication; // its id
+    QDateTime slot; // the dose of the plan; invalid: taken as needed
+    QDateTime dueAt; // of that dose
+    QDateTime at; // when it was taken
+    What what = What::Taken;
+};
+
+// Its request. `key` is one of its own: HealthLog keeps it with the dose, so one sent twice,
+// even days later, counts once.
+OutboxCall intakeCall(const Intake &intake, const QString &key);
+
+// The last time a clock showed this, up to now: "22:10", said at 00:30, was yesterday.
+QDateTime lastTimeAt(const QTime &clock, const QDateTime &now);
 
 // Whether HealthLog names a dose for today or before that is not among these: one that depends on
 // the last take, or late for longer than the daily plan reaches back.

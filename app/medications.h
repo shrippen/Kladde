@@ -2,6 +2,7 @@
 
 #include "cache.h"
 #include "medication.h"
+#include "pending.h"
 #include "session.h"
 
 #include <QHash>
@@ -21,16 +22,18 @@ class Modules;
 //   …/compliance ──────────────── how much of it was taken ───────┘
 //
 // What HealthLog said a while ago moves on with the clock: a dose falls due without a new answer.
+// What the user says of a dose goes to the queue (kladde::Outbox) and counts here at once.
 class Medications : public QObject
 {
     Q_OBJECT
     // Today's doses by time: time ("08:00"), day ("yesterday 21:00", empty for today), name,
-    // amount, state (kladde::DoseState), taken ("today 08:05"), late.
+    // amount, state (kladde::DoseState), taken ("today 08:05"), late, waits (not in HealthLog
+    // yet), open (can be recorded); id and slot name it for take() and skip().
     Q_PROPERTY(QVariantList today READ today NOTIFY changed)
     // The medications with a dose for today or before that `today` does not have (kladde::isOutside).
     Q_PROPERTY(QStringList outside READ outside NOTIFY changed)
-    // name, amount, active, asNeeded, next, last, week, month (percent, -1: none),
-    // days, doses (left, -1: not counted), low.
+    // id, name, amount, active, asNeeded, takable (a dose as needed can be recorded), next,
+    // last, week, month (percent, -1: none), days, doses (left, -1: not counted), low.
     Q_PROPERTY(QVariantList list READ list NOTIFY changed)
     // Whether `today` is all of HealthLog's plan for today: an old answer ends some days ahead, a failed one says nothing.
     Q_PROPERTY(bool known READ known NOTIFY changed)
@@ -39,7 +42,7 @@ class Medications : public QObject
     // HealthLog's module is on.
     Q_PROPERTY(bool available READ available NOTIFY changed)
 public:
-    Medications(kladde::Session *session, kladde::Cache *cache, const Modules *modules, QObject *parent = nullptr);
+    Medications(kladde::Session *session, kladde::Cache *cache, const Modules *modules, kladde::Outbox *outbox, QObject *parent = nullptr);
 
     QVariantList today() const;
     QStringList outside() const;
@@ -50,28 +53,47 @@ public:
     bool known() const;
 
     Q_INVOKABLE void reload();
+    // Taken now, or at the last time the clock showed this. `slot` as in `today`; empty: as needed.
+    Q_INVOKABLE void take(const QString &id, const QString &slot);
+    Q_INVOKABLE void takeAt(const QString &id, const QString &slot, int hour, int minute);
+    // What takeAt() would say, "yesterday 22:10"; empty: the time does not belong to the dose.
+    Q_INVOKABLE QString takenAs(const QString &id, const QString &slot, int hour, int minute) const;
+    Q_INVOKABLE void skip(const QString &id, const QString &slot);
 
     void setClock(const std::function<QDateTime()> &clock) { m_clock = clock; }
 
 Q_SIGNALS:
     void changed();
+    void ticked(); // every minute, also when nothing changed
 
 private:
-    using Take = std::function<void(const QJsonValue &)>;
+    using Take = std::function<void(const kladde::Cache::Answer &)>;
     void ask(const QString &path, const Take &take);
-    // Those of the daily plan that ask to be taken.
+    void tick();
+    void record(const std::optional<kladde::Intake> &intake);
+    // Those of the daily plan that ask to be taken, with what HealthLog does not know yet.
     QList<kladde::Dose> doses() const;
+    QList<kladde::Dose> withPending() const;
+    QDateTime lastOf(const kladde::Medication &medication) const;
     const kladde::Medication *find(const QString &id) const;
+    // none: not to be said (no such dose, dealt with, or a time that does not belong to it)
+    std::optional<kladde::Intake> intakeOf(const QString &id, const QString &slot, kladde::Intake::What what, const QDateTime &at) const;
 
     kladde::Cache *m_cache;
     const Modules *m_modules;
+    kladde::Outbox *m_outbox;
+    Pending m_pending;
     std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTime(); };
     QList<kladde::Medication> m_list;
     kladde::DosePlan m_plan;
+    // Which moment they know (Cache::moment).
+    quint64 m_listAsked = 0;
+    quint64 m_dosesAsked = 0;
     QHash<QString, kladde::Adherence> m_adherence;
     QDateTime m_loadedAt; // of the oldest answer shown
     QString m_error;
     int m_open = 0; // calls under way
     int m_request = 0; // the newest round; an answer to an older one is dropped
     QTimer m_minute;
+    QVariantList m_lastTick; // what stood here at the last one
 };

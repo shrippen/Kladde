@@ -47,7 +47,7 @@
 # Medication (core/medication)
 - method: get
   path: /api/medications
-  reads: [data.*.id, data.*.name, data.*.dose, data.*.active, data.*.asNeeded, data.*.lastTakenAt, data.*.nextDueAt,
+  reads: [data.*.id, data.*.name, data.*.dose, data.*.active, data.*.asNeeded, data.*.intakeActionable, data.*.lastTakenAt, data.*.nextDueAt,
           data.*.stockDosesRemaining, data.*.runwayDays, data.*.lowStockTriggerDays, data.*.courseStatus,
           data.*.schedules.*.rollingIntervalDays]
 - method: get
@@ -55,6 +55,7 @@
   reads: [data.from, data.to, data.medications.*.medicationId, data.medications.*.slots.*.slotInstant, data.medications.*.slots.*.state,
           data.medications.*.slots.*.dueAt, data.medications.*.slots.*.overdueSince, data.medications.*.slots.*.missedAfter,
           data.medications.*.slots.*.takenAt, data.medications.*.slots.*.takenLate]
+- {method: post, path: "/api/medications/{id}/intake", sends: [takenAt, scheduledFor, forceSlotInstant, skipped, idempotencyKey]}
 - method: get
   path: /api/medications/compliance
   reads: [data.*.medicationId, data.*.applicable, data.*.compliance7.taken, data.*.compliance7.missed, data.*.compliance7.rate,

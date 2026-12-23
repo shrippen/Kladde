@@ -5,25 +5,38 @@
 #include "moments.h"
 
 #include <QLocale>
+#include <QUuid>
 
 #include <algorithm>
 
+using kladde::DoseState;
+using kladde::Intake;
 using kladde::Module;
 
-Medications::Medications(kladde::Session *session, kladde::Cache *cache, const Modules *modules, QObject *parent)
+Medications::Medications(kladde::Session *session, kladde::Cache *cache, const Modules *modules, kladde::Outbox *outbox, QObject *parent)
     : QObject(parent)
     , m_cache(cache)
     , m_modules(modules)
+    , m_outbox(outbox)
+    , m_pending(outbox)
 {
     using namespace std::chrono_literals;
     m_minute.setInterval(1min);
-    connect(&m_minute, &QTimer::timeout, this, &Medications::changed);
+    connect(&m_minute, &QTimer::timeout, this, &Medications::tick);
 
     connect(modules, &Modules::changed, this, &Medications::changed);
     connect(modules, &Modules::turnedOn, this, &Medications::reload);
+    connect(outbox, &kladde::Outbox::changed, this, &Medications::changed);
+    connect(outbox, &kladde::Outbox::sent, this, [this](const kladde::OutboxItem &item) {
+        if (EnteredDose::fromJson(item.about)) {
+            m_pending.sent(item);
+            reload();
+        }
+    });
     // Nothing of the last user stays on screen.
     connect(session, &kladde::Session::generationChanged, this, [this] {
         ++m_request;
+        m_pending.clear();
         m_list.clear();
         m_plan = {};
         m_adherence.clear();
@@ -36,6 +49,17 @@ Medications::Medications(kladde::Session *session, kladde::Cache *cache, const M
     connect(session, &kladde::Session::opened, this, &Medications::reload);
 }
 
+// Only what reads differently now is told: a page redraws its rows with every change.
+void Medications::tick()
+{
+    Q_EMIT ticked();
+    const QVariantList now{today(), list(), known()};
+    if (now != m_lastTick) {
+        m_lastTick = now;
+        Q_EMIT changed();
+    }
+}
+
 bool Medications::available() const
 {
     return m_modules->isOn(Module::Medications);
@@ -44,20 +68,9 @@ bool Medications::available() const
 bool Medications::known() const
 {
     const QDateTime now = m_clock();
-    const QList<kladde::Dose> today = kladde::dosesOfToday(doses(), now);
-    const bool named = std::all_of(today.begin(), today.end(), [this](const kladde::Dose &d) { return find(d.medication) != nullptr; });
+    const QList<kladde::Dose> all = doses();
+    const bool named = std::all_of(all.begin(), all.end(), [&](const kladde::Dose &d) { return !kladde::standsToday(d, now) || find(d.medication); });
     return m_plan.covers(now.date()) && named;
-}
-
-QList<kladde::Dose> Medications::doses() const
-{
-    QList<kladde::Dose> out = m_plan.doses;
-    // What is paused or over must not ask to be taken; of a spaced one the plan has only some.
-    out.removeIf([this](const kladde::Dose &d) {
-        const kladde::Medication *m = find(d.medication);
-        return m && (!m->active || m->spaced);
-    });
-    return out;
 }
 
 const kladde::Medication *Medications::find(const QString &id) const
@@ -75,9 +88,17 @@ void Medications::reload()
     m_open = 0;
     m_error.clear();
     m_loadedAt = {};
-    ask(QStringLiteral("/api/medications"), [this](const QJsonValue &data) { m_list = kladde::parseMedications(data.toArray()); });
-    ask(QStringLiteral("/api/medications/resolved-slots"), [this](const QJsonValue &data) { m_plan = kladde::parseDoses(data.toObject()); });
-    ask(QStringLiteral("/api/medications/compliance"), [this](const QJsonValue &data) { m_adherence = kladde::parseAdherence(data.toArray()); });
+    ask(QStringLiteral("/api/medications"), [this](const kladde::Cache::Answer &a) {
+        m_list = kladde::parseMedications(a.reply.data().toArray());
+        m_listAsked = a.asked;
+    });
+    ask(QStringLiteral("/api/medications/resolved-slots"), [this](const kladde::Cache::Answer &a) {
+        m_plan = kladde::parseDoses(a.reply.data().toObject());
+        m_dosesAsked = a.asked;
+    });
+    ask(QStringLiteral("/api/medications/compliance"), [this](const kladde::Cache::Answer &a) {
+        m_adherence = kladde::parseAdherence(a.reply.data().toArray());
+    });
     m_minute.start();
     Q_EMIT changed();
 }
@@ -96,7 +117,7 @@ void Medications::ask(const QString &path, const Take &take)
             --m_open;
         }
         if (a.reply.ok()) {
-            take(a.reply.data());
+            take(a);
         } else {
             m_error = Errors::describe(a.reply);
         }
@@ -109,18 +130,116 @@ QString Medications::error() const
     return m_error.isEmpty() || !m_loadedAt.isValid() ? m_error : Errors::describeKept(m_error, m_loadedAt);
 }
 
+void Medications::take(const QString &id, const QString &slot)
+{
+    record(intakeOf(id, slot, Intake::What::Taken, m_clock()));
+}
+
+void Medications::takeAt(const QString &id, const QString &slot, int hour, int minute)
+{
+    record(intakeOf(id, slot, Intake::What::Taken, kladde::lastTimeAt(QTime(hour, minute), m_clock())));
+}
+
+QString Medications::takenAs(const QString &id, const QString &slot, int hour, int minute) const
+{
+    const auto intake = intakeOf(id, slot, Intake::What::Taken, kladde::lastTimeAt(QTime(hour, minute), m_clock()));
+    return intake ? Moments::near(intake->at, m_clock()) : QString();
+}
+
+void Medications::skip(const QString &id, const QString &slot)
+{
+    record(intakeOf(id, slot, Intake::What::Skipped, m_clock()));
+}
+
+std::optional<Intake> Medications::intakeOf(const QString &id, const QString &slot, Intake::What what, const QDateTime &at) const
+{
+    if (!find(id) || !at.isValid()) {
+        return std::nullopt;
+    }
+    if (slot.isEmpty()) {
+        return Intake{id, {}, {}, at, what};
+    }
+    const QList<kladde::Dose> all = doses();
+    const auto d = std::find_if(all.begin(), all.end(), [&](const kladde::Dose &d) { return d.medication == id && kladde::utc(d.at) == slot; });
+    // Tapped twice, or taken elsewhere in between.
+    if (d == all.end() || !kladde::canRecord(*d, m_clock()) || !kladde::belongsTo(*d, at)) {
+        return std::nullopt;
+    }
+    return Intake{id, d->at, d->dueAt, at, what};
+}
+
+void Medications::record(const std::optional<Intake> &intake)
+{
+    if (!intake) {
+        return;
+    }
+    const kladde::Medication *m = find(intake->medication);
+    const QString key = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    m_outbox->add({kladde::intakeCall(*intake, key)}, EnteredDose{*intake, (m->name + QLatin1Char(' ') + m->dose).trimmed()}.toJson());
+}
+
+QList<kladde::Dose> Medications::doses() const
+{
+    QList<kladde::Dose> out = withPending();
+    // What is paused or over must not ask to be taken; of a spaced one the plan has only some.
+    out.removeIf([this](const kladde::Dose &d) {
+        const kladde::Medication *m = find(d.medication);
+        return m && (!m->active || m->spaced);
+    });
+    return out;
+}
+
+QList<kladde::Dose> Medications::withPending() const
+{
+    QList<kladde::Dose> out;
+    const QList<Pending::Dose> pending = m_pending.doses(m_dosesAsked);
+    for (kladde::Dose d : m_plan.doses) {
+        for (const Pending::Dose &p : pending) {
+            const Intake &intake = p.entered.intake;
+            if (intake.medication != d.medication || intake.slot != d.at) {
+                continue;
+            }
+            const bool taken = intake.what == Intake::What::Taken;
+            d.state = taken ? DoseState::Taken : DoseState::Skipped;
+            d.takenAt = taken ? intake.at : QDateTime();
+            d.takenLate = taken && d.overdueSince.isValid() && intake.at > d.overdueSince;
+            d.waits = p.state == Pending::State::Waits;
+        }
+        out << d;
+    }
+    return out;
+}
+
+QDateTime Medications::lastOf(const kladde::Medication &medication) const
+{
+    QDateTime last = medication.lastTakenAt;
+    const QList<Pending::Dose> pending = m_pending.doses(m_listAsked);
+    for (const Pending::Dose &p : pending) {
+        const Intake &intake = p.entered.intake;
+        if (intake.medication == medication.id && intake.what == Intake::What::Taken && (!last.isValid() || intake.at > last)) {
+            last = intake.at;
+        }
+    }
+    return last;
+}
+
 QVariantList Medications::today() const
 {
     const QDateTime now = m_clock();
     const QLocale locale;
     QVariantList out;
-    const QList<kladde::Dose> today = kladde::dosesOfToday(doses(), now);
-    for (const kladde::Dose &d : today) {
+    const QList<kladde::Dose> all = doses();
+    for (const kladde::Dose &d : all) {
+        if (!kladde::standsToday(d, now)) {
+            continue;
+        }
         const kladde::Medication *m = find(d.medication);
         if (!m) {
             continue; // the list is still on its way
         }
         out << QVariantMap{
+            {QStringLiteral("id"), d.medication},
+            {QStringLiteral("slot"), kladde::utc(d.at)},
             {QStringLiteral("time"), locale.toString(d.at.toLocalTime().time(), QLocale::ShortFormat)},
             {QStringLiteral("day"), kladde::daysAgo(d.at, now) == 0 ? QString() : Moments::near(d.at, now)},
             {QStringLiteral("name"), m->name},
@@ -128,6 +247,8 @@ QVariantList Medications::today() const
             {QStringLiteral("state"), int(kladde::stateAt(d, now))},
             {QStringLiteral("taken"), Moments::near(d.takenAt, now)},
             {QStringLiteral("late"), d.takenLate},
+            {QStringLiteral("waits"), d.waits},
+            {QStringLiteral("open"), kladde::canRecord(d, now)},
         };
     }
     return out;
@@ -154,12 +275,14 @@ QVariantList Medications::list() const
     for (const kladde::Medication &m : m_list) {
         const kladde::Adherence taken = m_adherence.value(m.id);
         out << QVariantMap{
+            {QStringLiteral("id"), m.id},
             {QStringLiteral("name"), m.name},
             {QStringLiteral("amount"), m.dose},
             {QStringLiteral("active"), m.active},
             {QStringLiteral("asNeeded"), m.asNeeded},
+            {QStringLiteral("takable"), m.asNeeded && m.takesIntake},
             {QStringLiteral("next"), Moments::near(kladde::nextDose(m, all, now), now)},
-            {QStringLiteral("last"), Moments::near(m.lastTakenAt, now)},
+            {QStringLiteral("last"), Moments::near(lastOf(m), now)},
             {QStringLiteral("week"), taken.week.value_or(None)},
             {QStringLiteral("month"), taken.month.value_or(None)},
             {QStringLiteral("days"), m.daysLeft.value_or(None)},

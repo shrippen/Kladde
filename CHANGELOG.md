@@ -11,7 +11,8 @@ Kladde now says when the sync stands still, and says it in plain words.
 
 #### New
 - A notification when no sync has fully succeeded for more than three days, or when HealthLog ended your session. Once per stall, without values on the lock screen, and it can be switched off in Android. It needs the permission for notifications; without it Kladde stays quiet.
-- A page for medication: today's doses and how they stand, every medication with its next and last dose, how much of the plan was taken over 7 and 30 days, and the supply. A medication taken some days after the last dose is in the list only, with a line when it is due. It works without a connection and is there while the module is on in HealthLog. Taking a dose is still done in HealthLog.
+- A page for medication: today's doses and how they stand, every medication with its next and last dose, how much of the plan was taken over 7 and 30 days, and the supply. A medication taken some days after the last dose is in the list only, with a line when it is due; its doses are still recorded in HealthLog. It works without a connection and is there while the module is on in HealthLog.
+- Say of a dose that you took or skipped it, now or at an earlier time, and record medication taken as needed. It counts at once and goes to HealthLog as soon as there is a connection.
 - Mood has a history: tapping its tile on Home opens it.
 - The history draws the target ranges and limits HealthLog gives for a value as dashed lines.
 - Values stand in the units you chose in HealthLog: kg or lb, cm or in, °C or °F, mg/dL or mmol/L. You type them in these units too.
@@ -34,7 +35,8 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 
 #### Neu
 - Eine Benachrichtigung, wenn seit mehr als drei Tagen kein Abgleich vollständig gelang oder HealthLog die Sitzung beendet hat. Einmal je Stillstand, ohne Werte auf dem Sperrbildschirm und in Android abschaltbar. Sie braucht die Berechtigung für Benachrichtigungen; ohne sie bleibt Kladde still.
-- Eine Seite für Medikamente: die Dosen von heute und wie sie stehen, jedes Medikament mit nächster und letzter Einnahme, der Treue zum Plan über 7 und 30 Tage und dem Vorrat. Sie geht ohne Netz und ist da, solange das Modul in HealthLog an ist. Eingetragen wird eine Einnahme noch in HealthLog.
+- Eine Seite für Medikamente: die Dosen von heute und wie sie stehen, jedes Medikament mit nächster und letzter Einnahme, der Treue zum Plan über 7 und 30 Tage und dem Vorrat. Medikamente im Abstand zur letzten Einnahme stehen nur in der Liste, mit einem Satz, sobald sie fällig sind; ihre Dosen trägst du weiter in HealthLog ein. Die Seite geht ohne Netz und ist da, solange das Modul in HealthLog an ist.
+- Trage eine Dosis als genommen oder ausgelassen ein, jetzt oder zu einer früheren Uhrzeit, auch Medikamente bei Bedarf. Es zählt sofort und geht an HealthLog, sobald es eine Verbindung gibt.
 - Die Stimmung hat einen Verlauf: Ein Tipp auf ihre Kachel auf Start öffnet ihn.
 - Der Verlauf zeigt die Zielbereiche und Grenzen, die HealthLog zu einem Wert nennt, als gestrichelte Linien.
 - Werte stehen in den Einheiten, die du in HealthLog gewählt hast: kg oder lb, cm oder in, °C oder °F, mg/dL oder mmol/L. So tippst du sie auch ein.

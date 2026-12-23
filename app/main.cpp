@@ -195,7 +195,7 @@ int main(int argc, char **argv)
     Dashboard dashboard(account.session(), &cache, &modules, &units, &outbox);
     Arrangement arrangement(account.session(), &cache);
     History history(account.session(), &cache, &modules, &units, &outbox);
-    Medications medications(account.session(), &cache, &modules);
+    Medications medications(account.session(), &cache, &modules, &outbox);
     refreshWhenOpened(app, outbox, dashboard, arrangement, history, modules, units, medications);
     Entry entry(&outbox, &modules, &units, &cache);
     Entries entries(account.session(), &cache, &units, &outbox);
