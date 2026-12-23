@@ -1,5 +1,6 @@
 #pragma once
 
+#include "accountunits.h"
 #include "api.h"
 #include "cache.h"
 #include "pending.h"
@@ -37,7 +38,7 @@ class History : public QObject
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 public:
-    History(kladde::Session *session, kladde::Cache *cache, const Modules *modules, const kladde::Outbox *outbox, QObject *parent = nullptr);
+    History(kladde::Session *session, kladde::Cache *cache, const Modules *modules, const AccountUnits *units, const kladde::Outbox *outbox, QObject *parent = nullptr);
 
     QStringList kinds() const;
     QString kind() const { return m_kind; }
@@ -83,6 +84,7 @@ private:
 
     kladde::Cache *m_cache;
     const Modules *m_modules;
+    const AccountUnits *m_units;
     QString m_kind = QStringLiteral("steps");
     int m_days = 30;
     int m_request = 0;

@@ -215,7 +215,7 @@ private Q_SLOTS:
         again.done(list(first, 51));
         QCOMPARE(shown(f).size(), 51);
         // Kept for a start without a connection: this list, not the one before the change.
-        Entries later(&f.session, &f.cache, &f.outbox);
+        Entries later(&f.session, &f.cache, &f.units, &f.outbox);
         later.open(EntryKind::Weight);
         QCOMPARE(later.rows().size(), 51);
         f.entries.remove(QStringLiteral("b"));
@@ -422,6 +422,27 @@ private Q_SLOTS:
         QCOMPARE(f.history.waiting(), 1);
         f.entries.remove(QStringLiteral("b"));
         QCOMPARE(f.history.series().value(0).toList(), QVariantList({71.0}));
+    }
+
+    // 82.4 kg reads 181.7 lb, which alone would come back as 82.42.
+    void anotherUnitDoesNotMoveTheValue()
+    {
+        Fixture f;
+        f.signIn();
+        f.next("GET", SystemPath).done(answer({{QStringLiteral("unitPreference"), QStringLiteral("imperial")}}));
+        f.name(QStringLiteral("weber"));
+        f.entries.open(EntryKind::Weight);
+        f.next("GET", Weights).done(list({row(QStringLiteral("a"), 82.4, Morning)}));
+        const QVariantMap fields = f.entries.rows().constFirst().toMap().value(QStringLiteral("fields")).toMap();
+        QCOMPARE(fields.value(QStringLiteral("value")).toString(), QStringLiteral("181.7"));
+
+        f.entries.change(QStringLiteral("a"), fields, {}, QStringLiteral("after breakfast"));
+        const Call note = f.next("PUT", QStringLiteral("/api/measurements/a"));
+        QVERIFY(!bodyOf(note).contains(QLatin1String("value")) || bodyOf(note).value(QLatin1String("value")).toDouble() == 82.4);
+        note.done(answer({}));
+
+        f.entries.change(QStringLiteral("a"), {{QStringLiteral("value"), QStringLiteral("180")}}, {}, {});
+        QCOMPARE(bodyOf(f.next("PUT", QStringLiteral("/api/measurements/a"))).value(QLatin1String("value")).toDouble(), 81.65);
     }
 
     void theHistoryKnowsWhatHasEntries()

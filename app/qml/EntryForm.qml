@@ -60,6 +60,15 @@ ColumnLayout {
         touched = false
         timeTouched = false
     }
+    // Units come with HealthLog's answer: a number typed for another one would be taken for this.
+    Connections {
+        target: entry
+        function onUnitsChanged() {
+            const v = Object.assign({}, form.values)
+            delete v.value
+            form.values = v
+        }
+    }
     function touchTime() {
         touched = true
         timeTouched = true

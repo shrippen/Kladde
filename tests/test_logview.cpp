@@ -48,10 +48,11 @@ class TestLogView : public QObject
         Session::Callback summaryAnswer;
         kladde::Cache cache{&session, &secrets, {}};
         Modules modules{&session, &cache};
+        AccountUnits units{&session, &cache};
         kladde::Outbox outbox{&session, &secrets, {}};
-        Entry entry{&outbox, &modules, &cache};
-        Entries entries{&session, &cache, &outbox};
-        Dashboard dashboard{&session, &cache, &modules, &outbox};
+        Entry entry{&outbox, &modules, &units, &cache};
+        Entries entries{&session, &cache, &units, &outbox};
+        Dashboard dashboard{&session, &cache, &modules, &units, &outbox};
         QQmlEngine engine;
         std::unique_ptr<QQuickItem> view;
 
@@ -113,6 +114,30 @@ private Q_SLOTS:
         QCOMPARE(kind(), int(kladde::EntryKind::Pulse));
         QVERIFY(view->property("picked").toBool());
         QVERIFY(!log.tile("mood"));
+    }
+
+    // The answer comes while a number stands in the form: 82 for kg is none for lb.
+    void theFormFollowsTheAccountsUnits()
+    {
+        LogPage log;
+        QVERIFY(log.view);
+        QMetaObject::invokeMethod(log.tile("weight"), "clicked");
+        QQuickItem *form = firstBelow(log.view.get(), "EntryForm");
+        QVERIFY(form);
+        const auto says = [&](const char *text) {
+            const auto items = itemsBelow(form);
+            return std::any_of(items.begin(), items.end(), [&](QQuickItem *i) { return i->property("text").toString() == QLatin1String(text); });
+        };
+        const auto typed = [&] { return QQmlProperty::read(form, QStringLiteral("values")).value<QVariantMap>(); };
+        form->setProperty("values", QVariantMap{{QStringLiteral("value"), QStringLiteral("82")}});
+        QVERIFY(says("kg"));
+
+        log.units.reload();
+        QTRY_VERIFY(log.modulesAnswer);
+        log.modulesAnswer(answered({{QStringLiteral("unitPreference"), QStringLiteral("imperial")}}));
+        QVERIFY(says("lb"));
+        QVERIFY(!says("kg"));
+        QVERIFY(!typed().contains(QStringLiteral("value")));
     }
 
     // Tapped, an entry opens in the form with its values; the Back key closes the form first.
@@ -259,11 +284,12 @@ private Q_SLOTS:
         Session session(&secrets);
         kladde::Cache cache(&session, &secrets, {});
         Modules modules(&session, &cache);
+        AccountUnits units(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, {});
-        Entry entry(&outbox, &modules, &cache);
+        Entry entry(&outbox, &modules, &units, &cache);
 
         QQmlEngine engine;
-        fillLog(engine, entry, *new Entries(&session, &cache, &outbox, &engine), new Dashboard(&session, &cache, &modules, &outbox, &engine));
+        fillLog(engine, entry, *new Entries(&session, &cache, &units, &outbox, &engine), new Dashboard(&session, &cache, &modules, &units, &outbox, &engine));
         // The app's look: its figures are wider than the system font's.
         QObject *style = engine.singletonInstance<QObject *>("Kante", "KanteStyle");
         QVERIFY(style);
@@ -341,12 +367,13 @@ private Q_SLOTS:
         Session session(&secrets);
         kladde::Cache cache(&session, &secrets, {});
         Modules modules(&session, &cache);
+        AccountUnits units(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, file);
-        Entry entry(&outbox, &modules, &cache);
+        Entry entry(&outbox, &modules, &units, &cache);
         QVERIFY(entry.lost());
 
         QQmlEngine engine;
-        fillLog(engine, entry, *new Entries(&session, &cache, &outbox, &engine), new Dashboard(&session, &cache, &modules, &outbox, &engine));
+        fillLog(engine, entry, *new Entries(&session, &cache, &units, &outbox, &engine), new Dashboard(&session, &cache, &modules, &units, &outbox, &engine));
         QQmlComponent component(&engine, page("LogView.qml"));
         QQuickWindow window;
         std::unique_ptr<QObject> view(component.create());

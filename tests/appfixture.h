@@ -24,6 +24,8 @@ using kladde::Module;
 using kladde::Session;
 
 inline const auto ModulesPath = QStringLiteral("/api/auth/me/modules");
+inline const auto SystemPath = QStringLiteral("/api/auth/me/unit-preference");
+inline const auto GlucosePath = QStringLiteral("/api/auth/me/glucose-unit");
 inline const auto LayoutPath = QStringLiteral("/api/dashboard/widgets");
 
 inline ApiReply answer(const QJsonObject &data, int status = 200)
@@ -74,12 +76,13 @@ struct Fixture {
     QList<Call> calls;
     kladde::Cache cache{&session, &secrets, cacheFile};
     Modules modules{&session, &cache};
+    AccountUnits units{&session, &cache};
     kladde::Outbox outbox{&session, &secrets, queueFile};
-    Dashboard dashboard{&session, &cache, &modules, &outbox};
+    Dashboard dashboard{&session, &cache, &modules, &units, &outbox};
     Arrangement arrangement{&session, &cache};
-    History history{&session, &cache, &modules, &outbox};
-    Entry entry{&outbox, &modules, &cache};
-    Entries entries{&session, &cache, &outbox};
+    History history{&session, &cache, &modules, &units, &outbox};
+    Entry entry{&outbox, &modules, &units, &cache};
+    Entries entries{&session, &cache, &units, &outbox};
 
     // Waits for the next call of this kind and takes it out.
     Call next(const QByteArray &verb, const QString &path)
@@ -101,6 +104,7 @@ struct Fixture {
     void name(const QString &id)
     {
         next("GET", ModulesPath);
+        calls.removeIf([](const Call &c) { return c.path == SystemPath || c.path == GlucosePath; });
         next("GET", QStringLiteral("/api/auth/me")).done(answer({{QStringLiteral("id"), id}, {QStringLiteral("username"), id}}));
     }
 

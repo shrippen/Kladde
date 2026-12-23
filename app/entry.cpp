@@ -60,16 +60,21 @@ QHash<QString, double> Entry::numbers(const QVariantMap &values)
     return out;
 }
 
-Entry::Entry(kladde::Outbox *outbox, const Modules *modules, kladde::Cache *cache, QObject *parent)
+Entry::Entry(kladde::Outbox *outbox, const Modules *modules, const AccountUnits *units, kladde::Cache *cache, QObject *parent)
     : QObject(parent)
     , m_outbox(outbox)
     , m_modules(modules)
+    , m_units(units)
     , m_cache(cache)
 {
     connect(modules, &Modules::changed, this, &Entry::kindsChanged);
     connect(cache, &kladde::Cache::replaced, this, &Entry::recall);
     recall();
     connect(outbox, &kladde::Outbox::changed, this, &Entry::openChanged);
+    connect(units, &AccountUnits::changed, this, [this] {
+        Q_EMIT unitsChanged();
+        Q_EMIT openChanged();
+    });
 }
 
 QVariantList Entry::open() const
@@ -83,7 +88,7 @@ QVariantList Entry::open() const
             {QStringLiteral("id"), QString::fromLatin1(item.id)},
             {QStringLiteral("kind"), int(entered.kind)},
             {QStringLiteral("what"), int(entered.what)},
-            {QStringLiteral("value"), kladde::entryText(entered.kind, entered.values)},
+            {QStringLiteral("value"), kladde::entryText(entered.kind, kladde::shownValues(entered.kind, entered.values, m_units->current()))},
             {QStringLiteral("at"), entered.at},
             {QStringLiteral("state"), int(state)},
             {QStringLiteral("note"), problem(entered, item)},
@@ -138,24 +143,42 @@ QList<kladde::EntryKind> Entry::kinds() const
     return out;
 }
 
+QVariantMap Entry::units() const
+{
+    QVariantMap out;
+    const QList<EntryKind> all = kladde::entryKinds();
+    for (EntryKind kind : all) {
+        out.insert(QString::number(int(kind)), kladde::scaleOf(kladde::unitOf(kind), m_units->current()).unit);
+    }
+    return out;
+}
+
+QHash<QString, double> Entry::stored(EntryKind kind, const QVariantMap &values) const
+{
+    return kladde::storedValues(kind, numbers(values), m_units->current());
+}
+
 QStringList Entry::invalidFields(kladde::EntryKind kind, const QVariantMap &values) const
 {
-    return kladde::validateEntry(kind, numbers(values));
+    return kladde::validateEntry(kind, stored(kind, values));
 }
 
 QString Entry::range(kladde::EntryKind kind, const QString &field) const
 {
     const QLocale locale;
     for (const kladde::EntryField &f : kladde::entryFields(kind)) {
-        if (f.name == field)
-            return QStringLiteral("%1 – %2").arg(locale.toString(f.min), locale.toString(f.max));
+        if (f.name != field) {
+            continue;
+        }
+        const kladde::EntryField shown = kladde::shownLimits(kind, f, m_units->current());
+        return QStringLiteral("%1 – %2").arg(locale.toString(shown.min), locale.toString(shown.max));
     }
     return {};
 }
 
 void Entry::save(kladde::EntryKind kind, const QVariantMap &values, const QDateTime &at, const QString &note)
 {
-    const QHash<QString, double> v = numbers(values);
+    const QHash<QString, double> v = stored(kind, values);
     if (!kladde::validateEntry(kind, v).isEmpty())
         return;
 

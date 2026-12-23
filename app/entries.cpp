@@ -56,12 +56,12 @@ QString sourceName(const Reading &reading)
 }
 
 // What the form shows: no thousands mark, it would read back as a decimal one.
-QVariantMap fieldTexts(const Reading &reading)
+QVariantMap fieldTexts(const QHash<QString, double> &shown)
 {
     QLocale locale;
     locale.setNumberOptions(QLocale::OmitGroupSeparator);
     QVariantMap out;
-    for (auto it = reading.values.begin(); it != reading.values.end(); ++it) {
+    for (auto it = shown.begin(); it != shown.end(); ++it) {
         out.insert(it.key(), locale.toString(it.value(), 'f', QLocale::FloatingPointShortest));
     }
     return out;
@@ -80,10 +80,11 @@ Reading readingOf(const Entered &entered)
 
 } // namespace
 
-Entries::Entries(kladde::Session *session, kladde::Cache *cache, kladde::Outbox *outbox, QObject *parent)
+Entries::Entries(kladde::Session *session, kladde::Cache *cache, const AccountUnits *units, kladde::Outbox *outbox, QObject *parent)
     : QObject(parent)
     , m_session(session)
     , m_cache(cache)
+    , m_units(units)
     , m_outbox(outbox)
     , m_pending(outbox)
 {
@@ -93,6 +94,7 @@ Entries::Entries(kladde::Session *session, kladde::Cache *cache, kladde::Outbox 
         clear();
         Q_EMIT changed();
     });
+    connect(units, &AccountUnits::changed, this, &Entries::changed);
     connect(outbox, &kladde::Outbox::changed, this, &Entries::changed);
     connect(outbox, &kladde::Outbox::sent, this, &Entries::sent);
 }
@@ -328,14 +330,15 @@ QVariantList Entries::rows() const
     QVariantList out;
     const QList<Row> all = current();
     for (const Row &row : all) {
+        const QHash<QString, double> shown = kladde::shownValues(m_kind, row.reading.values, m_units->current());
         out << QVariantMap{
             {QStringLiteral("id"), row.reading.id()},
-            {QStringLiteral("text"), kladde::entryText(m_kind, row.reading.values)},
+            {QStringLiteral("text"), kladde::entryText(m_kind, shown)},
             {QStringLiteral("at"), row.reading.at},
             {QStringLiteral("note"), row.reading.note},
             {QStringLiteral("source"), sourceName(row.reading)},
             {QStringLiteral("waits"), row.waits},
-            {QStringLiteral("fields"), fieldTexts(row.reading)},
+            {QStringLiteral("fields"), fieldTexts(shown)},
             {QStringLiteral("ours"), row.reading.valueIsOurs()},
             {QStringLiteral("timeStays"), row.reading.timeStays()},
         };
@@ -352,18 +355,32 @@ std::optional<Reading> Entries::find(const QString &id) const
 
 QString Entries::deleted() const
 {
-    return m_deleted ? kladde::entryText(m_deleted->kind, m_deleted->values) : QString();
+    return m_deleted ? kladde::entryText(m_deleted->kind, kladde::shownValues(m_deleted->kind, m_deleted->values, m_units->current())) : QString();
 }
 
 // ── Doing ──
 
+// A value left as it was shown is the one HealthLog has: 82.4 kg reads 181.7 lb, which would
+// come back as 82.42.
+QHash<QString, double> Entries::typedValues(const Reading &before, const QVariantMap &values) const
+{
+    const kladde::Units &units = m_units->current();
+    const QHash<QString, double> shown = Entry::numbers(values);
+    if (shown.contains(ValueField) && shown.value(ValueField) == kladde::shownValues(m_kind, before.values, units).value(ValueField)) {
+        QHash<QString, double> out = shown;
+        out.insert(ValueField, before.values.value(ValueField));
+        return out;
+    }
+    return kladde::storedValues(m_kind, shown, units);
+}
+
 bool Entries::change(const QString &id, const QVariantMap &values, const QDateTime &at, const QString &note)
 {
     const std::optional<Reading> before = find(id);
-    const QHash<QString, double> typed = Entry::numbers(values);
     if (!before) {
         return false;
     }
+    const QHash<QString, double> typed = typedValues(*before, values);
     QStringList invalid = kladde::validateEntry(m_kind, typed);
     // Glucose HealthLog has without a context stays without.
     if (!before->values.contains(Context) && !typed.contains(Context)) {

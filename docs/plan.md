@@ -198,9 +198,9 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
 7. [ ] **Von Hand** (LF-33, LF-60):
        - [x] Alle Arten, die HealthLogs Formular annimmt (`core/api`, eine Tabelle), zuletzt genutzte
              zuerst. Blutzucker mit Kontext.
-       - [ ] In der Einheit des Kontos (`glucoseUnit`, `unitPreference`): betrifft Erfassen,
-             Startseite und Verlauf, heute mg/dL und metrisch. Nur den Blutzucker im Verlauf liefert
-             HealthLog schon in der Einheit des Kontos.
+       - [x] In der Einheit des Kontos (`core/units`): Erfassen, Einträge, Startseite und Verlauf in
+             kg oder lb, cm oder in, °C oder °F, mg/dL oder mmol/L. Gesendet und gemerkt wird, wie
+             HealthLog speichert. Den Blutzucker im Verlauf liefert es schon umgerechnet.
        - [x] Einträge ansehen, ändern, löschen, zurückholen, auch die von Uhr und Waage. Den Wert
              eines verbundenen Dienstes (z. B. Withings) behält HealthLog; Zeit und Notiz gehen.
              Blutdruck vom Telefon steht ohne Puls da und behält seine Zeit: HealthLog trennt den

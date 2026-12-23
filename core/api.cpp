@@ -1,5 +1,7 @@
 #include "api.h"
 
+#include "units.h"
+
 #include <QHash>
 #include <QJsonArray>
 #include <QVersionNumber>
@@ -117,11 +119,11 @@ QString unitOf(const QString &metricKind)
 
 double inUnit(const QString &metricKind, double value, const QString &unit)
 {
-    constexpr double MgdlPerMmol = 18.0182;
     if (metricKind != QLatin1String("glucose")) {
         return value;
     }
-    return unit == QLatin1String("mmol/L") ? std::round(value / MgdlPerMmol * 10) / 10 : std::round(value);
+    const Scale scale = scaleOf(unitOf(metricKind), {UnitSystem::Metric, GlucoseUnit::MmolPerL});
+    return unit == scale.unit ? scale.shown(value) : std::round(value);
 }
 
 bool isOnHome(const QString &metricKind)

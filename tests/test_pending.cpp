@@ -245,6 +245,23 @@ private Q_SLOTS:
         QCOMPARE(f.history.waiting(), 1);
     }
 
+    // Entered here and not in the days HealthLog gave: its own point goes with it.
+    void anEntryOfItsOwnGoesWithItsDeletion()
+    {
+        Fixture f;
+        f.signIn();
+        f.name(QStringLiteral("weber"));
+        f.history.setKind(QStringLiteral("mood"));
+        f.next("GET", QStringLiteral("/api/mood/analytics")).done(answer({{QStringLiteral("entries"), QJsonArray()}}));
+        const QDateTime at = QDateTime::fromMSecsSinceEpoch(QDateTime::currentMSecsSinceEpoch());
+        f.entry.save(EntryKind::Mood, {{QStringLiteral("value"), 5}}, at, {});
+        QCOMPARE(f.history.series().value(0).toList(), QVariantList({5.0}));
+
+        const Entered gone{EntryKind::Mood, {{QStringLiteral("value"), 5}}, at, Entered::What::Deletion, QStringLiteral("m1"), at, {}};
+        f.outbox.add({{kladde::OutboxCall::Verb::Delete, QStringLiteral("/api/mood-entries/m1"), {}}}, gone.toJson());
+        QCOMPARE(f.history.series().value(0).toList(), QVariantList());
+    }
+
     // HealthLog's line has whole numbers in mg/dL: 95.5 whose yes got lost is its 96.
     void aRoundedGlucoseIsKnown()
     {
