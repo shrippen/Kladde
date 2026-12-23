@@ -101,11 +101,20 @@ private Q_SLOTS:
         const auto slot = [&ask] { return ask("GET", "/resolved-slots")[QLatin1String("medications")][0][QLatin1String("slots")][0]; };
         QCOMPARE(slot()[QLatin1String("state")].toString(), QStringLiteral("due"));
         const QString at = slot()[QLatin1String("slotInstant")].toString();
+        // Due at any hour the demo runs.
+        const QString dueAt = slot()[QLatin1String("dueAt")].toString();
+        QVERIFY(!dueAt.isEmpty() && dueAt < at);
         QCOMPARE(ask("GET", "")[0][QLatin1String("nextDueAt")].toString(), at);
         ask("POST", "/m/intake", {{QStringLiteral("scheduledFor"), at}, {QStringLiteral("takenAt"), at}});
         QCOMPARE(slot()[QLatin1String("state")].toString(), QStringLiteral("taken"));
         QCOMPARE(ask("GET", "")[0][QLatin1String("lastTakenAt")].toString(), at);
         QVERIFY(ask("GET", "")[0][QLatin1String("nextDueAt")].isNull());
+
+        // As needed, the earlier one said last: the later one stays the last.
+        const QString later = QDateTime::fromString(at, Qt::ISODateWithMs).addSecs(3600).toString(Qt::ISODateWithMs);
+        ask("POST", "/m/intake", {{QStringLiteral("takenAt"), later}});
+        ask("POST", "/m/intake", {{QStringLiteral("takenAt"), at}});
+        QCOMPARE(ask("GET", "")[0][QLatin1String("lastTakenAt")].toString(), later);
     }
 
     void trendsAreHealthLogs_data()

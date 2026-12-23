@@ -34,7 +34,11 @@ QJsonValue DemoMedication::answer(const QByteArray &verb, const QString &route, 
 {
     if (verb == "POST") { // /api/medications/{id}/intake
         const QString slot = request.value(QLatin1String("scheduledFor")).toString(request.value(QLatin1String("forceSlotInstant")).toString());
-        m_recorded.insert(route.section(QLatin1Char('/'), 3, 3) + slot, request);
+        QJsonObject &kept = m_recorded[route.section(QLatin1Char('/'), 3, 3) + slot];
+        // As needed there is no slot: the latest one counts.
+        if (!slot.isEmpty() || kept.value(QLatin1String("takenAt")).toString() < request.value(QLatin1String("takenAt")).toString()) {
+            kept = request;
+        }
         return request;
     }
     if (route.endsWith(QLatin1String("/resolved-slots"))) {
@@ -58,7 +62,9 @@ QJsonObject DemoMedication::slot(const QString &id, const QJsonObject &dose) con
         taken = recorded->value(QLatin1String("takenAt")).toString();
         state = taken.isEmpty() ? QStringLiteral("skipped") : QStringLiteral("taken");
     }
-    return {{QStringLiteral("slotInstant"), at}, {QStringLiteral("state"), state}, {QStringLiteral("takenAt"), orNull(taken)}};
+    // Due since midnight: it can be recorded at any hour the demo runs.
+    const QString dueAt = state == QLatin1String("due") ? iso(m_when(dose.value(QLatin1String("at")).toString()).date().startOfDay()) : QString();
+    return {{QStringLiteral("slotInstant"), at}, {QStringLiteral("state"), state}, {QStringLiteral("dueAt"), orNull(dueAt)}, {QStringLiteral("takenAt"), orNull(taken)}};
 }
 
 QString DemoMedication::lastTaken(const QJsonObject &medication) const
