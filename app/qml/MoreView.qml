@@ -16,7 +16,7 @@ QQC2.ScrollView {
         return isNaN(t) ? qsTr("never") : t.toLocaleString(Qt.locale(), Locale.ShortFormat)
     }
 
-    // One kind's line: "Last value 1.12.26, 07:30 · 12 waiting · HTTP 422".
+    // One kind's line: "Last value 1.12.26, 07:30 · 12 waiting · No connection to the server."
     function kindLine(kind) {
         return [qsTr("Last value %1").arg(when(kind.lastSeen)), kind.waiting > 0 ? qsTr("%1 waiting").arg(kind.waiting) : "",
                 kind.silent ? qsTr("silent for two days") : "", kind.error].filter(part => part.length > 0).join(" · ")

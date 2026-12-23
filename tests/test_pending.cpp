@@ -229,6 +229,22 @@ private Q_SLOTS:
         QCOMPARE(chart(), QStringLiteral("1 3 5 | 0 of 3 waiting"));
     }
 
+    // A day's mean stands at 00:00, and so may one of its entries: that one gone, the day stays.
+    void aDayOutlivesItsMidnightEntry()
+    {
+        Fixture f;
+        const QDateTime midnight = QDate::currentDate().addDays(-1).startOfDay();
+        f.signIn();
+        f.history.setKind(QStringLiteral("mood"));
+        f.next("GET", QStringLiteral("/api/mood/analytics")).done(answer({{QStringLiteral("entries"), QJsonArray{
+            QJsonObject{{QStringLiteral("date"), midnight.date().toString(Qt::ISODate)}, {QStringLiteral("score"), 3}, {QStringLiteral("samples"), 2}}}}}));
+
+        const Entered gone{EntryKind::Mood, {{QStringLiteral("value"), 5}}, midnight, Entered::What::Deletion, QStringLiteral("m1"), midnight, {}};
+        f.outbox.add({{kladde::OutboxCall::Verb::Delete, QStringLiteral("/api/mood-entries/m1"), {}}}, gone.toJson());
+        QCOMPARE(f.history.series().value(0).toList(), QVariantList({3.0}));
+        QCOMPARE(f.history.waiting(), 1);
+    }
+
     // HealthLog's line has whole numbers in mg/dL: 95.5 whose yes got lost is its 96.
     void aRoundedGlucoseIsKnown()
     {
