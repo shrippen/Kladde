@@ -416,6 +416,70 @@ private Q_SLOTS:
         QCOMPARE(f.medications.list().value(0).toMap().value(QStringLiteral("takable")).toBool(), tracked);
     }
 
+    // LF-54: another plan. From then on its doses are not known until HealthLog has worked them out.
+    void anotherPlanTakesItsDosesAway()
+    {
+        Fixture f;
+        QDateTime now = m_dose.addSecs(-3600);
+        f.medications.setClock([&now] { return now; });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        const QJsonObject schedule{{QStringLiteral("windowStart"), QStringLiteral("08:00")}, {QStringLiteral("windowEnd"), QStringLiteral("09:00")},
+                                   {QStringLiteral("timesOfDay"), QJsonArray{QStringLiteral("08:00")}}, {QStringLiteral("rrule"), QStringLiteral("FREQ=DAILY")}, {QStringLiteral("dose"), QStringLiteral("5 mg")}};
+        const QJsonObject about{{QStringLiteral("nextDueAt"), kladde::utc(m_dose)}, {QStringLiteral("schedules"), QJsonArray{schedule}}};
+        loadOne(f, about, m_dose);
+        const QString id = QStringLiteral("a");
+        const auto row = [&f] { return f.medications.list().value(0).toMap(); };
+        QVERIFY(f.medications.known());
+        QVariantMap plan = row().value(QStringLiteral("plan")).toMap();
+        QCOMPARE(plan.value(QStringLiteral("times")).toStringList(), QStringList{QStringLiteral("08:00")});
+        QVERIFY(f.medications.edit(id, {{QStringLiteral("plan"), plan}})); // the same
+        QVERIFY(f.outbox.items().isEmpty());
+
+        plan.insert(QStringLiteral("rhythm"), int(kladde::Rhythm::Weekly));
+        QVERIFY(!f.medications.edit(id, {{QStringLiteral("plan"), plan}}));
+        QVERIFY(!f.medications.editFault(id, {{QStringLiteral("plan"), plan}}).isEmpty());
+        plan.insert(QStringLiteral("days"), QVariantList{1});
+        QVERIFY(f.medications.edit(id, {{QStringLiteral("plan"), plan}}));
+        QCOMPARE(f.entry.open().value(0).toMap().value(QStringLiteral("change")).toString(), QStringLiteral("new plan"));
+        QVERIFY(f.medications.today().isEmpty() && f.medications.due().isEmpty());
+        QVERIFY(!f.medications.known());
+        QCOMPARE(row().value(QStringLiteral("next")).toString(), QString());
+        QCOMPARE(row().value(QStringLiteral("plan")).toMap().value(QStringLiteral("rhythm")).toInt(), int(kladde::Rhythm::Weekly));
+
+        const Call put = f.next("PUT", QStringLiteral("/api/medications/a"));
+        const QJsonObject body = QJsonDocument::fromJson(put.body).object();
+        QCOMPARE(body.value(QStringLiteral("schedules"))[0][QLatin1String("dose")].toString(), QStringLiteral("5 mg"));
+        QCOMPARE(body.keys(), (QStringList{QStringLiteral("asNeeded"), QStringLiteral("schedules")}));
+        put.done(answer({}));
+        QVERIFY(!f.medications.known());
+        loadOne(f, about, m_dose);
+        QVERIFY(f.medications.known());
+        QCOMPARE(f.medications.today().size(), 1);
+
+        // The dose that was due before it stays due.
+        now = m_dose.addSecs(600);
+        QVERIFY(f.medications.edit(id, {{QStringLiteral("plan"), plan}}));
+        QCOMPARE(f.medications.due().size(), 1);
+    }
+
+    // A plan Kladde cannot hold, a single dose or a record: nothing to change here.
+    void aPlanItCannotHoldIsNotOffered()
+    {
+        const QJsonObject daily{{QStringLiteral("timesOfDay"), QJsonArray{QStringLiteral("08:00")}}, {QStringLiteral("rrule"), QStringLiteral("FREQ=DAILY")}};
+        const QList<QJsonObject> all{{{QStringLiteral("schedules"), QJsonArray{daily, daily}}},
+                                     {{QStringLiteral("schedules"), QJsonArray{daily}}, {QStringLiteral("oneShot"), true}},
+                                     {{QStringLiteral("schedules"), QJsonArray{daily}}, {QStringLiteral("trackIntake"), false}}};
+        for (const QJsonObject &medication : all) {
+            Fixture f;
+            f.medications.setClock([this] { return m_dose; });
+            f.signIn();
+            f.name(QStringLiteral("anna"));
+            loadOne(f, medication, m_dose);
+            QVERIFY(!f.medications.list().value(0).toMap().value(QStringLiteral("plan")).isValid());
+        }
+    }
+
     // A new one waits under its name until HealthLog lists it; sent twice, it is there once.
     void aNewOneIsAddedOnce()
     {

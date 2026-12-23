@@ -2,6 +2,7 @@
 
 #include "api.h"
 #include "outbox.h"
+#include "plan.h"
 
 #include <QDateTime>
 #include <QHash>
@@ -32,6 +33,7 @@ struct Medication {
     bool takesIntake = false; // HealthLog takes a dose of it today
     // Due some days after the last take: HealthLog's daily plan does not hold its open dose.
     bool spaced = false;
+    std::optional<Plan> plan; // none: only HealthLog can change it
     QDateTime lastTakenAt;
     QDateTime nextDueAt;
     std::optional<int> dosesLeft;
@@ -46,13 +48,14 @@ QList<Medication> parseMedications(const QJsonArray &data);
 // What the user changes of a medication (LF-54); only what is set goes to HealthLog.
 struct MedicationChange {
     enum class Run { Paused, Resumed };
-    enum class Fault { None, NameMissing, DoseMissing, EndsBeforeStart };
+    enum class Fault { None, NameMissing, DoseMissing, Plan, EndsBeforeStart };
 
     QString medication; // its id
     std::optional<QString> name;
     std::optional<QString> dose;
     std::optional<Run> run;
     std::optional<QDate> lastDay; // of the plan, that day counts; invalid: no end any more
+    std::optional<kladde::Plan> plan; // in place of its plan; the days before keep the one they had
 
     static MedicationChange fromBody(const QString &medication, const QJsonObject &body);
     QJsonObject body() const;

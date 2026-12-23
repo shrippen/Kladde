@@ -326,22 +326,27 @@
         <translation>kein letzter Tag</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="139"/>
+        <location filename="../entry.cpp" line="87"/>
+        <source>new plan</source>
+        <translation>neuer Zeitplan</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="142"/>
         <source>new, %1</source>
         <translation>neu, %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="183"/>
+        <location filename="../entry.cpp" line="186"/>
         <source>Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.</source>
         <translation>Frühere Einträge lassen sich nicht lesen: Der Schlüsselbund des Systems gibt keinen Schlüssel dafür her. Kladde versucht es bei jedem Start wieder.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="186"/>
+        <location filename="../entry.cpp" line="189"/>
         <source>Entries of an earlier start wait here, but the system keychain does not give their key right now. Kladde keeps asking.</source>
         <translation>Hier warten Einträge von einem früheren Start, aber der Schlüsselbund des Systems gibt ihren Schlüssel gerade nicht her. Kladde fragt weiter nach.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="180"/>
+        <location filename="../entry.cpp" line="183"/>
         <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.</source>
         <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht, oder Kladde läuft doppelt.</translation>
     </message>
@@ -894,120 +899,135 @@
 <context>
     <name>MedicationForm</name>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="21"/>
+        <location filename="../qml/MedicationForm.qml" line="22"/>
         <source>The last day is not a date.</source>
         <translation>Der letzte Tag ist kein Datum.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="22"/>
+        <location filename="../qml/MedicationForm.qml" line="23"/>
         <source>This medication is no longer in HealthLog.</source>
         <translation>Dieses Medikament ist nicht mehr in HealthLog.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="68"/>
+        <location filename="../qml/MedicationForm.qml" line="75"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="75"/>
+        <location filename="../qml/MedicationForm.qml" line="82"/>
         <source>Change the medication</source>
         <translation>Medikament ändern</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="78"/>
-        <location filename="../qml/MedicationForm.qml" line="84"/>
+        <location filename="../qml/MedicationForm.qml" line="85"/>
+        <location filename="../qml/MedicationForm.qml" line="91"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="87"/>
-        <location filename="../qml/MedicationForm.qml" line="92"/>
+        <location filename="../qml/MedicationForm.qml" line="94"/>
+        <location filename="../qml/MedicationForm.qml" line="99"/>
         <source>Dose</source>
         <translation>Dosis</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="101"/>
+        <location filename="../qml/MedicationForm.qml" line="108"/>
         <source>Some of its times have a dose of their own in HealthLog. It stays, and HealthLog&apos;s reminder names it.</source>
         <translation>Einzelne Uhrzeiten haben in HealthLog eine eigene Dosis. Sie bleibt, und HealthLogs Erinnerung nennt sie.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="105"/>
-        <location filename="../qml/MedicationForm.qml" line="113"/>
+        <location filename="../qml/MedicationForm.qml" line="123"/>
+        <source>When it is taken is changed in HealthLog: this form cannot hold its plan.</source>
+        <translation>Wann es genommen wird, änderst du in HealthLog: Dieses Formular kann den Zeitplan nicht abbilden.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="124"/>
+        <source>The new plan counts from now on, the days before keep theirs. Its first day is %1.</source>
+        <translation>Der neue Zeitplan gilt ab jetzt, die Tage davor behalten ihren. Erster Tag ist der %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="125"/>
+        <source>The new plan counts from now on, the days before keep theirs.</source>
+        <translation>Der neue Zeitplan gilt ab jetzt, die Tage davor behalten ihren.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicationForm.qml" line="129"/>
+        <location filename="../qml/MedicationForm.qml" line="137"/>
         <source>Last day</source>
         <translation>Letzter Tag</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="122"/>
+        <location filename="../qml/MedicationForm.qml" line="146"/>
         <source>Its doses still count on that day, none after it. Empty: no end.</source>
         <translation>An diesem Tag zählen seine Dosen noch, danach keine mehr. Leer: ohne Ende.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="133"/>
+        <location filename="../qml/MedicationForm.qml" line="157"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="145"/>
+        <location filename="../qml/MedicationForm.qml" line="169"/>
         <source>Resume</source>
         <translation>Fortsetzen</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="145"/>
+        <location filename="../qml/MedicationForm.qml" line="169"/>
         <source>Pause</source>
         <translation>Pausieren</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="154"/>
+        <location filename="../qml/MedicationForm.qml" line="178"/>
         <source>Its course has ended. A new one is started in HealthLog.</source>
         <translation>Die Einnahme ist beendet. Neu begonnen wird sie in HealthLog.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="155"/>
-        <source>Paused, no dose is due until it goes on. When it is taken is changed in HealthLog.</source>
-        <translation>Pausiert ist keine Dosis fällig, bis es weitergeht. Die Einnahmezeiten änderst du in HealthLog.</translation>
+        <location filename="../qml/MedicationForm.qml" line="179"/>
+        <source>Paused, no dose is due until it goes on.</source>
+        <translation>Pausiert ist keine Dosis fällig, bis es weitergeht.</translation>
     </message>
 </context>
 <context>
     <name>Medications</name>
     <message>
-        <location filename="../medications.cpp" line="254"/>
-        <location filename="../medications.cpp" line="304"/>
+        <location filename="../medications.cpp" line="317"/>
+        <location filename="../medications.cpp" line="352"/>
         <source>The name is missing.</source>
         <translation>Der Name fehlt.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="256"/>
-        <location filename="../medications.cpp" line="306"/>
+        <location filename="../medications.cpp" line="319"/>
+        <location filename="../medications.cpp" line="354"/>
         <source>The dose is missing.</source>
         <translation>Die Dosis fehlt.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="258"/>
+        <location filename="../medications.cpp" line="323"/>
         <source>The last day lies before the first one, %1.</source>
         <translation>Der letzte Tag liegt vor dem ersten, dem %1.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="308"/>
+        <location filename="../medications.cpp" line="262"/>
         <source>Choose at least one weekday.</source>
         <translation>Wähle mindestens einen Wochentag.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="310"/>
+        <location filename="../medications.cpp" line="264"/>
         <source>A time is missing.</source>
         <translation>Eine Uhrzeit fehlt.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="312"/>
+        <location filename="../medications.cpp" line="266"/>
         <source>A time is there twice.</source>
         <translation>Eine Uhrzeit steht zweimal da.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="314"/>
+        <location filename="../medications.cpp" line="358"/>
         <source>The first day is missing.</source>
         <translation>Der erste Tag fehlt.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="316"/>
+        <location filename="../medications.cpp" line="360"/>
         <source>The last day lies before the first one.</source>
         <translation>Der letzte Tag liegt vor dem ersten.</translation>
     </message>
@@ -1541,156 +1561,56 @@
 <context>
     <name>NewMedicationForm</name>
     <message>
-        <location filename="../qml/NewMedicationForm.qml" line="20"/>
-        <source>Every day</source>
-        <translation>Jeden Tag</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="21"/>
-        <source>On certain weekdays</source>
-        <translation>An bestimmten Wochentagen</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="22"/>
-        <source>Some days after the last dose</source>
-        <translation>Einige Tage nach der letzten Dosis</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="23"/>
-        <source>In weeks with and without</source>
-        <translation>In Wochen mit und ohne</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="24"/>
-        <source>As needed</source>
-        <translation>Bei Bedarf</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="41"/>
+        <location filename="../qml/NewMedicationForm.qml" line="18"/>
         <source>One of the days is not a date.</source>
         <translation>Einer der Tage ist kein Datum.</translation>
     </message>
     <message>
-        <location filename="../qml/NewMedicationForm.qml" line="42"/>
-        <source>One of the times is not a time.</source>
-        <translation>Eine der Uhrzeiten ist keine.</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="94"/>
+        <location filename="../qml/NewMedicationForm.qml" line="43"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/NewMedicationForm.qml" line="101"/>
+        <location filename="../qml/NewMedicationForm.qml" line="50"/>
         <source>Add a medication</source>
         <translation>Medikament anlegen</translation>
     </message>
     <message>
-        <location filename="../qml/NewMedicationForm.qml" line="104"/>
-        <location filename="../qml/NewMedicationForm.qml" line="110"/>
+        <location filename="../qml/NewMedicationForm.qml" line="53"/>
+        <location filename="../qml/NewMedicationForm.qml" line="59"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../qml/NewMedicationForm.qml" line="112"/>
-        <location filename="../qml/NewMedicationForm.qml" line="119"/>
+        <location filename="../qml/NewMedicationForm.qml" line="61"/>
+        <location filename="../qml/NewMedicationForm.qml" line="68"/>
         <source>Dose</source>
         <translation>Dosis</translation>
     </message>
     <message>
-        <location filename="../qml/NewMedicationForm.qml" line="118"/>
+        <location filename="../qml/NewMedicationForm.qml" line="67"/>
         <source>5 mg</source>
         <translation>5 mg</translation>
     </message>
     <message>
-        <location filename="../qml/NewMedicationForm.qml" line="122"/>
-        <location filename="../qml/NewMedicationForm.qml" line="128"/>
-        <source>How often</source>
-        <translation>Wie oft</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="151"/>
-        <location filename="../qml/NewMedicationForm.qml" line="158"/>
-        <source>Every how many weeks</source>
-        <translation>Alle wie viele Wochen</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="152"/>
-        <source>Counted from the week of the first day.</source>
-        <translation>Gezählt ab der Woche des ersten Tags.</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="164"/>
-        <location filename="../qml/NewMedicationForm.qml" line="172"/>
-        <source>Days after the last dose</source>
-        <translation>Tage nach der letzten Dosis</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="165"/>
-        <source>Taken late, the next one moves too. HealthLog&apos;s daily plan leaves such doses out: Kladde only names them, they are recorded in HealthLog.</source>
-        <translation>Nimmst du sie später, rückt auch die nächste. HealthLogs Tagesplan lässt solche Dosen aus: Kladde nennt sie nur, eingetragen werden sie in HealthLog.</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="178"/>
-        <location filename="../qml/NewMedicationForm.qml" line="185"/>
-        <source>Weeks with doses</source>
-        <translation>Wochen mit Dosen</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="179"/>
-        <source>From the first day on, every day.</source>
-        <translation>Ab dem ersten Tag, täglich.</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="191"/>
-        <location filename="../qml/NewMedicationForm.qml" line="198"/>
-        <source>Weeks without</source>
-        <translation>Wochen ohne</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="192"/>
-        <source>Then it starts again.</source>
-        <translation>Danach geht es von vorn los.</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="205"/>
-        <source>At</source>
-        <translation>Um</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="218"/>
-        <source>Time</source>
-        <translation>Uhrzeit</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="230"/>
-        <source>Remove this time</source>
-        <translation>Diese Uhrzeit entfernen</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="239"/>
-        <source>Another time</source>
-        <translation>Weitere Uhrzeit</translation>
-    </message>
-    <message>
-        <location filename="../qml/NewMedicationForm.qml" line="244"/>
-        <location filename="../qml/NewMedicationForm.qml" line="249"/>
+        <location filename="../qml/NewMedicationForm.qml" line="77"/>
+        <location filename="../qml/NewMedicationForm.qml" line="82"/>
         <source>First day</source>
         <translation>Erster Tag</translation>
     </message>
     <message>
-        <location filename="../qml/NewMedicationForm.qml" line="255"/>
-        <location filename="../qml/NewMedicationForm.qml" line="260"/>
+        <location filename="../qml/NewMedicationForm.qml" line="88"/>
+        <location filename="../qml/NewMedicationForm.qml" line="93"/>
         <source>Last day</source>
         <translation>Letzter Tag</translation>
     </message>
     <message>
-        <location filename="../qml/NewMedicationForm.qml" line="267"/>
+        <location filename="../qml/NewMedicationForm.qml" line="100"/>
         <source>Empty: no end. Supply, category and a dose of its own for a time are set in HealthLog.</source>
         <translation>Leer: ohne Ende. Vorrat, Kategorie und eine eigene Dosis je Uhrzeit legst du in HealthLog fest.</translation>
     </message>
     <message>
-        <location filename="../qml/NewMedicationForm.qml" line="280"/>
+        <location filename="../qml/NewMedicationForm.qml" line="113"/>
         <source>Add</source>
         <translation>Anlegen</translation>
     </message>
@@ -1791,6 +1711,109 @@
         <location filename="../qml/OpenEntries.qml" line="93"/>
         <source>Discard</source>
         <translation>Verwerfen</translation>
+    </message>
+</context>
+<context>
+    <name>PlanFields</name>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="18"/>
+        <source>Every day</source>
+        <translation>Jeden Tag</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="19"/>
+        <source>On certain weekdays</source>
+        <translation>An bestimmten Wochentagen</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="20"/>
+        <source>Some days after the last dose</source>
+        <translation>Einige Tage nach der letzten Dosis</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="21"/>
+        <source>In weeks with and without</source>
+        <translation>In Wochen mit und ohne</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="22"/>
+        <source>As needed</source>
+        <translation>Bei Bedarf</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="38"/>
+        <source>One of the times is not a time.</source>
+        <translation>Eine der Uhrzeiten ist keine.</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="92"/>
+        <location filename="../qml/PlanFields.qml" line="98"/>
+        <source>How often</source>
+        <translation>Wie oft</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="124"/>
+        <location filename="../qml/PlanFields.qml" line="131"/>
+        <source>Every how many weeks</source>
+        <translation>Alle wie viele Wochen</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="125"/>
+        <source>Counted from the week of the first day.</source>
+        <translation>Gezählt ab der Woche des ersten Tags.</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="138"/>
+        <location filename="../qml/PlanFields.qml" line="146"/>
+        <source>Days after the last dose</source>
+        <translation>Tage nach der letzten Dosis</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="139"/>
+        <source>Taken late, the next one moves too. HealthLog&apos;s daily plan leaves such doses out: Kladde only names them, they are recorded in HealthLog.</source>
+        <translation>Nimmst du sie später, rückt auch die nächste. HealthLogs Tagesplan lässt solche Dosen aus: Kladde nennt sie nur, eingetragen werden sie in HealthLog.</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="153"/>
+        <location filename="../qml/PlanFields.qml" line="160"/>
+        <source>Weeks with doses</source>
+        <translation>Wochen mit Dosen</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="154"/>
+        <source>From the first day on, every day.</source>
+        <translation>Ab dem ersten Tag, täglich.</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="167"/>
+        <location filename="../qml/PlanFields.qml" line="174"/>
+        <source>Weeks without</source>
+        <translation>Wochen ohne</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="168"/>
+        <source>Then it starts again.</source>
+        <translation>Danach geht es von vorn los.</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="182"/>
+        <source>At</source>
+        <translation>Um</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="203"/>
+        <source>Time</source>
+        <translation>Uhrzeit</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="210"/>
+        <source>Remove this time</source>
+        <translation>Diese Uhrzeit entfernen</translation>
+    </message>
+    <message>
+        <location filename="../qml/PlanFields.qml" line="219"/>
+        <source>Another time</source>
+        <translation>Weitere Uhrzeit</translation>
     </message>
 </context>
 <context>

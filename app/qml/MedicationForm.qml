@@ -4,8 +4,8 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import Kante
 
-// A medication in HealthLog (Lastenheft LF-54): its name and dose, until when it is taken, and
-// a pause. Its plan stays as it is.
+// A medication in HealthLog (Lastenheft LF-54): its name and dose, its plan, until when it is
+// taken, and a pause.
 QQC2.ScrollView {
     id: form
     // Its id.
@@ -16,10 +16,12 @@ QQC2.ScrollView {
     readonly property var about: medications.list.find(m => m.id === medication) ?? null
     // What was typed, and nothing else: the rest stays as HealthLog has it.
     property var edits: ({})
-    readonly property bool touched: Object.keys(edits).length > 0
+    readonly property var wanted: planFields.touched ? Object.assign({}, edits, { plan: planFields.entered }) : edits
+    readonly property bool touched: Object.keys(wanted).length > 0
     // Asked anew with every edit and every answer.
     readonly property string fault: dayField.invalid ? qsTr("The last day is not a date.")
-        : about === null ? qsTr("This medication is no longer in HealthLog.") : medications.editFault(medication, edits)
+        : about === null ? qsTr("This medication is no longer in HealthLog.")
+        : planFields.fault.length > 0 ? planFields.fault : medications.editFault(medication, wanted)
 
     contentWidth: availableWidth
 
@@ -31,13 +33,15 @@ QQC2.ScrollView {
     // A date still being typed counts too: the field tells it only when it is left.
     function save() {
         dayField.commit()
-        if (fault.length === 0 && medications.edit(medication, edits)) {
+        planFields.commit()
+        if (fault.length === 0 && medications.edit(medication, wanted)) {
             done()
         }
     }
     function switchRun() {
         dayField.commit()
-        if (touched || dayField.invalid) {
+        planFields.commit()
+        if (touched || planFields.fault.length > 0 || dayField.invalid) {
             return
         }
         if (about.paused) {
@@ -52,6 +56,9 @@ QQC2.ScrollView {
             nameField.text = about.name
             doseField.text = about.amount
             dayField.date = about.lastDay ?? null
+            if (about.plan) {
+                planFields.load(about.plan)
+            }
         }
     }
 
@@ -99,6 +106,23 @@ QQC2.ScrollView {
             font: KanteStyle.smallFont
             color: KanteStyle.mutedTextColor
             text: qsTr("Some of its times have a dose of their own in HealthLog. It stays, and HealthLog's reminder names it.")
+        }
+        PlanFields {
+            id: planFields
+            objectName: "plan"
+            Layout.fillWidth: true
+            visible: form.about !== null && !!form.about.plan && !form.about.ended
+        }
+        QQC2.Label {
+            objectName: "planNote"
+            Layout.fillWidth: true
+            visible: form.about !== null && !form.about.ended
+            wrapMode: Text.Wrap
+            font: KanteStyle.smallFont
+            color: KanteStyle.mutedTextColor
+            text: !planFields.visible ? qsTr("When it is taken is changed in HealthLog: this form cannot hold its plan.")
+                : form.about.since.length > 0 ? qsTr("The new plan counts from now on, the days before keep theirs. Its first day is %1.").arg(form.about.since)
+                : qsTr("The new plan counts from now on, the days before keep theirs.")
         }
         KanteSectionLabel {
             visible: dayField.visible
@@ -152,7 +176,7 @@ QQC2.ScrollView {
             font: KanteStyle.smallFont
             color: KanteStyle.mutedTextColor
             text: form.about !== null && form.about.ended ? qsTr("Its course has ended. A new one is started in HealthLog.")
-                : qsTr("Paused, no dose is due until it goes on. When it is taken is changed in HealthLog.")
+                : qsTr("Paused, no dose is due until it goes on.")
         }
     }
 }

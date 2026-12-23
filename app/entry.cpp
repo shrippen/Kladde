@@ -83,6 +83,9 @@ QString wordsOf(const kladde::MedicationChange &change)
     if (change.lastDay) {
         out << (change.lastDay->isValid() ? Entry::tr("last day: %1").arg(QLocale().toString(*change.lastDay, QLocale::ShortFormat)) : Entry::tr("no last day"));
     }
+    if (change.plan) {
+        out << Entry::tr("new plan");
+    }
     return out.join(QStringLiteral(", "));
 }
 

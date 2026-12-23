@@ -1,34 +1,25 @@
 #pragma once
 
-#include "api.h"
 #include "outbox.h"
+#include "plan.h"
 
 #include <QDate>
 #include <QJsonObject>
-#include <QList>
 #include <QString>
-#include <QTime>
 
 namespace kladde {
 
-// A medication the user adds (Lastenheft LF-54), with one plan. When a dose is due HealthLog
-// works out from it, in the time zone of its profile.
+// A medication the user adds (Lastenheft LF-54), with one plan.
 struct NewMedication {
-    enum class Fault { None, NameMissing, DoseMissing, NoDay, NoTime, TimeTwice, FirstDayMissing, EndsBeforeStart };
+    enum class Fault { None, NameMissing, DoseMissing, Plan, FirstDayMissing, EndsBeforeStart };
 
     QString name;
     QString dose; // "5 mg"
-    Rhythm rhythm = Rhythm::Daily;
-    QList<int> days; // Weekly: Qt::DayOfWeek
-    int everyWeeks = 1; // Weekly: 2 is every other one, counted from the first day
-    int spacing = 1; // Spaced: days from one take to the next
-    int weeksOn = 1; // Cyclic: that many weeks with doses, from the first day ...
-    int weeksOff = 1; // ... then that many without
-    QList<QTime> times; // Spaced: the first alone counts
+    kladde::Plan plan;
     QDate firstDay;
     QDate lastDay; // invalid: no end
 
-    // Why HealthLog would refuse it.
+    // Why HealthLog would refuse it; of its plan: Plan::fault().
     Fault fault() const;
     QJsonObject body() const;
 };

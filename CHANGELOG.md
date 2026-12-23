@@ -15,7 +15,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 - Say of a dose that you took or skipped it, now or at an earlier time, and record medication taken as needed. It counts at once and goes to HealthLog as soon as there is a connection.
 - See what is recorded of a medication, dose by dose, and correct when you took one or remove it.
 - Add a medication: every day, on certain weekdays, some days after the last dose, in weeks with and without, or as needed.
-- Change a medication: its name and dose, pause it and let it go on, or set its last day.
+- Change a medication: its name and dose and when it is taken, pause it and let it go on, or set its last day.
 - Home lists the doses that are due, late or missed; a tap records them there.
 - Mood has a history: tapping its tile on Home opens it.
 - The history draws the target ranges and limits HealthLog gives for a value as dashed lines.
@@ -43,7 +43,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Trage eine Dosis als genommen oder ausgelassen ein, jetzt oder zu einer früheren Uhrzeit, auch Medikamente bei Bedarf. Es zählt sofort und geht an HealthLog, sobald es eine Verbindung gibt.
 - Sieh nach, was zu einem Medikament eingetragen ist, Dosis für Dosis, und berichtige die Zeit einer Einnahme oder lösche sie.
 - Lege ein Medikament an: jeden Tag, an bestimmten Wochentagen, einige Tage nach der letzten Dosis, in Wochen mit und ohne oder bei Bedarf.
-- Ändere ein Medikament: Name und Dosis, pausiere es und setze es fort oder lege den letzten Tag fest.
+- Ändere ein Medikament: Name, Dosis und wann du es nimmst, pausiere es und setze es fort oder lege den letzten Tag fest.
 - Die Startseite nennt unter „Steht an“ fällige, überfällige und verpasste Dosen; ein Tipp trägt sie dort ein.
 - Die Stimmung hat einen Verlauf: Ein Tipp auf ihre Kachel auf Start öffnet ihn.
 - Der Verlauf zeigt die Zielbereiche und Grenzen, die HealthLog zu einem Wert nennt, als gestrichelte Linien.

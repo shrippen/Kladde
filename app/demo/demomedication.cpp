@@ -112,6 +112,17 @@ QString DemoMedication::nextDue(const QJsonObject &medication) const
     return moment(medication.value(QLatin1String("next")));
 }
 
+// Every day at the times of today's doses.
+QJsonArray DemoMedication::schedules(const QJsonObject &medication) const
+{
+    QJsonArray times;
+    const QJsonArray today = medication.value(QLatin1String("today")).toArray();
+    for (const QJsonValue &dose : today) {
+        times << m_when(dose[QLatin1String("at")].toString()).time().toString(QStringLiteral("HH:mm"));
+    }
+    return times.isEmpty() ? QJsonArray() : QJsonArray{QJsonObject{{QStringLiteral("timesOfDay"), times}, {QStringLiteral("rrule"), QStringLiteral("FREQ=DAILY")}}};
+}
+
 QJsonArray DemoMedication::list() const
 {
     QJsonArray out;
@@ -124,6 +135,7 @@ QJsonArray DemoMedication::list() const
             {QStringLiteral("active"), true},
             {QStringLiteral("asNeeded"), m.value(QLatin1String("as_needed")).toBool()},
             {QStringLiteral("intakeActionable"), true},
+            {QStringLiteral("schedules"), schedules(m)},
             {QStringLiteral("lastTakenAt"), orNull(lastTaken(m))},
             {QStringLiteral("nextDueAt"), orNull(nextDue(m))},
             {QStringLiteral("stockDosesRemaining"), m.value(QLatin1String("doses_left"))},

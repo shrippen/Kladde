@@ -60,7 +60,9 @@ struct Page {
             {QStringLiteral("medications"), QJsonArray{QJsonObject{{QStringLiteral("medicationId"), QStringLiteral("a")},
                 {QStringLiteral("slots"), QJsonArray{dose(now.addSecs(-4 * 3600), "missed"), dose(now, "due")}}}}}}));
         answerList({QJsonObject{{QStringLiteral("id"), QStringLiteral("a")}, {QStringLiteral("name"), QStringLiteral("Ramipril")}, {QStringLiteral("dose"), QStringLiteral("5 mg")},
-                                {QStringLiteral("runwayDays"), 4}, {QStringLiteral("lowStockTriggerDays"), 7}},
+                                {QStringLiteral("runwayDays"), 4}, {QStringLiteral("lowStockTriggerDays"), 7},
+                                {QStringLiteral("schedules"), QJsonArray{QJsonObject{{QStringLiteral("rrule"), QStringLiteral("FREQ=DAILY")},
+                                    {QStringLiteral("timesOfDay"), QJsonArray{QStringLiteral("07:00"), QStringLiteral("19:00")}}}}}},
                     QJsonObject{{QStringLiteral("id"), QStringLiteral("w")}, {QStringLiteral("name"), QStringLiteral("Weekly")}, {QStringLiteral("nextDueAt"), kladde::utc(now)}}});
     }
 };
@@ -225,6 +227,21 @@ private Q_SLOTS:
         QCOMPARE(page.outbox.items().size(), 1);
         QCOMPARE(page.outbox.items().constFirst().calls.constFirst().body.toObject(), QJsonObject({{QStringLiteral("endsOn"), QStringLiteral("2001-03-05")}}));
 
+        // Its plan as it is; a time typed and not left yet counts.
+        QVERIFY(tap("change"));
+        form = firstBelow(list.get(), "MedicationForm");
+        QQuickItem *plan = form->findChild<QQuickItem *>(QStringLiteral("plan"));
+        QVERIFY(plan->isVisible());
+        QCOMPARE(plan->property("times").toList().size(), 2);
+        QQuickItem *time = firstBelow(plan, "KanteTimeField");
+        QCOMPARE(time->property("hour").toInt(), 7);
+        firstBelow(time, "KanteTextField")->setProperty("text", QStringLiteral("06:45"));
+        QVERIFY(tap("save"));
+        QCOMPARE(page.outbox.items().size(), 2);
+        const QJsonObject body = page.outbox.items().constLast().calls.constFirst().body.toObject();
+        QCOMPARE(body.keys(), (QStringList{QStringLiteral("asNeeded"), QStringLiteral("schedules")}));
+        QCOMPARE(body.value(QStringLiteral("schedules"))[0][QLatin1String("timesOfDay")].toArray(), QJsonArray({QStringLiteral("06:45"), QStringLiteral("19:00")}));
+
         // Typed and not left yet: it counts, or stops the saving.
         QVERIFY(tap("change"));
         form = firstBelow(list.get(), "MedicationForm");
@@ -234,7 +251,7 @@ private Q_SLOTS:
         QVERIFY(tap("save"));
         QVERIFY(firstBelow(list.get(), "MedicationForm"));
         QVERIFY(!form->property("fault").toString().isEmpty());
-        QCOMPARE(page.outbox.items().size(), 1);
+        QCOMPARE(page.outbox.items().size(), 2);
         QMetaObject::invokeMethod(form->findChild<QQuickItem *>(QStringLiteral("name")), "textEdited");
         QVERIFY(!tap("pause")); // it would be lost
         input->setProperty("text", QStringLiteral("09.03.2001"));
@@ -266,6 +283,7 @@ private Q_SLOTS:
         const auto form = [&page] { return firstBelow(page.view.get(), "NewMedicationForm"); };
         QVERIFY(tap("add"));
         QVERIFY(form());
+        const auto plan = [&form] { return form()->findChild<QQuickItem *>(QStringLiteral("plan")); };
         const auto fault = [&form] { return form()->findChild<QQuickItem *>(QStringLiteral("fault")); };
         QVERIFY(!fault()->isVisible());
         QVERIFY(tap("save"));
@@ -273,26 +291,26 @@ private Q_SLOTS:
 
         form()->findChild<QQuickItem *>(QStringLiteral("name"))->setProperty("text", QStringLiteral("Metformin"));
         form()->findChild<QQuickItem *>(QStringLiteral("dose"))->setProperty("text", QStringLiteral("500 mg"));
-        form()->setProperty("rhythm", int(kladde::Rhythm::Weekly));
-        QMetaObject::invokeMethod(form(), "toggleDay", Q_ARG(QVariant, 7));
-        QMetaObject::invokeMethod(form(), "toggleDay", Q_ARG(QVariant, 1));
+        plan()->setProperty("rhythm", int(kladde::Rhythm::Weekly));
+        QMetaObject::invokeMethod(plan(), "toggleDay", Q_ARG(QVariant, 7));
+        QMetaObject::invokeMethod(plan(), "toggleDay", Q_ARG(QVariant, 1));
         QQuickItem *time = firstBelow(form(), "KanteTimeField");
         firstBelow(time, "KanteTextField")->setProperty("text", QStringLiteral("25:00"));
         QVERIFY(tap("more")); // it cannot be read: nothing is added
-        QCOMPARE(form()->property("times").toList().size(), 1);
+        QCOMPARE(plan()->property("times").toList().size(), 1);
         QVERIFY(tap("save"));
         QVERIFY(form());
         QVERIFY(fault()->isVisible());
         // As needed there is no time to put right.
-        form()->setProperty("rhythm", int(kladde::Rhythm::AsNeeded));
-        QMetaObject::invokeMethod(form(), "commitTimes");
+        plan()->setProperty("rhythm", int(kladde::Rhythm::AsNeeded));
+        QMetaObject::invokeMethod(plan(), "commit");
         QVERIFY(!fault()->isVisible());
-        form()->setProperty("rhythm", int(kladde::Rhythm::Weekly));
+        plan()->setProperty("rhythm", int(kladde::Rhythm::Weekly));
         firstBelow(time, "KanteTextField")->setProperty("text", QStringLiteral("07:30"));
         QVERIFY(tap("more"));
         QVERIFY(tap("save"));
         QVERIFY(form()); // the new one is empty
-        QMetaObject::invokeMethod(form(), "putTime", Q_ARG(QVariant, 1), Q_ARG(QVariant, QStringLiteral("20:00")));
+        QMetaObject::invokeMethod(plan(), "putTime", Q_ARG(QVariant, 1), Q_ARG(QVariant, QStringLiteral("20:00")));
         const QList<QQuickItem *> below = itemsBelow(form());
         const auto second = std::find_if(below.rbegin(), below.rend(), [](QQuickItem *i) { return QByteArray(i->metaObject()->className()).startsWith("KanteTimeField"); });
         (*second)->setProperty("hour", 20);
@@ -300,9 +318,9 @@ private Q_SLOTS:
         QVERIFY(tap("save"));
         QVERIFY(!form());
         QCOMPARE(page.outbox.items().size(), 1);
-        const QJsonValue plan = page.outbox.items().constFirst().calls.constFirst().body[QLatin1String("schedules")][0];
-        QCOMPARE(plan[QLatin1String("timesOfDay")].toArray(), QJsonArray({QStringLiteral("07:30"), QStringLiteral("20:00")}));
-        QCOMPARE(plan[QLatin1String("rrule")].toString(), QStringLiteral("FREQ=WEEKLY;BYDAY=MO,SU"));
+        const QJsonValue sent = page.outbox.items().constFirst().calls.constFirst().body[QLatin1String("schedules")][0];
+        QCOMPARE(sent[QLatin1String("timesOfDay")].toArray(), QJsonArray({QStringLiteral("07:30"), QStringLiteral("20:00")}));
+        QCOMPARE(sent[QLatin1String("rrule")].toString(), QStringLiteral("FREQ=WEEKLY;BYDAY=MO,SU"));
         QVERIFY(page.view->findChild<QQuickItem *>(QStringLiteral("added"))->isVisible());
 
         // Android's Back key closes the form first.
