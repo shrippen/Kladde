@@ -198,8 +198,15 @@ private Q_SLOTS:
     }
 
     // Done and leaving the page save what is arranged, also with a dose's form open.
+    void anOpenFormDoesNotKeepArranging_data()
+    {
+        QTest::addColumn<bool>("done");
+        QTest::newRow("done") << true;
+        QTest::newRow("leaving") << false;
+    }
     void anOpenFormDoesNotKeepArranging()
     {
+        QFETCH(bool, done);
         HomePage home({QJsonObject{{QStringLiteral("id"), QStringLiteral("steps")}, {QStringLiteral("tileVisible"), true}}});
         QVERIFY(home.view);
         QTRY_COMPARE(home.doses.size(), 3);
@@ -216,7 +223,11 @@ private Q_SLOTS:
         open();
         home.arrangement.hide(QStringLiteral("steps"));
         QVERIFY(home.sent.isEmpty());
-        home.view->setVisible(false);
+        if (done) {
+            QMetaObject::invokeMethod(home.view->findChild<QQuickItem *>(QStringLiteral("done")), "clicked");
+        } else {
+            home.view->setVisible(false);
+        }
         QVERIFY(!bento->property("picking").toBool());
         QTRY_VERIFY(!home.sent.isEmpty());
     }

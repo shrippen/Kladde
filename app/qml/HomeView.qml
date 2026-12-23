@@ -240,6 +240,7 @@ ColumnLayout {
         visible: view.arranging
         text: qsTr("Done")
         emphasis: KanteButton.Emphasis.Primary
+        objectName: "done"
         onClicked: view.settle()
     }
 }
