@@ -77,11 +77,11 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             SyncRunner(it, transport).run({ cursor, zone, now ->
                 source.read(cursor, zone, backfill(), it::daysOf, now)
             }, trigger, readings = readings?.let { r ->
-                SyncRunner.ReadingReader { cursor, zone, now -> r.read(cursor, zone, backfill(), now, it::sentOf) }
+                SyncRunner.Reader { cursor, zone, now -> r.read(cursor, zone, backfill(), now, it::sentOf) }
             }, sleep = sleep?.let { s ->
-                SyncRunner.SleepReader { cursor, since, zone, now -> s.read(cursor, since, zone, backfill(), now, it::daysOf) }
+                SyncRunner.SinceReader { cursor, since, zone, now -> s.read(cursor, since, zone, backfill(), now, it::daysOf) }
             }, workouts = workouts?.let { w ->
-                SyncRunner.WorkoutReader { cursor, since, zone, now -> w.read(cursor, since, zone, backfill(), now, it::daysOf) }
+                SyncRunner.SinceReader { cursor, since, zone, now -> w.read(cursor, since, zone, backfill(), now, it::daysOf) }
             })
         }
         return Result.success()
