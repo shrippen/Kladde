@@ -132,7 +132,8 @@ QQC2.ScrollView {
             Layout.fillWidth: true
             text: qsTr("Save")
             emphasis: KanteButton.Emphasis.Primary
-            enabled: form.fault.length === 0
+            // Also with a fault: a date put right shows only once the field is asked again.
+            enabled: form.about !== null
             onClicked: form.save()
         }
         KanteButton {

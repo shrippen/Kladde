@@ -100,7 +100,8 @@ QList<Medication> parseMedications(const QJsonArray &data)
         const bool off = !o.value(Active).toBool(true);
         m.once = o.value(QLatin1String("oneShot")).toBool();
         // A single dose it switches off itself once that is taken.
-        m.ended = o.value(QLatin1String("courseStatus")) == QLatin1String("ENDED") || (off && m.once);
+        const bool done = m.once && o.value(QLatin1String("lastTakenAt")).isString();
+        m.ended = o.value(QLatin1String("courseStatus")) == QLatin1String("ENDED") || (off && done);
         m.paused = off && !m.ended;
         m.active = !m.paused && !m.ended;
         m.tracked = o.value(QLatin1String("trackIntake")).toBool(true);

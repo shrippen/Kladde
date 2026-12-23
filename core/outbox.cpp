@@ -556,16 +556,19 @@ void Outbox::sendNext()
 
 bool Outbox::isHeld(const OutboxItem &item) const
 {
-    const OutboxCall call = item.calls.value(0);
     // A POST adds something new, whatever went before.
-    if (call.verb == OutboxCall::Verb::Post) {
-        return false;
+    QSet<QString> places;
+    for (const OutboxCall &call : item.calls) {
+        if (call.verb != OutboxCall::Verb::Post) {
+            places << call.path;
+        }
     }
     for (const OutboxItem &earlier : m_items) {
         if (earlier.id == item.id) {
             break;
         }
-        if (m_passed.contains(earlier.id) && earlier.calls.value(0).path == call.path) {
+        const bool same = std::any_of(earlier.calls.begin(), earlier.calls.end(), [&places](const OutboxCall &c) { return places.contains(c.path); });
+        if (same && earlier.state == State::Waiting && earlier.account == item.account) {
             return true;
         }
     }

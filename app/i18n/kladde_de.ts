@@ -942,22 +942,22 @@
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="144"/>
+        <location filename="../qml/MedicationForm.qml" line="145"/>
         <source>Resume</source>
         <translation>Fortsetzen</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="144"/>
+        <location filename="../qml/MedicationForm.qml" line="145"/>
         <source>Pause</source>
         <translation>Pausieren</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="153"/>
+        <location filename="../qml/MedicationForm.qml" line="154"/>
         <source>Its course has ended. A new one is started in HealthLog.</source>
         <translation>Die Einnahme ist beendet. Neu begonnen wird sie in HealthLog.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicationForm.qml" line="154"/>
+        <location filename="../qml/MedicationForm.qml" line="155"/>
         <source>Paused, no dose is due until it goes on. When it is taken is changed in HealthLog.</source>
         <translation>Pausiert ist keine Dosis fällig, bis es weitergeht. Die Einnahmezeiten änderst du in HealthLog.</translation>
     </message>

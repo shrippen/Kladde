@@ -227,16 +227,17 @@ private Q_SLOTS:
 
         // Typed and not left yet: it counts, or stops the saving.
         QVERIFY(tap("change"));
-        QQuickItem *day = firstBelow(list.get(), "MedicationForm")->findChild<QQuickItem *>(QStringLiteral("lastDay"));
+        form = firstBelow(list.get(), "MedicationForm");
+        QQuickItem *day = form->findChild<QQuickItem *>(QStringLiteral("lastDay"));
         QQuickItem *input = firstBelow(day, "KanteTextField");
         input->setProperty("text", QStringLiteral("31.02.2001"));
         QVERIFY(tap("save"));
         QVERIFY(firstBelow(list.get(), "MedicationForm"));
-        QVERIFY(!tap("save")); // it says why
+        QVERIFY(!form->property("fault").toString().isEmpty());
         QCOMPARE(page.outbox.items().size(), 1);
-        input->setProperty("text", QStringLiteral("09.03.2001"));
-        QMetaObject::invokeMethod(day, "commit");
+        QMetaObject::invokeMethod(form->findChild<QQuickItem *>(QStringLiteral("name")), "textEdited");
         QVERIFY(!tap("pause")); // it would be lost
+        input->setProperty("text", QStringLiteral("09.03.2001"));
         QVERIFY(tap("save"));
         QCOMPARE(page.medications.list().constFirst().toMap().value(QStringLiteral("lastDay")).toDateTime(), QDate(2001, 3, 9).startOfDay());
 

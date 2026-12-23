@@ -143,7 +143,7 @@ private:
     QString account() const;
     void send();
     void sendNext();
-    // An earlier write to the same place waits for the next run: this one must not overtake it.
+    // An earlier write to the same place still waits: this one must not overtake it.
     bool isHeld(const OutboxItem &item) const;
     void transmit(const OutboxCall &call, const QByteArray &id, const Session::Callback &done);
     void settle(const QByteArray &id, const ApiReply &reply, bool wasUncertain);

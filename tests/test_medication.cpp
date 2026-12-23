@@ -242,7 +242,8 @@ private Q_SLOTS:
         QTest::addColumn<QByteArray>("more");
         QTest::addColumn<bool>("paused");
         QTest::newRow("paused") << QByteArray(R"("courseStatus": "CURRENT")") << true;
-        QTest::newRow("single dose, taken today") << QByteArray(R"("courseStatus": "CURRENT", "oneShot": true)") << false;
+        QTest::newRow("single dose, taken today") << QByteArray(R"("courseStatus": "CURRENT", "oneShot": true, "lastTakenAt": "2001-03-05T07:00:00.000Z")") << false;
+        QTest::newRow("single dose, not taken yet") << QByteArray(R"("courseStatus": "UPCOMING", "oneShot": true, "lastTakenAt": null)") << true;
         QTest::newRow("single dose, taken before") << QByteArray(R"("courseStatus": "ENDED", "oneShot": true)") << false;
         QTest::newRow("paused, then over") << QByteArray(R"("courseStatus": "ENDED")") << false;
         QTest::newRow("over since the answer") << QByteArray(R"("courseStatus": "CURRENT", "endsOn": "2001-03-04")") << false;
