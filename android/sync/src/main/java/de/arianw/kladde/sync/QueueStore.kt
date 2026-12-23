@@ -10,6 +10,9 @@ enum class Stream(val key: String) {
     SLEEP("sleep"),
 }
 
+/** The key of the queue is gone and with it the readings that waited; everything is read again. */
+class QueueLostException : Exception()
+
 /** A batch waiting for upload. */
 class Pending(val batch: Batch, val attempts: Int)
 
@@ -22,14 +25,16 @@ class Pending(val batch: Batch, val attempts: Int)
  */
 interface QueueStore {
 
-    fun enqueue(batches: List<Batch>, cursor: String?, recordDays: Map<String, Set<LocalDate>>, seen: Map<Kind, Instant>)
+    fun enqueue(batches: List<Batch>, cursor: String?, recordDays: Map<String, Set<LocalDate>>, seen: Map<Kind, Instant>,
+        sent: Map<String, List<Sent>> = emptyMap())
 
     /** A stream's batches, cursor, read time and what came, in one transaction like [enqueue]. */
-    fun enqueue(stream: Stream, batches: List<Batch>, cursor: String, readAt: Instant, seen: Map<Kind, Instant>)
+    fun enqueue(stream: Stream, batches: List<Batch>, cursor: String, readAt: Instant, seen: Map<Kind, Instant>,
+        recordDays: Map<String, Set<LocalDate>> = emptyMap(), sent: Map<String, List<Sent>> = emptyMap())
 
     /**
      * The oldest batch if it is due at [now], else null: the queue goes strictly in order,
-     * a newer day total must not overtake an older one in backoff.
+     * a newer day total must not overtake an older one in backoff. Throws [QueueLostException].
      */
     fun next(now: Instant): Pending?
 
@@ -50,7 +55,20 @@ interface QueueStore {
     /** When a stream last read; what it held then is due later. */
     fun readAt(stream: Stream): Instant?
 
-    /** The next run reads everything again; one under way still saves where it stands. */
+    /** What HealthLog holds of a record (Revisions), counting what still waits here. */
+    fun sentOf(record: String): List<Sent>
+
+    /**
+     * A short hash of an entry's content, with a secret of its own: a plain one would give the
+     * value away to whoever tries them all. If the secret is lost, the contents noted before
+     * become empty.
+     */
+    fun fingerprint(text: String): String
+
+    /**
+     * The next run reads everything again, after the changes since the last one (Cursor.again);
+     * one under way still saves where it stands.
+     */
     fun resetCursor()
 
     /** The start of a run: drops every cursor if [resetCursor] was asked since the last. */

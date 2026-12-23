@@ -108,7 +108,7 @@ Mapper ─▶ /api/measurements/batch   |   Training ─▶ /api/workouts/batch 
       gesendet 4 h nach dem Ende; Auswahl mit Training gemeinsam in `Sessions.select`).
 - [x] Training → `/api/workouts/batch` (Sportart, Pause, Puls, Schritte, Strecke), eigener
       Changes-Token, Batches mit Ziel in derselben Warteschlange (`WorkoutSource`, `WorkoutMapper`).
-- [ ] Training: Energie (braucht `READ_*_CALORIES_BURNED`), gelöschte Sitzungen.
+- [ ] Training: Energie (braucht `READ_*_CALORIES_BURNED`).
 - [x] Berechtigungen je Art (Pflicht und optional, „Weitere Arten erlauben“).
 - [x] App-Reihenfolge für Schlaf und Training unter „Mehr“ änderbar (`AppOrder`; gezeigt nur
       Apps, die die Art im Rücklesefenster geschrieben haben; gilt für Sitzungen, die danach
@@ -140,32 +140,36 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
        den OpenAPI-Vertrag (NF-07). Fähigkeiten (`features`) liest die erste Funktion, die eine
        neuere Version braucht.
        - [x] Vertragsprüfung in die CI (vom Eigentümer bestätigt, 22.12.2026).
-2. [ ] **Vorhandene Warteschlange verschlüsseln** (NF-02): Messwerte liegen heute im Klartext in
-       `kladde-sync.db`. Wartendes wird übernommen.
-3. [ ] **Löschen und Korrigieren** (LF-12):
-       - Einzelwerte und Schlaf: alte Id löschen, danach den neuen Stand mit neuer Id senden
-         (Datensatz und Fassung). Tagessummen und Puls-Blöcke überschreiben unter derselben Id;
-         Trainings löschen und mit derselben Id neu senden.
+2. [x] **Vorhandene Warteschlange verschlüsseln** (NF-02): Der Inhalt wartender Pakete in
+       `kladde-sync.db` ist verschlüsselt, der Schlüssel liegt im Android Keystore. Wartendes wird
+       übernommen; geht der Schlüssel verloren, liest der nächste Lauf neu.
+3. [x] **Löschen und Korrigieren** (LF-12, `Revisions.kt`):
+       - Einzelwerte und Schlaf: alte Id löschen, danach den neuen Stand unter neuer Id senden
+         (Datensatz und Prüfsumme des Inhalts). Tagessummen und Puls-Blöcke überschreiben unter
+         derselben Id; Trainings löschen und mit derselben Id neu senden.
+       - Die Id folgt aus dem Inhalt: Derselbe Stand hat immer dieselbe Id. So trifft keine Id auf
+         den Platz eines anderen Werts, und eine selbst gelöschte wird nie abgewiesen.
        - Ein ganz gelöschter Tag verschwindet; ein Tag ohne Uhr wird nicht mit 0 überschrieben.
-       - Gesendete Ids merkt sich Kladde. Nach dem Update von 0.2 und nach neuer Anmeldung fehlt
-         dieser Stand. Zuerst klären, ob er sich für den Rückblick vom Server lesen lässt
-         (`externalId` in `/api/measurements` und `/api/sync/changes`), auch für Schlafphasen.
-         Damit ersetzt Kladde alte Fassungen von Datensätzen, die auf dem Telefon noch da sind.
+       - Gesendete Ids stehen in der Tabelle `sent`; nach dem Update von 0.2 füllt sie ein erneutes
+         Lesen des Rückblicks.
        - **Aus bloßem Fehlen wird nie gelöscht:** Auf einem neuen Telefon oder ohne Berechtigung
          fehlt alles. Gründe sind nur: von Health Connect als gelöscht gemeldet, durch eine neue
-         Fassung ersetzt, durch eine vorrangige App verdrängt (Schritt 4).
-       - Ändern sich die erlaubten Arten oder wird alles neu gelesen, zuerst die Änderungen zum
-         alten Lesestand holen, dann den neuen; sonst gehen Löschungen verloren.
-       - Eine neue Fassung geht nur hinaus, wenn sich Wert, Zeit oder Phasen geändert haben: Sie holt
-         auch einen Wert zurück, den der Nutzer in HealthLog gelöscht hat.
-       - Weist der Server eine selbst gelöschte Id ab, ist das ein Fehler im Status, kein Erfolg.
-       - Tests: Wert, Uhrzeit, Uhrzeit hin und zurück, zwei Uhrzeiten vertauscht, eine Reihe um
-         ihren Abstand verschoben, Phasen hin und zurück, Training, zur selben Zeit neu angelegt,
-         zusammengefasster Wert, Update von 0.2, Abmelden und neu anmelden,
-         neues Telefon mit leerem Health Connect, Art nicht erlaubt, Art erlaubt, während eine
-         Löschung aussteht, unverändert neu geschrieben.
-4. [ ] **Keine doppelten Einzelwerte, spät gelieferte Nächte** (LF-15): App-Reihenfolge auch für
-       Einzelwerte; das Verdrängte wird gelöscht und ersetzt.
+         Fassung ersetzt, durch eine vorrangige App verdrängt.
+       - Ändern sich die erlaubten Arten oder wird alles neu gelesen, kommen zuerst die Änderungen
+         zum alten Lesestand, dann der neue.
+       - Ein Server vor 1.50 bekommt nichts; Gelesenes wartet auf dem Telefon.
+       - Ein korrigiertes Training verliert, was in HealthLog daran hängt (Strecke, Pulsverlauf
+         aus einer FIT-Datei). Später gelieferter Puls, Schritte und Strecke gelten darum nicht
+         als Korrektur.
+       - [ ] Stand vom Server lesen (`externalId` in `/api/measurements`), wo das Telefon ihn nicht
+             kennt: nach neuer Anmeldung und für Nächte aus der Zeit vor 0.3.
+4. [x] **Keine doppelten Einzelwerte, spät gelieferte Nächte** (LF-15, `Readings.kt`, `Sessions.kt`):
+       - App-Reihenfolge auch für Einzelwerte; das Verdrängte wird gelöscht und ersetzt, und
+         kommt wieder, wenn der vorrangige Wert geht. Ebenso bei Nächten und Trainings.
+       - Dieselbe Messung: gleiche Art, zwei Apps, höchstens eine Minute auseinander.
+       - Zwei Werte einer App zur selben Zeit: der zuletzt geschriebene; HealthLog hat dort nur
+         für einen Platz.
+       - Prüfsummen in `sent` mit geheimem Schlüssel, damit niemand den Wert errät (NF-02).
 5. [x] **Warteschlange für Eingaben** (LF-25, `core/outbox`): verschlüsselt (`core/seal`, Schlüssel
        im Schlüsselbund), mit `Idempotency-Key`; Wartendes und Abgelehntes mit Grund unter „Erfassen“.
        - Gesendet wird, solange Kladde läuft: sofort, dann nach 30 s bis 15 min und beim Öffnen.
@@ -199,7 +203,8 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
        - [ ] Schlaf: HealthLog listet nur ganze Nächte, keine einzelnen Einträge.
 8. [x] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
        Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.
-9. [ ] **Abnahme** 1 bis 4 auf dem Telefon, Demo-Welt, Screenshots, Release.
+9. [ ] **Abnahme** 1 bis 4 auf dem Telefon, Demo-Welt, Screenshots, Release; README und
+       Landing Page nennen HealthLog 1.50 statt 1.46.
 
 ### Bento (E8)
 

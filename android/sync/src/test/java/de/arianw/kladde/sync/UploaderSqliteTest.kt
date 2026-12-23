@@ -20,7 +20,7 @@ class UploaderSqliteTest : UploaderTest() {
     override fun newStore(): SqliteQueueStore {
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.deleteDatabase(SqliteQueueStore.NAME)
-        return SqliteQueueStore(context)
+        return SqliteQueueStore(context, testSeal())
     }
 
     /**
@@ -36,23 +36,25 @@ class UploaderSqliteTest : UploaderTest() {
         SQLiteDatabase.openDatabase(context.getDatabasePath(SqliteQueueStore.NAME).path, null, SQLiteDatabase.OPEN_READWRITE).use {
             it.execSQL("UPDATE pending SET body = 'gone'")
         }
-        val line = SqliteQueueStore(context).use { KladdeSync.kindsJson(it).getJSONObject(0) }
+        val line = SqliteQueueStore(context, testSeal()).use { KladdeSync.kindsJson(it).getJSONObject(0) }
         assertEquals("steps 1", "${line.getString("kind")} ${line.getInt("waiting")}")
     }
 
-    /** From 0.2 on: what waits goes on waiting, only without its kind. */
+    /** What waited before the count goes on waiting, only without its kind. */
     @Test
-    fun theQueueOfTheLastReleaseIsKept() {
+    fun theQueueBeforeTheCountIsKept() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        newStore().use { it.enqueue(listOf(steps("k1")), "t1", emptyMap(), emptyMap()) }
+        val seal = testSeal()
+        context.deleteDatabase(SqliteQueueStore.NAME)
+        SqliteQueueStore(context, seal).use { it.enqueue(listOf(steps("k1")), "t1", emptyMap(), emptyMap()) }
         SQLiteDatabase.openDatabase(context.getDatabasePath(SqliteQueueStore.NAME).path, null, SQLiteDatabase.OPEN_READWRITE).use {
             it.execSQL("ALTER TABLE pending RENAME TO newer")
             it.execSQL("CREATE TABLE pending (key TEXT PRIMARY KEY, body TEXT NOT NULL, size INTEGER NOT NULL, created INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL, target TEXT NOT NULL DEFAULT 'MEASUREMENTS')")
             it.execSQL("INSERT INTO pending SELECT key, body, size, created, attempts, due, target FROM newer")
             it.execSQL("DROP TABLE newer")
-            it.version = 3
+            it.version = 5
         }
-        SqliteQueueStore(context).use { store ->
+        SqliteQueueStore(context, seal).use { store ->
             assertEquals("k1", store.next(Instant.now())?.batch?.key)
             assertEquals("t1", store.cursor())
             assertEquals(emptyMap<Topic, Int>(), store.waiting())

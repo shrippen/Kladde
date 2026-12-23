@@ -38,13 +38,14 @@ class SyncBridge : public QObject
     Q_PROPERTY(bool notifies READ notifies NOTIFY changed)
     Q_PROPERTY(int intervalMinutes READ intervalMinutes WRITE setIntervalMinutes NOTIFY changed)
     Q_PROPERTY(int backfillDays READ backfillDays WRITE setBackfillDays NOTIFY changed)
-    // The apps that wrote sleep or trainings lately, in the user's order, each {app, label}:
+    // The apps that wrote sleep, trainings or single readings lately, in the user's order, each {app, label}:
     // where two apps saw the same night or training, the first one's goes to HealthLog.
     Q_PROPERTY(QVariantList sleepApps READ sleepApps NOTIFY appsChanged)
     Q_PROPERTY(QVariantList workoutApps READ workoutApps NOTIFY appsChanged)
+    Q_PROPERTY(QVariantList readingApps READ readingApps NOTIFY appsChanged)
 public:
-    // The kinds whose sessions overlap between apps (KladdeSync's Ranked).
-    enum class Ranked { Sleep, Workouts };
+    // The kinds two apps may both write (KladdeSync's Ranked).
+    enum class Ranked { Sleep, Workouts, Readings };
     Q_ENUM(Ranked)
 
     // How configure treats what an earlier session left (queue, cursor, status).
@@ -76,6 +77,7 @@ public:
     void setBackfillDays(int days);
     QVariantList sleepApps() const { return m_apps.value(Ranked::Sleep); }
     QVariantList workoutApps() const { return m_apps.value(Ranked::Workouts); }
+    QVariantList readingApps() const { return m_apps.value(Ranked::Readings); }
 
     // Where the session lives and the device it was signed in from; the background sync
     // uploads with the session the vault keeps (SessionVault).
@@ -93,7 +95,7 @@ public:
     Q_INVOKABLE void resync();
     // Read the status the background work left (on showing the page).
     Q_INVOKABLE void refresh();
-    // Read which apps wrote sleep and trainings (asks Health Connect, on showing the order).
+    // Read which apps wrote what may count twice (asks Health Connect, on showing the order).
     Q_INVOKABLE void loadApps();
     // Move the app at `from` to `to` in the kind's order; the next run picks by it.
     Q_INVOKABLE void moveApp(Ranked kind, int from, int to);
@@ -119,7 +121,7 @@ private:
     void applyStatus(const QByteArray &status, const QByteArray &permissions);
     void applyKinds(const QJsonArray &kinds);
     void storeOrder(Ranked kind, const QStringList &apps);
-    // The kind's name in KladdeSync (Ranked.key): "sleep", "workouts".
+    // The kind's name in KladdeSync (Ranked.key): "sleep", "workouts", "readings".
     static QString keyOf(Ranked kind);
     // Takes KladdeSync's appsJson (see there).
     void applyApps(const QByteArray &apps);

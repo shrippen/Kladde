@@ -100,3 +100,11 @@
           workouts.*.maxHeartRate, workouts.*.stepCount, workouts.*.totalDistanceM]
   reads: [data.inserted, data.entries.*.status, data.entries.*.index]
   refuses: {422: [details.issues.*.path]}
+- method: delete
+  path: /api/measurements/by-external-ids
+  sends: [externalIds]
+  refuses: {422: [details.issues.*.path]}
+- method: delete
+  path: /api/workouts/by-external-ids
+  sends: [externalIds]
+  refuses: {422: [details.issues.*.path]}

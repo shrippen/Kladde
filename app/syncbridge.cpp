@@ -16,6 +16,7 @@ constexpr int DaysStandMs = 500;
 const QHash<SyncBridge::Ranked, QString> RankedKeys = {
     {SyncBridge::Ranked::Sleep, QStringLiteral("sleep")},
     {SyncBridge::Ranked::Workouts, QStringLiteral("workouts")},
+    {SyncBridge::Ranked::Readings, QStringLiteral("readings")},
 };
 
 } // namespace
@@ -170,7 +171,7 @@ void SyncBridge::moveApp(Ranked kind, int from, int to)
 
 void SyncBridge::applyApps(const QByteArray &apps)
 {
-    // {"sleep": [{"app": "coredevices.coreapp", "label": "Pebble"}, …], "workouts": […]}
+    // {"sleep": [{"app": "coredevices.coreapp", "label": "Pebble"}, …], "workouts": […], "readings": […]}
     const QJsonObject o = QJsonDocument::fromJson(apps).object();
     m_apps.clear();
     for (const Ranked kind : RankedKeys.keys()) {

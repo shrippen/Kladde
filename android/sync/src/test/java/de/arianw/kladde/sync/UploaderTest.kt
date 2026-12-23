@@ -319,7 +319,7 @@ abstract class UploaderTest {
             DayTotalSource.Read(listOf(steps), "t1", emptyMap())
         }, Trigger.MANUAL, now, readings = { _, _, _ -> ReadingSource.Read(pressure, "r1") },
             sleep = { _, _, _, _ -> throw IllegalStateException("busy") },
-            workouts = { _, _, _, _ -> WorkoutSource.Read(listOf(training), "w1") })
+            workouts = { _, _, _, _ -> WorkoutSource.Read(mapOf("w1" to training), "w1") })
         fun lines() = KladdeSync.kindsJson(store).let { all -> (0 until all.length()).map { all.getJSONObject(it) } }
             .map { "${it.getString("kind")} ${it.getInt("waiting")} ${it.opt("error")}" }
 
@@ -376,13 +376,14 @@ abstract class UploaderTest {
     fun readingAgainHoldsAgainstARunUnderWay() = runBlocking {
         val store = newStore()
         val cursors = mutableListOf<String?>()
+        val stood = listOf("days", "readings", "sleep", "workouts")
         suspend fun run(during: suspend () -> Unit) = SyncRunner(store, { _, _, _ -> ok(0) }, ZoneId.of("UTC")).run({ cursor, _, _ ->
             cursors += cursor
             during()
             DayTotalSource.Read(emptyList(), "days", emptyMap())
         }, Trigger.MANUAL, now, readings = { cursor, _, _ -> cursors += cursor; ReadingSource.Read(emptyList(), "readings") },
             sleep = { cursor, _, _, _ -> cursors += cursor; SleepSource.Read(emptyList(), "sleep") },
-            workouts = { cursor, _, _, _ -> cursors += cursor; WorkoutSource.Read(emptyList(), "workouts") })
+            workouts = { cursor, _, _, _ -> cursors += cursor; WorkoutSource.Read(emptyMap(), "workouts") })
 
         run {
             store.resetCursor()
@@ -393,9 +394,9 @@ abstract class UploaderTest {
         while (cursors.size < 8) {
             yield()
         }
-        assertEquals(List<String?>(8) { null }, cursors)
+        assertEquals(List<String?>(4) { null } + stood.map(Cursor::again), cursors)
         run { }
-        assertEquals(listOf("days", "readings", "sleep", "workouts"), cursors.drop(8))
+        assertEquals(stood, cursors.drop(8))
     }
 
     @Test
@@ -449,7 +450,7 @@ abstract class UploaderTest {
         }, sleep = { _, _, _, _ ->
             throw SecurityException("READ_SLEEP")
         }, workouts = { _, _, _, _ ->
-            WorkoutSource.Read(emptyList(), "workouts-1")
+            WorkoutSource.Read(emptyMap(), "workouts-1")
         })
 
         assertNull(store.cursor(Stream.SLEEP))

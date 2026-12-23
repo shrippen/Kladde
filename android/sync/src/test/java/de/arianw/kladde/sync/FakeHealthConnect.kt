@@ -17,6 +17,7 @@ import java.lang.reflect.Proxy
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import kotlin.reflect.KClass
 
 /**
  * Health Connect for the tests: the calls the sources make, answered from fields; any other
@@ -33,7 +34,7 @@ class FakeHealthConnect {
 
     var changes: List<Change> = emptyList()
 
-    /** What readRecords finds, any time asked. */
+    /** What readRecords finds: those that begin in the time asked. */
     var records: List<Record> = emptyList()
 
     /** Pages of this many changes (tokens "page-N"); null: all in one. */
@@ -42,10 +43,16 @@ class FakeHealthConnect {
     /** Every changes token expired. */
     var tokenExpired = false
 
+    /** The permission of a kind the token covers was taken back. */
+    var changesDenied = false
+
     /** Pages of this many records (tokens are offsets); null: all in one. */
     var recordsPerPage: Int? = null
 
     val calls = mutableListOf<String>()
+
+    /** The kind of each readRecords call. */
+    val reads = mutableListOf<KClass<out Record>>()
 
     /** The time ranges readRecords was asked for. */
     val ranges = mutableListOf<Pair<Instant, Instant>>()
@@ -88,8 +95,10 @@ class FakeHealthConnect {
             }
             "readRecords" -> {
                 val request = args[0] as ReadRecordsRequest<*>
-                ranges += timeRange(request.timeRangeFilter)
-                val found = records.filter { request.recordType.isInstance(it) }
+                val (start, end) = timeRange(request.timeRangeFilter)
+                ranges += start to end
+                reads += request.recordType
+                val found = records.filter { request.recordType.isInstance(it) && startOf(it) >= start && startOf(it) < end }
                 val per = recordsPerPage
                 val from = request.pageToken?.toInt() ?: 0
                 if (per == null) {
@@ -102,8 +111,16 @@ class FakeHealthConnect {
         }
     } as HealthConnectClient
 
+    private fun startOf(record: Record): Instant {
+        val getter = record.javaClass.methods.first { it.name == "getTime" || it.name == "getStartTime" }
+        return getter.invoke(record) as Instant
+    }
+
     private fun changesPage(token: String): ChangesResponse {
         val per = changesPerPage
+        if (changesDenied) {
+            throw SecurityException("READ_WEIGHT")
+        }
         if (tokenExpired) {
             return ChangesResponse(emptyList(), "token-next", false, true)
         }

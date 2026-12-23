@@ -68,7 +68,8 @@ class SyncRunner(
         try {
             val read = reader.read(store.cursor(), zone, now)
             val mapped = Mapper.map(read.samples, zone)
-            store.enqueue(Batches.make(mapped.entries, trigger), read.cursor, read.recordDays, seenOf(read.samples))
+            val revision = Revisions.ofDays(mapped.entries, read.emptied, read.kinds, zone, store::sentOf)
+            store.enqueue(batches(revision, trigger), read.cursor, read.recordDays, seenOf(read.samples), revision.sent)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -78,8 +79,9 @@ class SyncRunner(
         // Each source apart: one failing must not hold the others back.
         try {
             readings?.read(store.cursor(Stream.READINGS), zone, now)?.let {
-                val mapped = Mapper.map(it.samples, zone)
-                store.enqueue(Stream.READINGS, Batches.make(mapped.entries, trigger), it.cursor, now, seenOf(it.samples))
+                val revision = Revisions(store, Replace.NEW_ID)
+                    .of(entriesOf(it.samples), it.gone.associateWith { id -> listOf("hc:$id") } + it.displaced.associateWith { emptyList() }, it.doubtful)
+                store.enqueue(Stream.READINGS, batches(revision, trigger), it.cursor, now, seenOf(it.samples), sent = revision.sent)
             }
         } catch (e: CancellationException) {
             throw e
@@ -89,8 +91,10 @@ class SyncRunner(
 
         try {
             sleep?.read(store.cursor(Stream.SLEEP), store.readAt(Stream.SLEEP), zone, now)?.let {
-                val mapped = Mapper.map(it.samples, zone)
-                store.enqueue(Stream.SLEEP, Batches.make(mapped.entries, trigger), it.cursor, now, seenOf(it.samples))
+                // A night whose stages all fell away is read, but brings no sample.
+                val nights = it.days.mapValues { emptyList<JSONObject>() } + entriesOf(it.samples)
+                val revision = Revisions(store, Replace.NEW_ID).of(nights, (it.gone + it.displaced).associateWith { emptyList() })
+                store.enqueue(Stream.SLEEP, batches(revision, trigger), it.cursor, now, seenOf(it.samples), it.days, revision.sent)
             }
         } catch (e: CancellationException) {
             throw e
@@ -100,7 +104,11 @@ class SyncRunner(
 
         try {
             workouts?.read(store.cursor(Stream.WORKOUTS), store.readAt(Stream.WORKOUTS), zone, now)?.let {
-                store.enqueue(Stream.WORKOUTS, Batches.make(it.entries, trigger, Target.WORKOUTS), it.cursor, now, lastOf(it.entries))
+                val gone = it.gone.associateWith { id -> listOf("hc:$id") } + (it.absorbed + it.displaced).associateWith { emptyList() }
+                val revision = Revisions(store, Replace.SAME_ID, WorkoutMapper.COUNTED)
+                    .of(it.entries.mapValues { (_, e) -> listOf(e) }, gone, it.doubtful)
+                val batches = Batches.deletes(revision.deletes, Target.WORKOUTS_GONE) + Batches.make(revision.entries, trigger, Target.WORKOUTS)
+                store.enqueue(Stream.WORKOUTS, batches, it.cursor, now, lastOf(it.entries.values), it.days, revision.sent)
             }
         } catch (e: CancellationException) {
             throw e
@@ -123,11 +131,19 @@ class SyncRunner(
         return status
     }
 
+    /** Deletions first: what replaces them takes their place in time. */
+    private fun batches(revision: Revision, trigger: Trigger): List<Batch> =
+        Batches.deletes(revision.deletes, Target.MEASUREMENTS_GONE) + Batches.make(revision.entries, trigger)
+
+    /** Each record's entries. */
+    private fun entriesOf(samples: List<Sample>): Map<String, List<JSONObject>> =
+        samples.groupBy { it.id }.mapValues { (_, list) -> Mapper.map(list, zone).entries }
+
     private fun seenOf(samples: List<Sample>): Map<Kind, Instant> =
         samples.groupBy { it.kind }.mapValues { (_, list) -> list.maxOf { it.end } }
 
     /** Trainings are no samples: when the last one ended. */
-    private fun lastOf(workouts: List<JSONObject>): Map<Kind, Instant> =
+    private fun lastOf(workouts: Collection<JSONObject>): Map<Kind, Instant> =
         workouts.maxOfOrNull { Instant.parse(it.getString("endedAt")) }?.let { mapOf(Kind.WORKOUT to it) } ?: emptyMap()
 
     private fun fail(failed: MutableMap<Topic, String>, topics: Set<Topic>, e: Exception) {
@@ -143,7 +159,8 @@ class SyncRunner(
         if (e is SecurityException) {
             return "Health Connect: ${e.message ?: "no permission"}"
         }
-        return "Health Connect: ${e.javaClass.simpleName}: ${e.message ?: ""}".trimEnd(' ', ':')
+        // Storing what was read encrypts it: that can fail too.
+        return keystoreError(e) ?: "Health Connect: ${e.javaClass.simpleName}: ${e.message ?: ""}".trimEnd(' ', ':')
     }
 
     companion object {

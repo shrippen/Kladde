@@ -974,8 +974,8 @@
     </message>
     <message>
         <location filename="../qml/MoreView.qml" line="219"/>
-        <source>Where two apps saw the same night or training, the upper one&apos;s goes to HealthLog. Applies to nights and trainings that begin from now on; those before keep the order they were sent by.</source>
-        <translation>Sahen zwei Apps dieselbe Nacht oder dasselbe Training, geht das der oberen an HealthLog. Gilt für Nächte und Trainings, die ab jetzt beginnen; frühere behalten die Reihenfolge, mit der sie gesendet wurden.</translation>
+        <source>Where two apps wrote the same night, training or reading, the upper one&apos;s goes to HealthLog. Applies to what begins from now on; what was before keeps the order it was sent by.</source>
+        <translation>Haben zwei Apps dieselbe Nacht, dasselbe Training oder denselben Wert geschrieben, geht der Eintrag der oberen an HealthLog. Gilt für alles, was ab jetzt beginnt; Früheres behält die Reihenfolge, in der es gesendet wurde.</translation>
     </message>
     <message>
         <location filename="../qml/MoreView.qml" line="224"/>
@@ -988,52 +988,57 @@
         <translation>Training</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="239"/>
+        <location filename="../qml/MoreView.qml" line="238"/>
+        <source>Weight and other single readings</source>
+        <translation>Gewicht und andere Einzelwerte</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="246"/>
         <source>Modules</source>
         <translation>Module</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="245"/>
+        <location filename="../qml/MoreView.qml" line="252"/>
         <source>What you switch off disappears here and in HealthLog, on every device. Your values stay.</source>
         <translation>Was du ausschaltest, verschwindet hier und in HealthLog, auf jedem Gerät. Deine Werte bleiben.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="272"/>
+        <location filename="../qml/MoreView.qml" line="279"/>
         <source>Account</source>
         <translation>Konto</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="278"/>
+        <location filename="../qml/MoreView.qml" line="285"/>
         <source>%1 · HealthLog %2</source>
         <translation>%1 · HealthLog %2</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="288"/>
+        <location filename="../qml/MoreView.qml" line="295"/>
         <source>Sign out</source>
         <translation>Abmelden</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="308"/>
+        <location filename="../qml/MoreView.qml" line="315"/>
         <source>Sign out?</source>
         <translation>Abmelden?</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="310"/>
+        <location filename="../qml/MoreView.qml" line="317"/>
         <source>Sign out and delete</source>
         <translation>Abmelden und löschen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="317"/>
+        <location filename="../qml/MoreView.qml" line="324"/>
         <source>Entries that are not in HealthLog yet may lie here, but cannot be read right now. Signing out deletes them from this device.</source>
         <translation>Hier liegen vielleicht Einträge, die noch nicht in HealthLog sind, sich aber gerade nicht lesen lassen. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="319"/>
+        <location filename="../qml/MoreView.qml" line="326"/>
         <source>An entry is not in HealthLog yet. Signing out deletes it from this device.</source>
         <translation>Ein Eintrag ist noch nicht in HealthLog. Beim Abmelden wird er von diesem Gerät gelöscht.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="320"/>
+        <location filename="../qml/MoreView.qml" line="327"/>
         <source>%1 entries are not in HealthLog yet. Signing out deletes them from this device.</source>
         <translation>%1 Einträge sind noch nicht in HealthLog. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
     </message>

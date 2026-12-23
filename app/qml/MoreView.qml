@@ -208,15 +208,15 @@ QQC2.ScrollView {
 
             KanteHeading {
                 level: 4
-                visible: sleepOrder.visible || workoutOrder.visible
+                visible: sleepOrder.visible || workoutOrder.visible || readingOrder.visible
                 text: qsTr("App order")
             }
             QQC2.Label {
                 Layout.fillWidth: true
-                visible: sleepOrder.visible || workoutOrder.visible
+                visible: sleepOrder.visible || workoutOrder.visible || readingOrder.visible
                 wrapMode: Text.Wrap
                 color: KanteStyle.mutedTextColor
-                text: qsTr("Where two apps saw the same night or training, the upper one's goes to HealthLog. Applies to nights and trainings that begin from now on; those before keep the order they were sent by.")
+                text: qsTr("Where two apps wrote the same night, training or reading, the upper one's goes to HealthLog. Applies to what begins from now on; what was before keeps the order it was sent by.")
             }
             AppOrder {
                 id: sleepOrder
@@ -231,6 +231,13 @@ QQC2.ScrollView {
                 title: qsTr("Trainings")
                 apps: sync.workoutApps
                 kind: SyncBridge.Workouts
+            }
+            AppOrder {
+                id: readingOrder
+                Layout.fillWidth: true
+                title: qsTr("Weight and other single readings")
+                apps: sync.readingApps
+                kind: SyncBridge.Readings
             }
         }
 

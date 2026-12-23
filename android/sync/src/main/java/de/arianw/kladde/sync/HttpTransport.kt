@@ -12,35 +12,38 @@ class HealthLogHttp(server: String, private val deviceId: String) : TokenVault.R
 
     private val base = server.trimEnd('/')
 
-    /** POST to the target's batch endpoint with the session's access token. */
+    /** To the target's batch endpoint with the session's access token. */
     fun postBatch(access: String, target: Target, body: String, key: String): Response =
-        post(target.path, body, mapOf("Authorization" to "Bearer $access", "Idempotency-Key" to key))
+        send(target.method, target.path, body, mapOf("Authorization" to "Bearer $access", "Idempotency-Key" to key))
 
     override fun refresh(refreshToken: String): Response =
         try {
-            post(REFRESH_PATH, org.json.JSONObject().put("refreshToken", refreshToken).toString(), emptyMap())
+            send("POST", REFRESH_PATH, org.json.JSONObject().put("refreshToken", refreshToken).toString(), emptyMap())
         } catch (e: IOException) {
             Response(0, e.message ?: "")
         }
 
-    private fun post(path: String, body: String, headers: Map<String, String>): Response {
+    /** Public: no session needed. */
+    fun version(): Response = send("GET", VERSION_PATH, null, emptyMap())
+
+    private fun send(method: String, path: String, body: String?, headers: Map<String, String>): Response {
         val url = URL(base + path)
         if (url.protocol != "https") {
             throw IOException("not https: $base")
         }
         val c = url.openConnection() as HttpURLConnection
         try {
-            c.requestMethod = "POST"
+            c.requestMethod = method
             c.connectTimeout = TIMEOUT_MS
             c.readTimeout = TIMEOUT_MS
-            c.doOutput = true
+            c.doOutput = body != null
             c.setRequestProperty("Content-Type", "application/json")
             c.setRequestProperty("Accept", "application/json")
             c.setRequestProperty("X-Client-Type", "native")
             c.setRequestProperty("User-Agent", USER_AGENT)
             c.setRequestProperty("X-Device-Id", deviceId)
             headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
-            c.outputStream.use { it.write(body.toByteArray()) }
+            body?.let { text -> c.outputStream.use { it.write(text.toByteArray()) } }
 
             val status = c.responseCode
             val stream = if (status >= 400) c.errorStream else c.inputStream
@@ -53,6 +56,7 @@ class HealthLogHttp(server: String, private val deviceId: String) : TokenVault.R
 
     private companion object {
         const val REFRESH_PATH = "/api/auth/refresh"
+        const val VERSION_PATH = "/api/version"
         const val TIMEOUT_MS = 30_000
         // Never "Mozilla/…": HealthLog takes that for a browser and refuses its refresh.
         const val USER_AGENT = "Kladde"
@@ -66,7 +70,10 @@ class HealthLogHttp(server: String, private val deviceId: String) : TokenVault.R
 class SessionTransport(
     private val access: (stale: String?) -> TokenVault.Answer,
     private val send: (access: String, target: Target, body: String, key: String) -> Response,
+    private val askVersion: () -> Response,
 ) : Transport {
+
+    override fun version(): Response = askVersion()
 
     override fun postBatch(target: Target, body: String, key: String): Response {
         var stale: String? = null

@@ -7,11 +7,19 @@ import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-/** One background or manual sync (LF-13). Retries come from the queue's own backoff. */
+/**
+ * One background or manual sync (LF-13). Retries come from the queue's own backoff. The
+ * periodic and the manual one are separate jobs: the second waits for the first, or one could
+ * store a cursor the other has just reset.
+ */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = oneAtATime.withLock { sync() }
+
+    private suspend fun sync(): Result {
         val credentials = Credentials(applicationContext)
         if (!credentials.complete()) {
             return Result.success()
@@ -21,7 +29,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val vault = KladdeSync.vault(applicationContext)
         // Only this session's token: after a sign-out and in, the rest of this run is refused.
         val session = vault.session()
-        val transport = SessionTransport({ stale -> vault.current(stale, session = session) }, http::postBatch)
+        val transport = SessionTransport({ stale -> vault.current(stale, session = session) }, http::postBatch, http::version)
         if (HealthConnectClient.getSdkStatus(applicationContext) != HealthConnectClient.SDK_AVAILABLE) {
             return Result.success()
         }
@@ -40,23 +48,31 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val sleep = SleepSource(client, order.of(Ranked.SLEEP)).takeIf { HealthPermission.getReadPermission(SleepSessionRecord::class) in granted }
         val source = DayTotalSource(client, (DayTotalSource.TYPES + DayTotalSource.OPTIONAL_TYPES).filter { HealthPermission.getReadPermission(it) in granted }.toSet())
         val allowed = ReadingSource.TYPES.filter { HealthPermission.getReadPermission(it) in granted }.toSet()
-        val readings = ReadingSource(client, allowed).takeIf { allowed.isNotEmpty() }
+        val readings = ReadingSource(client, allowed, order.of(Ranked.READINGS)).takeIf { allowed.isNotEmpty() }
 
         store.use {
+            if (inputData.getString(KEY_REACH) == Reach.WINDOW.name) {
+                it.resetCursor()
+            }
             SyncRunner(it, transport).run({ cursor, zone, now ->
                 source.read(cursor, zone, backfill(), it::daysOf, now)
             }, trigger, readings = readings?.let { r ->
-                SyncRunner.ReadingReader { cursor, zone, now -> r.read(cursor, zone, backfill(), now) }
+                SyncRunner.ReadingReader { cursor, zone, now -> r.read(cursor, zone, backfill(), now, it::sentOf) }
             }, sleep = sleep?.let { s ->
-                SyncRunner.SleepReader { cursor, since, zone, now -> s.read(cursor, since, zone, backfill(), now) }
+                SyncRunner.SleepReader { cursor, since, zone, now -> s.read(cursor, since, zone, backfill(), now, it::daysOf) }
             }, workouts = workouts?.let { w ->
-                SyncRunner.WorkoutReader { cursor, since, zone, now -> w.read(cursor, since, zone, backfill(), now) }
+                SyncRunner.WorkoutReader { cursor, since, zone, now -> w.read(cursor, since, zone, backfill(), now, it::daysOf) }
             })
         }
         return Result.success()
     }
 
+    /** How far a run reads: what changed since the last one, or the whole backfill window. */
+    enum class Reach { CHANGES, WINDOW }
+
     companion object {
         const val KEY_TRIGGER = "trigger"
+        const val KEY_REACH = "reach"
+        private val oneAtATime = Mutex()
     }
 }

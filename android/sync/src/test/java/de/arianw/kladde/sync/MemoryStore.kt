@@ -14,6 +14,7 @@ class MemoryStore : QueueStore {
     private val cursors = mutableMapOf<Stream, String>()
     private val reads = mutableMapOf<Stream, Instant>()
     private val days = mutableMapOf<String, Set<LocalDate>>()
+    private val sent = mutableMapOf<String, List<Sent>>()
     private val seen = mutableMapOf<Kind, Instant>()
     private var status = SyncStatus()
     private var again = false
@@ -22,11 +23,13 @@ class MemoryStore : QueueStore {
 
     fun batch(key: String): Batch? = rows[key]?.batch
 
-    override fun enqueue(batches: List<Batch>, cursor: String?, recordDays: Map<String, Set<LocalDate>>, seen: Map<Kind, Instant>) {
+    override fun enqueue(batches: List<Batch>, cursor: String?, recordDays: Map<String, Set<LocalDate>>, seen: Map<Kind, Instant>,
+        sent: Map<String, List<Sent>>) {
         for (b in batches) {
             rows.putIfAbsent(b.key, Row(b, order++))
         }
         days.putAll(recordDays)
+        this.sent.putAll(sent)
         for ((k, t) in seen) {
             this.seen[k] = maxOf(this.seen[k] ?: t, t)
         }
@@ -35,8 +38,9 @@ class MemoryStore : QueueStore {
         }
     }
 
-    override fun enqueue(stream: Stream, batches: List<Batch>, cursor: String, readAt: Instant, seen: Map<Kind, Instant>) {
-        enqueue(batches, null, emptyMap(), seen)
+    override fun enqueue(stream: Stream, batches: List<Batch>, cursor: String, readAt: Instant, seen: Map<Kind, Instant>,
+        recordDays: Map<String, Set<LocalDate>>, sent: Map<String, List<Sent>>) {
+        enqueue(batches, null, recordDays, seen, sent)
         cursors[stream] = cursor
         reads[stream] = readAt
     }
@@ -77,10 +81,13 @@ class MemoryStore : QueueStore {
             return
         }
         again = false
-        cursor = null
-        cursors.clear()
-        reads.clear()
+        cursor = cursor?.let(Cursor::again)
+        cursors.replaceAll { _, c -> Cursor.again(c) }
     }
+
+    override fun sentOf(record: String): List<Sent> = sent[record].orEmpty()
+
+    override fun fingerprint(text: String): String = "%08x".format(text.hashCode())
 
     override fun daysOf(recordId: String): Set<LocalDate> = days[recordId].orEmpty()
 
