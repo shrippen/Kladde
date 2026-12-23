@@ -17,13 +17,20 @@ ColumnLayout {
     spacing: 0
 
     Component.onCompleted: dashboard.reload()
-    onVisibleChanged: if (!visible) back()
-
-    // Closes a dose's form, or ends arranging and saves; false: neither was on.
-    function back() {
-        if (due.choice.close()) {
-            return true
+    onArrangingChanged: if (arranging) due.choice.close()
+    onVisibleChanged: {
+        if (!visible) {
+            due.choice.close()
+            settle()
         }
+    }
+
+    // Closes a dose's form, or ends arranging; false: neither was on.
+    function back() {
+        return due.choice.close() || settle()
+    }
+    // Ends arranging and saves; false: that was not on.
+    function settle() {
         const was = grid.picking
         grid.picking = false
         if (was) {
@@ -233,6 +240,6 @@ ColumnLayout {
         visible: view.arranging
         text: qsTr("Done")
         emphasis: KanteButton.Emphasis.Primary
-        onClicked: view.back()
+        onClicked: view.settle()
     }
 }

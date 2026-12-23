@@ -197,6 +197,30 @@ private Q_SLOTS:
         QVERIFY(!firstBelow(due, "DoseForm"));
     }
 
+    // Done and leaving the page save what is arranged, also with a dose's form open.
+    void anOpenFormDoesNotKeepArranging()
+    {
+        HomePage home({QJsonObject{{QStringLiteral("id"), QStringLiteral("steps")}, {QStringLiteral("tileVisible"), true}}});
+        QVERIFY(home.view);
+        QTRY_COMPARE(home.doses.size(), 3);
+        QQuickItem *bento = firstBelow(home.view.get(), "KanteBento_");
+        QVERIFY(bento);
+        QObject *choice = firstBelow(home.view.get(), "DueList")->property("choice").value<QObject *>();
+        QVERIFY(choice);
+        const auto open = [choice] { QMetaObject::invokeMethod(choice, "toggle", Q_ARG(QVariant, QStringLiteral("a"))); };
+
+        open();
+        bento->setProperty("picking", true);
+        QCOMPARE(choice->property("key").toString(), QString());
+
+        open();
+        home.arrangement.hide(QStringLiteral("steps"));
+        QVERIFY(home.sent.isEmpty());
+        home.view->setVisible(false);
+        QVERIFY(!bento->property("picking").toBool());
+        QTRY_VERIFY(!home.sent.isEmpty());
+    }
+
     // Due, though the daily plan is empty: Home does not keep quiet about it.
     void homeNamesADoseOutsideThePlan()
     {
