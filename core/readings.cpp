@@ -210,9 +210,16 @@ QList<OutboxCall> removeCalls(const Reading &reading)
     return {{OutboxCall::Verb::Delete, base(reading.kind) + QLatin1Char('/') + reading.id(), {}}};
 }
 
-QList<OutboxCall> restoreCalls(EntryKind kind, const QString &id)
+QList<OutboxCall> restoreCalls(const Reading &reading)
 {
-    return {{OutboxCall::Verb::Post, base(kind) + QStringLiteral("/restore"), QJsonObject{{QStringLiteral("ids"), QJsonArray{id}}}}};
+    QJsonArray ids;
+    const QList<StoredField> fields = storedFields(reading.kind);
+    for (const StoredField &f : fields) {
+        if (reading.ids.contains(f.field)) {
+            ids << reading.ids.value(f.field);
+        }
+    }
+    return {{OutboxCall::Verb::Post, base(reading.kind) + QStringLiteral("/restore"), QJsonObject{{QStringLiteral("ids"), ids}}}};
 }
 
 } // namespace kladde

@@ -142,6 +142,29 @@ private Q_SLOTS:
         QVERIFY(!handled.toBool());
     }
 
+    // Another kind chosen beside an open form (a wide window), and a glucose without a context.
+    void theFormGoesWithItsKind()
+    {
+        LogPage log;
+        const std::unique_ptr<QQuickItem> list(made(log.engine, "EntriesPage.qml"));
+        QVERIFY(list);
+        log.entries.open(kladde::EntryKind::Glucose);
+        QTRY_VERIFY(log.modulesAnswer);
+        log.modulesAnswer(answered({{QStringLiteral("measurements"), QJsonArray{QJsonObject{
+            {QStringLiteral("id"), QStringLiteral("kladde-test-1")}, {QStringLiteral("value"), 95},
+            {QStringLiteral("measuredAt"), QStringLiteral("2001-03-05T06:30:00.000Z")}, {QStringLiteral("source"), QStringLiteral("MANUAL")}}}}}));
+        QMetaObject::invokeMethod(list.get(), "edit", Q_ARG(QVariant, log.entries.rows().value(0)));
+        QQuickItem *form = firstBelow(list.get(), "EntryForm");
+        const QVariantMap entered = QQmlProperty::read(form, QStringLiteral("entered")).value<QVariantMap>();
+        QVERIFY(!entered.contains(QStringLiteral("context")));
+        QVERIFY(form->property("complete").toBool());
+
+        log.entries.open(kladde::EntryKind::Weight);
+        QVariant handled;
+        QMetaObject::invokeMethod(list.get(), "back", Q_RETURN_ARG(QVariant, handled));
+        QVERIFY(!handled.toBool());
+    }
+
     void theLogKeepsWhatIsTyped()
     {
         LogPage log;

@@ -192,6 +192,85 @@ private Q_SLOTS:
         QVERIFY(f.entries.error().isEmpty());
     }
 
+    // What was sent asks again for all that is on screen, not for the first page alone.
+    void olderOnesStayAfterAChange()
+    {
+        Fixture f;
+        f.signIn();
+        f.name(QStringLiteral("weber"));
+        f.entries.open(EntryKind::Weight);
+        QJsonArray first;
+        for (int i = 0; i < 50; ++i) {
+            first << row(QStringLiteral("a%1").arg(i), 70, Morning);
+        }
+        f.next("GET", Weights).done(list(first, 51));
+        f.entries.loadMore();
+        f.next("GET", Weights).done(list({row(QStringLiteral("b"), 73, Earlier)}, 51));
+        f.entries.change(QStringLiteral("a0"), {{QStringLiteral("value"), 71}}, QDateTime::fromString(Morning, Qt::ISODateWithMs), {});
+        f.next("PUT", QStringLiteral("/api/measurements/a0")).done(answer({}));
+        const Call again = f.next("GET", Weights);
+        QVERIFY2(again.path.contains(QLatin1String("limit=51&")), qPrintable(again.path));
+        first << row(QStringLiteral("b"), 73, Earlier);
+        again.done(list(first, 51));
+        QCOMPARE(shown(f).size(), 51);
+        f.entries.remove(QStringLiteral("b"));
+        QCOMPARE(f.outbox.items().size(), 1);
+
+        // Gone meanwhile: said, not swallowed.
+        f.entries.remove(QStringLiteral("nobody"));
+        QVERIFY(!f.entries.error().isEmpty());
+    }
+
+    // Deleted twice (the first answer got lost), HealthLog keeps its rows apart: all are named.
+    void aBloodPressureComesBackWhole()
+    {
+        const auto readings = kladde::parseReadings(EntryKind::BloodPressure, {
+            {QStringLiteral("systolic"), {row(QStringLiteral("s"), 128, Morning)}}, {QStringLiteral("diastolic"), {row(QStringLiteral("d"), 82, Morning)}},
+            {QStringLiteral("pulse"), {row(QStringLiteral("p"), 64, Morning)}}});
+        QCOMPARE(kladde::restoreCalls(readings[0]).value(0).body.toObject(),
+                 (QJsonObject{{QStringLiteral("ids"), QJsonArray{QStringLiteral("s"), QStringLiteral("d"), QStringLiteral("p")}}}));
+    }
+
+    // HealthLog keeps glucose without a context apart: a note does not give it one.
+    void aNoteGivesNoContext()
+    {
+        Fixture f;
+        f.signIn();
+        f.name(QStringLiteral("weber"));
+        f.entries.open(EntryKind::Glucose);
+        f.next("GET", QStringLiteral("/api/measurements?type=BLOOD_GLUCOSE&")).done(list({row(QStringLiteral("g"), 95, Morning, QStringLiteral("APPLE_HEALTH"))}));
+        f.entries.change(QStringLiteral("g"), {{QStringLiteral("value"), QStringLiteral("95")}}, QDateTime::fromString(Morning, Qt::ISODateWithMs), QStringLiteral("x"));
+        QCOMPARE(bodyOf(f.next("PUT", QStringLiteral("/api/measurements/g"))), (QJsonObject{{QStringLiteral("notes"), QStringLiteral("x")}}));
+    }
+
+    // Changed, then deleted: neither home nor the day means of a long history keep it.
+    void whatIsDeletedWaitsNowhere()
+    {
+        Fixture f;
+        const QDateTime at = QDateTime::currentDateTimeUtc();
+        const QString today = at.toString(Qt::ISODateWithMs);
+        f.signIn();
+        f.history.setDays(182);
+        f.history.setKind(QStringLiteral("pulse"));
+        const QJsonArray means{QJsonObject{{QStringLiteral("at"), at.addSecs(-60).toString(Qt::ISODateWithMs)}, {QStringLiteral("value"), 64}}};
+        Call series = f.next("GET", QStringLiteral("/api/measurements/series"));
+        while (!series.path.contains(QLatin1String("pulse")) || !series.path.contains(QLatin1String("182"))) {
+            series = f.next("GET", QStringLiteral("/api/measurements/series"));
+        }
+        series.done(answer({{QStringLiteral("points"), means}}));
+        f.dashboard.reload();
+        f.next("GET", QStringLiteral("/api/dashboard/summary")).done(answer({{QStringLiteral("metrics"), QJsonArray{}}}));
+        f.entries.open(EntryKind::Pulse);
+        f.next("GET", QStringLiteral("/api/measurements?type=PULSE&")).done(list({row(QStringLiteral("p"), 64, today)}));
+
+        f.entries.change(QStringLiteral("p"), {{QStringLiteral("value"), 70}}, at, {});
+        QCOMPARE(f.history.series().value(0).toList(), QVariantList({64.0}));
+        QCOMPARE(f.history.waiting(), 1);
+        QCOMPARE(f.tiles(), QStringList{QStringLiteral("pulse")});
+        f.entries.remove(QStringLiteral("p"));
+        QVERIFY(f.tiles().isEmpty());
+    }
+
     // The first page with all three parts of the blood pressure, and a change of two of them
     // that waits, are there in the next start.
     void withoutAConnectionTheLastPageIsThere()

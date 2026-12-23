@@ -11,6 +11,23 @@
 
 #include <algorithm>
 
+namespace {
+
+// The point a change or deletion replaces: over a long time HealthLog gives the mean of each
+// day, which stays until its next answer.
+enum class Old { None, Taken, InMean };
+
+Old takeOld(QList<kladde::SeriesPoint> &points, const Entered &e, const QDateTime &from)
+{
+    if (e.what == Entered::What::New || e.was < from) {
+        return Old::None;
+    }
+    const auto same = [&e](const kladde::SeriesPoint &p) { return p.at == e.was; };
+    return points.removeIf(same) > 0 ? Old::Taken : Old::InMean;
+}
+
+} // namespace
+
 History::History(kladde::Session *session, kladde::Cache *cache, const Modules *modules, const kladde::Outbox *outbox, QObject *parent)
     : QObject(parent)
     , m_cache(cache)
@@ -149,16 +166,16 @@ History::Line History::line() const
             if (metric.kind != m_kind || e.what == Entered::What::Restoration) {
                 continue;
             }
-            // Changed or deleted: the point it was goes.
-            if (e.what != Entered::What::New && out.points.removeIf([&e](const kladde::SeriesPoint &p) { return p.at == e.was; }) > 0) {
-                changed.insert(e.was);
-            }
+            const Old old = takeOld(out.points, e, from);
             const double value = kladde::inUnit(m_kind, metric.value, m_answer.unit);
             // Its yes got lost: it waits and is in the answer all the same.
             const bool known = std::any_of(out.points.begin(), out.points.end(), [&](const kladde::SeriesPoint &p) {
                 return p.at == e.at && p.value == value;
             });
-            if (e.what == Entered::What::Deletion || e.at < from || known) {
+            if (old == Old::Taken || (old == Old::InMean && !known)) {
+                changed.insert(e.was);
+            }
+            if (e.what == Entered::What::Deletion || old == Old::InMean || e.at < from || known) {
                 continue;
             }
             kladde::SeriesPoint p;

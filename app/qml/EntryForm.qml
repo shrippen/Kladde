@@ -19,6 +19,8 @@ ColumnLayout {
     readonly property int usualMood: 3
     property int mood: usualMood
     readonly property int usualContext: EntryKind.Random
+    // HealthLog has glucose without one: it stays so until one is chosen.
+    readonly property int noContext: -1
     property int context: usualContext
     property alias note: noteField.text
     // A blood pressure HealthLog has without a pulse gets none here: it is a row of its own.
@@ -28,8 +30,9 @@ ColumnLayout {
     property bool timeTouched: false
 
     readonly property var entered: kind === EntryKind.Mood ? { value: mood }
-        : kind === EntryKind.Glucose ? Object.assign({}, values, { context: context }) : values
+        : kind === EntryKind.Glucose && context !== noContext ? Object.assign({}, values, { context: context }) : values
     readonly property var invalid: entry.invalidFields(kind, entered)
+        .filter(field => field !== "context" || context !== noContext)
     readonly property bool complete: (valuesLocked || invalid.length === 0) && dateField.date !== null
 
     spacing: Kirigami.Units.largeSpacing
@@ -37,6 +40,7 @@ ColumnLayout {
     function fresh() {
         withPulse = true
         show({}, new Date(), "")
+        context = usualContext
     }
     // `fields` as Entries.rows gives them.
     function load(fields, at, text) {
@@ -51,7 +55,7 @@ ColumnLayout {
         values = fields
         noteField.text = text
         mood = kind === EntryKind.Mood && fields.value ? Number(fields.value) : usualMood
-        context = fields.context !== undefined ? Number(fields.context) : usualContext
+        context = fields.context !== undefined ? Number(fields.context) : noContext
         touched = false
         timeTouched = false
     }
@@ -140,6 +144,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 model: form.words.contexts.map(c => c.text)
                 currentIndex: form.words.contexts.findIndex(c => c.value === form.context)
+                displayText: currentIndex < 0 ? qsTr("Not given") : currentText
                 Accessible.name: qsTr("Measured")
                 onActivated: index => {
                     form.context = form.words.contexts[index].value

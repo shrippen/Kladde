@@ -16,6 +16,12 @@ Kirigami.Page {
     // The row whose form is open.
     property var edited: null
 
+    // Another kind chosen beside this page (a wide window): its form goes.
+    Connections {
+        target: entries
+        function onKindChanged() { page.edited = null }
+    }
+
     // Android's Back key: the form first; false: the list is what is shown.
     function back() {
         const was = edited !== null
@@ -130,6 +136,12 @@ Kirigami.Page {
                 text: editor.valuesLocked ? qsTr("Source: %1. HealthLog keeps its value; time and note can be changed.").arg(page.edited.source)
                     : page.edited ? qsTr("Source: %1").arg(page.edited.source) : ""
             }
+            Kirigami.InlineMessage {
+                Layout.fillWidth: true
+                type: Kirigami.MessageType.Error
+                visible: entries.error.length > 0
+                text: entries.error
+            }
             EntryForm {
                 id: editor
                 Layout.fillWidth: true
@@ -141,16 +153,19 @@ Kirigami.Page {
                 emphasis: KanteButton.Emphasis.Primary
                 enabled: editor.complete && editor.touched
                 onClicked: {
-                    entries.change(page.edited.id, editor.entered, editor.timeTouched ? editor.when() : page.edited.at, editor.note)
-                    page.back()
+                    // Not taken: the form stays, with what was typed.
+                    if (entries.change(page.edited.id, editor.entered, editor.timeTouched ? editor.when() : page.edited.at, editor.note)) {
+                        page.back()
+                    }
                 }
             }
             KanteButton {
                 Layout.fillWidth: true
                 text: qsTr("Delete")
                 onClicked: {
-                    entries.remove(page.edited.id)
-                    page.back()
+                    if (entries.remove(page.edited.id)) {
+                        page.back()
+                    }
                 }
             }
         }

@@ -48,9 +48,9 @@ QList<Reading> parseReadings(EntryKind kind, const QHash<QString, QJsonArray> &r
 
 // What it takes to turn one into the other; empty when nothing differs.
 QList<OutboxCall> changeCalls(const Reading &before, const Reading &after);
-// HealthLog deletes the other rows of a blood pressure with its systolic one, and brings them
-// back with it.
+// HealthLog deletes the other rows of a blood pressure with its systolic one. It brings back
+// only those deleted at the same moment, and a deletion sent twice moves one of them: all are named.
 QList<OutboxCall> removeCalls(const Reading &reading);
-QList<OutboxCall> restoreCalls(EntryKind kind, const QString &id);
+QList<OutboxCall> restoreCalls(const Reading &reading);
 
 } // namespace kladde

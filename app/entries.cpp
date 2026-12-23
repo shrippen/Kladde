@@ -12,11 +12,11 @@ using kladde::Reading;
 
 namespace {
 
-constexpr int PageSize = 50;
 // HealthLog's most for one question over a time.
 constexpr int WindowLimit = 5000;
 
 const auto ValueField = QStringLiteral("value");
+const auto Context = QStringLiteral("context");
 
 QString mainField(EntryKind kind)
 {
@@ -101,6 +101,7 @@ void Entries::clear()
     m_keptAt = {};
     m_loading = false;
     m_error.clear();
+    m_gone = false;
     m_deleted.reset();
 }
 
@@ -131,7 +132,8 @@ void Entries::open(EntryKind kind)
 void Entries::reload()
 {
     if (m_isOpen) {
-        fetch(0);
+        // As many as are on screen.
+        fetch(0, std::clamp(m_loaded, PageSize, MostRows));
     }
 }
 
@@ -142,21 +144,21 @@ void Entries::loadMore()
     }
 }
 
-void Entries::fetch(int offset)
+void Entries::fetch(int offset, int limit)
 {
     m_loading = true;
     Q_EMIT changed();
-    const QString path = kladde::listPath(m_kind, mainField(m_kind), {PageSize, offset, {}, {}});
+    const QString path = kladde::listPath(m_kind, mainField(m_kind), {limit, offset, {}, {}});
     const auto done = [this, offset, request = ++m_request](const kladde::Cache::Answer &answer) {
         if (request == m_request) {
             take({offset, {}, 0, answer.asked, answer.keptAt}, answer);
         }
     };
     // Without a connection there is the first page alone.
-    if (offset == 0) {
+    if (offset == 0 && limit == PageSize) {
         m_cache->get(path, done);
     } else {
-        m_session->get(path, [done](const kladde::ApiReply &r) { done({r.trusted(), {}, 0}); });
+        m_session->get(path, [done, asked = kladde::Cache::moment()](const kladde::ApiReply &r) { done({r.trusted(), {}, asked}); });
     }
 }
 
@@ -231,6 +233,7 @@ void Entries::finish(const Page &page)
     if (!page.keptAt.isValid()) {
         m_loading = false;
         m_error.clear();
+        m_gone = false;
     }
     Q_EMIT changed();
 }
@@ -244,6 +247,9 @@ void Entries::fail(const kladde::ApiReply &reply)
 
 QString Entries::error() const
 {
+    if (m_gone) {
+        return tr("This entry is no longer in the list. Nothing was changed; open it again.");
+    }
     return m_error.isEmpty() || !m_keptAt.isValid() ? m_error : Errors::describeKept(m_error, m_keptAt);
 }
 
@@ -328,12 +334,29 @@ QString Entries::deleted() const
 
 // ── Doing ──
 
-void Entries::change(const QString &id, const QVariantMap &values, const QDateTime &at, const QString &note)
+bool Entries::isThere(const std::optional<Reading> &reading)
+{
+    m_gone = !reading;
+    if (m_gone) {
+        Q_EMIT changed();
+    }
+    return !m_gone;
+}
+
+bool Entries::change(const QString &id, const QVariantMap &values, const QDateTime &at, const QString &note)
 {
     const std::optional<Reading> before = find(id);
     const QHash<QString, double> typed = Entry::numbers(values);
-    if (!before || (before->valueIsOurs() && !kladde::validateEntry(m_kind, typed).isEmpty())) {
-        return;
+    if (!isThere(before)) {
+        return false;
+    }
+    QStringList invalid = kladde::validateEntry(m_kind, typed);
+    // Glucose HealthLog has without a context stays without.
+    if (!before->values.contains(Context) && !typed.contains(Context)) {
+        invalid.removeAll(Context);
+    }
+    if (before->valueIsOurs() && !invalid.isEmpty()) {
+        return false;
     }
     Reading after = *before;
     if (before->valueIsOurs()) {
@@ -344,14 +367,18 @@ void Entries::change(const QString &id, const QVariantMap &values, const QDateTi
     }
     after.note = note.trimmed();
     queue(Entered::What::Change, after, before->at, kladde::changeCalls(*before, after));
+    return true;
 }
 
-void Entries::remove(const QString &id)
+bool Entries::remove(const QString &id)
 {
-    if (const std::optional<Reading> reading = find(id)) {
-        m_deleted = reading;
-        queue(Entered::What::Deletion, *reading, reading->at, kladde::removeCalls(*reading));
+    const std::optional<Reading> reading = find(id);
+    if (!isThere(reading)) {
+        return false;
     }
+    m_deleted = reading;
+    queue(Entered::What::Deletion, *reading, reading->at, kladde::removeCalls(*reading));
+    return true;
 }
 
 void Entries::restore()
@@ -372,7 +399,7 @@ void Entries::restore()
             return;
         }
     }
-    queue(Entered::What::Restoration, reading, reading.at, kladde::restoreCalls(reading.kind, reading.id()));
+    queue(Entered::What::Restoration, reading, reading.at, kladde::restoreCalls(reading));
 }
 
 void Entries::queue(Entered::What what, const Reading &reading, const QDateTime &was, const QList<kladde::OutboxCall> &calls)
