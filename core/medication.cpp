@@ -18,6 +18,7 @@ const auto DoseText = QStringLiteral("dose");
 const auto Active = QStringLiteral("active");
 const auto StartsOn = QStringLiteral("startsOn");
 const auto EndsOn = QStringLiteral("endsOn");
+const auto Schedules = QStringLiteral("schedules");
 
 // "2001-03-05", or a moment on it.
 QDate day(const QJsonValue &v)
@@ -109,9 +110,11 @@ QList<Medication> parseMedications(const QJsonArray &data)
         m.lastDay = day(o.value(EndsOn));
         m.asNeeded = o.value(QLatin1String("asNeeded")).toBool();
         m.takesIntake = o.value(QLatin1String("intakeActionable")).toBool();
-        const QJsonArray schedules = o.value(QLatin1String("schedules")).toArray();
+        const QJsonArray schedules = o.value(Schedules).toArray();
         m.spaced = std::any_of(schedules.begin(), schedules.end(), [](const QJsonValue &s) { return s[QLatin1String("rollingIntervalDays")].isDouble(); });
         m.hasOwnDoses = std::any_of(schedules.begin(), schedules.end(), [](const QJsonValue &s) { return !s[DoseText].toString().isEmpty(); });
+        // A record keeps its plan, a single dose has its day alone.
+        m.plan = m.tracked && !m.once ? Plan::of(o) : std::nullopt;
         m.lastTakenAt = moment(o.value(QLatin1String("lastTakenAt")));
         m.nextDueAt = moment(o.value(QLatin1String("nextDueAt")));
         m.dosesLeft = whole(o.value(QLatin1String("stockDosesRemaining")));
@@ -140,12 +143,15 @@ MedicationChange MedicationChange::fromBody(const QString &medication, const QJs
     if (body.contains(EndsOn)) {
         out.lastDay = day(body.value(EndsOn));
     }
+    if (body.contains(Schedules)) {
+        out.plan = kladde::Plan::of(body);
+    }
     return out;
 }
 
 QJsonObject MedicationChange::body() const
 {
-    QJsonObject out;
+    QJsonObject out = plan ? plan->body() : QJsonObject();
     if (name) {
         out.insert(Name, *name);
     }
@@ -176,6 +182,9 @@ MedicationChange MedicationChange::against(const Medication &medication) const
     if (lastDay == medication.lastDay) {
         out.lastDay.reset();
     }
+    if (plan == medication.plan) {
+        out.plan.reset();
+    }
     return out;
 }
 
@@ -186,6 +195,9 @@ MedicationChange::Fault MedicationChange::fault(const Medication &medication) co
     }
     if (dose && dose->isEmpty()) {
         return Fault::DoseMissing;
+    }
+    if (plan && plan->fault() != kladde::Plan::Fault::None) {
+        return Fault::Plan;
     }
     if (lastDay && lastDay->isValid() && medication.firstDay.isValid() && *lastDay < medication.firstDay) {
         return Fault::EndsBeforeStart;
@@ -198,6 +210,22 @@ OutboxCall changeMedicationCall(const MedicationChange &change)
     return {OutboxCall::Verb::Put, QStringLiteral("/api/medications/%1").arg(change.medication), change.body()};
 }
 
+static void apply(const MedicationChange &c, Medication &m, const QDate &today)
+{
+    m.name = c.name.value_or(m.name);
+    m.dose = c.dose.value_or(m.dose);
+    m.paused = c.run ? *c.run == MedicationChange::Run::Paused : m.paused;
+    // For the paused one HealthLog said no.
+    m.takesIntake = c.run == MedicationChange::Run::Resumed ? m.tracked && (!m.firstDay.isValid() || m.firstDay <= today) : m.takesIntake;
+    m.lastDay = c.lastDay.value_or(m.lastDay);
+    if (c.plan) {
+        m.plan = c.plan;
+        m.asNeeded = c.plan->rhythm == Rhythm::AsNeeded;
+        m.spaced = c.plan->rhythm == Rhythm::Spaced;
+        m.nextDueAt = {}; // only HealthLog knows it now
+    }
+}
+
 QList<Medication> withChanges(QList<Medication> list, const QList<MedicationChange> &changes, const QDate &today)
 {
     for (Medication &m : list) {
@@ -205,12 +233,7 @@ QList<Medication> withChanges(QList<Medication> list, const QList<MedicationChan
             if (c.medication != m.id) {
                 continue;
             }
-            m.name = c.name.value_or(m.name);
-            m.dose = c.dose.value_or(m.dose);
-            m.paused = c.run ? *c.run == MedicationChange::Run::Paused : m.paused;
-            // For the paused one HealthLog said no.
-            m.takesIntake = c.run == MedicationChange::Run::Resumed ? m.tracked && (!m.firstDay.isValid() || m.firstDay <= today) : m.takesIntake;
-            m.lastDay = c.lastDay.value_or(m.lastDay);
+            apply(c, m, today);
         }
         m.ended = m.ended || (m.lastDay.isValid() && m.lastDay < today);
         m.paused = m.paused && !m.ended;

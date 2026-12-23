@@ -39,7 +39,7 @@ class Medications : public QObject
     Q_PROPERTY(QStringList outside READ outside NOTIFY changed)
     // id, name, amount, active, paused, ended (its course is over), once (a single dose), lastDay
     // (undefined: no end), ownDoses (a time of its plan has its own), until (the same as text), waits (a change is not in HealthLog yet), asNeeded, takable (a dose as needed can be recorded), next,
-    // last, week, month (percent, -1: none), days, doses (left, -1: not counted), low.
+    // last, plan (rhythm, days …, as add() takes it; undefined: only HealthLog can change it), since (its first day as text), week, month (percent, -1: none), days, doses (left, -1: not counted), low.
     Q_PROPERTY(QVariantList list READ list NOTIFY changed)
     // The names of the new ones that are not in `list` yet.
     Q_PROPERTY(QStringList added READ added NOTIFY changed)
@@ -70,7 +70,8 @@ public:
     Q_INVOKABLE QString takenAs(const QString &id, const QString &slot, int hour, int minute) const;
     Q_INVOKABLE void skip(const QString &id, const QString &slot);
 
-    // What a form holds of it: name, amount, lastDay (null: no end); what is missing stays as it is.
+    // What a form holds of it: name, amount, lastDay (null: no end), plan and planWas (as in
+    // `list`, now and when the form was opened); what is missing stays as it is.
     // False: not like this (editFault). Nothing changed is fine, and sends nothing.
     Q_INVOKABLE bool edit(const QString &id, const QVariantMap &edits);
     // Why not, for the reader; empty: nothing is wrong.
@@ -98,7 +99,11 @@ private:
     void record(const std::optional<kladde::Intake> &intake);
     void change(const kladde::MedicationChange &wanted);
     static kladde::NewMedication newOf(const QVariantMap &entered);
-    static kladde::MedicationChange wanted(const QString &id, const QVariantMap &edits);
+    kladde::MedicationChange wanted(const QString &id, const QVariantMap &edits) const;
+    // Why it cannot have this plan now; empty: it can.
+    QString replanFault(const kladde::Medication &medication, const QVariantMap &edits) const;
+    // When the user gave it another plan; invalid: its doses are HealthLog's.
+    QDateTime replannedAt(const QString &id) const;
     // m_list anew, from the answer and what the user changed; settle() tells the page too.
     void applyChanges();
     void settle();

@@ -54,12 +54,15 @@ class TestMedications : public QObject
     {
         medication.insert(QStringLiteral("id"), QStringLiteral("a"));
         medication.insert(QStringLiteral("name"), QStringLiteral("Weekly"));
-        const QJsonObject dose{{QStringLiteral("slotInstant"), kladde::utc(slot)}, {QStringLiteral("state"), slot > m_dose ? QStringLiteral("upcoming") : QStringLiteral("overdue")}};
+        const QJsonObject dose{{QStringLiteral("slotInstant"), kladde::utc(slot)}, {QStringLiteral("state"), slot > m_dose ? QStringLiteral("upcoming") : QStringLiteral("overdue")},
+                               {QStringLiteral("dueAt"), kladde::utc(slot.addSecs(-3600))}};
         f.next("GET", m_slots).done(answer({{QStringLiteral("from"), kladde::utc(m_dose.addDays(-2))}, {QStringLiteral("to"), kladde::utc(m_dose.addDays(8))},
             {QStringLiteral("medications"), QJsonArray{QJsonObject{{QStringLiteral("medicationId"), QStringLiteral("a")}, {QStringLiteral("slots"), QJsonArray{dose}}}}}}));
         f.next("GET", m_list).done(list({medication}));
         f.next("GET", m_compliance).done(list({}));
     }
+    const QJsonObject m_daily{{QStringLiteral("schedules"), QJsonArray{QJsonObject{{QStringLiteral("rrule"), QStringLiteral("FREQ=DAILY")},
+                                                                                   {QStringLiteral("timesOfDay"), QJsonArray{QStringLiteral("08:00")}}}}}};
     static QString nextOf(const Fixture &f) { return f.medications.list().value(0).toMap().value(QStringLiteral("next")).toString(); }
 
 private Q_SLOTS:
@@ -414,6 +417,135 @@ private Q_SLOTS:
         loadOne(f, {{QStringLiteral("active"), false}, {QStringLiteral("asNeeded"), true}, {QStringLiteral("intakeActionable"), false}, {QStringLiteral("trackIntake"), tracked}}, m_dose);
         f.medications.resume(QStringLiteral("a"));
         QCOMPARE(f.medications.list().value(0).toMap().value(QStringLiteral("takable")).toBool(), tracked);
+    }
+
+    // LF-54: another plan. From then on its doses are not known until HealthLog has worked them out.
+    void anotherPlanTakesItsDosesAway()
+    {
+        Fixture f;
+        QDateTime now = m_dose.addSecs(-3600);
+        f.medications.setClock([&now] { return now; });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        const QJsonObject schedule{{QStringLiteral("windowStart"), QStringLiteral("08:00")}, {QStringLiteral("windowEnd"), QStringLiteral("09:00")},
+                                   {QStringLiteral("timesOfDay"), QJsonArray{QStringLiteral("08:00")}}, {QStringLiteral("rrule"), QStringLiteral("FREQ=DAILY")}, {QStringLiteral("dose"), QStringLiteral("5 mg")}};
+        const QJsonObject about{{QStringLiteral("nextDueAt"), kladde::utc(m_dose)}, {QStringLiteral("schedules"), QJsonArray{schedule}}};
+        loadOne(f, about, m_dose);
+        const QString id = QStringLiteral("a");
+        const auto row = [&f] { return f.medications.list().value(0).toMap(); };
+        QVERIFY(f.medications.known());
+        const auto edits = [&row](const QVariantMap &plan) { return QVariantMap{{QStringLiteral("plan"), plan}, {QStringLiteral("planWas"), row().value(QStringLiteral("plan"))}}; };
+        QVariantMap plan = row().value(QStringLiteral("plan")).toMap();
+        QCOMPARE(plan.value(QStringLiteral("times")).toStringList(), QStringList{QStringLiteral("08:00")});
+        QVERIFY(f.medications.edit(id, edits(plan))); // the same
+        QVERIFY(f.outbox.items().isEmpty());
+
+        plan.insert(QStringLiteral("rhythm"), int(kladde::Rhythm::Weekly));
+        QVERIFY(!f.medications.edit(id, edits(plan)));
+        QVERIFY(!f.medications.editFault(id, edits(plan)).isEmpty());
+        plan.insert(QStringLiteral("days"), QVariantList{1});
+        QVERIFY(f.medications.edit(id, edits(plan)));
+        QCOMPARE(f.entry.open().value(0).toMap().value(QStringLiteral("change")).toString(), QStringLiteral("new plan"));
+        QVERIFY(f.medications.today().isEmpty() && f.medications.due().isEmpty());
+        QVERIFY(!f.medications.known());
+        QCOMPARE(row().value(QStringLiteral("next")).toString(), QString());
+        QCOMPARE(row().value(QStringLiteral("plan")).toMap().value(QStringLiteral("rhythm")).toInt(), int(kladde::Rhythm::Weekly));
+
+        const Call put = f.next("PUT", QStringLiteral("/api/medications/a"));
+        const QJsonObject body = QJsonDocument::fromJson(put.body).object();
+        QCOMPARE(body.value(QStringLiteral("schedules"))[0][QLatin1String("dose")].toString(), QStringLiteral("5 mg"));
+        QCOMPARE(body.keys(), (QStringList{QStringLiteral("asNeeded"), QStringLiteral("schedules")}));
+        put.done(answer({}));
+        QVERIFY(!f.medications.known());
+        loadOne(f, about, m_dose);
+        QVERIFY(f.medications.known());
+        QCOMPARE(f.medications.today().size(), 1);
+
+        // The dose that was due before it stays due.
+        now = m_dose.addSecs(600);
+        QVERIFY(f.medications.edit(id, edits(plan)));
+        QCOMPARE(f.medications.due().size(), 1);
+    }
+
+    // With these plans today's doses are without the medication, also without one of the plan
+    // before: an open one is dealt with first.
+    void anOpenDoseComesBeforeAPlanWithoutDoses_data()
+    {
+        QTest::addColumn<kladde::Rhythm>("rhythm");
+        QTest::newRow("spaced") << kladde::Rhythm::Spaced;
+        QTest::newRow("as needed") << kladde::Rhythm::AsNeeded;
+    }
+    void anOpenDoseComesBeforeAPlanWithoutDoses()
+    {
+        QFETCH(kladde::Rhythm, rhythm);
+        Fixture f;
+        QDateTime now = m_dose.addSecs(600);
+        f.medications.setClock([&now] { return now; });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        const QString id = QStringLiteral("a");
+        // Without today's doses it cannot be told whether one is open.
+        f.next("GET", m_slots).done(answer({}, 500));
+        f.next("GET", m_list).done(list({QJsonObject{{QStringLiteral("id"), id}, {QStringLiteral("name"), QStringLiteral("Weekly")}, {QStringLiteral("schedules"), m_daily.value(QStringLiteral("schedules"))}}}));
+        f.next("GET", m_compliance).done(list({}));
+        const QVariant was = f.medications.list().value(0).toMap().value(QStringLiteral("plan"));
+        QVariantMap plan = was.toMap();
+        plan.insert(QStringLiteral("rhythm"), int(rhythm));
+        const QVariantMap edits{{QStringLiteral("plan"), plan}, {QStringLiteral("planWas"), was}};
+        QVERIFY(!f.medications.edit(id, edits));
+        f.medications.reload();
+        loadOne(f, m_daily, m_dose);
+
+        QVERIFY(!f.medications.edit(id, edits));
+        // Due, its time still to come: the change may arrive after it.
+        now = m_dose.addSecs(-600);
+        QVERIFY(!f.medications.edit(id, edits));
+        QVERIFY(f.medications.editFault(id, edits).contains(QLocale().toString(m_dose.time(), QLocale::ShortFormat)));
+        f.medications.skip(id, kladde::utc(m_dose));
+        QVERIFY(f.medications.edit(id, edits));
+        QCOMPARE(f.outbox.items().size(), 2);
+    }
+
+    // LF-27: the form was open while the plan changed elsewhere.
+    void aPlanChangedElsewhereIsNotWrittenOver()
+    {
+        const QString id = QStringLiteral("a");
+        QJsonObject later = m_daily.value(QStringLiteral("schedules"))[0].toObject();
+        later.insert(QStringLiteral("timesOfDay"), QJsonArray{QStringLiteral("09:00")});
+        const QJsonArray two{later, later};
+        for (const QJsonArray &schedules : {QJsonArray{later}, two}) {
+            Fixture f;
+            f.medications.setClock([this] { return m_dose; });
+            f.signIn();
+            f.name(QStringLiteral("anna"));
+            loadOne(f, m_daily, m_dose);
+            const QVariant was = f.medications.list().value(0).toMap().value(QStringLiteral("plan"));
+            QVariantMap plan = was.toMap();
+            plan.insert(QStringLiteral("times"), QStringList{QStringLiteral("08:00"), QStringLiteral("20:00")});
+            const QVariantMap edits{{QStringLiteral("plan"), plan}, {QStringLiteral("planWas"), was}};
+            QCOMPARE(f.medications.editFault(id, edits), QString());
+            f.medications.reload();
+            loadOne(f, {{QStringLiteral("schedules"), schedules}}, m_dose);
+            QVERIFY(!f.medications.edit(id, edits));
+            QVERIFY(!f.medications.editFault(id, edits).isEmpty());
+        }
+    }
+
+    // A plan Kladde cannot hold, a single dose or a record: nothing to change here.
+    void aPlanItCannotHoldIsNotOffered()
+    {
+        const QJsonObject daily{{QStringLiteral("timesOfDay"), QJsonArray{QStringLiteral("08:00")}}, {QStringLiteral("rrule"), QStringLiteral("FREQ=DAILY")}};
+        const QList<QJsonObject> all{{{QStringLiteral("schedules"), QJsonArray{daily, daily}}},
+                                     {{QStringLiteral("schedules"), QJsonArray{daily}}, {QStringLiteral("oneShot"), true}},
+                                     {{QStringLiteral("schedules"), QJsonArray{daily}}, {QStringLiteral("trackIntake"), false}}};
+        for (const QJsonObject &medication : all) {
+            Fixture f;
+            f.medications.setClock([this] { return m_dose; });
+            f.signIn();
+            f.name(QStringLiteral("anna"));
+            loadOne(f, medication, m_dose);
+            QVERIFY(!f.medications.list().value(0).toMap().value(QStringLiteral("plan")).isValid());
+        }
     }
 
     // A new one waits under its name until HealthLog lists it; sent twice, it is there once.

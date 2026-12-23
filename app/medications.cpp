@@ -4,6 +4,7 @@
 #include "modules.h"
 #include "moments.h"
 
+#include <QJsonValue>
 #include <QLocale>
 #include <QSet>
 #include <QUuid>
@@ -106,7 +107,8 @@ bool Medications::known() const
     const QDateTime now = m_clock();
     const QList<kladde::Dose> all = doses();
     const bool named = std::all_of(all.begin(), all.end(), [&](const kladde::Dose &d) { return !kladde::standsToday(d, now) || find(d.medication); });
-    return m_plan.covers(now.date()) && named;
+    const bool settled = std::none_of(m_list.begin(), m_list.end(), [this](const kladde::Medication &m) { return m.active && replannedAt(m.id).isValid(); });
+    return m_plan.covers(now.date()) && named && settled;
 }
 
 const kladde::Medication *Medications::find(const QString &id) const
@@ -214,7 +216,62 @@ void Medications::record(const std::optional<Intake> &intake)
     m_outbox->add({kladde::intakeCall(*intake, key)}, EnteredDose{*intake, (m->name + QLatin1Char(' ') + m->dose).trimmed()}.toJson());
 }
 
-kladde::MedicationChange Medications::wanted(const QString &id, const QVariantMap &edits)
+// A plan as the form holds it.
+static kladde::Plan planOf(const QVariantMap &entered)
+{
+    const auto number = [&entered](const char *key) { return entered.value(QLatin1String(key)).toInt(); };
+    kladde::Plan out;
+    out.rhythm = kladde::Rhythm(number("rhythm"));
+    const QVariantList days = entered.value(QStringLiteral("days")).toList();
+    for (const QVariant &day : days) {
+        out.days << day.toInt();
+    }
+    out.everyWeeks = number("everyWeeks");
+    out.spacing = number("spacing");
+    out.weeksOn = number("weeksOn");
+    out.weeksOff = number("weeksOff");
+    const QStringList times = entered.value(QStringLiteral("times")).toStringList();
+    for (const QString &time : times) {
+        out.times << QTime::fromString(time, QStringLiteral("HH:mm"));
+    }
+    return out;
+}
+
+static QVariant shown(const std::optional<kladde::Plan> &plan)
+{
+    if (!plan) {
+        return {};
+    }
+    QVariantList days;
+    for (const int day : plan->days) {
+        days << day;
+    }
+    QStringList times;
+    for (const QTime &time : plan->times) {
+        times << time.toString(QStringLiteral("HH:mm"));
+    }
+    return QVariantMap{{QStringLiteral("rhythm"), int(plan->rhythm)}, {QStringLiteral("days"), days}, {QStringLiteral("everyWeeks"), plan->everyWeeks},
+                       {QStringLiteral("spacing"), plan->spacing}, {QStringLiteral("weeksOn"), plan->weeksOn}, {QStringLiteral("weeksOff"), plan->weeksOff},
+                       {QStringLiteral("times"), times}};
+}
+
+static QString planFault(const kladde::Plan &plan)
+{
+    using Fault = kladde::Plan::Fault;
+    switch (plan.fault()) {
+    case Fault::NoDay:
+        return Medications::tr("Choose at least one weekday.");
+    case Fault::NoTime:
+        return Medications::tr("A time is missing.");
+    case Fault::TimeTwice:
+        return Medications::tr("A time is there twice.");
+    case Fault::None:
+        break;
+    }
+    return {};
+}
+
+kladde::MedicationChange Medications::wanted(const QString &id, const QVariantMap &edits) const
 {
     kladde::MedicationChange out;
     out.medication = id;
@@ -230,6 +287,12 @@ kladde::MedicationChange Medications::wanted(const QString &id, const QVariantMa
     if (lastDay != edits.cend()) {
         out.lastDay = lastDay->toDateTime().date();
     }
+    const auto plan = edits.constFind(QStringLiteral("plan"));
+    const kladde::Medication *m = find(id);
+    if (plan != edits.cend() && m && m->plan) {
+        out.plan = planOf(plan->toMap());
+        out.plan->kept = m->plan->kept;
+    }
     return out;
 }
 
@@ -242,6 +305,33 @@ bool Medications::edit(const QString &id, const QVariantMap &edits)
     return true;
 }
 
+QString Medications::replanFault(const kladde::Medication &medication, const QVariantMap &edits) const
+{
+    const auto plan = edits.constFind(QStringLiteral("plan"));
+    if (plan == edits.cend()) {
+        return {};
+    }
+    // As JSON: a page gives lists and numbers back as other types.
+    if (QJsonValue::fromVariant(edits.value(QStringLiteral("planWas"))) != QJsonValue::fromVariant(shown(medication.plan))) {
+        return tr("The plan was changed elsewhere in the meantime. Go back and open this form again.");
+    }
+    // With these today's doses are without the medication, also without one of the plan before:
+    // HealthLog leaves them out as needed, and of a spaced one does not say which they are.
+    const auto hasDoses = [](kladde::Rhythm rhythm) { return rhythm != kladde::Rhythm::Spaced && rhythm != kladde::Rhythm::AsNeeded; };
+    if (!medication.plan || !hasDoses(medication.plan->rhythm) || hasDoses(planOf(plan->toMap()).rhythm)) {
+        return {};
+    }
+    const QDateTime now = m_clock();
+    if (!m_plan.covers(now.date())) {
+        return tr("Kladde does not have today's doses, one may be open. Try again once they are there.");
+    }
+    const QList<kladde::Dose> all = doses();
+    const auto open = std::find_if(all.begin(), all.end(), [&](const kladde::Dose &d) {
+        return d.medication == medication.id && kladde::stateAt(d, now) != DoseState::Upcoming && kladde::standsToday(d, now) && kladde::canRecord(d, now);
+    });
+    return open == all.end() ? QString() : tr("The dose of %1 is still open. Record or skip it first: with this plan Kladde no longer shows it.").arg(Moments::near(open->at, now));
+}
+
 QString Medications::editFault(const QString &id, const QVariantMap &edits) const
 {
     using Fault = kladde::MedicationChange::Fault;
@@ -249,11 +339,18 @@ QString Medications::editFault(const QString &id, const QVariantMap &edits) cons
     if (!m) {
         return {};
     }
-    switch (wanted(id, edits).fault(*m)) {
+    const QString replan = replanFault(*m, edits);
+    if (!replan.isEmpty()) {
+        return replan;
+    }
+    const kladde::MedicationChange change = wanted(id, edits);
+    switch (change.fault(*m)) {
     case Fault::NameMissing:
         return tr("The name is missing.");
     case Fault::DoseMissing:
         return tr("The dose is missing.");
+    case Fault::Plan:
+        return planFault(*change.plan);
     case Fault::EndsBeforeStart:
         return tr("The last day lies before the first one, %1.").arg(QLocale().toString(m->firstDay, QLocale::ShortFormat));
     case Fault::None:
@@ -264,26 +361,8 @@ QString Medications::editFault(const QString &id, const QVariantMap &edits) cons
 
 kladde::NewMedication Medications::newOf(const QVariantMap &entered)
 {
-    const auto number = [&entered](const char *key) { return entered.value(QLatin1String(key)).toInt(); };
-    kladde::NewMedication out;
-    out.name = entered.value(QStringLiteral("name")).toString().trimmed();
-    out.dose = entered.value(QStringLiteral("amount")).toString().trimmed();
-    out.rhythm = kladde::Rhythm(number("rhythm"));
-    const QVariantList days = entered.value(QStringLiteral("days")).toList();
-    for (const QVariant &day : days) {
-        out.days << day.toInt();
-    }
-    out.everyWeeks = number("everyWeeks");
-    out.spacing = number("spacing");
-    out.weeksOn = number("weeksOn");
-    out.weeksOff = number("weeksOff");
-    const QStringList times = entered.value(QStringLiteral("times")).toStringList();
-    for (const QString &time : times) {
-        out.times << QTime::fromString(time, QStringLiteral("HH:mm"));
-    }
-    out.firstDay = entered.value(QStringLiteral("firstDay")).toDateTime().date();
-    out.lastDay = entered.value(QStringLiteral("lastDay")).toDateTime().date();
-    return out;
+    return {entered.value(QStringLiteral("name")).toString().trimmed(), entered.value(QStringLiteral("amount")).toString().trimmed(), planOf(entered),
+            entered.value(QStringLiteral("firstDay")).toDateTime().date(), entered.value(QStringLiteral("lastDay")).toDateTime().date()};
 }
 
 bool Medications::add(const QVariantMap &entered)
@@ -292,24 +371,21 @@ bool Medications::add(const QVariantMap &entered)
     if (medication.fault() != kladde::NewMedication::Fault::None) {
         return false;
     }
-    m_outbox->add({kladde::addMedicationCall(medication)}, EnteredMedication{{{}, {}, medication.dose, {}, {}}, medication.name, m_clock()}.toJson());
+    m_outbox->add({kladde::addMedicationCall(medication)}, EnteredMedication{{{}, {}, medication.dose, {}, {}, {}}, medication.name, m_clock()}.toJson());
     return true;
 }
 
 QString Medications::addFault(const QVariantMap &entered) const
 {
     using Fault = kladde::NewMedication::Fault;
-    switch (newOf(entered).fault()) {
+    const kladde::NewMedication medication = newOf(entered);
+    switch (medication.fault()) {
     case Fault::NameMissing:
         return tr("The name is missing.");
     case Fault::DoseMissing:
         return tr("The dose is missing.");
-    case Fault::NoDay:
-        return tr("Choose at least one weekday.");
-    case Fault::NoTime:
-        return tr("A time is missing.");
-    case Fault::TimeTwice:
-        return tr("A time is there twice.");
+    case Fault::Plan:
+        return planFault(medication.plan);
     case Fault::FirstDayMissing:
         return tr("The first day is missing.");
     case Fault::EndsBeforeStart:
@@ -322,12 +398,12 @@ QString Medications::addFault(const QVariantMap &entered) const
 
 void Medications::pause(const QString &id)
 {
-    change({id, {}, {}, kladde::MedicationChange::Run::Paused, {}});
+    change({id, {}, {}, kladde::MedicationChange::Run::Paused, {}, {}});
 }
 
 void Medications::resume(const QString &id)
 {
-    change({id, {}, {}, kladde::MedicationChange::Run::Resumed, {}});
+    change({id, {}, {}, kladde::MedicationChange::Run::Resumed, {}, {}});
 }
 
 void Medications::change(const kladde::MedicationChange &wanted)
@@ -342,9 +418,27 @@ void Medications::change(const kladde::MedicationChange &wanted)
     }
 }
 
+QDateTime Medications::replannedAt(const QString &id) const
+{
+    const QList<Pending::Medication> pending = m_pending.medications(m_dosesAsked);
+    for (const Pending::Medication &p : pending) {
+        if (p.entered.change.medication == id && p.entered.change.plan) {
+            return p.entered.at;
+        }
+    }
+    return {};
+}
+
 QList<kladde::Dose> Medications::doses() const
 {
     QList<kladde::Dose> out = withPending();
+    // Planned before another plan came: open ones from then on are no longer, and which there are
+    // instead only HealthLog knows (known() is false until it says so).
+    out.removeIf([this](const kladde::Dose &d) {
+        const QDateTime since = replannedAt(d.medication);
+        const bool open = d.state != DoseState::Taken && d.state != DoseState::Skipped && d.state != DoseState::Missed;
+        return open && since.isValid() && d.at > since;
+    });
     // What is paused or over must not ask to be taken; of a spaced one the plan has only some.
     out.removeIf([this](const kladde::Dose &d) {
         const kladde::Medication *m = find(d.medication);
@@ -506,6 +600,8 @@ QVariantList Medications::list() const
             {QStringLiteral("ownDoses"), m.hasOwnDoses},
             {QStringLiteral("lastDay"), m.lastDay.isValid() ? QVariant(m.lastDay.startOfDay()) : QVariant()},
             {QStringLiteral("until"), m.lastDay.isValid() ? QLocale().toString(m.lastDay, QLocale::ShortFormat) : QString()},
+            {QStringLiteral("plan"), shown(m.plan)},
+            {QStringLiteral("since"), m.firstDay.isValid() ? QLocale().toString(m.firstDay, QLocale::ShortFormat) : QString()},
             {QStringLiteral("waits"), waiting.contains(m.id)},
             {QStringLiteral("asNeeded"), m.asNeeded},
             {QStringLiteral("takable"), m.asNeeded && m.takesIntake},

@@ -23,6 +23,7 @@ public:
 
 private:
     QJsonArray list() const;
+    QJsonArray schedules(const QJsonObject &medication) const;
     QJsonObject doses() const;
     QJsonObject takes(const QString &id) const;
     QJsonArray compliance() const;
