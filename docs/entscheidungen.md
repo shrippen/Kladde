@@ -23,14 +23,14 @@ Kladde liest jede Art, die HealthLog speichern kann, von jeder App.
   selbst (`aggregateGroupByPeriod` / `…ByDuration`, beachtet die Reihenfolge in den
   Health-Connect-Einstellungen). Schlaf und Training: bei Überschneidung gewinnt die App, die
   in Kladde je Art vorne steht (Training: Freeletics, Pebble-App, Google Fit; Schlaf:
-  Pebble-App, Sleep as Android, Google Fit). Einzelwerte (Gewicht, Blutdruck …) von
-  jeder App.
+  Pebble-App, Sleep as Android, Google Fit). Einzelwerte (Gewicht, Blutdruck …) kommen von
+  jeder App; messen zwei Apps dasselbe, gewinnt auch hier die vordere (LF-15, unten).
 - Rücklesen wie eingestellt (30 Tage); davor deckt der Import des Owners ab.
 
 ```
 Changes-API (alle Apps) ─▶ geänderte Tage ─▶ aggregate je Tag/10 min ─▶ Tagessummen, Puls
                         └▶ Sitzungen (Schlaf, Training) ─▶ Überschneidung nach App-Wahl
-                        └▶ Einzelwerte ─────────────────────────────────────────────────▶ Mapper
+                        └▶ Einzelwerte ─▶ dieselbe Messung zweier Apps nach App-Wahl ───▶ Mapper
 Mapper ─▶ /api/measurements/batch   |   Training ─▶ /api/workouts/batch (dieselbe Warteschlange)
 ```
 
