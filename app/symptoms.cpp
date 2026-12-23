@@ -40,7 +40,7 @@ QString Symptoms::word(Symptom symptom)
 
 QString Symptoms::severity(int level)
 {
-    static const char *const words[kladde::MostSevere] = {QT_TRANSLATE_NOOP("Symptoms", "mild"), QT_TRANSLATE_NOOP("Symptoms", "medium"), QT_TRANSLATE_NOOP("Symptoms", "clear"),
+    static const char *const words[kladde::MostSevere] = {QT_TRANSLATE_NOOP("Symptoms", "mild"), QT_TRANSLATE_NOOP("Symptoms", "medium"), QT_TRANSLATE_NOOP("Symptoms", "marked"),
                                                           QT_TRANSLATE_NOOP("Symptoms", "severe"), QT_TRANSLATE_NOOP("Symptoms", "extreme")};
     return level < 1 || level > kladde::MostSevere ? QString() : QCoreApplication::translate("Symptoms", words[level - 1]);
 }

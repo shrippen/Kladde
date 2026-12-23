@@ -311,6 +311,36 @@ private Q_SLOTS:
         QCOMPARE(sent.value(QStringLiteral("severity")).toInt(), 2);
     }
 
+    void aDeletedSideEffectKeepsThePlace()
+    {
+        Page page(Noon);
+        QTRY_COMPARE(page.asked.size(), 3);
+        page.answerTwo();
+        SideEffects sideEffects(&page.session, &page.cache, &page.outbox);
+        page.engine.rootContext()->setContextProperty(QStringLiteral("sideEffects"), &sideEffects);
+        const std::unique_ptr<QQuickItem> view(made(page.engine, "SideEffectsView.qml"));
+        QVERIFY(view);
+        view->setSize({400, 600});
+        sideEffects.open(QStringLiteral("a"), {});
+        const QString path = kladde::sideEffectsPath(QStringLiteral("a")) + QStringLiteral("?limit=200");
+        QTRY_VERIFY(page.asked.contains(path));
+        QJsonArray many;
+        for (int i = 0; i < 60; ++i) {
+            many << QJsonObject{{QStringLiteral("id"), QStringLiteral("e%1").arg(i)}, {QStringLiteral("entry"), QStringLiteral("HEADACHE")}, {QStringLiteral("severity"), 1}};
+        }
+        page.asked.value(path)(answered({{QStringLiteral("items"), many}}));
+        QQuickItem *list = firstBelow(view.get(), "QQuickListView");
+        QVERIFY(list);
+        QTest::qWait(50);
+        QCOMPARE(list->property("contentY"), list->property("originY")); // the top, with the button
+
+        list->setProperty("contentY", 1000);
+        QMetaObject::invokeMethod(list, "movementEnded");
+        QVERIFY(sideEffects.remove(QStringLiteral("e30")));
+        QTest::qWait(50);
+        QCOMPARE(list->property("contentY").toReal(), 1000);
+    }
+
     // LF-54: the page of a medication opens its form, which saves only what was changed.
     void aMedicationIsChangedInItsForm()
     {

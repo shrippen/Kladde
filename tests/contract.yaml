@@ -94,7 +94,7 @@
 - method: get
   path: "/api/medications/{id}/side-effects"
   query: [limit]
-  reads: [data.items.*.id, data.items.*.entry, data.items.*.severity, data.items.*.occurredAt, data.items.*.notes, meta.truncated]
+  reads: [data.items.*.id, data.items.*.entry, data.items.*.severity, data.items.*.occurredAt, data.items.*.notes]
 - {method: post, path: "/api/medications/{id}/side-effects", sends: [entry, severity, occurredAt, notes]}
 - {method: delete, path: "/api/medications/{id}/side-effects/{logId}"}
 

@@ -80,16 +80,22 @@ private Q_SLOTS:
         QVERIFY(f.outbox.items().isEmpty());
     }
 
-    void aPartialListIsSaid()
+    // Also in an answer kept for a start without a connection.
+    void aFullListIsSaid()
     {
         Fixture f;
-        start(f, {});
-        QVERIFY(!f.sideEffects.more());
+        start(f, {effect(QStringLiteral("e1"), QStringLiteral("HEADACHE"))});
+        QVERIFY(!f.sideEffects.full());
+        QJsonArray many;
+        for (int i = 0; i < 200; ++i) {
+            many << effect(QStringLiteral("e%1").arg(i), QStringLiteral("HEADACHE"));
+        }
         f.sideEffects.open(QStringLiteral("a"), {});
-        ApiReply cut = answer({{QStringLiteral("items"), QJsonArray{effect(QStringLiteral("e1"), QStringLiteral("HEADACHE"))}}});
-        cut.root.insert(QStringLiteral("meta"), QJsonObject{{QStringLiteral("truncated"), true}});
-        f.next("GET", m_path).done(cut);
-        QVERIFY(f.sideEffects.more());
+        f.next("GET", m_path).done(answer({{QStringLiteral("items"), many}}));
+        QVERIFY(f.sideEffects.full());
+        f.sideEffects.open(QStringLiteral("a"), {});
+        QCOMPARE(f.sideEffects.rows().size(), 200);
+        QVERIFY(f.sideEffects.full());
     }
 
     // Another medication chosen, or another user: nothing of the one before.

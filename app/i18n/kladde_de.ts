@@ -2259,8 +2259,8 @@
     </message>
     <message>
         <location filename="../qml/SideEffectsView.qml" line="98"/>
-        <source>HealthLog has older ones.</source>
-        <translation>HealthLog hat noch ältere.</translation>
+        <source>The latest %1 are shown.</source>
+        <translation>Gezeigt sind die neuesten %1.</translation>
     </message>
 </context>
 <context>
@@ -2515,7 +2515,7 @@
     </message>
     <message>
         <location filename="../symptoms.cpp" line="43"/>
-        <source>clear</source>
+        <source>marked</source>
         <translation>deutlich</translation>
     </message>
     <message>

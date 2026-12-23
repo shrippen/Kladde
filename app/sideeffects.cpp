@@ -9,12 +9,6 @@
 using kladde::SideEffect;
 using kladde::SideEffectChange;
 
-namespace {
-
-constexpr int AtOnce = 200; // the most HealthLog gives
-
-} // namespace
-
 SideEffects::SideEffects(kladde::Session *session, kladde::Cache *cache, kladde::Outbox *outbox, QObject *parent)
     : QObject(parent)
     , m_cache(cache)
@@ -48,7 +42,6 @@ void SideEffects::clear()
 {
     ++m_request;
     m_effects.clear();
-    m_more = false;
     m_asked = 0;
     m_keptAt = {};
     m_loading = false;
@@ -87,7 +80,6 @@ void SideEffects::take(const kladde::Cache::Answer &answer)
         return;
     }
     m_effects = kladde::parseSideEffects(answer.reply.data().toObject());
-    m_more = answer.reply.root[QLatin1String("meta")][QLatin1String("truncated")].toBool();
     m_asked = answer.asked;
     m_keptAt = answer.keptAt;
     m_error.clear();

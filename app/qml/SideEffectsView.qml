@@ -31,6 +31,10 @@ Item {
         visible: !view.editing
         clip: true
         model: sideEffects.rows
+        // A new answer must not throw the reader back to the top.
+        property real kept: -Infinity
+        onMovementEnded: kept = contentY
+        onModelChanged: Qt.callLater(() => contentY = Math.max(originY, Math.min(kept, originY + contentHeight - height)))
 
         header: ColumnLayout {
             width: list.width
@@ -91,11 +95,11 @@ Item {
             QQC2.Label {
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.largeSpacing
-                visible: sideEffects.more
+                visible: sideEffects.full
                 wrapMode: Text.Wrap
                 font: KanteStyle.smallFont
                 color: KanteStyle.mutedTextColor
-                text: qsTr("HealthLog has older ones.")
+                text: qsTr("The latest %1 are shown.").arg(sideEffects.atOnce)
             }
         }
     }

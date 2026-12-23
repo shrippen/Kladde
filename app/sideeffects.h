@@ -22,9 +22,10 @@ class SideEffects : public QObject
     Q_PROPERTY(QVariantList symptoms READ symptoms CONSTANT)
     // The words for 1 to 5; [0] stands for none.
     Q_PROPERTY(QStringList severities READ severities CONSTANT)
+    Q_PROPERTY(int atOnce READ atOnce CONSTANT)
     Q_PROPERTY(int longestNote READ longestNote CONSTANT)
-    // HealthLog has older ones it did not send.
-    Q_PROPERTY(bool more READ more NOTIFY changed)
+    // As many as HealthLog gives at once (atOnce): there may be older ones.
+    Q_PROPERTY(bool full READ full NOTIFY changed)
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 public:
@@ -35,7 +36,8 @@ public:
     static QVariantList symptoms();
     static QStringList severities();
     static int longestNote() { return kladde::LongestEffectNote; }
-    bool more() const { return m_more; }
+    bool full() const { return m_effects.size() >= AtOnce; }
+    static int atOnce() { return AtOnce; }
     bool loading() const { return m_loading; }
     QString error() const;
 
@@ -53,6 +55,8 @@ Q_SIGNALS:
     void changed();
 
 private:
+    static constexpr int AtOnce = 200;
+
     void clear();
     void fetch();
     void take(const kladde::Cache::Answer &answer);
@@ -66,7 +70,6 @@ private:
     QString m_medication;
     QString m_name;
     QList<kladde::SideEffect> m_effects;
-    bool m_more = false;
     quint64 m_asked = 0;
     QDateTime m_keptAt; // valid: what is shown is an earlier answer
     bool m_loading = false;
