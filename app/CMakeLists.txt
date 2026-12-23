@@ -49,7 +49,7 @@ if(KLADDE_DEMO)
     # The world is copied from shrippen.github.io/demo (sync-demo.py), never edited here.
     # sync-settings.json is Kladde's own: what the Android side would answer.
     target_compile_definitions(kladde PRIVATE KLADDE_DEMO)
-    target_sources(kladde PRIVATE demo/demobackend.h demo/demobackend.cpp demo/demostart.h demo/demostart.cpp)
+    target_sources(kladde PRIVATE demo/demobackend.h demo/demobackend.cpp demo/demomedication.h demo/demomedication.cpp demo/demostart.h demo/demostart.cpp)
     qt_add_resources(kladde demo_world PREFIX /demo BASE ${PROJECT_SOURCE_DIR}/demo
                      FILES ${PROJECT_SOURCE_DIR}/demo/world.json ${PROJECT_SOURCE_DIR}/demo/sync-settings.json)
 endif()

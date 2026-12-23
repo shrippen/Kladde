@@ -77,10 +77,9 @@ ApiReply ok(const QJsonValue &data)
 
 DemoBackend::DemoBackend(const QJsonObject &world)
     : m_health(world.value(QLatin1String("health")).toObject())
+    , m_today(now().date())
+    , m_medication(m_health.value(QLatin1String("medication")).toObject().value(QLatin1String("list")).toArray(), [this](const QString &text) { return when(text); })
 {
-    m_today = now().date();
-    // The world has no medication yet: without the module the app leaves its page out.
-    m_modules.insert(QStringLiteral("medications"), false);
 }
 
 QDateTime DemoBackend::now()
@@ -450,6 +449,10 @@ void DemoBackend::answer(const QByteArray &verb, const QString &path, const QByt
     const QJsonDocument document = QJsonDocument::fromJson(body);
     const QJsonObject request = document.object();
 
+    if (route.startsWith(QLatin1String("/api/medications"))) {
+        done(ok(m_medication.answer(verb, route, request)));
+        return;
+    }
     if (route == QLatin1String("/api/version")) {
         done(ok(QJsonObject{{QStringLiteral("version"),
                              m_health.value(QLatin1String("account")).toObject().value(QLatin1String("version"))}}));
