@@ -399,7 +399,9 @@ private Q_SLOTS:
 
         auto *pages = window->property("pageStack").value<QObject *>();
         QTRY_COMPARE(pages->property("currentIndex").toInt(), 1);
-        QTest::qWait(500); // the page slides in
+        // The page slides in; going back before it is there pops nothing.
+        const auto *columns = pages->property("columnView").value<QObject *>();
+        QTRY_VERIFY(columns->property("contentX").toReal() > 0 && columns->property("contentX") == columns->property("width"));
         QMetaObject::invokeMethod(pages, "goBack", Q_ARG(QVariant, {}));
         QTRY_COMPARE(pages->property("depth").toInt(), 1);
         FakeSync::status.clear();
