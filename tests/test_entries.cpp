@@ -445,6 +445,24 @@ private Q_SLOTS:
         QCOMPARE(bodyOf(f.next("PUT", QStringLiteral("/api/measurements/a"))).value(QLatin1String("value")).toDouble(), 81.65);
     }
 
+    // 40 cm, the least HealthLog takes, stand as 15.7 in, which are 39.88 cm.
+    void aValueAtTheLimitStaysValid()
+    {
+        const auto value = QStringLiteral("value");
+        Fixture f;
+        f.signIn();
+        f.next("GET", SystemPath).done(answer({{QStringLiteral("unitPreference"), QStringLiteral("imperial")}}));
+        f.name(QStringLiteral("weber"));
+        f.entries.open(EntryKind::Waist);
+        f.next("GET", QStringLiteral("/api/measurements?")).done(list({row(QStringLiteral("a"), 40, Morning)}));
+        const QVariantMap fields = f.entries.rows().constFirst().toMap().value(QStringLiteral("fields")).toMap();
+        QCOMPARE(fields.value(value).toString(), QStringLiteral("15.7"));
+
+        QCOMPARE(f.entries.invalidFields(QStringLiteral("a"), fields), QStringList());
+        QCOMPARE(f.entries.invalidFields(QStringLiteral("a"), {{value, QStringLiteral("15.6")}}), QStringList(value));
+        QVERIFY(f.entries.change(QStringLiteral("a"), fields, {}, QStringLiteral("after breakfast")));
+    }
+
     void theHistoryKnowsWhatHasEntries()
     {
         const Fixture f;

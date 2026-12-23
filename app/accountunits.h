@@ -17,6 +17,8 @@ public:
 
     const kladde::Units &current() const { return m_units; }
     void reload();
+    // The app is in front again: asks once more for what did not come.
+    void resume();
 
 Q_SIGNALS:
     void changed();
@@ -27,5 +29,6 @@ private:
     kladde::Cache *m_cache;
     QJsonObject m_answers; // each unit has a path of its own
     kladde::Units m_units;
+    bool m_failed = false; // the newest call had no answer for one of them
     int m_request = 0; // the newest call; an answer to an older one is dropped
 };

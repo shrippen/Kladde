@@ -13,6 +13,7 @@ AccountUnits::AccountUnits(kladde::Session *session, kladde::Cache *cache, QObje
     // Another user, another choice.
     connect(session, &kladde::Session::generationChanged, this, [this] {
         ++m_request;
+        m_failed = false;
         m_answers = {};
         set({});
     });
@@ -22,10 +23,15 @@ AccountUnits::AccountUnits(kladde::Session *session, kladde::Cache *cache, QObje
 void AccountUnits::reload()
 {
     ++m_request;
+    m_failed = false;
     for (const QString &path : Paths) {
         m_cache->get(path, [this, request = m_request](const kladde::Cache::Answer &answer) {
+            if (request != m_request) {
+                return;
+            }
             // Without an answer the last one holds.
-            if (request != m_request || !answer.reply.ok()) {
+            if (!answer.reply.ok()) {
+                m_failed = true;
                 return;
             }
             const QJsonObject data = answer.reply.data().toObject();
@@ -34,6 +40,13 @@ void AccountUnits::reload()
             }
             set(kladde::parseUnits(m_answers));
         });
+    }
+}
+
+void AccountUnits::resume()
+{
+    if (m_failed) {
+        reload();
     }
 }
 

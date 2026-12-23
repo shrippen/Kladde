@@ -32,7 +32,9 @@ ColumnLayout {
 
     readonly property var entered: kind === EntryKind.Mood ? { value: mood }
         : kind === EntryKind.Glucose && context !== noContext ? Object.assign({}, values, { context: context }) : values
-    readonly property var invalid: entry.invalidFields(kind, entered)
+    // HealthLog's entry that is changed; empty: a new one.
+    property string entryId: ""
+    readonly property var invalid: (entryId.length > 0 ? entries.invalidFields(entryId, entered) : entry.invalidFields(kind, entered))
         .filter(field => field !== "context" || context !== noContext)
     readonly property bool complete: (valuesLocked || invalid.length === 0) && dateField.date !== null
 
@@ -61,13 +63,11 @@ ColumnLayout {
         timeTouched = false
     }
     // Units come with HealthLog's answer: a number typed for another one would be taken for this.
-    Connections {
-        target: entry
-        function onUnitsChanged() {
-            const v = Object.assign({}, form.values)
-            delete v.value
-            form.values = v
-        }
+    readonly property string unit: entry.units[kind] ?? ""
+    onUnitChanged: {
+        const v = Object.assign({}, form.values)
+        delete v.value
+        form.values = v
     }
     function touchTime() {
         touched = true

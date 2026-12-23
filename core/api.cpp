@@ -292,6 +292,22 @@ int goodDirection(const QString &kind, int trend, const QString &sentiment)
     return 0;
 }
 
+// Of all that is drawn: a target below every value stands on the scale too.
+static double lineBottom(const QString &kind, const QList<SeriesPoint> &points, const QList<ReferenceLine> &lines)
+{
+    if (points.isEmpty()) {
+        return 0;
+    }
+    QList<double> values;
+    for (const SeriesPoint &p : points) {
+        values << p.value << p.secondary.value_or(p.value);
+    }
+    for (const ReferenceLine &line : lines) {
+        values << line.value;
+    }
+    return scaleMin(kind, values);
+}
+
 SeriesSummary summarize(const QString &kind, const Series &series)
 {
     const bool pairs = kind == QLatin1String("bloodPressure");
@@ -317,11 +333,7 @@ SeriesSummary summarize(const QString &kind, const Series &series)
         }
     }
 
-    QList<double> values;
-    for (const SeriesPoint &p : out.points) {
-        values << p.value << p.secondary.value_or(p.value);
-    }
-    out.scaleMin = scaleMin(kind, values);
+    out.scaleMin = lineBottom(kind, out.points, series.referenceLines);
 
     out.count = pairs ? int(out.points.size()) : series.count;
     if (pairs && lowest) {

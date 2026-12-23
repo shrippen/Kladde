@@ -114,6 +114,7 @@ static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dash
                 return;
             }
             // Home is fresh; what failed beside it is asked again.
+            units.resume();
             if (!history.error().isEmpty()) {
                 history.reload();
             }

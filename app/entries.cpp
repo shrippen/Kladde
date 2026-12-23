@@ -374,6 +374,20 @@ QHash<QString, double> Entries::typedValues(const Reading &before, const QVarian
     return kladde::storedValues(m_kind, shown, units);
 }
 
+QStringList Entries::invalidFields(const QString &id, const QVariantMap &values) const
+{
+    const std::optional<Reading> before = find(id);
+    if (!before) {
+        return {};
+    }
+    QStringList invalid = kladde::validateEntry(m_kind, typedValues(*before, values));
+    // Glucose HealthLog has without a context stays without.
+    if (!before->values.contains(Context) && !values.contains(Context)) {
+        invalid.removeAll(Context);
+    }
+    return invalid;
+}
+
 bool Entries::change(const QString &id, const QVariantMap &values, const QDateTime &at, const QString &note)
 {
     const std::optional<Reading> before = find(id);
@@ -381,12 +395,7 @@ bool Entries::change(const QString &id, const QVariantMap &values, const QDateTi
         return false;
     }
     const QHash<QString, double> typed = typedValues(*before, values);
-    QStringList invalid = kladde::validateEntry(m_kind, typed);
-    // Glucose HealthLog has without a context stays without.
-    if (!before->values.contains(Context) && !typed.contains(Context)) {
-        invalid.removeAll(Context);
-    }
-    if (before->valueIsOurs() && !invalid.isEmpty()) {
+    if (before->valueIsOurs() && !invalidFields(id, values).isEmpty()) {
         return false;
     }
     Reading after = *before;

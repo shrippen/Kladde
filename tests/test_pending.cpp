@@ -185,6 +185,32 @@ private Q_SLOTS:
         QCOMPARE(f.history.series().value(0).toList(), QVariantList({5.5, 5.3}));
     }
 
+    // The account's target or the clinical limit, one colour with the line it is for.
+    void theHistoryHasHealthLogsLimits()
+    {
+        Fixture f;
+        const auto limit = [](double value, const char *of, const char *label) {
+            return QJsonObject{{QStringLiteral("value"), value}, {QStringLiteral("kind"), QStringLiteral("upper")},
+                               {QStringLiteral("appliesTo"), QLatin1String(of)}, {QStringLiteral("label"), QLatin1String(label)}};
+        };
+        f.signIn();
+        f.history.setKind(QStringLiteral("bloodPressure"));
+        f.next("GET", QStringLiteral("/api/measurements/series")).done(answer({
+            {QStringLiteral("unit"), QStringLiteral("mmHg")},
+            {QStringLiteral("points"), QJsonArray{QJsonObject{{QStringLiteral("at"), QDateTime::currentDateTimeUtc().addDays(-1).toString(Qt::ISODateWithMs)},
+                                                              {QStringLiteral("value"), 128}, {QStringLiteral("secondary"), 82}}}},
+            {QStringLiteral("referenceLines"), QJsonArray{limit(140, "value", "Systolic limit"), limit(90, "secondary", "Diastolic limit")}}}));
+        QStringList out;
+        for (const QVariant &v : f.history.limits()) {
+            const QVariantMap m = v.toMap();
+            out << QStringLiteral("%1 %2 %3").arg(m.value(QStringLiteral("value")).toDouble()).arg(m.value(QStringLiteral("series")).toInt()).arg(m.value(QStringLiteral("label")).toString());
+        }
+        QCOMPARE(out, QStringList({QStringLiteral("140 0 Systolic limit"), QStringLiteral("90 1 Diastolic limit")}));
+
+        f.session.logout();
+        QVERIFY(f.history.limits().isEmpty());
+    }
+
     // HealthLog gives the mood as one mean per day, all days, on a path of its own.
     void theMoodHasAHistory()
     {
