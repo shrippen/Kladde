@@ -11746,7 +11746,7 @@
    ]
   },
   "medication": {
-   "note": "Mara's plan in HealthLog. today: her doses of this day and how each stands, whatever the clock says; next, last: when, for a medication without a dose today; days_left, doses_left: the supply, low where HealthLog says to order; week, month: how much of the plan she took, in percent (none as needed). Vitamin D runs low, and at noon the Omega-3 is due.",
+   "note": "Mara's plan in HealthLog. today: her doses of this day and how each stands, whatever the clock says; next: the dose after today's, last: the one taken before them; days_left, doses_left: the supply, low where HealthLog says to order; week, month: how much of the plan she took, in percent (none as needed). Vitamin D runs low, and at noon the Omega-3 is due.",
    "list": [
     {
      "id": "vitamin-d",
@@ -11775,6 +11775,7 @@
        "state": "due"
       }
      ],
+     "next": "@date+1 12:00",
      "last": "@date-1 12:20",
      "days_left": 41,
      "week": 86,
@@ -11790,6 +11791,7 @@
        "state": "upcoming"
       }
      ],
+     "next": "@date+1 22:00",
      "last": "@date-1 22:15",
      "days_left": 18,
      "week": 71,
