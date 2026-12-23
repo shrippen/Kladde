@@ -42,7 +42,7 @@ object KladdeSync {
     private const val INTERVAL_STEP = 15L
     private const val DEFAULT_BACKFILL = 30L // days
     private const val MIN_BACKFILL = 1L
-    internal const val MAX_BACKFILL = 365L   // DayTotalSource's migration counts on it
+    private const val MAX_BACKFILL = 365L
     private val READINGS_LOOK: Duration = Duration.ofDays(30)
     const val PERMISSION_REQUEST = 4711
 
