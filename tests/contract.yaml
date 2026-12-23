@@ -21,6 +21,11 @@
   reads: [data.token, data.tokenExpiresAt, data.refreshToken]
 - {method: post, path: /api/auth/logout}
 - {method: get, path: /api/auth/me, reads: [data.id, data.username, data.timezone]}
+- {method: get, path: /api/auth/native/login, query: [code_challenge]}
+- method: post
+  path: /api/auth/native/token
+  sends: [code, codeVerifier]
+  reads: [data.token, data.tokenExpiresAt, data.refreshToken]
 - {method: get, path: /api/auth/oidc/status, reads: [data.enabled, data.buttonLabel]}
 - {method: get, path: /api/auth/oidc/login, query: [client, code_challenge]}
 - method: post

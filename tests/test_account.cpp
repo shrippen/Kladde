@@ -230,7 +230,7 @@ private Q_SLOTS:
         QCOMPARE(QJsonDocument::fromJson(revoke->body).object().value(QLatin1String("refreshToken")).toString(), QStringLiteral("r9"));
     }
 
-    void anSsoCallbackFromAnotherThreadIsHandledOnOurs()
+    void aCallbackFromAnotherThreadIsHandledOnOurs()
     {
         // Qt on Android hands healthlog:// to the URL handler on Android's UI thread. The
         // session lives on the main thread: a network call from there never finishes.
@@ -246,9 +246,9 @@ private Q_SLOTS:
             }
         }, Qt::DirectConnection);
 
-        account.session()->startSso();
+        account.session()->startInBrowser(Session::Browser::Sso);
         std::thread android([&] {
-            QMetaObject::invokeMethod(&account, "finishSso", Qt::DirectConnection,
+            QMetaObject::invokeMethod(&account, "finishInBrowser", Qt::DirectConnection,
                                       Q_ARG(QUrl, QUrl(QStringLiteral("healthlog://oidc-callback?code=hlh_code"))));
         });
         android.join();

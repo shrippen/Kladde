@@ -9,7 +9,7 @@
 class SyncBridge;
 
 // The HealthLog account as QML sees it: where the server is, whether it answers, the
-// sign-in (password, second factor, SSO) and the sign-out. The session's tokens never
+// sign-in (in the browser, with password and second factor) and the sign-out. The session's tokens never
 // reach QML.
 //
 // The background sync uploads with this session (owner 1.11.2026: no token of its own). On
@@ -31,6 +31,8 @@ class Account : public QObject
     Q_PROPERTY(QString probeError READ probeError NOTIFY probeChanged)
     // The server's SSO button text ("authentik"), empty where there is no SSO sign-in.
     Q_PROPERTY(QString ssoLabel READ ssoLabel NOTIFY probeChanged)
+    // A sign-in in the browser finds back to Kladde on this device.
+    Q_PROPERTY(bool hasBrowser READ hasBrowser CONSTANT)
 public:
     enum class Probe { Unknown, Checking, Reachable, Unreachable };
     Q_ENUM(Probe)
@@ -51,14 +53,16 @@ public:
     QString serverTooOld() const;
     QString probeError() const { return m_probeError; }
     QString ssoLabel() const { return m_ssoLabel; }
+    bool hasBrowser() const;
 
     // Keeps the session of the last start, if the keychain still has it.
     void restore();
 
     Q_INVOKABLE void checkServer();
     Q_INVOKABLE void login(const QString &email, const QString &password);
-    // Opens the server's SSO sign-in in the browser; it comes back on healthlog://.
-    Q_INVOKABLE void loginSso();
+    // Opens the server's sign-in page (passkeys work there) or its SSO in the browser; both
+    // come back on healthlog://.
+    Q_INVOKABLE void loginInBrowser(kladde::Session::Browser way);
     Q_INVOKABLE void verifyMfa(const QString &code, bool recoveryCode);
     Q_INVOKABLE void logout();
 
@@ -69,7 +73,7 @@ Q_SIGNALS:
 
 private Q_SLOTS:
     // QDesktopServices hands it the healthlog:// address the browser opened.
-    void finishSso(const QUrl &callback);
+    void finishInBrowser(const QUrl &callback);
 
 private:
     void checkSso();

@@ -243,79 +243,85 @@
 <context>
     <name>Errors</name>
     <message>
-        <location filename="../errors.cpp" line="21"/>
+        <location filename="../errors.cpp" line="22"/>
         <source>The sign-in is not kept for the next start: the system keychain did not answer.</source>
         <translation>Die Anmeldung bleibt nicht bis zum nächsten Start: Der Schlüsselbund des Systems hat nicht geantwortet.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="23"/>
+        <location filename="../errors.cpp" line="24"/>
         <source>The server answered without a sign-in.</source>
         <translation>Der Server hat ohne Anmeldung geantwortet.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="25"/>
+        <location filename="../errors.cpp" line="26"/>
         <source>Link this account with the SSO once in HealthLog&apos;s web app (sign in there with the password), then try again.</source>
         <translation>Verknüpfe das Konto einmal in der Web-App von HealthLog mit dem SSO (dort mit Passwort anmelden), dann erneut versuchen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="27"/>
+        <location filename="../errors.cpp" line="28"/>
         <source>The SSO sign-in did not work (%1).</source>
         <translation>Die SSO-Anmeldung hat nicht geklappt (%1).</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="29"/>
+        <location filename="../errors.cpp" line="32"/>
+        <source>The sign-in in the browser did not work (%1). Please try again.</source>
+        <translation>Die Anmeldung im Browser hat nicht geklappt (%1). Bitte noch einmal versuchen.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="34"/>
         <source>No connection to the server.</source>
         <translation>Keine Verbindung zum Server.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="31"/>
+        <location filename="../errors.cpp" line="36"/>
         <source>The code is not right or has expired.</source>
         <translation>Der Code stimmt nicht oder ist abgelaufen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="34"/>
+        <location filename="../errors.cpp" line="39"/>
         <source>HealthLog already has a value for this time, maybe this very one.</source>
         <translation>HealthLog hat zu dieser Zeit schon einen Wert, vielleicht genau diesen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="36"/>
-        <location filename="../errors.cpp" line="40"/>
+        <location filename="../errors.cpp" line="41"/>
+        <location filename="../errors.cpp" line="45"/>
         <source>The sign-in has ended. Please sign in again.</source>
         <translation>Die Anmeldung ist abgelaufen. Bitte neu anmelden.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="58"/>
+        <location filename="../errors.cpp" line="63"/>
         <source>%1 As of %2.</source>
         <extracomment>%1: &quot;No connection to the server.&quot;, %2: date and time</extracomment>
         <translation>%1 Stand: %2.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="70"/>
+        <location filename="../errors.cpp" line="75"/>
         <source>Not accepted: the e-mail, user name or password is not right.</source>
         <translation>Nicht angenommen: E-Mail, Benutzername oder Passwort stimmen nicht.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="42"/>
+        <location filename="../errors.cpp" line="47"/>
         <source>This account may not do that (%1).</source>
         <translation>Dieses Konto darf das nicht (%1).</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="44"/>
+        <location filename="../errors.cpp" line="49"/>
         <source>Not found at this address. Is it a HealthLog?</source>
         <translation>Unter dieser Adresse nicht gefunden. Ist es ein HealthLog?</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="46"/>
+        <location filename="../errors.cpp" line="30"/>
+        <location filename="../errors.cpp" line="51"/>
         <source>Too many attempts. Please wait a moment.</source>
         <translation>Zu viele Versuche. Bitte einen Moment warten.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="51"/>
+        <location filename="../errors.cpp" line="56"/>
         <source>The server has a problem (HTTP %1). Please try again later.</source>
         <translation>Der Server hat ein Problem (HTTP %1). Bitte später noch einmal versuchen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="52"/>
+        <location filename="../errors.cpp" line="57"/>
         <source>Error: %1</source>
         <translation>Fehler: %1</translation>
     </message>
@@ -1053,87 +1059,102 @@
         <translation>HealthLog verbinden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="31"/>
+        <location filename="../qml/SetupPage.qml" line="39"/>
         <source>Server</source>
         <translation>Server</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="45"/>
+        <location filename="../qml/SetupPage.qml" line="53"/>
         <source>Server address</source>
         <translation>Serveradresse</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="50"/>
+        <location filename="../qml/SetupPage.qml" line="58"/>
         <source>Check</source>
         <translation>Prüfen</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="64"/>
+        <location filename="../qml/SetupPage.qml" line="72"/>
         <source>HealthLog</source>
         <translation>HealthLog</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="65"/>
+        <location filename="../qml/SetupPage.qml" line="73"/>
         <source>Version %1</source>
         <translation>Version %1</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="66"/>
+        <location filename="../qml/SetupPage.qml" line="74"/>
         <source>Checking …</source>
         <translation>Prüfe …</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="80"/>
+        <location filename="../qml/SetupPage.qml" line="88"/>
         <source>Second factor</source>
         <translation>Zweiter Faktor</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="80"/>
+        <location filename="../qml/SetupPage.qml" line="88"/>
         <source>Account</source>
         <translation>Konto</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="86"/>
+        <location filename="../qml/SetupPage.qml" line="93"/>
+        <source>Sign in on the server&apos;s page</source>
+        <translation>Auf der Seite des Servers anmelden</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupPage.qml" line="104"/>
+        <source>Opens the browser: with password or passkey, then back to Kladde.</source>
+        <translation>Öffnet den Browser: mit Passwort oder Passkey, dann zurück zu Kladde.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupPage.qml" line="116"/>
+        <source>Or here with the password</source>
+        <translation>Oder hier mit dem Passwort</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupPage.qml" line="122"/>
         <source>E-mail or user name</source>
         <translation>E-Mail oder Benutzername</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="94"/>
+        <location filename="../qml/SetupPage.qml" line="130"/>
         <source>Password</source>
         <translation>Passwort</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="103"/>
+        <location filename="../qml/SetupPage.qml" line="139"/>
         <source>Recovery code</source>
         <translation>Wiederherstellungscode</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="103"/>
+        <location filename="../qml/SetupPage.qml" line="139"/>
         <source>Code from the authenticator app</source>
         <translation>Code aus der Authenticator-App</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="111"/>
+        <location filename="../qml/SetupPage.qml" line="147"/>
         <source>Use a recovery code</source>
         <translation>Wiederherstellungscode verwenden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="116"/>
+        <location filename="../qml/SetupPage.qml" line="152"/>
         <source>Confirm</source>
         <translation>Bestätigen</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="116"/>
+        <location filename="../qml/SetupPage.qml" line="152"/>
         <source>Sign in</source>
         <translation>Anmelden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="136"/>
+        <location filename="../qml/SetupPage.qml" line="109"/>
         <source>Sign in with %1</source>
         <translation>Mit %1 anmelden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="151"/>
+        <location filename="../qml/SetupPage.qml" line="180"/>
         <source>Kladde keeps only a renewable sign-in in the system keychain, never the password. On Android the upload in the background uses this sign-in too.</source>
         <translation>Kladde behält nur eine erneuerbare Anmeldung im Schlüsselbund des Systems, nie das Passwort. Unter Android lädt der Abgleich im Hintergrund mit derselben Anmeldung hoch.</translation>
     </message>

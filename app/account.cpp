@@ -14,15 +14,15 @@ namespace {
 
 const auto ServerKey = QStringLiteral("server");
 const auto DeviceKey = QStringLiteral("deviceId");
-// The scheme HealthLog sends the SSO sign-in back to (fixed on the server).
+// The scheme HealthLog sends a sign-in in the browser back to (fixed on the server).
 const auto CallbackScheme = QStringLiteral("healthlog");
 
 // Where the browser's return reaches the app: Android routes healthlog:// to it (manifest).
 // Linux has no handler yet.
 #ifdef Q_OS_ANDROID
-constexpr bool SsoCallback = true;
+constexpr bool BrowserCallback = true;
 #else
-constexpr bool SsoCallback = false;
+constexpr bool BrowserCallback = false;
 #endif
 
 } // namespace
@@ -49,8 +49,8 @@ Account::Account(kladde::SecretStore *secrets, SyncBridge *sync, QObject *parent
     });
     connect(&m_session, &Session::signedOutByServer, m_sync, &SyncBridge::forget);
 
-    if (SsoCallback) {
-        QDesktopServices::setUrlHandler(CallbackScheme, this, "finishSso");
+    if (BrowserCallback) {
+        QDesktopServices::setUrlHandler(CallbackScheme, this, "finishInBrowser");
     }
 }
 
@@ -125,7 +125,7 @@ void Account::checkServer()
 void Account::checkSso()
 {
     m_ssoLabel.clear();
-    if (!SsoCallback) {
+    if (!BrowserCallback) {
         return;
     }
     // e.g. {"enabled": true, "buttonLabel": "authentik"}
@@ -151,16 +151,21 @@ void Account::login(const QString &email, const QString &password)
     m_session.login(email.trimmed(), password);
 }
 
-void Account::loginSso()
+bool Account::hasBrowser() const
 {
-    m_signingIn = true;
-    QDesktopServices::openUrl(m_session.startSso());
+    return BrowserCallback;
 }
 
-void Account::finishSso(const QUrl &callback)
+void Account::loginInBrowser(Session::Browser way)
+{
+    m_signingIn = true;
+    QDesktopServices::openUrl(m_session.startInBrowser(way));
+}
+
+void Account::finishInBrowser(const QUrl &callback)
 {
     // Qt on Android calls this on Android's UI thread; the session lives on ours.
-    QMetaObject::invokeMethod(this, [this, callback] { m_session.finishSso(callback); }, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(this, [this, callback] { m_session.finishInBrowser(callback); }, Qt::QueuedConnection);
 }
 
 void Account::verifyMfa(const QString &code, bool recoveryCode)

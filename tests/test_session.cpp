@@ -71,7 +71,7 @@ struct Auth {
                 return refused(401, "auth.mfa.invalid_code");
             return tokens();
         }
-        if (r.path == QLatin1String("/api/auth/oidc/native/token")) {
+        if (r.path.endsWith(QLatin1String("/native/token"))) {
             // The code from the callback, locked to the challenge of the browser leg.
             const QByteArray verifier = r.body.value(QLatin1String("codeVerifier")).toString().toLatin1();
             if (r.body.value(QLatin1String("code")).toString() != ssoCode || kladde::pkceChallenge(verifier) != ssoChallenge)
@@ -459,7 +459,7 @@ private Q_SLOTS:
         Session session(&secrets);
         session.setServer(server.url());
 
-        const QUrl browser = session.startSso();
+        const QUrl browser = session.startInBrowser(Session::Browser::Sso);
         QCOMPARE(browser.path(), QStringLiteral("/api/auth/oidc/login"));
         const QUrlQuery q(browser);
         QCOMPARE(q.queryItemValue(QStringLiteral("client")), QStringLiteral("native"));
@@ -467,9 +467,35 @@ private Q_SLOTS:
         // Waiting for the browser is not "signing in": it may never come back.
         QCOMPARE(session.state(), Session::State::SignedOut);
 
-        session.finishSso(QUrl(QStringLiteral("healthlog://oidc-callback?code=hlh_code")));
+        session.finishInBrowser(QUrl(QStringLiteral("healthlog://oidc-callback?code=hlh_code")));
         QVERIFY(QTest::qWaitFor([&] { return session.state() == Session::State::SignedIn; }, 5000));
         QCOMPARE(session.username(), QStringLiteral("weber"));
+    }
+
+    // The same through HealthLog's own page, where passkeys work.
+    void theServersPageSignsIn()
+    {
+        Auth auth;
+        FakeServer server([&](const FakeServer::Request &r) { return auth.handle(r); });
+        MemorySecretStore secrets;
+        Session session(&secrets);
+        session.setServer(server.url());
+
+        const QUrl browser = session.startInBrowser(Session::Browser::Page);
+        QCOMPARE(browser.path(), QStringLiteral("/api/auth/native/login"));
+        auth.ssoChallenge = QUrlQuery(browser).queryItemValue(QStringLiteral("code_challenge")).toLatin1();
+
+        // The SSO's callback is not the answer to it, and does not end the wait.
+        session.finishInBrowser(QUrl(QStringLiteral("healthlog://oidc-callback?code=hlh_code")));
+        QCOMPARE(session.state(), Session::State::SignedOut);
+        session.finishInBrowser(QUrl(QStringLiteral("healthlog://login-callback?code=hlh_code")));
+        QVERIFY(QTest::qWaitFor([&] { return session.state() == Session::State::SignedIn; }, 5000));
+        QCOMPARE(server.requests.first().path, QStringLiteral("/api/auth/native/token"));
+
+        session.logout();
+        session.startInBrowser(Session::Browser::Page);
+        session.finishInBrowser(QUrl(QStringLiteral("healthlog://login-callback?error=stale_session")));
+        QCOMPARE(session.lastError(), QStringLiteral("browser.stale_session"));
     }
 
     void requestsLookNative()
@@ -502,8 +528,8 @@ private Q_SLOTS:
         Session session(&secrets);
         session.setServer(server.url());
 
-        session.startSso();
-        session.finishSso(QUrl(QStringLiteral("healthlog://oidc-callback?mfa_ticket=t")));
+        session.startInBrowser(Session::Browser::Sso);
+        session.finishInBrowser(QUrl(QStringLiteral("healthlog://oidc-callback?mfa_ticket=t")));
         QCOMPARE(session.state(), Session::State::NeedsMfa);
         session.verifyMfa(QStringLiteral("123456"));
         QVERIFY(QTest::qWaitFor([&] { return session.state() == Session::State::SignedIn; }, 5000));
@@ -518,24 +544,24 @@ private Q_SLOTS:
         session.setTransport([&](const QByteArray &, const QString &, const QByteArray &, Session::Callback) { ++calls; });
 
         // A callback nobody started (another app, an old browser tab) is ignored.
-        session.finishSso(QUrl(QStringLiteral("healthlog://oidc-callback?code=hlh_code")));
+        session.finishInBrowser(QUrl(QStringLiteral("healthlog://oidc-callback?code=hlh_code")));
         QCOMPARE(session.state(), Session::State::SignedOut);
 
         // The server's reason comes through as an error code.
-        session.startSso();
-        session.finishSso(QUrl(QStringLiteral("healthlog://oidc-callback?error=oidc_link_required")));
+        session.startInBrowser(Session::Browser::Sso);
+        session.finishInBrowser(QUrl(QStringLiteral("healthlog://oidc-callback?error=oidc_link_required")));
         QCOMPARE(session.state(), Session::State::SignedOut);
         QCOMPARE(session.lastError(), QStringLiteral("sso.oidc_link_required"));
 
         // The verifier is single-use: a second callback after the error does nothing.
-        session.finishSso(QUrl(QStringLiteral("healthlog://oidc-callback?code=hlh_code")));
+        session.finishInBrowser(QUrl(QStringLiteral("healthlog://oidc-callback?code=hlh_code")));
         QTest::qWait(20);
         QCOMPARE(calls, 0);
 
         // A password sign-in meanwhile drops the SSO start.
-        session.startSso();
+        session.startInBrowser(Session::Browser::Sso);
         session.login(QStringLiteral("weber@x"), QStringLiteral("pw"));
-        session.finishSso(QUrl(QStringLiteral("healthlog://oidc-callback?code=hlh_code")));
+        session.finishInBrowser(QUrl(QStringLiteral("healthlog://oidc-callback?code=hlh_code")));
         QTest::qWait(20);
         QCOMPARE(calls, 1);
     }

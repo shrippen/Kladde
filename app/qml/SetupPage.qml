@@ -6,13 +6,21 @@ import Kante
 import Kladde.Core
 
 // First start (and after signing out): the HealthLog address, then the sign-in, then the
-// second factor if the account has one. As in the iOS app: server, account, done.
+// second factor if the account has one.
 Kirigami.ScrollablePage {
     id: page
     title: qsTr("Connect HealthLog")
 
     readonly property bool needsMfa: account.state === Session.NeedsMfa
     readonly property bool working: account.state === Session.SigningIn || account.state === Session.Restoring
+
+    // The way through the server's page comes first, where it finds back (passkeys work there).
+    readonly property bool inBrowser: account.hasBrowser && !needsMfa
+
+    function openBrowser(way) {
+        account.server = serverField.text
+        account.loginInBrowser(way)
+    }
 
     // A known server is checked at once: the SSO button shows only after the check.
     Component.onCompleted: checkNewServer()
@@ -79,6 +87,34 @@ Kirigami.ScrollablePage {
             level: 4
             text: page.needsMfa ? qsTr("Second factor") : qsTr("Account")
         }
+        KanteButton {
+            Layout.fillWidth: true
+            visible: page.inBrowser
+            text: qsTr("Sign in on the server's page")
+            emphasis: KanteButton.Emphasis.Primary
+            enabled: serverField.text.length > 0 && !page.working
+            onClicked: page.openBrowser(Session.Page)
+        }
+        QQC2.Label {
+            Layout.fillWidth: true
+            visible: page.inBrowser
+            wrapMode: Text.Wrap
+            font: KanteStyle.smallFont
+            color: KanteStyle.mutedTextColor
+            text: qsTr("Opens the browser: with password or passkey, then back to Kladde.")
+        }
+        KanteButton {
+            Layout.fillWidth: true
+            visible: page.inBrowser && account.ssoLabel.length > 0
+            text: qsTr("Sign in with %1").arg(account.ssoLabel)
+            enabled: !page.working
+            onClicked: page.openBrowser(Session.Sso)
+        }
+        KanteSectionLabel {
+            Layout.topMargin: Kirigami.Units.largeSpacing
+            visible: page.inBrowser
+            text: qsTr("Or here with the password")
+        }
         KanteTextField {
             id: emailField
             Layout.fillWidth: true
@@ -114,7 +150,7 @@ Kirigami.ScrollablePage {
             id: signIn
             Layout.fillWidth: true
             text: page.needsMfa ? qsTr("Confirm") : qsTr("Sign in")
-            emphasis: KanteButton.Emphasis.Primary
+            emphasis: page.inBrowser ? KanteButton.Emphasis.Normal : KanteButton.Emphasis.Primary
             busy: page.working
             enabled: !busy && (page.needsMfa ? codeField.text.length > 0
                                              : serverField.text.length > 0 && emailField.text.length > 0
@@ -129,13 +165,6 @@ Kirigami.ScrollablePage {
                     passwordField.text = ""
                 }
             }
-        }
-        KanteButton {
-            Layout.fillWidth: true
-            visible: !page.needsMfa && account.ssoLabel.length > 0
-            text: qsTr("Sign in with %1").arg(account.ssoLabel)
-            enabled: !page.working
-            onClicked: account.loginSso()
         }
         Kirigami.InlineMessage {
             Layout.fillWidth: true
