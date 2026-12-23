@@ -54,7 +54,7 @@ android {
             java.srcDirs = [qtAndroidDir + '/src', 'src', 'java', syncDir + '/src/main/java']
             kotlin.srcDirs = [qtAndroidDir + '/src', 'src', 'kotlin', syncDir + '/src/main/java']
             aidl.srcDirs = [qtAndroidDir + '/src', 'src', 'aidl']
-            res.srcDirs = [qtAndroidDir + '/res', 'res']
+            res.srcDirs = [qtAndroidDir + '/res', 'res', syncDir + '/src/main/res']
             resources.srcDirs = ['resources']
             renderscript.srcDirs = ['src']
             assets.srcDirs = ['assets']
