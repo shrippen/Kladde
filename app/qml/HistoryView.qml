@@ -76,6 +76,7 @@ QQC2.ScrollView {
                         Layout.fillHeight: true
                         series: history.series
                         labels: history.labels
+                        thresholds: history.limits
                         minValue: history.minValue
                         unit: Metrics.unit(history.unit)
                         axis: true

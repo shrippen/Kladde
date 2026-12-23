@@ -23,6 +23,9 @@ class History : public QObject
     Q_PROPERTY(int days READ days WRITE setDays NOTIFY kindChanged)
     Q_PROPERTY(QVariantList series READ series NOTIFY changed)
     Q_PROPERTY(QStringList labels READ labels NOTIFY changed)
+    // The account's target or the clinical limits as HealthLog gives them, for KanteLineChart
+    // (thresholds): value, label, series (the line it is for).
+    Q_PROPERTY(QVariantList limits READ limits NOTIFY changed)
     Q_PROPERTY(QString unit READ unit NOTIFY changed)
     Q_PROPERTY(double minValue READ minValue NOTIFY changed)
     Q_PROPERTY(QString mean READ mean NOTIFY changed)
@@ -48,6 +51,7 @@ public:
 
     QVariantList series() const { return m_series; }
     QStringList labels() const { return m_labels; }
+    QVariantList limits() const { return m_limits; }
     QString unit() const { return m_unit; }
     double minValue() const { return m_min; }
     QString mean() const { return m_mean; }
@@ -95,6 +99,7 @@ private:
     Pending m_pending;
     QVariantList m_series;
     QStringList m_labels;
+    QVariantList m_limits;
     QString m_unit;
     double m_min = 0;
     QString m_mean;

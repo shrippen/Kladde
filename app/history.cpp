@@ -97,6 +97,7 @@ void History::clear()
 {
     m_series.clear();
     m_labels.clear();
+    m_limits.clear();
     m_unit.clear();
     m_min = 0;
     m_mean.clear();
@@ -231,6 +232,11 @@ void History::show()
         m_labels << locale.toString(p.at.toLocalTime(), dateFormat);
     }
     m_series = pairs ? QVariantList{QVariant(first), QVariant(second)} : QVariantList{QVariant(first)};
+    m_limits.clear();
+    for (const kladde::ReferenceLine &limit : s.referenceLines) {
+        m_limits << QVariantMap{{QStringLiteral("value"), limit.value}, {QStringLiteral("label"), limit.label},
+                                {QStringLiteral("series"), limit.appliesToSecondary ? 1 : 0}};
+    }
     m_unit = s.unit;
     m_min = line.scaleMin;
     m_waiting = shown.waiting;

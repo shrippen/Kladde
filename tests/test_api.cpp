@@ -307,6 +307,12 @@ private Q_SLOTS:
 
     void singleValueSummary()
     {
+        // The scale holds the target too: a line below it would not be drawn.
+        Series below;
+        below.points = {{QDateTime::currentDateTime(), 80, {}, {}, {}}};
+        below.referenceLines = {{60, false, false, {}}};
+        QCOMPARE(summarize(QStringLiteral("weight"), below).scaleMin, 54.0);
+
         const Series s = parseSeries(json(R"({"kind": "weight", "unit": "kg",
             "points": [
               {"at": "2026-10-30T08:00:00.000Z", "value": 72.0},

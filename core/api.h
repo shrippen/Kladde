@@ -135,7 +135,7 @@ struct SeriesSummary {
     QString mean;
     QString low;
     QString high;
-    double scaleMin = 0; // kladde::scaleMin of all values drawn
+    double scaleMin = 0; // kladde::scaleMin of all values and reference lines drawn
 };
 
 SeriesSummary summarize(const QString &kind, const Series &series);
