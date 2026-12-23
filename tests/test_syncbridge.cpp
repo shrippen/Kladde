@@ -1,6 +1,10 @@
 #include "syncbridge.h"
 #include "syncbridge_fake.h"
 
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
 #include <QTest>
 #include <QTimeZone>
 
@@ -15,6 +19,15 @@ class TestSyncBridge : public QObject
     static constexpr auto Running = R"({"running": true, "lastError": "HealthConnectException"})";
     static constexpr auto Done = R"({"running": false, "lastError": null, "uploaded": 3487})";
     static constexpr int Uploaded = 3487;
+
+    // What the app shows for the status's lastError.
+    static QString shownFor(const QString &error)
+    {
+        FakeSync::status = QJsonDocument(QJsonObject{{QStringLiteral("lastError"), error}}).toJson();
+        SyncBridge sync;
+        sync.refresh();
+        return sync.lastError();
+    }
 
 private Q_SLOTS:
     void init()
@@ -43,11 +56,77 @@ private Q_SLOTS:
         QCOMPARE(FakeSync::refreshes, asked);
     }
 
+    void anErrorCodeBecomesASentence_data()
+    {
+        QTest::addColumn<QString>("code");
+        QTest::addColumn<QString>("says");
+        const auto row = [](const char *code, const char *says) {
+            QTest::newRow(code) << QString::fromLatin1(code) << QString::fromLatin1(says);
+        };
+        row("sync.offline", "No connection to the server. Kladde tries again");
+        row("sync.http|401|auth.expired", "Please sign in again");
+        row("sync.http|401|", "Please sign in again");
+        row("sync.certificate", "certificate");
+        row("sync.http|403|", "Something other than HealthLog may have answered (HTTP 403)");
+        row("sync.http|403|auth.forbidden", "(auth.forbidden)");
+        row("sync.http|404|", "Something other than HealthLog may have answered (HTTP 404)");
+        row("sync.http|308|", "Something other than HealthLog may have answered (HTTP 308)");
+        row("sync.http|400|", "Something other than HealthLog may have answered (HTTP 400)");
+        row("sync.http|400|workout.batch.invalid", "HealthLog refused the upload (workout.batch.invalid). What was read waits here");
+        row("sync.http|409|", "still busy");
+        row("sync.http|422|", "refused some values (HTTP 422). They are not sent again");
+        row("sync.http|422|measurement.out_of_range", "(measurement.out_of_range)");
+        row("sync.http|429|", "Kladde tries again by itself");
+        row("sync.http|503|", "The server has a problem (HTTP 503)");
+        row("sync.permission|READ_SLEEP", "Allow it in Health Connect");
+        row("sync.health_connect|IllegalStateException: rate | limited", "next sync. (IllegalStateException)");
+        row("sync.keystore|KeyStoreException: locked", "(KeyStoreException)");
+        row("sync.queue_lost", "older waiting values are lost");
+        row("sync.too_old|1.48.2|1.50", "HealthLog 1.48.2 is too old. Update the server to 1.50");
+        row("sync.waiting", "waiting");
+        row("sync.entries_failed|3", "could not save: 3.");
+    }
+
+    void anErrorCodeBecomesASentence()
+    {
+        QFETCH(QString, code);
+        QFETCH(QString, says);
+        const QString shown = shownFor(code);
+        QVERIFY2(shown.contains(says), qPrintable(shown));
+        QVERIFY2(!shown.startsWith(QLatin1String("sync.")), qPrintable(shown));
+    }
+
+    // Every code the Kotlin module can write (SyncError.kt) has a sentence here.
+    void everyKotlinCodeHasASentence()
+    {
+        QFile kotlin(QStringLiteral(KLADDE_SYNC_ERRORS));
+        QVERIFY(kotlin.open(QIODevice::ReadOnly));
+        auto codes = QRegularExpression(QStringLiteral("\"(sync\\.[a-z_]+)\""))
+                         .globalMatch(QString::fromUtf8(kotlin.readAll()));
+        int found = 0;
+        while (codes.hasNext()) {
+            const QString code = codes.next().captured(1);
+            const QString shown = shownFor(code + QStringLiteral("|500|x"));
+            QVERIFY2(!shown.startsWith(code), qPrintable(code));
+            ++found;
+        }
+        QCOMPARE(found, 10);
+    }
+
+    // Stored by an earlier version, or a code from a later one: as it is.
+    void anUnknownTextStaysAsItIs()
+    {
+        for (const auto *text : {"no connection: timeout", "HTTP 401", "sync.not_yet|x"}) {
+            QCOMPARE(shownFor(QString::fromLatin1(text)), QString::fromLatin1(text));
+        }
+        QVERIFY(shownFor({}).isEmpty());
+    }
+
     void eachKindSaysHowItStands()
     {
         FakeSync::status = R"({"kinds": [
             {"kind": "steps", "lastSeen": "2001-03-05T06:30:00Z", "waiting": 0, "error": null, "silent": true},
-            {"kind": "bloodPressure", "lastSeen": null, "waiting": 2, "error": "HTTP 422", "silent": false}]})";
+            {"kind": "bloodPressure", "lastSeen": null, "waiting": 2, "error": "sync.http|422|", "silent": false}]})";
         FakeSync::permissions = R"({"available": true, "missing": [], "notifications": true})";
         SyncBridge sync;
         sync.refresh();
@@ -59,7 +138,7 @@ private Q_SLOTS:
         const QVariantMap pressure = sync.kinds().value(1).toMap();
         QVERIFY(!pressure.value(QStringLiteral("lastSeen")).toDateTime().isValid());
         QCOMPARE(pressure.value(QStringLiteral("waiting")).toInt(), 2);
-        QCOMPARE(pressure.value(QStringLiteral("error")).toString(), QStringLiteral("HTTP 422"));
+        QVERIFY(pressure.value(QStringLiteral("error")).toString().contains(QLatin1String("refused some values (HTTP 422)")));
     }
 
     // The days chosen after the sign-in come late: a run since then read back the usual ones.
@@ -146,6 +225,25 @@ private Q_SLOTS:
         // The same again: nothing new to read.
         sync.refresh();
         QCOMPARE(FakeSync::appLoads, loads + 1);
+    }
+
+    void theSettingsKeepTheModulesLimits()
+    {
+        SyncBridge sync;
+        QCOMPARE(sync.property("intervalMin").toInt(), 20);
+        QCOMPARE(sync.property("intervalMax").toInt(), 200);
+        QCOMPARE(sync.property("intervalStep").toInt(), 20);
+        QCOMPARE(sync.property("backfillMin").toInt(), 2);
+        QCOMPARE(sync.property("backfillMax").toInt(), 90);
+
+        sync.setIntervalMinutes(1);
+        QCOMPARE(sync.intervalMinutes(), 20);
+        sync.setIntervalMinutes(1000);
+        QCOMPARE(sync.intervalMinutes(), 200);
+        sync.setBackfillDays(1);
+        QCOMPARE(sync.backfillDays(), 2);
+        sync.setBackfillDays(1000);
+        QCOMPARE(sync.backfillDays(), 90);
     }
 
     void aMovedAppIsStoredInItsOrder()

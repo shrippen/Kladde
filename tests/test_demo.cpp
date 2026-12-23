@@ -40,6 +40,20 @@ private:
     }
 
 private Q_SLOTS:
+    // The history asks for every day of the mood; the last one is the tile's.
+    void theMoodsDaysEndToday()
+    {
+        DemoBackend demo({{QStringLiteral("health"), daily("mood", {3, 4, 5})}});
+        QJsonArray entries;
+        demo.answer("GET", QStringLiteral("/api/mood/analytics"), {}, [&](const kladde::ApiReply &reply) {
+            entries = reply.data().toObject().value(QLatin1String("entries")).toArray();
+        });
+        QCOMPARE(entries.size(), 365);
+        const QJsonObject last = entries.last().toObject();
+        QCOMPARE(last.value(QLatin1String("date")).toString(), DemoBackend::now().date().toString(Qt::ISODate));
+        QCOMPARE(last.value(QLatin1String("score")).toDouble(), 5.0);
+    }
+
     // Changed, deleted and brought back, as the app does it.
     void entriesCanBeChanged()
     {

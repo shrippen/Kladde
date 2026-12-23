@@ -12,7 +12,7 @@
 class Modules;
 
 // The history of one metric over a range (Lastenheft LF-31), from
-// GET /api/measurements/series, shaped for KanteLineChart: `series` holds one list of
+// GET /api/measurements/series (the mood: GET /api/mood/analytics), shaped for KanteLineChart: `series` holds one list of
 // values per line (blood pressure: systolic and diastolic), `labels` the dates.
 class History : public QObject
 {

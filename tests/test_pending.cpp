@@ -185,6 +185,66 @@ private Q_SLOTS:
         QCOMPARE(f.history.series().value(0).toList(), QVariantList({5.5, 5.3}));
     }
 
+    // HealthLog gives the mood as one mean per day, all days, on a path of its own.
+    void theMoodHasAHistory()
+    {
+        Fixture f;
+        const auto analytics = QStringLiteral("/api/mood/analytics");
+        const QDate today = QDate::currentDate();
+        const auto days = [&today](const QList<QPair<int, double>> &scores) {
+            QJsonArray entries;
+            for (const auto &[back, score] : scores) {
+                entries << QJsonObject{{QStringLiteral("date"), today.addDays(-back).toString(Qt::ISODate)},
+                                       {QStringLiteral("score"), score}, {QStringLiteral("samples"), 1}};
+            }
+            return answer({{QStringLiteral("entries"), entries}});
+        };
+        const auto chart = [&f] {
+            QStringList out;
+            for (const QVariant &v : f.history.series().value(0).toList()) {
+                out << v.toString();
+            }
+            return QStringLiteral("%1 | %2 of %3 waiting").arg(out.join(QLatin1Char(' '))).arg(f.history.waiting()).arg(f.history.count());
+        };
+        f.signIn();
+        f.name(QStringLiteral("weber"));
+        f.history.setKind(QStringLiteral("mood"));
+        QCOMPARE(f.history.kind(), QStringLiteral("mood"));
+        const Call first = f.next("GET", analytics);
+        QCOMPARE(first.path, analytics);
+        first.done(days({{100, 1}, {1, 3}}));
+        QCOMPARE(chart(), QStringLiteral("3 | 0 of 1 waiting"));
+
+        // Waits, then sent: shown until an answer asked for after that, which has it in the day's mean.
+        f.entry.save(EntryKind::Mood, {{QStringLiteral("value"), 5}}, QDateTime::currentDateTime(), {});
+        QCOMPARE(chart(), QStringLiteral("3 5 | 1 of 2 waiting"));
+        f.next("POST", QStringLiteral("/api/mood-entries")).done(answer({}));
+        QCOMPARE(chart(), QStringLiteral("3 5 | 1 of 2 waiting"));
+        f.next("GET", analytics).done(days({{100, 1}, {1, 3}, {0, 5}}));
+        QCOMPARE(chart(), QStringLiteral("3 5 | 0 of 2 waiting"));
+
+        // A longer range takes the older days from the same answer.
+        f.history.setDays(182);
+        f.next("GET", analytics).done(days({{100, 1}, {1, 3}, {0, 5}}));
+        QCOMPARE(chart(), QStringLiteral("1 3 5 | 0 of 3 waiting"));
+    }
+
+    // A day's mean stands at 00:00, and so may one of its entries: that one gone, the day stays.
+    void aDayOutlivesItsMidnightEntry()
+    {
+        Fixture f;
+        const QDateTime midnight = QDate::currentDate().addDays(-1).startOfDay();
+        f.signIn();
+        f.history.setKind(QStringLiteral("mood"));
+        f.next("GET", QStringLiteral("/api/mood/analytics")).done(answer({{QStringLiteral("entries"), QJsonArray{
+            QJsonObject{{QStringLiteral("date"), midnight.date().toString(Qt::ISODate)}, {QStringLiteral("score"), 3}, {QStringLiteral("samples"), 2}}}}}));
+
+        const Entered gone{EntryKind::Mood, {{QStringLiteral("value"), 5}}, midnight, Entered::What::Deletion, QStringLiteral("m1"), midnight, {}};
+        f.outbox.add({{kladde::OutboxCall::Verb::Delete, QStringLiteral("/api/mood-entries/m1"), {}}}, gone.toJson());
+        QCOMPARE(f.history.series().value(0).toList(), QVariantList({3.0}));
+        QCOMPARE(f.history.waiting(), 1);
+    }
+
     // HealthLog's line has whole numbers in mg/dL: 95.5 whose yes got lost is its 96.
     void aRoundedGlucoseIsKnown()
     {

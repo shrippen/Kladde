@@ -7,7 +7,8 @@ plugins {
 }
 
 android {
-    namespace = "de.arianw.kladde.sync"
+    // The APK's, which compiles these sources itself (app/android/build.gradle.in): one R in both.
+    namespace = "de.arianw.kladde"
     compileSdk = 36
     defaultConfig {
         minSdk = 34 // Health Connect is part of the system from Android 14 (Lastenheft 3)

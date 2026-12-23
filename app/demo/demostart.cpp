@@ -9,10 +9,13 @@
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
+#include <QSettings>
+#include <QStandardPaths>
 #include <QTimer>
 
 namespace {
@@ -21,15 +24,19 @@ constexpr int FirstShotMs = 2000;
 constexpr int GrabAfterMs = 1500;
 constexpr int ShotStepMs = 2000;
 
+QByteArray demoFile(const QString &name)
+{
+    QFile file(QStringLiteral(":/demo/") + name);
+    if (!file.open(QIODevice::ReadOnly)) {
+        qFatal("demo file missing: %s", qPrintable(name));
+    }
+    return file.readAll();
+}
+
 void loadWorld(Account &account, SyncBridge &sync)
 {
-    QFile worldFile(QStringLiteral(":/demo/world.json"));
-    if (!worldFile.open(QIODevice::ReadOnly)) {
-        qFatal("demo world missing");
-    }
-
     // Lives as long as the app: the transport below keeps answering from it.
-    static DemoBackend demo(QJsonDocument::fromJson(worldFile.readAll()).object());
+    static DemoBackend demo(QJsonDocument::fromJson(demoFile(QStringLiteral("world.json"))).object());
     account.session()->setTransport([](const QByteArray &verb, const QString &path, const QByteArray &body,
                                        const kladde::Session::Callback &done) { demo.answer(verb, path, body, done); });
 
@@ -37,7 +44,8 @@ void loadWorld(Account &account, SyncBridge &sync)
     sync.showDemo(QDateTime::fromString(status.value(QLatin1String("lastRun")).toString(), Qt::ISODateWithMs),
                   QDateTime::fromString(status.value(QLatin1String("lastSuccess")).toString(), Qt::ISODateWithMs),
                   status.value(QLatin1String("uploaded")).toInt(), status.value(QLatin1String("pending")).toInt(),
-                  QJsonDocument(status.value(QLatin1String("apps")).toObject()).toJson(QJsonDocument::Compact));
+                  QJsonDocument(status.value(QLatin1String("apps")).toObject()).toJson(QJsonDocument::Compact),
+                  demoFile(QStringLiteral("sync-settings.json")));
     account.setServer(demo.server());
 }
 
@@ -92,6 +100,27 @@ void runShots(QGuiApplication &app, QQuickWindow *window, History &history, cons
 }
 
 } // namespace
+
+void prepareDemo()
+{
+    // Own settings file: the demo never touches the real server address.
+    QGuiApplication::setApplicationName(QStringLiteral("kladde-demo"));
+    // Every start the same: no tile sizes of the run before in a screenshot.
+    QSettings().clear();
+
+#ifndef Q_OS_ANDROID
+    // The screenshots run offscreen, without the desktop's icon theme; Breeze for the light page.
+    QIcon::setThemeSearchPaths(QIcon::themeSearchPaths()
+                               + QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, QStringLiteral("icons"),
+                                                           QStandardPaths::LocateDirectory));
+    QIcon::setThemeName(QStringLiteral("breeze"));
+#endif
+
+    // The screenshot tool picks the language.
+    if (const QString lang = qEnvironmentVariable("DEMO_LANG"); !lang.isEmpty()) {
+        QLocale::setDefault(QLocale(lang));
+    }
+}
 
 void startDemo(QGuiApplication &app, QQmlApplicationEngine &engine, Account &account, Dashboard &dashboard,
                History &history, SyncBridge &sync)

@@ -1,13 +1,12 @@
 package de.arianw.kladde.sync
 
 import androidx.health.connect.client.HealthConnectClient
-import androidx.health.connect.client.changes.Change
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.StepsRecord
-import androidx.health.connect.client.request.ChangesTokenRequest
 import org.json.JSONObject
 import java.time.Duration
 import java.time.Instant
@@ -21,15 +20,19 @@ import kotlin.reflect.KClass
  *
  * Each run reads the sessions around the days that changed and since the last read (a
  * training held until it settled comes again, however late the next run), maps them
- * (WorkoutMapper) and adds heart rate, steps and distance of its time. Changed and deleted
+ * (WorkoutMapper) and adds heart rate, steps, distance and active energy of its time. Changed and deleted
  * trainings: Revisions.
  */
 class WorkoutSource(
-    private val client: HealthConnectClient,
-    private val ranking: Ranking = Ranking(WorkoutMapper.DEFAULT_ORDER),
+    client: HealthConnectClient,
+    ranking: Ranking = Ranking(WorkoutMapper.DEFAULT_ORDER),
+    private val allowed: Set<KClass<out Record>> = emptySet(), // of OPTIONAL_STATS: reading another one fails the run
 ) {
 
     private val reader = HealthReader(client)
+    private val sessions = SessionReader(client, ExerciseSessionRecord::class, ranking, WorkoutMapper.SETTLE) {
+        Session(it.metadata.id, it.metadata.dataOrigin.packageName, it.exerciseType, it.title, it.startTime, it.endTime)
+    }
 
     /**
      * [entries] each under the record of its first section. [absorbed]: the other sections, no
@@ -56,46 +59,21 @@ class WorkoutSource(
         now: Instant,
         daysOf: (String) -> Set<LocalDate> = { emptySet() },
     ): Read {
-        val today = Mapper.dayOf(now, zone)
-        val backfill = DayWindow.range(today.minusDays(backfillDays - 1), today)
-        val changed = { list: List<Change> ->
-            SessionChanges.of(list, zone, daysOf) { r -> (r as? ExerciseSessionRecord)?.let { it.startTime to it.endTime } }
-        }
-        if (cursor == null || Cursor.isAgain(cursor)) {
-            val missed = changed(reader.lastChanges(cursor))
-            return read(newToken(), SessionChanges(backfill + missed.days, missed.gone, missed.changed), null, zone, now)
-        }
+        val found = sessions.read(cursor, since, zone, backfillDays, now, daysOf)
 
-        val changes = reader.changesSince(cursor)
-            ?: return read(newToken(), SessionChanges(backfill), null, zone, now)
-        return read(changes.next, changed(changes.list), since, zone, now)
-    }
-
-    // The token first: what changes while we read comes again next time (first write wins).
-    private suspend fun newToken(): String = client.getChangesToken(ChangesTokenRequest(TYPES))
-
-    private suspend fun read(token: String, changed: SessionChanges, since: Instant?, zone: ZoneId, now: Instant): Read {
-        // What was held at the last read ended at most SETTLE before it.
-        val held = Mapper.dayOf((since ?: now).minus(WorkoutMapper.SETTLE), zone)
-        // A day early: a training over midnight, or one overlapping it, began the day before.
-        val (start, _) = DayWindow.bounds((changed.days + held).min().minusDays(1), zone)
-        val sessions = reader.all(ExerciseSessionRecord::class, start, now).map {
-            Session(it.metadata.id, it.metadata.dataOrigin.packageName, it.exerciseType, it.title, it.startTime, it.endTime)
-        }
-
-        val choice = Sessions.select(sessions, ranking, changed.days, zone, now, WorkoutMapper.SETTLE, since)
+        val choice = found.choose(found.sessions)
         val workouts = choice.sent
         val entries = mutableMapOf<String, JSONObject>()
         for (group in clusters(workouts)) {
             val from = group.minOf { it.start }
             val to = group.maxOf { it.end }
-            val samples = STAT_TYPES.flatMap { type -> reader.all(type, from, to).flatMap(RecordSamples::samplesOf) }
+            val samples = (STAT_TYPES + OPTIONAL_STATS.intersect(allowed)).flatMap { type -> reader.all(type, from, to).flatMap(RecordSamples::samplesOf) }
             group.associateTo(entries) { it.first.id to WorkoutMapper.entry(it, samples) }
         }
         val absorbed = workouts.flatMap { w -> w.sessions.drop(1).map { it.id } }.toSet()
         val sectionDays = workouts.flatMap { w -> w.sessions.map { it.id to w.days(zone) } }.toMap()
-        val doubtful = workouts.filter { w -> w.sessions.any { it.id in changed.changed } }.map { it.first.id }.toSet()
-        return Read(entries, token, absorbed, sectionDays, changed.gone, doubtful, choice.displaced)
+        val doubtful = workouts.filter { w -> w.sessions.any { it.id in found.changed.changed } }.map { it.first.id }.toSet()
+        return Read(entries, found.cursor, absorbed, sectionDays, found.changed.gone, doubtful, choice.displaced)
     }
 
     /**
@@ -116,8 +94,7 @@ class WorkoutSource(
     }
 
     /** The apps that wrote trainings from [start] on: the ones the user may put in order. */
-    suspend fun apps(start: Instant, now: Instant): Set<String> =
-        reader.all(ExerciseSessionRecord::class, start, now).map { it.metadata.dataOrigin.packageName }.toSet()
+    suspend fun apps(start: Instant, now: Instant): Set<String> = sessions.apps(start, now)
 
     companion object {
         private val CLUSTER_GAP: Duration = Duration.ofDays(1)
@@ -126,5 +103,8 @@ class WorkoutSource(
 
         /** What a training's figures come from; read with DayTotalSource's permissions. */
         private val STAT_TYPES: List<KClass<out Record>> = listOf(HeartRateRecord::class, StepsRecord::class, DistanceRecord::class)
+
+        /** The figures the user may leave out. */
+        val OPTIONAL_STATS: Set<KClass<out Record>> = setOf(ActiveCaloriesBurnedRecord::class)
     }
 }

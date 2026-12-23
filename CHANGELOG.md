@@ -3,6 +3,48 @@
 The release notes of Kladde, newest first. Each section is the text of the release on Gitea and
 GitHub and of its entry in `#changes` on the landing page (`docs/index.html`).
 
+## [Unreleased]
+
+### English
+
+Kladde now says when the sync stands still, and says it in plain words.
+
+#### New
+- A notification when no sync has fully succeeded for more than three days, or when HealthLog ended your session. Once per stall, without values on the lock screen, and it can be switched off in Android. It needs the permission for notifications; without it Kladde stays quiet.
+- Mood has a history: tapping its tile on Home opens it.
+- Workouts carry the active energy their own app wrote, if you allow active calories. Workouts already sent stay as they are.
+
+#### Fixed
+- Tapping Mood or BMI on Home opened the history of the value you had looked at last. Mood opens its own history now; BMI has none and opens nothing.
+- Signing out dropped changes from Health Connect that were still waiting, without a word. Kladde now asks first and names their number.
+- What went wrong in a sync is a sentence in your language that says what to do, no longer a raw English text with the server's name.
+
+#### Improved
+- The limits of the sync settings are kept in one place. Sleep and workouts are read by shared code, and how each kind of value is translated on the phone is tested with values.
+
+#### Note
+- Your settings and waiting values carry over. The first sync after the update reads the days you set to look back once more.
+
+### Deutsch
+
+Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständlichen Worten.
+
+#### Neu
+- Eine Benachrichtigung, wenn seit mehr als drei Tagen kein Abgleich vollständig gelang oder HealthLog die Sitzung beendet hat. Einmal je Stillstand, ohne Werte auf dem Sperrbildschirm und in Android abschaltbar. Sie braucht die Berechtigung für Benachrichtigungen; ohne sie bleibt Kladde still.
+- Die Stimmung hat einen Verlauf: Ein Tipp auf ihre Kachel auf Start öffnet ihn.
+- Trainings bringen die aktive Energie mit, die ihre eigene App geschrieben hat, wenn du aktive Kalorien erlaubst. Schon gesendete Trainings bleiben, wie sie sind.
+
+#### Behoben
+- Ein Tipp auf Stimmung oder BMI auf Start öffnete den Verlauf des zuletzt angesehenen Werts. Die Stimmung öffnet jetzt ihren eigenen; der BMI hat keinen und öffnet nichts.
+- Beim Abmelden gingen wartende Änderungen aus Health Connect ohne ein Wort verloren. Kladde fragt jetzt vorher und nennt ihre Zahl.
+- Was beim Abgleich schiefging, steht als Satz in deiner Sprache da und sagt, was zu tun ist, statt als roher englischer Text mit dem Namen des Servers.
+
+#### Verbessert
+- Die Grenzen der Sync-Einstellungen stehen an einer Stelle. Schlaf und Training liest gemeinsamer Code, und die Übersetzung jeder Art von Wert auf dem Telefon ist mit Werten getestet.
+
+#### Hinweis
+- Deine Einstellungen und wartende Werte bleiben erhalten. Der erste Abgleich nach dem Update liest die eingestellten Tage noch einmal.
+
 ## [0.2.2] — 2026-11-26
 
 ### English

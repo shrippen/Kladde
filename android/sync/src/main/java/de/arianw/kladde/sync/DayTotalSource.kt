@@ -181,7 +181,7 @@ class DayTotalSource(
             val from = Mapper.bucketStart(start)
             val buckets = client.aggregateGroupByDuration(AggregateGroupByDurationRequest(
                 setOf(HeartRateRecord.BPM_AVG, HeartRateRecord.BPM_MIN, HeartRateRecord.BPM_MAX),
-                TimeRangeFilter.between(from, DayWindow.readEnd(Kind.HEART_RATE, end)),
+                TimeRangeFilter.between(from, DayWindow.readEnd(end)),
                 BUCKET,
             ))
             for (b in buckets) {
@@ -208,25 +208,24 @@ class DayTotalSource(
          * them: steps and distance by their start, heart rate by each sample, so every day
          * from the bucket of its start to the bucket of its end. A deletion re-reads these days.
          */
-        fun daysOf(record: Record, zone: ZoneId): Set<LocalDate> = when (record) {
-            is StepsRecord -> setOf(Mapper.dayOf(record.startTime, zone))
-            is DistanceRecord -> setOf(Mapper.dayOf(record.startTime, zone))
-            is ActiveCaloriesBurnedRecord -> setOf(Mapper.dayOf(record.startTime, zone))
-            is FloorsClimbedRecord -> setOf(Mapper.dayOf(record.startTime, zone))
-            is HeartRateRecord -> DayWindow.range(
-                Mapper.dayOf(Mapper.bucketStart(record.startTime), zone),
-                Mapper.dayOf(Mapper.bucketStart(record.endTime), zone),
-            )
-            else -> emptySet()
+        fun daysOf(record: Record, zone: ZoneId): Set<LocalDate> {
+            if (record is HeartRateRecord) {
+                return DayWindow.range(
+                    Mapper.dayOf(Mapper.bucketStart(record.startTime), zone),
+                    Mapper.dayOf(Mapper.bucketStart(record.endTime), zone),
+                )
+            }
+            val totals = RecordSamples.samplesOf(record).filter { it.kind in Mapper.DAY_TOTALS }
+            return totals.map { Mapper.dayOf(it.start, zone) }.toSet()
         }
 
         private const val MAPPING = ";day-at-start"
         // A day before the earliest 0.1/0.2 can have read: 0.1.0 (1 November 2026) minus the
-        // largest window the setting allows (365 days, MoreView).
+        // largest window those versions allowed. History: it stays when today's limit changes.
         private val MIGRATION_FIRST: LocalDate = LocalDate.of(2026, 11, 1).minusDays(365)
         private const val MIGRATION_CHUNK = 31L
         private const val AGGREGATE = "health-connect" // the app of a sample Health Connect summed
-        private val BUCKET: Duration = Duration.ofMinutes(10)
+        private val BUCKET: Duration = Duration.ofMillis(Mapper.BUCKET_MS)
 
         private val TOTALS = listOf(
             Total(StepsRecord::class, Kind.STEPS, StepsRecord.COUNT_TOTAL) { it[StepsRecord.COUNT_TOTAL]?.toDouble() },

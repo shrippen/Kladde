@@ -19,7 +19,7 @@ history from HealthLog and lets the user enter values by hand.
 | `app/syncbridge*.cpp`, `app/sessionvault_android.cpp` | The two doors between the app and the Android sync module: the bridge for the sync (`_android` calls Kotlin, `_none` is the desktop without sync) and the vault for the tokens, which the module keeps. |
 | `app/qml/` | The pages (setup, home, history, log, more) in QML. `Kante/` in it is a synced copy of the design system, never edited here. |
 | `app/demo/` | The demo mode: a made-up HealthLog for screenshots. Not in a release build. |
-| `android/sync/` | The Android sync module in Kotlin, without Qt: the sources that read Health Connect (day totals with heart rate, single readings, sleep, workouts), which app's entry counts (`Sessions`, `Readings`), the mapping (`Mapper`, `WorkoutMapper`), what of it is new, corrected or deleted since it was sent (`Revisions`), batches, the queue on disk (encrypted with `Seal`), the uploader, the background job, the token vault. `KladdeSync` is its one entry for the app. |
+| `android/sync/` | The Android sync module in Kotlin, without Qt: the sources that read Health Connect (day totals with heart rate, single readings, sleep, workouts), which app's entry counts (`Sessions`, `Readings`), the mapping (`Mapper`, `WorkoutMapper`), what of it is new, corrected or deleted since it was sent (`Revisions`), batches, the queue on disk (encrypted with `Seal`), the uploader, the background job, the notice when the sync stands still (`StallNotice`), the token vault. `KladdeSync` is its one entry for the app. |
 | `app/android/`, `android/` (rest) | The Android package of the app; the Gradle build. |
 | `tools/kladde-push.cpp` | A command line tool that uploads a file in the exchange format through `core/`. |
 | `tests/` | Tests of `core/` and `app/` against a fake server; `fixtures/` with the shared example day; `contract.yaml` with every call to HealthLog, checked against its OpenAPI file. The Kotlin tests lie in `android/sync/src/test/`. |
@@ -77,9 +77,10 @@ Each layer talks only to its neighbour directly below.
 
 | Change | Touch |
 |---|---|
-| A new kind of health data from Health Connect | A source in `android/sync/`, its record translation in `RecordSamples.kt`, its line in the status (`Topic.kt`), its permission in `app/android/AndroidManifest.xml` and `KladdeSync.READ_PERMISSIONS`, `Sample.kt`, `Mapper.kt`, with tests; the C++ side stays frozen |
+| A new kind of health data in a source that is there | The source's `TYPES` in `android/sync/`, its record translation in `RecordSamples.kt`, its line in the status (`Topic.kt`), its permission in `app/android/AndroidManifest.xml`, `Sample.kt`, `Mapper.kt`, with tests; the C++ side stays frozen |
+| A new source of health data from Health Connect | The same for its kinds, and its `TYPES` in `KladdeSync` (`REQUIRED` or `OPTIONAL`), its `Stream` in `QueueStore.kt`, its run in `SyncRunner.kt` and `SyncWorker.kt`, with tests |
 | A change to how a value is mapped (unit, day, id) | `Mapper.kt`, with a test; the C++ side stays frozen |
-| Something about how every source asks Health Connect (changes, a range, the cursor) | `HealthReader.kt` (`HealthReader`, `Cursor`), a test; a cursor's format is stored on phones and stays |
+| Something about how every source asks Health Connect (changes, a range, the cursor) | `HealthReader.kt` (`HealthReader`, `Cursor`), a test; a cursor's format is stored on phones and stays; the run sleep and workouts share is `SessionReader.kt`, their cursor the bare token |
 | Something about queueing or uploading on the phone | `android/sync/` (`QueueStore`, `Uploader`, `SyncRunner`), a test |
 | A new call to HealthLog for the app | The object of `app/` that sends it through `core/session`; the shape of its answer or body in `core/api`; a line in `tests/contract.yaml`; a test with the fake server |
 | An answer that should be there without a connection | Its object of `app/` asks through `core/cache` instead of the session; what the cache holds belongs to the sign-in |
@@ -100,5 +101,7 @@ Each layer talks only to its neighbour directly below.
 - The account reads the sign-in options itself, in `app/account.cpp`, not in `core/api`
   (not in `AUDIT.md`).
 - The sync bridge carries a demo switch of its own (not in `AUDIT.md`).
+- `app/main.cpp` keeps demo switches for the secret store, the files on disk, the session renewer and restoring the sign-in, and calls
+  the demo twice, before the translation and before the page loads (`AUDIT.md`, finding 6).
 - The sync run (`SyncRunner`) calls each of the four sources through an interface and
   an error block of its own (`AUDIT.md`, finding 1, the part left open).

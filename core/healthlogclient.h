@@ -3,11 +3,9 @@
 #include "batch.h"
 
 #include <QObject>
-#include <QTimeZone>
 #include <QUrl>
 
 class QNetworkAccessManager;
-class QNetworkReply;
 
 namespace kladde {
 
@@ -40,18 +38,13 @@ public:
     void setServer(const QUrl &server);
     void setToken(const QString &token);
 
-    // GET /api/auth/me: the account's time zone (needed for day totals). Emits meReceived.
-    void fetchMe();
     // POST /api/measurements/batch. Emits batchFinished with the batch's key.
     void postBatch(const Batch &batch);
 
 Q_SIGNALS:
-    void meReceived(bool ok, const QTimeZone &zone, const QString &error);
     void batchFinished(const QString &idempotencyKey, const kladde::BatchResult &result);
 
 private:
-    QNetworkReply *get(const QString &path);
-
     QNetworkAccessManager *m_nam;
     QUrl m_server;
     QString m_token;

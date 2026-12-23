@@ -8,6 +8,7 @@
 #include <QTimer>
 #include <QVariantList>
 
+#include <limits>
 #include <optional>
 
 // The background sync as the app sees it (Lastenheft LF-10 … LF-24). On Android it drives
@@ -38,6 +39,12 @@ class SyncBridge : public QObject
     Q_PROPERTY(bool notifies READ notifies NOTIFY changed)
     Q_PROPERTY(int intervalMinutes READ intervalMinutes WRITE setIntervalMinutes NOTIFY changed)
     Q_PROPERTY(int backfillDays READ backfillDays WRITE setBackfillDays NOTIFY changed)
+    // The bounds of the two settings above, as KladdeSync holds them; unbounded without it.
+    Q_PROPERTY(int intervalMin READ intervalMin CONSTANT)
+    Q_PROPERTY(int intervalMax READ intervalMax CONSTANT)
+    Q_PROPERTY(int intervalStep READ intervalStep CONSTANT)
+    Q_PROPERTY(int backfillMin READ backfillMin CONSTANT)
+    Q_PROPERTY(int backfillMax READ backfillMax CONSTANT)
     // The apps that wrote sleep, trainings or single readings lately, in the user's order, each {app, label}:
     // where two apps saw the same night or training, the first one's goes to HealthLog.
     Q_PROPERTY(QVariantList sleepApps READ sleepApps NOTIFY appsChanged)
@@ -53,6 +60,10 @@ public:
         Resume, // the same session again (a restart)
         Fresh,  // a new sign-in: maybe another account or server, drop it
     };
+
+    // Whether refresh() could read the queue; it may be locked by a run. Then `pending` says nothing.
+    enum class Queue { Read, Unreadable };
+    Q_ENUM(Queue)
 
     explicit SyncBridge(QObject *parent = nullptr);
 
@@ -75,6 +86,11 @@ public:
     void setIntervalMinutes(int minutes);
     int backfillDays() const { return m_backfill; }
     void setBackfillDays(int days);
+    int intervalMin() const { return m_intervalLimits.min; }
+    int intervalMax() const { return m_intervalLimits.max; }
+    int intervalStep() const { return m_intervalLimits.step; }
+    int backfillMin() const { return m_backfillLimits.min; }
+    int backfillMax() const { return m_backfillLimits.max; }
     QVariantList sleepApps() const { return m_apps.value(Ranked::Sleep); }
     QVariantList workoutApps() const { return m_apps.value(Ranked::Workouts); }
     QVariantList readingApps() const { return m_apps.value(Ranked::Readings); }
@@ -102,15 +118,24 @@ public:
 
 #ifdef KLADDE_DEMO
     // The demo build shows the Android status from the demo world.
-    // `apps` as KladdeSync's appsJson.
-    void showDemo(const QDateTime &lastRun, const QDateTime &lastSuccess, int uploaded, int pending, const QByteArray &apps);
+    // `apps` as KladdeSync's appsJson, `settings` as its limitsJson with a "value" per setting.
+    void showDemo(const QDateTime &lastRun, const QDateTime &lastSuccess, int uploaded, int pending, const QByteArray &apps,
+                  const QByteArray &settings);
 #endif
 
 Q_SIGNALS:
     void changed();
+    // refresh() is through: what is shown now is as fresh as it gets.
+    void refreshed(SyncBridge::Queue queue);
     void appsChanged();
 
 private:
+    struct Limits {
+        int min = 0;
+        int max = std::numeric_limits<int>::max();
+        int step = 1;
+    };
+
     // Platform side (syncbridge_android.cpp, syncbridge_none.cpp).
     void platformInit();
     void storeInterval();
@@ -125,6 +150,8 @@ private:
     static QString keyOf(Ranked kind);
     // Takes KladdeSync's appsJson (see there).
     void applyApps(const QByteArray &apps);
+    // Takes KladdeSync's limitsJson (see there).
+    void applyLimits(const QByteArray &limits);
 
     bool m_demo = false;
     bool m_configured = false;
@@ -143,8 +170,11 @@ private:
     // The read permissions granted at the last refresh, none before the first; a new one
     // may bring new apps.
     std::optional<QStringList> m_granted;
-    int m_interval = 60;
-    int m_backfill = 30;
+    Limits m_intervalLimits;
+    Limits m_backfillLimits;
+    // The settings come from the platform side; 0 without a sync.
+    int m_interval = 0;
+    int m_backfill = 0;
     // Asks again while a sync runs (applyStatus).
     QTimer m_watch;
     // Reads everything again once the days stand still (readBack).

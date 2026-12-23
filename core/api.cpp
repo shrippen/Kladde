@@ -201,6 +201,34 @@ Series parseSeries(const QJsonObject &data)
     return s;
 }
 
+Series parseMoodDays(const QJsonObject &data, const QDate &from)
+{
+    Series s;
+    s.kind = QStringLiteral("mood");
+    s.unit = unitOf(s.kind);
+    double sum = 0;
+    for (const QJsonValue &v : data.value(QLatin1String("entries")).toArray()) {
+        const QJsonObject o = v.toObject();
+        const QDate day = QDate::fromString(o.value(QLatin1String("date")).toString(), Qt::ISODate);
+        const std::optional<double> score = number(o.value(QLatin1String("score")));
+        if (!day.isValid() || day < from || !score) {
+            continue;
+        }
+
+        // A day's value stands at its local start, as HealthLog stamps its day totals.
+        SeriesPoint p;
+        p.at = day.startOfDay();
+        p.value = *score;
+        s.min = s.points.isEmpty() ? p.value : std::min(s.min, p.value);
+        s.max = std::max(s.max, p.value);
+        sum += p.value;
+        s.points << p;
+    }
+    s.count = int(s.points.size());
+    s.mean = s.count ? sum / s.count : 0;
+    return s;
+}
+
 QString formatValue(const QString &kind, double value, std::optional<double> secondary, const QLocale &locale)
 {
     if (kind == QLatin1String("steps"))
@@ -316,7 +344,7 @@ QStringList seriesKinds()
             QStringLiteral("restingHeartRate"), QStringLiteral("weight"),
             QStringLiteral("bloodPressure"), QStringLiteral("bodyFat"),
             QStringLiteral("glucose"), QStringLiteral("ketones"), QStringLiteral("oxygenSaturation"),
-            QStringLiteral("totalBodyWater"), QStringLiteral("boneMass")};
+            QStringLiteral("totalBodyWater"), QStringLiteral("boneMass"), QStringLiteral("mood")};
 }
 
 namespace {

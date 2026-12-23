@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- docs/icon-mono.svg: Android paints a notification's icon in one colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:pathData="M12.5,5 H35.5 A2.5,2.5 0 0 1 38,7.5 V40.5 A2.5,2.5 0 0 1 35.5,43 H12.5 A2.5,2.5 0 0 1 10,40.5 V7.5 A2.5,2.5 0 0 1 12.5,5 Z M16,5 V43 M19,26 H23 L26,17 L30,33 L33,26 H35"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3" />
+</vector>

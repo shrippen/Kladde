@@ -9,6 +9,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Instant
 
 /**
  * One background or manual sync (LF-13). Retries come from the queue's own backoff. The
@@ -17,7 +18,25 @@ import kotlinx.coroutines.sync.withLock
  */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result = oneAtATime.withLock { sync() }
+    override suspend fun doWork(): Result = oneAtATime.withLock {
+        // Also after a run that broke off: it is no success either.
+        try {
+            sync()
+        } finally {
+            tellStall()
+        }
+    }
+
+    /** A server set but no session left: the server ended it, a sign-out would have stopped this job. */
+    private fun tellStall() {
+        val credentials = Credentials(applicationContext)
+        if (isStopped || credentials.server.isNullOrEmpty()) {
+            return
+        }
+        val session = if (credentials.complete()) SessionState.OPEN else SessionState.ENDED
+        val lastSuccess = SqliteQueueStore(applicationContext).use { it.status().lastSuccess }
+        StallNotice(applicationContext).check(session, lastSuccess, Instant.now())
+    }
 
     private suspend fun sync(): Result {
         val credentials = Credentials(applicationContext)
@@ -44,7 +63,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         // Not asked (Health Connect busy): nothing read this run, the queue still goes.
         val granted = runCatching { client.permissionController.getGrantedPermissions() }.getOrDefault(emptySet())
         val order = AppOrder(applicationContext)
-        val workouts = WorkoutSource(client, order.of(Ranked.WORKOUTS)).takeIf { exercise in granted }
+        val stats = WorkoutSource.OPTIONAL_STATS.filter { HealthPermission.getReadPermission(it) in granted }.toSet()
+        val workouts = WorkoutSource(client, order.of(Ranked.WORKOUTS), stats).takeIf { exercise in granted }
         val sleep = SleepSource(client, order.of(Ranked.SLEEP)).takeIf { HealthPermission.getReadPermission(SleepSessionRecord::class) in granted }
         val source = DayTotalSource(client, (DayTotalSource.TYPES + DayTotalSource.OPTIONAL_TYPES).filter { HealthPermission.getReadPermission(it) in granted }.toSet())
         val allowed = ReadingSource.TYPES.filter { HealthPermission.getReadPermission(it) in granted }.toSet()

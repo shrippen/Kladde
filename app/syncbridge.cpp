@@ -1,5 +1,7 @@
 #include "syncbridge.h"
 
+#include "errors.h"
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -37,8 +39,14 @@ SyncBridge::SyncBridge(QObject *parent)
 }
 
 #ifdef KLADDE_DEMO
-void SyncBridge::showDemo(const QDateTime &lastRun, const QDateTime &lastSuccess, int uploaded, int pending, const QByteArray &apps)
+void SyncBridge::showDemo(const QDateTime &lastRun, const QDateTime &lastSuccess, int uploaded, int pending, const QByteArray &apps,
+                          const QByteArray &settings)
 {
+    applyLimits(settings);
+    const QJsonObject values = QJsonDocument::fromJson(settings).object();
+    m_interval = values.value(QLatin1String("interval")).toObject().value(QLatin1String("value")).toInt();
+    m_backfill = values.value(QLatin1String("backfill")).toObject().value(QLatin1String("value")).toInt();
+
     m_demo = true;
     m_configured = true;
     m_permitted = true;
@@ -55,7 +63,7 @@ void SyncBridge::showDemo(const QDateTime &lastRun, const QDateTime &lastSuccess
 
 void SyncBridge::setIntervalMinutes(int minutes)
 {
-    minutes = std::max(15, minutes); // WorkManager's shortest period
+    minutes = std::clamp(minutes, m_intervalLimits.min, m_intervalLimits.max);
     if (minutes == m_interval)
         return;
     m_interval = minutes;
@@ -66,7 +74,7 @@ void SyncBridge::setIntervalMinutes(int minutes)
 
 void SyncBridge::setBackfillDays(int days)
 {
-    days = std::clamp(days, 1, 365);
+    days = std::clamp(days, m_backfillLimits.min, m_backfillLimits.max);
     if (days == m_backfill)
         return;
     m_backfill = days;
@@ -100,7 +108,7 @@ void SyncBridge::applyStatus(const QByteArray &status, const QByteArray &permiss
     const QJsonObject p = QJsonDocument::fromJson(permissions).object();
     m_lastRun = QDateTime::fromString(s.value(QLatin1String("lastRun")).toString(), Qt::ISODateWithMs);
     m_lastSuccess = QDateTime::fromString(s.value(QLatin1String("lastSuccess")).toString(), Qt::ISODateWithMs);
-    m_lastError = s.value(QLatin1String("lastError")).toString();
+    m_lastError = Errors::describeSync(s.value(QLatin1String("lastError")).toString());
     m_uploaded = s.value(QLatin1String("uploaded")).toInt();
     m_pending = s.value(QLatin1String("pending")).toInt();
     m_running = s.value(QLatin1String("running")).toBool();
@@ -129,6 +137,7 @@ void SyncBridge::applyStatus(const QByteArray &status, const QByteArray &permiss
         m_watch.start();
     }
     Q_EMIT changed();
+    Q_EMIT refreshed(s.contains(QLatin1String("pending")) ? Queue::Read : Queue::Unreadable);
 }
 
 void SyncBridge::applyKinds(const QJsonArray &kinds)
@@ -139,7 +148,7 @@ void SyncBridge::applyKinds(const QJsonArray &kinds)
         QVariantMap kind = k.toObject().toVariantMap();
         const auto seen = QStringLiteral("lastSeen");
         kind[seen] = QDateTime::fromString(kind.value(seen).toString(), Qt::ISODateWithMs);
-        kind[QStringLiteral("error")] = kind.value(QStringLiteral("error")).toString();
+        kind[QStringLiteral("error")] = Errors::describeSync(kind.value(QStringLiteral("error")).toString());
         if (kind.value(QStringLiteral("silent")).toBool()) {
             m_silent << kind.value(QStringLiteral("kind")).toString();
         }
@@ -178,4 +187,18 @@ void SyncBridge::applyApps(const QByteArray &apps)
         m_apps[kind] = o.value(keyOf(kind)).toArray().toVariantList();
     }
     Q_EMIT appsChanged();
+}
+
+void SyncBridge::applyLimits(const QByteArray &limits)
+{
+    // {"interval": {"min": 15, "max": 1440, "step": 15}, "backfill": {"min": 1, "max": 365}}
+    const QJsonObject o = QJsonDocument::fromJson(limits).object();
+    const auto read = [&o](QLatin1String key, Limits &into) {
+        const QJsonObject l = o.value(key).toObject();
+        into.min = l.value(QLatin1String("min")).toInt(into.min);
+        into.max = l.value(QLatin1String("max")).toInt(into.max);
+        into.step = l.value(QLatin1String("step")).toInt(into.step);
+    };
+    read(QLatin1String("interval"), m_intervalLimits);
+    read(QLatin1String("backfill"), m_backfillLimits);
 }

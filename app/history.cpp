@@ -14,13 +14,16 @@
 namespace {
 
 // The point a change or deletion replaces: over a long time HealthLog gives the mean of each
-// day, which stays until its next answer.
+// day, which stays until its next answer; of the mood and the steps it always does.
 enum class Old { None, Taken, InMean };
 
-Old takeOld(QList<kladde::SeriesPoint> &points, const Entered &e, const QDateTime &from)
+Old takeOld(QList<kladde::SeriesPoint> &points, const QString &kind, const Entered &e, const QDateTime &from)
 {
     if (e.what == Entered::What::New || e.was < from) {
         return Old::None;
+    }
+    if (kladde::isDayValue(kind)) {
+        return Old::InMean;
     }
     const auto same = [&e](const kladde::SeriesPoint &p) { return p.at == e.was; };
     return points.removeIf(same) > 0 ? Old::Taken : Old::InMean;
@@ -111,12 +114,15 @@ void History::reload()
     m_loading = true;
     Q_EMIT changed();
 
+    // The mood has a path of its own with every day of five years: the range is cut here.
+    const bool mood = m_kind == QLatin1String("mood");
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("kind"), m_kind);
     query.addQueryItem(QStringLiteral("days"), QString::number(m_days));
+    const QString path = mood ? QStringLiteral("/api/mood/analytics")
+                              : QStringLiteral("/api/measurements/series?") + query.toString(QUrl::FullyEncoded);
     m_loadedAt = {};
-    m_cache->get(QStringLiteral("/api/measurements/series?") + query.toString(QUrl::FullyEncoded),
-                 [this, request](const kladde::Cache::Answer &a) {
+    m_cache->get(path, [this, request, mood](const kladde::Cache::Answer &a) {
         if (request != m_request) {
             return;
         }
@@ -129,7 +135,8 @@ void History::reload()
             m_asked = a.asked;
             m_kept = kept;
             m_loadedAt = kept ? a.keptAt : QDateTime::currentDateTimeUtc();
-            m_answer = kladde::parseSeries(a.reply.data().toObject());
+            const QJsonObject data = a.reply.data().toObject();
+            m_answer = mood ? kladde::parseMoodDays(data, QDate::currentDate().addDays(1 - m_days)) : kladde::parseSeries(data);
             show();
         } else if (!m_loadedAt.isValid()) {
             // What is on screen belongs to another range or metric.
@@ -166,7 +173,7 @@ History::Line History::line() const
             if (metric.kind != m_kind || e.what == Entered::What::Restoration) {
                 continue;
             }
-            const Old old = takeOld(out.points, e, from);
+            const Old old = takeOld(out.points, metric.kind, e, from);
             const double value = kladde::inUnit(m_kind, metric.value, m_answer.unit);
             // Its yes got lost: it waits and is in the answer all the same.
             const bool known = std::any_of(out.points.begin(), out.points.end(), [&](const kladde::SeriesPoint &p) {

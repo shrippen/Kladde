@@ -24,7 +24,7 @@ app; where two saw the same night, the first in Kladde's order wins (Pebble app,
 | Heart rate | Pulse | 10-minute blocks with average, minimum and maximum |
 | Resting heart rate, weight, body fat, lean body mass, blood pressure, blood glucose, oxygen saturation, HRV (RMSSD), respiratory rate, VO₂ max, body temperature | the same | one entry per reading, from every app |
 | Sleep session with stages | Sleep | minutes per stage (awake, core, deep, REM); sent four hours after the night ended, so the watch's night is in |
-| Exercise session (Freeletics, Pebble app, Google Fit …) | Workout | sport, time, pause, heart rate, steps; sections of one training (Freeletics) as one; on overlap the app first in the order wins (Freeletics, Pebble app, Google Fit; changeable under More); sent two hours after it ended |
+| Exercise session (Freeletics, Pebble app, Google Fit …) | Workout | sport, time, pause, heart rate, steps, distance, active energy (if allowed); sections of one training (Freeletics) as one; on overlap the app first in the order wins (Freeletics, Pebble app, Google Fit; changeable under More); sent two hours after it ended |
 
 ## The app
 
@@ -33,7 +33,8 @@ app; where two saw the same night, the first in Kladde's order wins (Pebble app,
 - **Background sync** every 60 minutes (from 15 on), 30 days back on the first run, then only what changed;
   "Sync now" and "Read everything again" by hand.
 - **Queue:** what could not be sent waits and goes out later, strictly in order and without duplicates.
-- **Status:** last run, entries waiting, errors, a warning when a kind of data has been silent for two days.
+- **Status:** last run, entries waiting, errors, a warning when a kind of data has been silent for two days;
+  a notification when the sync stands still (if allowed).
 - **Home** (latest value and last seven days per metric), **History** (a week to a year, with scale, legend and figures),
   **Log** (every kind HealthLog takes by hand, the last used first), single entries to change, delete and bring back. English and German.
 
@@ -56,8 +57,8 @@ Requirements: [docs/lastenheft.md](docs/lastenheft.md), plan: [docs/plan.md](doc
 ## Install
 
 The APK from the [latest release](https://github.com/shrippen/Kladde/releases/latest). Needs Android 14 or newer on
-a 64-bit ARM phone, the Pebble app writing to Health Connect, and HealthLog 1.46 or newer. In the app: enter the server,
-sign in, allow Health Connect.
+a 64-bit ARM phone, at least one app writing to Health Connect (the Pebble app, Sleep as Android, Freeletics …), and
+HealthLog 1.46 or newer. In the app: enter the server, sign in, allow Health Connect.
 
 ## Development
 
