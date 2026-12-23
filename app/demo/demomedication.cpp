@@ -4,6 +4,7 @@
 
 namespace {
 
+const auto Removed = QStringLiteral("removed"); // in m_recorded: the dose is open again
 constexpr int LowStockDays = 7; // HealthLog's default mark for "order soon"
 
 QString iso(const QDateTime &t)
@@ -41,6 +42,10 @@ QJsonValue DemoMedication::answer(const QByteArray &verb, const QString &route, 
         }
         return request;
     }
+    if (verb == "PUT" || verb == "DELETE") { // …/intake/{medication and slot, see takes()}
+        m_recorded.insert(route.section(QLatin1Char('/'), 5), verb == "PUT" ? request : QJsonObject{{Removed, true}});
+        return request;
+    }
     if (route.endsWith(QLatin1String("/resolved-slots"))) {
         return doses();
     }
@@ -63,7 +68,7 @@ QJsonObject DemoMedication::slot(const QString &id, const QJsonObject &dose) con
     const auto recorded = m_recorded.constFind(id + at);
     if (recorded != m_recorded.cend()) {
         taken = recorded->value(QLatin1String("takenAt")).toString();
-        state = taken.isEmpty() ? QStringLiteral("skipped") : QStringLiteral("taken");
+        state = !taken.isEmpty() ? QStringLiteral("taken") : recorded->contains(Removed) ? QStringLiteral("due") : QStringLiteral("skipped");
     }
     // Due since midnight: it can be recorded at any hour the demo runs.
     const QString dueAt = state == QLatin1String("due") ? iso(m_when(dose.value(QLatin1String("at")).toString()).date().startOfDay()) : QString();

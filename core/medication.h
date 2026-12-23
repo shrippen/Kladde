@@ -107,6 +107,9 @@ int takesTotal(const QJsonObject &data);
 
 // Taken at this time. HealthLog looks again which dose of the plan it is, and may give it a new id.
 OutboxCall changeTakeCall(const QString &medication, const QString &id, const QDateTime &at);
+// Which planned dose it is then, as HealthLog finds it: the one whose time it falls into, else its
+// own unless that is later. One that was skipped keeps its own first. Invalid: none of the plan.
+QDateTime slotAfterChange(const Intake &change, bool wasTaken, const QList<Dose> &doses);
 OutboxCall removeTakeCall(const QString &medication, const QString &id);
 
 // The last time a clock showed this, up to now: "22:10", said at 00:30, was yesterday.

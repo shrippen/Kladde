@@ -103,6 +103,36 @@ private Q_SLOTS:
         QCOMPARE(row(f).value(QStringLiteral("id")).toString(), QStringLiteral("e9"));
     }
 
+    // Taken yesterday instead: today's dose is open, as HealthLog will say too.
+    void aCorrectionToAnotherDayOpensTheDose()
+    {
+        Fixture f;
+        start(f, {event(QStringLiteral("e1"), m_dose, m_taken)});
+        loadPlan(f);
+        QVERIFY(f.takes.change(QStringLiteral("e1"), m_taken.addDays(-1)));
+        QCOMPARE(dose(f).value(QStringLiteral("state")).toInt(), int(DoseState::Overdue));
+        QVERIFY(dose(f).value(QStringLiteral("open")).toBool());
+        QCOMPARE(row(f).value(QStringLiteral("planned")).toString(), QString());
+    }
+
+    // It arrived, its answer did not: under the new id HealthLog has it, the old one is gone.
+    void aCorrectionWhoseAnswerWasLostIsLookedUp()
+    {
+        Fixture f;
+        start(f, {event(QStringLiteral("e1"), m_dose, m_taken)});
+        QVERIFY(f.takes.change(QStringLiteral("e1"), m_dose));
+        f.next("PUT", m_event).done(ApiReply());
+        f.outbox.flush();
+        ApiReply gone;
+        gone.status = 404;
+        gone.root = {{QStringLiteral("data"), QJsonValue()}, {QStringLiteral("error"), QStringLiteral("Intake not found")}};
+        f.next("PUT", m_event).done(gone);
+        f.next("GET", m_path).done(events({event(QStringLiteral("e9"), m_dose, m_dose)}));
+        QCOMPARE(row(f).value(QStringLiteral("id")).toString(), QStringLiteral("e9"));
+        QCOMPARE(f.entry.open().constFirst().toMap().value(QStringLiteral("note")).toString(),
+                 QStringLiteral("HealthLog may have it already: look at the recorded doses, then discard this."));
+    }
+
     // Removed: the dose is open again and can be recorded anew.
     void aRemovedDoseIsOpenAgain()
     {
@@ -171,6 +201,18 @@ private Q_SLOTS:
         second.done(events({event(QStringLiteral("e1"), m_dose, m_taken), event(QStringLiteral("e2"), m_dose.addDays(-1), m_dose.addDays(-1))}, 60));
         QCOMPARE(f.takes.rows().size(), 2);
         QVERIFY(!f.takes.more());
+    }
+
+    // Without a connection the older ones can be asked for again.
+    void olderOnesCanBeAskedForAgain()
+    {
+        Fixture f;
+        start(f, {event(QStringLiteral("e1"), m_dose, m_taken)});
+        f.takes.open(QStringLiteral("a"), QStringLiteral("Ramipril 5 mg"));
+        f.next("GET", m_path).done(events({event(QStringLiteral("e1"), m_dose, m_taken)}, 60));
+        f.takes.loadMore();
+        f.next("GET", m_path).done(ApiReply());
+        QVERIFY(f.takes.more());
     }
 
     void signingOutLeavesNothing()

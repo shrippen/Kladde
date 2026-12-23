@@ -60,8 +60,8 @@ private:
     };
 
     void clear();
-    void fetch();
-    void take(const kladde::Cache::Answer &answer);
+    void fetch(int limit);
+    void take(const kladde::Cache::Answer &answer, int limit);
     QList<Row> current() const;
     std::optional<kladde::Take> find(const QString &id) const;
     void queue(Entered::What what, const kladde::Take &before, const kladde::Intake &after, const kladde::OutboxCall &call);

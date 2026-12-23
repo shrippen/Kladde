@@ -33,6 +33,12 @@ Medications::Medications(kladde::Session *session, kladde::Cache *cache, const M
             reload();
         }
     });
+    // Refused: what HealthLog has is not what is shown here.
+    connect(outbox, &kladde::Outbox::refused, this, [this](const kladde::OutboxItem &item) {
+        if (EnteredDose::fromJson(item.about)) {
+            reload();
+        }
+    });
     // Nothing of the last user stays on screen.
     connect(session, &kladde::Session::generationChanged, this, [this] {
         ++m_request;
@@ -196,15 +202,21 @@ QList<kladde::Dose> Medications::withPending() const
     for (kladde::Dose d : m_plan.doses) {
         for (const Pending::Dose &p : pending) {
             const Intake &intake = p.entered.intake;
-            if (intake.medication != d.medication || intake.slot != d.at) {
+            if (intake.medication != d.medication) {
                 continue;
             }
-            if (p.entered.what == Entered::What::Deletion) {
+            const bool changed = p.entered.what == Entered::What::Change;
+            const QDateTime slot = changed ? kladde::slotAfterChange(intake, p.entered.was.isValid(), m_plan.doses) : intake.slot;
+            const bool moved = changed && slot != d.at;
+            if (intake.slot == d.at && (moved || p.entered.what == Entered::What::Deletion)) {
                 // Open again; the clock says how it stands.
                 d.state = DoseState::Upcoming;
                 d.takenAt = {};
                 d.takenLate = false;
                 d.waits = false;
+                continue;
+            }
+            if (slot != d.at) {
                 continue;
             }
             const bool taken = intake.what == Intake::What::Taken;

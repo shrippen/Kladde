@@ -275,27 +275,32 @@
     <name>Entry</name>
     <message>
         <location filename="../entry.cpp" line="43"/>
-        <location filename="../entry.cpp" line="51"/>
+        <location filename="../entry.cpp" line="55"/>
         <source>The entry is no longer in HealthLog.</source>
         <translation>Den Eintrag gibt es in HealthLog nicht mehr.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="54"/>
+        <location filename="../entry.cpp" line="52"/>
+        <source>HealthLog may have it already: look at the recorded doses, then discard this.</source>
+        <translation>HealthLog hat sie vielleicht schon: Sieh bei den eingetragenen Dosen nach und verwirf dies dann.</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="58"/>
         <source>The medication is no longer in HealthLog.</source>
         <translation>Das Medikament ist nicht mehr in HealthLog.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="148"/>
+        <location filename="../entry.cpp" line="152"/>
         <source>Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.</source>
         <translation>Frühere Einträge lassen sich nicht lesen: Der Schlüsselbund des Systems gibt keinen Schlüssel dafür her. Kladde versucht es bei jedem Start wieder.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="151"/>
+        <location filename="../entry.cpp" line="155"/>
         <source>Entries of an earlier start wait here, but the system keychain does not give their key right now. Kladde keeps asking.</source>
         <translation>Hier warten Einträge von einem früheren Start, aber der Schlüsselbund des Systems gibt ihren Schlüssel gerade nicht her. Kladde fragt weiter nach.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="145"/>
+        <location filename="../entry.cpp" line="149"/>
         <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.</source>
         <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht, oder Kladde läuft doppelt.</translation>
     </message>

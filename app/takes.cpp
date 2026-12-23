@@ -33,15 +33,18 @@ Takes::Takes(kladde::Session *session, kladde::Cache *cache, kladde::Outbox *out
         Q_EMIT changed();
     });
     connect(outbox, &kladde::Outbox::changed, this, &Takes::changed);
-    connect(outbox, &kladde::Outbox::sent, this, [this](const kladde::OutboxItem &item) {
+    const auto reload = [this](const kladde::OutboxItem &item) {
         const std::optional<EnteredDose> entered = EnteredDose::fromJson(item.about);
-        if (entered) {
-            m_pending.sent(item);
-        }
         if (entered && entered->intake.medication == m_medication) {
-            fetch();
+            fetch(m_limit);
         }
+    };
+    connect(outbox, &kladde::Outbox::sent, this, [this, reload](const kladde::OutboxItem &item) {
+        m_pending.sent(item);
+        reload(item);
     });
+    // What HealthLog has is not what is shown here.
+    connect(outbox, &kladde::Outbox::refused, this, reload);
 }
 
 void Takes::clear()
@@ -62,36 +65,35 @@ void Takes::open(const QString &medication, const QString &name)
     m_medication = medication;
     m_name = name;
     Q_EMIT opened();
-    fetch();
+    fetch(PageSize);
 }
 
 void Takes::loadMore()
 {
     if (!m_loading && more()) {
-        m_limit = std::min(m_limit + PageSize, MostRows);
-        fetch();
+        fetch(std::min(m_limit + PageSize, MostRows));
     }
 }
 
-void Takes::fetch()
+void Takes::fetch(int limit)
 {
     m_loading = true;
     Q_EMIT changed();
-    const auto done = [this, request = ++m_request](const kladde::Cache::Answer &answer) {
+    const auto done = [this, limit, request = ++m_request](const kladde::Cache::Answer &answer) {
         if (request == m_request) {
-            take(answer);
+            take(answer, limit);
         }
     };
-    const QString path = kladde::takesPath(m_medication, m_limit);
+    const QString path = kladde::takesPath(m_medication, limit);
     // Without a connection there is the first page alone.
-    if (m_limit == PageSize) {
+    if (limit == PageSize) {
         m_cache->get(path, done);
         return;
     }
     m_session->get(path, [done, asked = kladde::Cache::moment()](const kladde::ApiReply &r) { done({r.trusted(), {}, asked}); });
 }
 
-void Takes::take(const kladde::Cache::Answer &answer)
+void Takes::take(const kladde::Cache::Answer &answer, int limit)
 {
     const bool kept = answer.keptAt.isValid();
     if (!kept) {
@@ -107,6 +109,7 @@ void Takes::take(const kladde::Cache::Answer &answer)
         const QJsonObject data = answer.reply.data().toObject();
         m_takes = kladde::parseTakes(data);
         m_total = kladde::takesTotal(data);
+        m_limit = limit;
         m_asked = answer.asked;
         m_keptAt = answer.keptAt;
         m_error.clear();
@@ -138,9 +141,8 @@ QList<Takes::Row> Takes::current() const
         }
         if (e.what != Entered::What::Deletion) {
             const bool taken = e.intake.what == Intake::What::Taken;
-            // One as needed is planned for no time, whenever it was taken before.
-            const bool asNeeded = e.was.isValid() && e.was == e.intake.slot;
-            out << Row{{e.id, asNeeded ? e.intake.at : e.intake.slot, taken ? e.intake.at : QDateTime()}, p.state == Pending::State::Waits, false};
+            // For which dose of the plan a corrected one counts, HealthLog has yet to say.
+            out << Row{{e.id, e.what == Entered::What::Change ? e.intake.at : e.intake.slot, taken ? e.intake.at : QDateTime()}, p.state == Pending::State::Waits, false};
         }
     }
     std::stable_sort(out.begin(), out.end(), [](const Row &a, const Row &b) { return momentOf(a.take) > momentOf(b.take); });

@@ -205,6 +205,18 @@ OutboxCall changeTakeCall(const QString &medication, const QString &id, const QD
     return {OutboxCall::Verb::Put, QStringLiteral("/api/medications/%1/intake/%2").arg(medication, id), body};
 }
 
+QDateTime slotAfterChange(const Intake &change, bool wasTaken, const QList<Dose> &doses)
+{
+    const QDateTime own = change.slot <= change.at ? change.slot : QDateTime();
+    if (!wasTaken && own.isValid()) {
+        return own;
+    }
+    const auto holder = std::find_if(doses.begin(), doses.end(), [&change](const Dose &d) {
+        return d.medication == change.medication && d.dueAt.isValid() && d.missedAfter.isValid() && d.dueAt <= change.at && change.at <= d.missedAfter;
+    });
+    return holder == doses.end() ? own : holder->at;
+}
+
 OutboxCall removeTakeCall(const QString &medication, const QString &id)
 {
     return {OutboxCall::Verb::Delete, QStringLiteral("/api/medications/%1/intake/%2").arg(medication, id), {}};

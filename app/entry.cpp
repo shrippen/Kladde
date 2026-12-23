@@ -47,6 +47,10 @@ QString problem(const Entered &entered, const OutboxItem &item)
 
 QString problem(const EnteredDose &dose, const OutboxItem &item)
 {
+    // Its first try may have moved the dose to another entry there.
+    if (dose.what == Entered::What::Change && item.problemStatus == HttpNotFound && item.uncertain) {
+        return Entry::tr("HealthLog may have it already: look at the recorded doses, then discard this.");
+    }
     if (dose.what != Entered::What::New && item.problemStatus == HttpNotFound) {
         return Entry::tr("The entry is no longer in HealthLog.");
     }
