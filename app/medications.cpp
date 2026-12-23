@@ -201,7 +201,7 @@ static void say(kladde::Dose &d, const Pending::Dose &p)
     using kladde::Corrected;
     const Intake &intake = p.entered.intake;
     const bool own = intake.medication == d.medication && intake.slot == d.at;
-    const Corrected as = p.entered.what == Entered::What::Change ? kladde::corrected(d, intake) : Corrected::Untouched;
+    const Corrected as = p.entered.unsure() ? kladde::corrected(d, intake) : Corrected::Untouched;
     const bool open = as == Corrected::Open || (own && p.entered.what == Entered::What::Deletion);
     if (open || as == Corrected::Unsure) {
         // Open: the clock says how it stands.
@@ -211,7 +211,7 @@ static void say(kladde::Dose &d, const Pending::Dose &p)
         d.waits = !open && p.state == Pending::State::Waits;
         return;
     }
-    if (!own || p.entered.what == Entered::What::Change) {
+    if (!own || p.entered.unsure()) {
         return;
     }
     const bool taken = intake.what == Intake::What::Taken;

@@ -123,6 +123,12 @@ QString Takes::error() const
     return m_error.isEmpty() || !m_keptAt.isValid() ? m_error : Errors::describeKept(m_error, m_keptAt);
 }
 
+bool Takes::unsure() const
+{
+    const QList<Pending::Dose> pending = m_pending.doses(m_asked);
+    return std::any_of(pending.begin(), pending.end(), [this](const Pending::Dose &p) { return p.entered.unsure() && p.entered.intake.medication == m_medication; });
+}
+
 QList<Takes::Row> Takes::current() const
 {
     QList<Row> out;
@@ -143,7 +149,13 @@ QList<Takes::Row> Takes::current() const
         if (e.what != Entered::What::Deletion) {
             const bool taken = e.intake.what == Intake::What::Taken;
             // For which dose of the plan a corrected one counts, HealthLog has yet to say.
-            out << Row{{e.id, e.what == Entered::What::Change ? e.intake.at : e.intake.slot, taken ? e.intake.at : QDateTime()}, p.state == Pending::State::Waits, false};
+            out << Row{{e.id, e.unsure() ? e.intake.at : e.intake.slot, taken ? e.intake.at : QDateTime()}, p.state == Pending::State::Waits, false};
+        }
+    }
+    // It can come to another one's dose and replace it: what is said of that one then would hit it.
+    if (unsure()) {
+        for (Row &row : out) {
+            row.settled = false;
         }
     }
     std::stable_sort(out.begin(), out.end(), [](const Row &a, const Row &b) { return momentOf(a.take) > momentOf(b.take); });
@@ -192,7 +204,8 @@ bool Takes::change(const QString &id, const QDateTime &at)
     if (!before || !isPast(at)) {
         return false;
     }
-    queue(Entered::What::Change, *before, {m_medication, before->slot, {}, at, Intake::What::Taken}, kladde::changeTakeCall(m_medication, id, at));
+    queue(Entered::What::Change, *before, {m_medication, before->slot, {}, at, Intake::What::Taken, kladde::keepsDose(*before, at)},
+          kladde::changeTakeCall(m_medication, *before, at));
     return true;
 }
 

@@ -150,6 +150,54 @@ private Q_SLOTS:
         }
     }
 
+    // It may land on another one's dose, and there replace it: that one waits for the answer too.
+    void nothingElseChangesUntilTheAnswer()
+    {
+        Fixture f;
+        start(f, {event(QStringLiteral("e2"), m_dose.addSecs(3 * 3600), m_dose.addSecs(3 * 3600)), event(QStringLiteral("e1"), m_dose, {})});
+        loadPlan(f);
+        QVERIFY(f.takes.change(QStringLiteral("e2"), m_dose.addSecs(600)));
+        QVERIFY(!f.takes.remove(QStringLiteral("e1")));
+        QVERIFY(!f.takes.change(QStringLiteral("e1"), m_dose));
+        QCOMPARE(dose(f).value(QStringLiteral("state")).toInt(), int(DoseState::Unsure));
+        for (int i = 0; i < 2; ++i) {
+            QVERIFY(row(f, i).value(QStringLiteral("id")).toString().isEmpty());
+        }
+
+        f.next("PUT", QStringLiteral("/api/medications/a/intake/e2")).done(answer({}));
+        f.next("GET", m_path).done(events({event(QStringLiteral("e1"), m_dose, m_dose.addSecs(600))}));
+        QVERIFY(f.takes.remove(QStringLiteral("e1")));
+    }
+
+    // Taken hours before and pinned to its dose: it stays there, here and in HealthLog.
+    void anEarlyTakeStaysPinned()
+    {
+        Fixture f;
+        const QDateTime early = m_dose.addSecs(-150 * 60);
+        QJsonObject pinned = event(QStringLiteral("e1"), m_dose, early);
+        pinned.insert(QStringLiteral("attributionSource"), QStringLiteral("USER_PIN"));
+        start(f, {pinned, event(QStringLiteral("e2"), m_dose.addDays(-1), {})});
+        loadPlan(f);
+        QVERIFY(f.takes.change(QStringLiteral("e1"), early.addSecs(-600)));
+        QCOMPARE(dose(f).value(QStringLiteral("state")).toInt(), int(DoseState::Taken));
+        QCOMPARE(row(f).value(QStringLiteral("planned")).toString(), Moments::near(m_dose, m_noon));
+        const QJsonObject body = QJsonDocument::fromJson(f.next("PUT", m_event).body).object();
+        QCOMPARE(body.value(QStringLiteral("forceSlotInstant")).toString(), kladde::utc(m_dose));
+        // Nothing is unsure: the others can be changed.
+        QVERIFY(f.takes.remove(QStringLiteral("e2")));
+    }
+
+    // One left out keeps its dose when it turns out taken.
+    void aSkippedDoseIsTakenAfterAll()
+    {
+        Fixture f;
+        start(f, {event(QStringLiteral("e1"), m_dose, {})});
+        loadPlan(f);
+        QVERIFY(f.takes.change(QStringLiteral("e1"), m_dose.addSecs(2 * 3600)));
+        QCOMPARE(dose(f).value(QStringLiteral("state")).toInt(), int(DoseState::Taken));
+        QVERIFY(!QJsonDocument::fromJson(f.next("PUT", m_event).body).object().contains(QStringLiteral("forceSlotInstant")));
+    }
+
     // It arrived, its answer did not: under the new id HealthLog has it, the old one is gone.
     void aCorrectionWhoseAnswerWasLostIsLookedUp()
     {

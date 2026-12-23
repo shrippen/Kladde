@@ -191,6 +191,7 @@ QList<Take> parseTakes(const QJsonObject &data)
         }
         t.amount = o.value(QLatin1String("doseTaken")).toString();
         t.automatic = o.value(QLatin1String("autoRecorded")).toBool();
+        t.pinned = o.value(QLatin1String("attributionSource")) == QLatin1String("USER_PIN");
         if (!t.id.isEmpty() && t.slot.isValid()) {
             out << t;
         }
@@ -203,10 +204,22 @@ int takesTotal(const QJsonObject &data)
     return data.value(QLatin1String("meta")).toObject().value(QLatin1String("total")).toInt();
 }
 
-OutboxCall changeTakeCall(const QString &medication, const QString &id, const QDateTime &at)
+bool keepsDose(const Take &take, const QDateTime &at)
 {
-    const QJsonObject body{{QStringLiteral("takenAt"), utc(at)}, {QStringLiteral("skipped"), false}};
-    return {OutboxCall::Verb::Put, QStringLiteral("/api/medications/%1/intake/%2").arg(medication, id), body};
+    if (!take.takenAt.isValid()) {
+        return take.slot <= at.addSecs(OwnAheadSeconds);
+    }
+    return take.pinned && take.takenAt < take.slot && at < take.slot && at.secsTo(take.slot) <= AheadSeconds;
+}
+
+OutboxCall changeTakeCall(const QString &medication, const Take &take, const QDateTime &at)
+{
+    QJsonObject body{{QStringLiteral("takenAt"), utc(at)}, {QStringLiteral("skipped"), false}};
+    // Without it HealthLog would take the pin off.
+    if (take.takenAt.isValid() && keepsDose(take, at)) {
+        body.insert(QStringLiteral("forceSlotInstant"), utc(take.slot));
+    }
+    return {OutboxCall::Verb::Put, QStringLiteral("/api/medications/%1/intake/%2").arg(medication, take.id), body};
 }
 
 Corrected corrected(const Dose &dose, const Intake &change)

@@ -17,12 +17,14 @@ class Takes : public QObject
     Q_OBJECT
     // Its name with the amount, "Ramipril 5 mg".
     Q_PROPERTY(QString name READ name NOTIFY opened)
-    // id (empty: something of it waits, or HealthLog's word on it does), when ("today 08:05"),
+    // id (empty: not to be changed now, something of it or a correction waits), when ("today 08:05"),
     // at (when taken, else when planned), planned ("today 08:00", empty: as needed), skipped,
     // amount (if another than usual), automatic (HealthLog recorded it by itself), waits.
     Q_PROPERTY(QVariantList rows READ rows NOTIFY changed)
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
+    // A correction waits for HealthLog's answer: until then no other one can be changed.
+    Q_PROPERTY(bool unsure READ unsure NOTIFY changed)
     // Older ones than these.
     Q_PROPERTY(bool more READ more NOTIFY changed)
 public:
@@ -31,6 +33,7 @@ public:
     QString name() const { return m_name; }
     QVariantList rows() const;
     bool loading() const { return m_loading; }
+    bool unsure() const;
     QString error() const;
     bool more() const { return m_total > m_limit && m_limit < MostRows; }
 

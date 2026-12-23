@@ -73,6 +73,11 @@ Kirigami.Page {
                 visible: takes.error.length > 0
                 text: takes.error
             }
+            Kirigami.InlineMessage {
+                Layout.fillWidth: true
+                visible: takes.unsure
+                text: qsTr("A correction waits for HealthLog's answer. Until then no other dose here can be changed.")
+            }
             KanteEmptyState {
                 Layout.fillWidth: true
                 visible: !takes.loading && takes.rows.length === 0 && takes.error.length === 0
@@ -86,7 +91,7 @@ Kirigami.Page {
             subtitle: page.under(modelData)
             overflow: KanteListRow.Overflow.Wrap
             focusOnClick: false
-            // On its way to HealthLog: it is taken back on the Log page.
+            // On its way to HealthLog: it is taken back on the Log page. Or a correction is.
             enabled: modelData.id.length > 0
             onClicked: page.edit(modelData)
         }
