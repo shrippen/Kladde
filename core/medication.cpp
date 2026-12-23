@@ -34,6 +34,30 @@ bool isOpen(DoseState state)
     return state == DoseState::Upcoming || state == DoseState::Due || state == DoseState::Overdue;
 }
 
+// `time` is the field with the time planned; none: no dose Kladde knows the state of.
+std::optional<Dose> doseOf(const QJsonObject &o, const QString &medication, QLatin1String time)
+{
+    const std::optional<DoseState> state = stateOf(o.value(QLatin1String("state")).toString());
+    Dose d;
+    d.at = moment(o.value(time));
+    if (!state || !d.at.isValid()) {
+        return std::nullopt;
+    }
+    d.medication = medication;
+    d.dueAt = moment(o.value(QLatin1String("dueAt")));
+    d.overdueSince = moment(o.value(QLatin1String("overdueSince")));
+    d.missedAfter = moment(o.value(QLatin1String("missedAfter")));
+    d.takenAt = moment(o.value(QLatin1String("takenAt")));
+    d.takenLate = o.value(QLatin1String("takenLate")).toBool();
+    d.state = *state;
+    return d;
+}
+
+void sortByTime(QList<Dose> &doses)
+{
+    std::stable_sort(doses.begin(), doses.end(), [](const Dose &a, const Dose &b) { return a.at < b.at; });
+}
+
 std::optional<int> rateOf(const QJsonValue &period)
 {
     const QJsonObject o = period.toObject();
@@ -82,25 +106,40 @@ DosePlan parseDoses(const QJsonObject &data)
     for (const QJsonValue &v : data.value(QLatin1String("medications")).toArray()) {
         const QJsonObject medication = v.toObject();
         for (const QJsonValue &slot : medication.value(QLatin1String("slots")).toArray()) {
-            const QJsonObject o = slot.toObject();
-            const std::optional<DoseState> state = stateOf(o.value(QLatin1String("state")).toString());
-            Dose d;
-            d.at = moment(o.value(QLatin1String("slotInstant")));
-            if (!state || !d.at.isValid()) {
-                continue;
+            const auto d = doseOf(slot.toObject(), medication.value(QLatin1String("medicationId")).toString(), QLatin1String("slotInstant"));
+            if (d) {
+                out << *d;
             }
-            d.medication = medication.value(QLatin1String("medicationId")).toString();
-            d.dueAt = moment(o.value(QLatin1String("dueAt")));
-            d.overdueSince = moment(o.value(QLatin1String("overdueSince")));
-            d.missedAfter = moment(o.value(QLatin1String("missedAfter")));
-            d.takenAt = moment(o.value(QLatin1String("takenAt")));
-            d.takenLate = o.value(QLatin1String("takenLate")).toBool();
-            d.state = *state;
-            out << d;
         }
     }
-    std::stable_sort(out.begin(), out.end(), [](const Dose &a, const Dose &b) { return a.at < b.at; });
+    sortByTime(out);
     return plan;
+}
+
+QList<Dose> parseCurrentDoses(const QJsonArray &data)
+{
+    QList<Dose> out;
+    for (const QJsonValue &v : data) {
+        const QJsonObject current = v[QLatin1String("complianceDisplay")][QLatin1String("currentDose")].toObject();
+        const auto d = doseOf(current, v[QLatin1String("medicationId")].toString(), QLatin1String("targetAt"));
+        if (d) {
+            out << *d;
+        }
+    }
+    return out;
+}
+
+QList<Dose> joined(const QList<Dose> &plan, const QList<Dose> &current)
+{
+    QList<Dose> out = plan;
+    for (const Dose &c : current) {
+        const bool planned = std::any_of(plan.begin(), plan.end(), [&c](const Dose &d) { return d.medication == c.medication && d.at == c.at; });
+        if (!planned) {
+            out << c;
+        }
+    }
+    sortByTime(out);
+    return out;
 }
 
 DoseState stateAt(const Dose &dose, const QDateTime &now)
@@ -130,7 +169,12 @@ bool canRecord(const Dose &dose, const QDateTime &now)
     if (state == DoseState::Taken || state == DoseState::Skipped) {
         return false;
     }
-    return now.secsTo(dose.at) <= AheadSeconds;
+    return belongsTo(dose, now);
+}
+
+bool belongsTo(const Dose &dose, const QDateTime &taken)
+{
+    return taken.secsTo(dose.at) <= AheadSeconds;
 }
 
 OutboxCall intakeCall(const Intake &intake, const QString &key)
@@ -158,10 +202,10 @@ QDateTime lastTimeAt(const QTime &clock, const QDateTime &now)
 
 QDateTime nextDose(const Medication &medication, const QList<Dose> &doses, const QDateTime &now)
 {
-    const bool done = std::any_of(doses.begin(), doses.end(), [&](const Dose &d) {
+    const bool over = std::any_of(doses.begin(), doses.end(), [&](const Dose &d) {
         return d.medication == medication.id && d.at == medication.nextDueAt && !isOpen(stateAt(d, now));
     });
-    if (!medication.nextDueAt.isValid() || (medication.nextDueAt >= now && !done)) {
+    if (!medication.nextDueAt.isValid() || !over) {
         return medication.nextDueAt;
     }
     const auto next = std::find_if(doses.begin(), doses.end(), [&](const Dose &d) { return d.medication == medication.id && isOpen(stateAt(d, now)); });

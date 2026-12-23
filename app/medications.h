@@ -11,6 +11,7 @@
 #include <QVariantList>
 
 #include <functional>
+#include <optional>
 
 class Modules;
 
@@ -53,6 +54,8 @@ public:
     // Taken now, or at the last time the clock showed this. `slot` as in `today`; empty: as needed.
     Q_INVOKABLE void take(const QString &id, const QString &slot);
     Q_INVOKABLE void takeAt(const QString &id, const QString &slot, int hour, int minute);
+    // What takeAt() would say, "yesterday 22:10"; empty: the time does not belong to the dose.
+    Q_INVOKABLE QString takenAs(const QString &id, const QString &slot, int hour, int minute) const;
     Q_INVOKABLE void skip(const QString &id, const QString &slot);
 
     void setClock(const std::function<QDateTime()> &clock) { m_clock = clock; }
@@ -64,10 +67,14 @@ private:
     using Take = std::function<void(const kladde::Cache::Answer &)>;
     void ask(const QString &path, const Take &take);
     void tick();
-    void record(const QString &id, const QString &slot, kladde::Intake::What what, const QDateTime &at);
+    void record(const std::optional<kladde::Intake> &intake);
     // The doses as HealthLog has them, with what it does not know yet.
     QList<kladde::Dose> doses() const;
+    QList<kladde::Dose> withPending(const QList<kladde::Dose> &answered, quint64 asked) const;
     QDateTime lastOf(const kladde::Medication &medication) const;
+    const kladde::Medication *find(const QString &id) const;
+    // none: not to be said (no such dose, dealt with, or a time that does not belong to it)
+    std::optional<kladde::Intake> intakeOf(const QString &id, const QString &slot, kladde::Intake::What what, const QDateTime &at) const;
 
     kladde::Cache *m_cache;
     const Modules *m_modules;
@@ -76,9 +83,11 @@ private:
     std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTime(); };
     QList<kladde::Medication> m_list;
     kladde::DosePlan m_plan;
+    std::optional<QList<kladde::Dose>> m_current; // none: not answered yet
     // Which moment they know (Cache::moment).
     quint64 m_listAsked = 0;
     quint64 m_dosesAsked = 0;
+    quint64 m_currentAsked = 0;
     QHash<QString, kladde::Adherence> m_adherence;
     QDateTime m_loadedAt; // of the oldest answer shown
     QString m_error;

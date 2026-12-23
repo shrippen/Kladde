@@ -12,6 +12,17 @@ QQC2.ScrollView {
     contentWidth: availableWidth
     readonly property DoseChoice choice: DoseChoice {}
 
+    // The dose dealt with meanwhile takes its form along.
+    Connections {
+        target: medications
+        function onChanged() {
+            const key = view.choice.key
+            if (!medications.today.some(d => d.open && d.id + d.slot === key) && !medications.list.some(m => m.takable && m.id === key)) {
+                view.choice.close()
+            }
+        }
+    }
+
     // Android's Back key: the form first; false: nothing was open.
     function back() {
         return choice.close()
@@ -95,7 +106,7 @@ QQC2.ScrollView {
             visible: medications.list.length > 0 && !medications.loading && (!medications.known || medications.today.length === 0)
             wrapMode: Text.Wrap
             color: KanteStyle.mutedTextColor
-            text: medications.known ? qsTr("No dose planned today.") : qsTr("Kladde does not have all of today's doses. It needs a connection to HealthLog.")
+            text: medications.known ? qsTr("No dose planned today.") : qsTr("Kladde does not have all of today's doses.")
         }
         Repeater {
             model: medications.today

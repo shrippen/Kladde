@@ -39,6 +39,7 @@ Medications::Medications(kladde::Session *session, kladde::Cache *cache, const M
         m_pending.clear();
         m_list.clear();
         m_plan = {};
+        m_current.reset();
         m_adherence.clear();
         m_loadedAt = {};
         m_error.clear();
@@ -66,7 +67,16 @@ bool Medications::available() const
 
 bool Medications::known() const
 {
-    return m_plan.covers(m_clock().date());
+    const QDateTime now = m_clock();
+    const QList<kladde::Dose> all = doses();
+    const bool named = std::all_of(all.begin(), all.end(), [&](const kladde::Dose &d) { return !kladde::standsToday(d, now) || find(d.medication); });
+    return m_current && m_plan.covers(now.date()) && named;
+}
+
+const kladde::Medication *Medications::find(const QString &id) const
+{
+    const auto m = std::find_if(m_list.begin(), m_list.end(), [&id](const kladde::Medication &m) { return m.id == id; });
+    return m == m_list.end() ? nullptr : &*m;
 }
 
 void Medications::reload()
@@ -88,6 +98,8 @@ void Medications::reload()
     });
     ask(QStringLiteral("/api/medications/compliance"), [this](const kladde::Cache::Answer &a) {
         m_adherence = kladde::parseAdherence(a.reply.data().toArray());
+        m_current = kladde::parseCurrentDoses(a.reply.data().toArray());
+        m_currentAsked = a.asked;
     });
     m_minute.start();
     Q_EMIT changed();
@@ -122,45 +134,62 @@ QString Medications::error() const
 
 void Medications::take(const QString &id, const QString &slot)
 {
-    record(id, slot, Intake::What::Taken, m_clock());
+    record(intakeOf(id, slot, Intake::What::Taken, m_clock()));
 }
 
 void Medications::takeAt(const QString &id, const QString &slot, int hour, int minute)
 {
-    record(id, slot, Intake::What::Taken, kladde::lastTimeAt(QTime(hour, minute), m_clock()));
+    record(intakeOf(id, slot, Intake::What::Taken, kladde::lastTimeAt(QTime(hour, minute), m_clock())));
+}
+
+QString Medications::takenAs(const QString &id, const QString &slot, int hour, int minute) const
+{
+    const auto intake = intakeOf(id, slot, Intake::What::Taken, kladde::lastTimeAt(QTime(hour, minute), m_clock()));
+    return intake ? Moments::near(intake->at, m_clock()) : QString();
 }
 
 void Medications::skip(const QString &id, const QString &slot)
 {
-    record(id, slot, Intake::What::Skipped, m_clock());
+    record(intakeOf(id, slot, Intake::What::Skipped, m_clock()));
 }
 
-void Medications::record(const QString &id, const QString &slot, Intake::What what, const QDateTime &at)
+std::optional<Intake> Medications::intakeOf(const QString &id, const QString &slot, Intake::What what, const QDateTime &at) const
 {
-    const auto m = std::find_if(m_list.begin(), m_list.end(), [&id](const kladde::Medication &m) { return m.id == id; });
-    if (m == m_list.end() || !at.isValid()) {
+    if (!find(id) || !at.isValid()) {
+        return std::nullopt;
+    }
+    if (slot.isEmpty()) {
+        return Intake{id, {}, {}, at, what};
+    }
+    const QList<kladde::Dose> all = doses();
+    const auto d = std::find_if(all.begin(), all.end(), [&](const kladde::Dose &d) { return d.medication == id && kladde::utc(d.at) == slot; });
+    // Tapped twice, or taken elsewhere in between.
+    if (d == all.end() || !kladde::canRecord(*d, m_clock()) || !kladde::belongsTo(*d, at)) {
+        return std::nullopt;
+    }
+    return Intake{id, d->at, d->dueAt, at, what};
+}
+
+void Medications::record(const std::optional<Intake> &intake)
+{
+    if (!intake) {
         return;
     }
-    Intake intake{id, {}, {}, at, what};
-    if (!slot.isEmpty()) {
-        const QList<kladde::Dose> all = doses();
-        const auto d = std::find_if(all.begin(), all.end(), [&](const kladde::Dose &d) { return d.medication == id && kladde::utc(d.at) == slot; });
-        // Tapped twice, or taken elsewhere in between.
-        if (d == all.end() || !kladde::canRecord(*d, m_clock())) {
-            return;
-        }
-        intake.slot = d->at;
-        intake.dueAt = d->dueAt;
-    }
+    const kladde::Medication *m = find(intake->medication);
     const QString key = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    m_outbox->add({kladde::intakeCall(intake, key)}, EnteredDose{intake, (m->name + QLatin1Char(' ') + m->dose).trimmed()}.toJson());
+    m_outbox->add({kladde::intakeCall(*intake, key)}, EnteredDose{*intake, (m->name + QLatin1Char(' ') + m->dose).trimmed()}.toJson());
 }
 
 QList<kladde::Dose> Medications::doses() const
 {
+    return kladde::joined(withPending(m_plan.doses, m_dosesAsked), withPending(m_current.value_or(QList<kladde::Dose>()), m_currentAsked));
+}
+
+QList<kladde::Dose> Medications::withPending(const QList<kladde::Dose> &answered, quint64 asked) const
+{
     QList<kladde::Dose> out;
-    const QList<Pending::Dose> pending = m_pending.doses(m_dosesAsked);
-    for (kladde::Dose d : m_plan.doses) {
+    const QList<Pending::Dose> pending = m_pending.doses(asked);
+    for (kladde::Dose d : answered) {
         for (const Pending::Dose &p : pending) {
             const Intake &intake = p.entered.intake;
             if (intake.medication != d.medication || intake.slot != d.at) {
@@ -200,8 +229,8 @@ QVariantList Medications::today() const
         if (!kladde::standsToday(d, now)) {
             continue;
         }
-        const auto m = std::find_if(m_list.begin(), m_list.end(), [&d](const kladde::Medication &m) { return m.id == d.medication; });
-        if (m == m_list.end()) {
+        const kladde::Medication *m = find(d.medication);
+        if (!m) {
             continue; // the list is still on its way
         }
         out << QVariantMap{

@@ -31,6 +31,14 @@ using kladde::ApiReply;
 using kladde::MemorySecretStore;
 using kladde::Session;
 
+// The row whose leading text starts so; null: none.
+QQuickItem *rowAt(QQuickItem *parent, const char *leading)
+{
+    const QList<QQuickItem *> below = itemsBelow(parent);
+    const auto row = std::find_if(below.begin(), below.end(), [leading](const QQuickItem *i) { return i->property("leadingText").toString().startsWith(QLatin1String(leading)); });
+    return row == below.end() ? nullptr : *row;
+}
+
 // The app's pages with their real C++ objects, the server held back by the test.
 class TestViews : public QObject
 {
@@ -365,6 +373,14 @@ private Q_SLOTS:
         QCOMPARE(outbox.items().size(), 1);
         QVERIFY(!firstBelow(view.get(), "DoseForm"));
         QCOMPARE(medications.today().value(0).toMap().value(QStringLiteral("state")).toInt(), int(kladde::DoseState::Taken));
+
+        // Taken by its button while its form is open: the Back key has nothing left to close.
+        QMetaObject::invokeMethod(rowAt(view.get(), "12"), "clicked");
+        QVERIFY(firstBelow(view.get(), "DoseForm"));
+        medications.take(QStringLiteral("a"), kladde::utc(noon));
+        QVERIFY(!firstBelow(view.get(), "DoseForm"));
+        QMetaObject::invokeMethod(view.get(), "back", Q_RETURN_ARG(QVariant, handled));
+        QVERIFY(!handled.toBool());
     }
 
     void moreShowsTheAppOrder()

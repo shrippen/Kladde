@@ -51,14 +51,17 @@
           data.*.stockDosesRemaining, data.*.runwayDays, data.*.lowStockTriggerDays]
 - method: get
   path: /api/medications/resolved-slots
-  reads: [data.medications.*.medicationId, data.medications.*.slots.*.slotInstant, data.medications.*.slots.*.state,
+  reads: [data.from, data.to, data.medications.*.medicationId, data.medications.*.slots.*.slotInstant, data.medications.*.slots.*.state,
           data.medications.*.slots.*.dueAt, data.medications.*.slots.*.overdueSince, data.medications.*.slots.*.missedAfter,
           data.medications.*.slots.*.takenAt, data.medications.*.slots.*.takenLate]
 - {method: post, path: "/api/medications/{id}/intake", sends: [takenAt, scheduledFor, forceSlotInstant, skipped, idempotencyKey]}
 - method: get
   path: /api/medications/compliance
   reads: [data.*.medicationId, data.*.applicable, data.*.compliance7.taken, data.*.compliance7.missed, data.*.compliance7.rate,
-          data.*.compliance30.taken, data.*.compliance30.missed, data.*.compliance30.rate]
+          data.*.compliance30.taken, data.*.compliance30.missed, data.*.compliance30.rate,
+          data.*.complianceDisplay.currentDose.targetAt, data.*.complianceDisplay.currentDose.state,
+          data.*.complianceDisplay.currentDose.takenLate, data.*.complianceDisplay.currentDose.dueAt,
+          data.*.complianceDisplay.currentDose.overdueSince, data.*.complianceDisplay.currentDose.missedAfter]
 
 # Units (app/accountunits)
 - {method: get, path: /api/auth/me/unit-preference, reads: [data.unitPreference]}

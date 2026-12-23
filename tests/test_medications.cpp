@@ -1,4 +1,5 @@
 #include "appfixture.h"
+#include "moments.h"
 
 #include <QSignalSpy>
 
@@ -116,6 +117,48 @@ private Q_SLOTS:
         QCOMPARE(next(), QStringLiteral("tomorrow %1").arg(eight));
     }
 
+    // A dose some days after the last one taken, and last Monday's: resolved-slots names neither.
+    void anOpenDoseOutsideThePlanStandsToday_data()
+    {
+        QTest::addColumn<int>("daysAgo");
+        QTest::newRow("every seven days") << 0;
+        QTest::newRow("on Mondays") << 3;
+    }
+    void anOpenDoseOutsideThePlanStandsToday()
+    {
+        QFETCH(int, daysAgo);
+        Fixture f;
+        QDateTime now = m_dose.addSecs(4 * 3600);
+        const QDateTime at = m_dose.addDays(-daysAgo);
+        f.medications.setClock([&now] { return now; });
+        f.signIn();
+        f.next("GET", m_slots).done(answer({{QStringLiteral("from"), kladde::utc(m_dose.addDays(-2))}, {QStringLiteral("to"), kladde::utc(m_dose.addDays(8))}}));
+        f.next("GET", m_list).done(list({QJsonObject{{QStringLiteral("id"), QStringLiteral("a")}, {QStringLiteral("name"), QStringLiteral("Weekly")},
+                                                     {QStringLiteral("nextDueAt"), kladde::utc(at)}}}));
+        // Without this answer it is not known.
+        QVERIFY(!f.medications.known());
+        f.next("GET", m_compliance).done(list({QJsonObject{{QStringLiteral("medicationId"), QStringLiteral("a")}, {QStringLiteral("applicable"), true},
+            {QStringLiteral("complianceDisplay"), QJsonObject{{QStringLiteral("currentDose"), QJsonObject{
+                {QStringLiteral("targetAt"), kladde::utc(at)}, {QStringLiteral("state"), QStringLiteral("overdue")}, {QStringLiteral("dueAt"), kladde::utc(at)},
+                {QStringLiteral("overdueSince"), kladde::utc(at.addSecs(3600))}, {QStringLiteral("missedAfter"), kladde::utc(at.addDays(4))}}}}}}}));
+        QVERIFY(f.medications.known());
+        QCOMPARE(f.medications.today().size(), 1);
+        QCOMPARE(stateOf(f), int(DoseState::Overdue));
+        QCOMPARE(f.medications.list().value(0).toMap().value(QStringLiteral("next")).toString(), Moments::near(at, now));
+    }
+
+    // A dose of a medication the list does not have yet.
+    void aDoseWithoutANameIsNotHidden()
+    {
+        Fixture f;
+        f.medications.setClock([this] { return m_dose; });
+        f.signIn();
+        f.next("GET", m_slots).done(morning());
+        f.next("GET", m_compliance).done(list({}));
+        f.next("GET", m_list).done(list({}));
+        QVERIFY(!f.medications.known());
+    }
+
     // LF-26: the plan is there without a connection, and says of when it is.
     void thePlanIsThereWithoutAConnection()
     {
@@ -189,6 +232,27 @@ private Q_SLOTS:
         f.next("POST", QStringLiteral("/api/medications/a/intake")).done(no);
         QCOMPARE(stateOf(f), int(DoseState::Due));
         QCOMPARE(f.entry.refused(), 1);
+    }
+
+    // A time after now is yesterday's; it must still belong to the dose.
+    void aTimeFarFromTheDoseIsRefused()
+    {
+        Fixture f;
+        QDateTime now = m_dose.addSecs(-600);
+        f.medications.setClock([&now] { return now; });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        load(f);
+        const QString slot = kladde::utc(m_dose);
+        f.medications.takeAt(QStringLiteral("a"), slot, 8, 0);
+        QCOMPARE(stateOf(f), int(DoseState::Due));
+        QCOMPARE(f.medications.takenAs(QStringLiteral("a"), slot, 8, 0), QString());
+        QCOMPARE(f.medications.takenAs(QStringLiteral("a"), slot, 7, 0), Moments::near(m_dose.addSecs(-3600), now));
+
+        // Past midnight the evening before still does.
+        now = QDateTime(m_dose.date(), QTime(0, 30));
+        const QDateTime evening(m_dose.date().addDays(-1), QTime(22, 10));
+        QCOMPARE(f.medications.takenAs(QStringLiteral("a"), {}, 22, 10), Moments::near(evening, now));
     }
 
     void aDoseAsNeededIsTheLastOne()

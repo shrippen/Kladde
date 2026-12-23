@@ -79,19 +79,29 @@
 <context>
     <name>DoseForm</name>
     <message>
-        <location filename="../qml/DoseForm.qml" line="27"/>
+        <location filename="../qml/DoseForm.qml" line="33"/>
         <source>Taken at</source>
         <translation>Genommen um</translation>
     </message>
     <message>
-        <location filename="../qml/DoseForm.qml" line="31"/>
+        <location filename="../qml/DoseForm.qml" line="37"/>
         <source>Taken</source>
         <translation>Genommen</translation>
     </message>
     <message>
-        <location filename="../qml/DoseForm.qml" line="41"/>
+        <location filename="../qml/DoseForm.qml" line="47"/>
         <source>Skip</source>
         <translation>Auslassen</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseForm.qml" line="58"/>
+        <source>Taken: %1</source>
+        <translation>Genommen: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseForm.qml" line="58"/>
+        <source>This time does not belong to the dose.</source>
+        <translation>Diese Uhrzeit passt nicht zur Dosis.</translation>
     </message>
 </context>
 <context>
@@ -776,132 +786,132 @@
 <context>
     <name>MedicineView</name>
     <message>
-        <location filename="../qml/MedicineView.qml" line="36"/>
+        <location filename="../qml/MedicineView.qml" line="41"/>
         <source>due</source>
         <translation>fällig</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="37"/>
+        <location filename="../qml/MedicineView.qml" line="42"/>
         <source>late</source>
         <translation>überfällig</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="38"/>
+        <location filename="../qml/MedicineView.qml" line="43"/>
         <source>taken</source>
         <translation>genommen</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="39"/>
+        <location filename="../qml/MedicineView.qml" line="44"/>
         <source>skipped</source>
         <translation>ausgelassen</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="40"/>
+        <location filename="../qml/MedicineView.qml" line="45"/>
         <source>missed</source>
         <translation>verpasst</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="42"/>
+        <location filename="../qml/MedicineView.qml" line="47"/>
         <source>later</source>
         <translation>später</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="48"/>
+        <location filename="../qml/MedicineView.qml" line="53"/>
         <source>taken late, %1</source>
         <translation>verspätet genommen, %1</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="48"/>
+        <location filename="../qml/MedicineView.qml" line="53"/>
         <source>taken %1</source>
         <translation>genommen %1</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="49"/>
+        <location filename="../qml/MedicineView.qml" line="54"/>
         <source>waits</source>
         <translation>wartet</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="52"/>
+        <location filename="../qml/MedicineView.qml" line="57"/>
         <source>7 days: %1%</source>
         <translation>7 Tage: %1&#xa0;%</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="52"/>
+        <location filename="../qml/MedicineView.qml" line="57"/>
         <source>30 days: %1%</source>
         <translation>30 Tage: %1&#xa0;%</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="55"/>
+        <location filename="../qml/MedicineView.qml" line="60"/>
         <source>Supply for %1 days</source>
         <translation>Vorrat für %1 Tage</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="55"/>
+        <location filename="../qml/MedicineView.qml" line="60"/>
         <source>Doses left: %1</source>
         <translation>Noch %1 Dosen</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="56"/>
+        <location filename="../qml/MedicineView.qml" line="61"/>
         <source>%1, running low</source>
         <translation>%1, geht zur Neige</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="59"/>
+        <location filename="../qml/MedicineView.qml" line="64"/>
         <source>not active</source>
         <translation>nicht aktiv</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="59"/>
+        <location filename="../qml/MedicineView.qml" line="64"/>
         <source>as needed</source>
         <translation>bei Bedarf</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="59"/>
+        <location filename="../qml/MedicineView.qml" line="64"/>
         <source>next: %1</source>
         <translation>nächste: %1</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="91"/>
+        <location filename="../qml/MedicineView.qml" line="96"/>
         <source>No medication yet</source>
         <translation>Noch keine Medikamente</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="92"/>
+        <location filename="../qml/MedicineView.qml" line="97"/>
         <source>Add one in HealthLog; it appears here.</source>
         <translation>In HealthLog angelegt, erscheinen sie hier.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="97"/>
+        <location filename="../qml/MedicineView.qml" line="102"/>
         <source>Today</source>
         <translation>Heute</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="104"/>
+        <location filename="../qml/MedicineView.qml" line="109"/>
         <source>No dose planned today.</source>
         <translation>Heute ist keine Dosis geplant.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="133"/>
+        <location filename="../qml/MedicineView.qml" line="138"/>
         <source>Taken now</source>
         <translation>Jetzt genommen</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="104"/>
-        <source>Kladde does not have all of today&apos;s doses. It needs a connection to HealthLog.</source>
-        <translation>Kladde kennt nicht alle Dosen von heute. Dafür braucht es eine Verbindung zu HealthLog.</translation>
+        <location filename="../qml/MedicineView.qml" line="109"/>
+        <source>Kladde does not have all of today&apos;s doses.</source>
+        <translation>Kladde kennt nicht alle Dosen von heute.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="156"/>
+        <location filename="../qml/MedicineView.qml" line="161"/>
         <source>Medication</source>
         <translation>Medikamente</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="170"/>
+        <location filename="../qml/MedicineView.qml" line="175"/>
         <source>last: %1</source>
         <translation>letzte: %1</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="195"/>
+        <location filename="../qml/MedicineView.qml" line="200"/>
         <source>Kladde shows the plan in HealthLog. It is no medical device and gives no advice on doses.</source>
         <translation>Kladde zeigt den Plan aus HealthLog. Es ist kein Medizinprodukt und rät nicht zu Dosen.</translation>
     </message>

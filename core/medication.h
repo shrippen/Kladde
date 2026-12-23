@@ -61,6 +61,13 @@ struct DosePlan {
 };
 DosePlan parseDoses(const QJsonObject &data);
 
+// GET /api/medications/compliance: of each medication the dose now open, or the next one. The
+// plan leaves out a dose that depends on the last one taken, and one late for more than two days.
+QList<Dose> parseCurrentDoses(const QJsonArray &data);
+
+// Both, by time; a dose in both is the plan's.
+QList<Dose> joined(const QList<Dose> &plan, const QList<Dose> &current);
+
 // An answer of a while ago moves on with the clock; what is taken, skipped or missed stays.
 DoseState stateAt(const Dose &dose, const QDateTime &now);
 
@@ -70,6 +77,9 @@ bool standsToday(const Dose &dose, const QDateTime &now);
 // Taken or skipped can still be said of it: open or missed, and not further ahead than the six
 // hours within which HealthLog counts an early take for a dose.
 bool canRecord(const Dose &dose, const QDateTime &now);
+
+// A take at this moment can be of this dose: not longer before it than those six hours.
+bool belongsTo(const Dose &dose, const QDateTime &taken);
 
 // One dose the user says something about (Lastenheft LF-51).
 struct Intake {
@@ -89,8 +99,8 @@ OutboxCall intakeCall(const Intake &intake, const QString &key);
 // The last time a clock showed this, up to now: "22:10", said at 00:30, was yesterday.
 QDateTime lastTimeAt(const QTime &clock, const QDateTime &now);
 
-// The next dose of a medication: the one HealthLog named, or once that is dealt with or has
-// gone by the first still open; invalid where neither is known.
+// The next dose of a medication: the one HealthLog named (it may be late), or once that is
+// over the first still open; invalid where neither is known.
 QDateTime nextDose(const Medication &medication, const QList<Dose> &doses, const QDateTime &now);
 
 // How much of the plan was taken, in percent; none where nothing was taken or missed (all
