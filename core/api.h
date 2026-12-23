@@ -100,6 +100,11 @@ struct Series {
 
 Series parseSeries(const QJsonObject &data);
 
+// GET /api/mood/analytics: the mood's mean of every day ever, 1 … 5, as a series of the days
+// from `from` on. The server's figures are over all days, so mean, min, max and count are
+// those of the points kept; there is no change.
+Series parseMoodDays(const QJsonObject &data, const QDate &from);
+
 // A metric's value as the app shows it, without the unit: steps whole and grouped
 // ("8.412"), blood pressure "128/82", everything else with at most one decimal.
 QString formatValue(const QString &kind, double value, std::optional<double> secondary = {},

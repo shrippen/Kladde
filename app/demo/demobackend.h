@@ -8,6 +8,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QList>
+#include <QUrl>
 
 // The demo build's HealthLog: answers the app's calls in-process from the Studio Weber
 // world (demo/world.json, key `health`), so screenshots never show real data and need no
@@ -43,6 +44,8 @@ private:
     QJsonObject dashboard() const;
     QJsonObject home(const QString &route, const QJsonObject &request);
     QJsonObject series(const QString &kind, int days) const;
+    QJsonObject moodDays() const;
+    QJsonObject history(const QUrl &url) const;
     QJsonObject tokens() const;
     void store(const QJsonObject &measurement);
     void storeAll(const QJsonDocument &document);
