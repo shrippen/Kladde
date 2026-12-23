@@ -26,6 +26,9 @@ const auto BodyKey = QStringLiteral("body");
 const auto SupplyKey = QStringLiteral("supply");
 const auto UnitsKey = QStringLiteral("units");
 const auto UntilKey = QStringLiteral("until");
+const auto SideEffectKey = QStringLiteral("sideEffect");
+const auto SymptomKey = QStringLiteral("symptom");
+const auto SeverityKey = QStringLiteral("severity");
 
 const QHash<Entered::What, QString> &whatNames()
 {
@@ -61,7 +64,7 @@ QString Entered::nameOf(EntryKind kind)
 
 std::optional<Entered> Entered::fromJson(const QJsonObject &about)
 {
-    if (about.contains(MedicationKey) || about.contains(ChangedKey) || about.contains(SupplyKey)) {
+    if (about.contains(MedicationKey) || about.contains(ChangedKey) || about.contains(SupplyKey) || about.contains(SideEffectKey)) {
         return {};
     }
     Entered out;
@@ -174,6 +177,30 @@ QJsonObject EnteredPack::toJson() const
     return out;
 }
 
+std::optional<EnteredSideEffect> EnteredSideEffect::fromJson(const QJsonObject &about)
+{
+    if (!about.contains(SideEffectKey)) {
+        return {};
+    }
+    const bool deleted = about.contains(WhatKey);
+    return EnteredSideEffect{{about.value(SideEffectKey).toString(), deleted ? kladde::SideEffectChange::What::Deletion : kladde::SideEffectChange::What::New,
+                              {about.value(IdKey).toString(), kladde::symptomOf(about.value(SymptomKey).toString()), about.value(SeverityKey).toInt(),
+                               moment(about.value(AtKey)), about.value(NoteKey).toString()}},
+                             about.value(NameKey).toString()};
+}
+
+QJsonObject EnteredSideEffect::toJson() const
+{
+    const kladde::SideEffect &e = change.effect;
+    QJsonObject out{{SideEffectKey, change.medication}, {NameKey, name}, {SymptomKey, kladde::nameOf(e.symptom)}, {SeverityKey, e.severity},
+                    {AtKey, kladde::utc(e.at)}, {NoteKey, e.note}};
+    if (change.what == kladde::SideEffectChange::What::Deletion) {
+        out.insert(WhatKey, whatNames().value(Entered::What::Deletion));
+        out.insert(IdKey, e.id);
+    }
+    return out;
+}
+
 QList<Pending::About> Pending::abouts(quint64 asked) const
 {
     QList<About> out;
@@ -235,6 +262,18 @@ QList<Pending::Pack> Pending::packs(quint64 asked) const
     for (const About &a : all) {
         if (const auto entered = EnteredPack::fromJson(a.about)) {
             out << Pack{*entered, a.state};
+        }
+    }
+    return out;
+}
+
+QList<Pending::SideEffect> Pending::sideEffects(quint64 asked) const
+{
+    QList<SideEffect> out;
+    const QList<About> all = abouts(asked);
+    for (const About &a : all) {
+        if (const auto entered = EnteredSideEffect::fromJson(a.about)) {
+            out << SideEffect{*entered, a.state};
         }
     }
     return out;

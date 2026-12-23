@@ -279,94 +279,104 @@
 <context>
     <name>Entry</name>
     <message>
-        <location filename="../entry.cpp" line="47"/>
-        <location filename="../entry.cpp" line="59"/>
+        <location filename="../entry.cpp" line="48"/>
+        <location filename="../entry.cpp" line="60"/>
         <source>The entry is no longer in HealthLog.</source>
         <translation>Den Eintrag gibt es in HealthLog nicht mehr.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="56"/>
+        <location filename="../entry.cpp" line="57"/>
         <source>HealthLog may have it already: look at the recorded doses, then discard this.</source>
         <translation>HealthLog hat sie vielleicht schon: Sieh bei den eingetragenen Dosen nach und verwirf dies dann.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="62"/>
-        <location filename="../entry.cpp" line="69"/>
+        <location filename="../entry.cpp" line="63"/>
+        <location filename="../entry.cpp" line="70"/>
         <source>The medication is no longer in HealthLog.</source>
         <translation>Das Medikament ist nicht mehr in HealthLog.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="75"/>
+        <location filename="../entry.cpp" line="76"/>
         <source>The pack is no longer in HealthLog.</source>
         <translation>Die Packung ist nicht mehr in HealthLog.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="85"/>
+        <location filename="../entry.cpp" line="86"/>
         <source>new pack of %1</source>
         <translation>neue Packung mit %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="87"/>
+        <location filename="../entry.cpp" line="88"/>
         <source>%1 left in the pack</source>
         <translation>noch %1 in der Packung</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="91"/>
+        <location filename="../entry.cpp" line="92"/>
         <source>delete a pack</source>
         <translation>Packung löschen</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="99"/>
+        <location filename="../entry.cpp" line="100"/>
+        <source>delete the side effect: %1</source>
+        <translation>Nebenwirkung löschen: %1</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="102"/>
+        <source>side effect: %1, %2</source>
+        <translation>Nebenwirkung: %1, %2</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="110"/>
         <source>new name: %1</source>
         <translation>neuer Name: %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="102"/>
+        <location filename="../entry.cpp" line="113"/>
         <source>new dose: %1</source>
         <translation>neue Dosis: %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="105"/>
+        <location filename="../entry.cpp" line="116"/>
         <source>pause</source>
         <translation>pausieren</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="105"/>
+        <location filename="../entry.cpp" line="116"/>
         <source>resume</source>
         <translation>fortsetzen</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="108"/>
+        <location filename="../entry.cpp" line="119"/>
         <source>last day: %1</source>
         <translation>letzter Tag: %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="108"/>
+        <location filename="../entry.cpp" line="119"/>
         <source>no last day</source>
         <translation>kein letzter Tag</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="111"/>
+        <location filename="../entry.cpp" line="122"/>
         <source>new plan</source>
         <translation>neuer Zeitplan</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="126"/>
+        <location filename="../entry.cpp" line="140"/>
         <source>new, %1</source>
         <translation>neu, %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="223"/>
+        <location filename="../entry.cpp" line="237"/>
         <source>Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.</source>
         <translation>Frühere Einträge lassen sich nicht lesen: Der Schlüsselbund des Systems gibt keinen Schlüssel dafür her. Kladde versucht es bei jedem Start wieder.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="226"/>
+        <location filename="../entry.cpp" line="240"/>
         <source>Entries of an earlier start wait here, but the system keychain does not give their key right now. Kladde keeps asking.</source>
         <translation>Hier warten Einträge von einem früheren Start, aber der Schlüsselbund des Systems gibt ihren Schlüssel gerade nicht her. Kladde fragt weiter nach.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="220"/>
+        <location filename="../entry.cpp" line="234"/>
         <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.</source>
         <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht, oder Kladde läuft doppelt.</translation>
     </message>
@@ -2133,6 +2143,127 @@
     </message>
 </context>
 <context>
+    <name>SideEffectForm</name>
+    <message>
+        <location filename="../qml/SideEffectForm.qml" line="23"/>
+        <source>The day is not a date.</source>
+        <translation>Der Tag ist kein Datum.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectForm.qml" line="40"/>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectForm.qml" line="47"/>
+        <source>Note a side effect</source>
+        <translation>Nebenwirkung festhalten</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectForm.qml" line="56"/>
+        <location filename="../qml/SideEffectForm.qml" line="64"/>
+        <source>What you noticed</source>
+        <translation>Was du bemerkt hast</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectForm.qml" line="63"/>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectForm.qml" line="66"/>
+        <source>How strong</source>
+        <translation>Wie stark</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectForm.qml" line="75"/>
+        <source>When</source>
+        <translation>Wann</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectForm.qml" line="80"/>
+        <location filename="../qml/SideEffectForm.qml" line="87"/>
+        <source>Note</source>
+        <translation>Notiz</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectForm.qml" line="86"/>
+        <source>Optional</source>
+        <translation>Optional</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectForm.qml" line="99"/>
+        <source>Save</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectForm.qml" line="116"/>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+</context>
+<context>
+    <name>SideEffects</name>
+    <message>
+        <location filename="../sideeffects.cpp" line="155"/>
+        <source>Choose what you noticed.</source>
+        <translation>Wähle aus, was du bemerkt hast.</translation>
+    </message>
+    <message>
+        <location filename="../sideeffects.cpp" line="157"/>
+        <source>Choose how strong it was.</source>
+        <translation>Wähle aus, wie stark es war.</translation>
+    </message>
+    <message>
+        <location filename="../sideeffects.cpp" line="159"/>
+        <source>HealthLog takes at most %1 characters as a note.</source>
+        <translation>HealthLog nimmt höchstens %1 Zeichen als Notiz.</translation>
+    </message>
+    <message>
+        <location filename="../sideeffects.cpp" line="163"/>
+        <source>This time has not come yet.</source>
+        <translation>Diese Zeit liegt in der Zukunft.</translation>
+    </message>
+</context>
+<context>
+    <name>SideEffectsView</name>
+    <message>
+        <location filename="../qml/SideEffectsView.qml" line="44"/>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectsView.qml" line="51"/>
+        <source>Side effects</source>
+        <translation>Nebenwirkungen</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectsView.qml" line="63"/>
+        <source>No side effects noted</source>
+        <translation>Keine Nebenwirkungen festgehalten</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectsView.qml" line="64"/>
+        <source>What you note here you can show at your next visit to the doctor.</source>
+        <translation>Was du hier festhältst, kannst du beim nächsten Arztbesuch zeigen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectsView.qml" line="70"/>
+        <source>Note a side effect</source>
+        <translation>Nebenwirkung festhalten</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectsView.qml" line="78"/>
+        <source>waits</source>
+        <translation>wartet</translation>
+    </message>
+    <message>
+        <location filename="../qml/SideEffectsView.qml" line="98"/>
+        <source>HealthLog has older ones.</source>
+        <translation>HealthLog hat noch ältere.</translation>
+    </message>
+</context>
+<context>
     <name>SupplyView</name>
     <message>
         <location filename="../qml/SupplyView.qml" line="17"/>
@@ -2256,6 +2387,149 @@
     </message>
 </context>
 <context>
+    <name>Symptoms</name>
+    <message>
+        <location filename="../symptoms.cpp" line="14"/>
+        <source>Nausea</source>
+        <translation>Übelkeit</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="15"/>
+        <source>Vomiting</source>
+        <translation>Erbrechen</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="16"/>
+        <source>Diarrhoea</source>
+        <translation>Durchfall</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="17"/>
+        <source>Constipation</source>
+        <translation>Verstopfung</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="18"/>
+        <source>Abdominal pain</source>
+        <translation>Bauchschmerzen</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="19"/>
+        <source>Signs of low blood sugar</source>
+        <translation>Anzeichen von Unterzucker</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="20"/>
+        <source>Dehydration</source>
+        <translation>Flüssigkeitsmangel</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="21"/>
+        <source>Loss of appetite</source>
+        <translation>Appetitlosigkeit</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="22"/>
+        <source>Tiredness from lack of salts</source>
+        <translation>Müdigkeit durch Salzmangel</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="23"/>
+        <source>Redness at the injection site</source>
+        <translation>Rötung an der Einstichstelle</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="24"/>
+        <source>Swelling at the injection site</source>
+        <translation>Schwellung an der Einstichstelle</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="25"/>
+        <source>Bruise at the injection site</source>
+        <translation>Bluterguss an der Einstichstelle</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="26"/>
+        <source>Hardening at the injection site</source>
+        <translation>Verhärtung an der Einstichstelle</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="27"/>
+        <source>Trouble concentrating</source>
+        <translation>Konzentrationsschwäche</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="28"/>
+        <source>Dizziness</source>
+        <translation>Schwindel</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="29"/>
+        <source>Headache</source>
+        <translation>Kopfschmerzen</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="30"/>
+        <source>Low mood</source>
+        <translation>Gedrückte Stimmung</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="31"/>
+        <source>Lack of energy</source>
+        <translation>Antriebslosigkeit</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="32"/>
+        <source>Full after little food</source>
+        <translation>Schnell satt</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="33"/>
+        <source>Food stays long in the stomach</source>
+        <translation>Essen liegt lange im Magen</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="34"/>
+        <source>Changed taste</source>
+        <translation>Veränderter Geschmack</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="35"/>
+        <source>Gallbladder trouble</source>
+        <translation>Gallenbeschwerden</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="36"/>
+        <source>Other side effect</source>
+        <translation>Andere Nebenwirkung</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="43"/>
+        <source>mild</source>
+        <translation>leicht</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="43"/>
+        <source>medium</source>
+        <translation>mittel</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="43"/>
+        <source>clear</source>
+        <translation>deutlich</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="44"/>
+        <source>severe</source>
+        <translation>stark</translation>
+    </message>
+    <message>
+        <location filename="../symptoms.cpp" line="44"/>
+        <source>extreme</source>
+        <translation>extrem</translation>
+    </message>
+</context>
+<context>
     <name>SyncBridge</name>
     <message>
         <location filename="../syncbridge_none.cpp" line="18"/>
@@ -2271,107 +2545,112 @@
 <context>
     <name>TakesPage</name>
     <message>
-        <location filename="../qml/TakesPage.qml" line="68"/>
+        <location filename="../qml/TakesPage.qml" line="72"/>
         <source>skipped</source>
         <translation>ausgelassen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="68"/>
+        <location filename="../qml/TakesPage.qml" line="72"/>
         <source>taken</source>
         <translation>genommen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="69"/>
+        <location filename="../qml/TakesPage.qml" line="73"/>
         <source>planned: %1</source>
         <translation>geplant: %1</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="70"/>
+        <location filename="../qml/TakesPage.qml" line="74"/>
         <source>recorded automatically</source>
         <translation>automatisch eingetragen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="70"/>
+        <location filename="../qml/TakesPage.qml" line="74"/>
         <source>waits</source>
         <translation>wartet</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="97"/>
+        <location filename="../qml/TakesPage.qml" line="101"/>
         <source>Change the medication</source>
         <translation>Medikament ändern</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="102"/>
+        <location filename="../qml/TakesPage.qml" line="106"/>
         <source>Supply</source>
         <translation>Vorrat</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="129"/>
+        <location filename="../qml/TakesPage.qml" line="114"/>
+        <source>Side effects</source>
+        <translation>Nebenwirkungen</translation>
+    </message>
+    <message>
+        <location filename="../qml/TakesPage.qml" line="141"/>
         <source>No doses recorded yet</source>
         <translation>Noch keine Dosen eingetragen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="154"/>
+        <location filename="../qml/TakesPage.qml" line="166"/>
         <source>Older doses</source>
         <translation>Ältere Dosen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="197"/>
+        <location filename="../qml/TakesPage.qml" line="219"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="204"/>
+        <location filename="../qml/TakesPage.qml" line="226"/>
         <source>Correct the dose</source>
         <translation>Dosis berichtigen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="218"/>
+        <location filename="../qml/TakesPage.qml" line="240"/>
         <source>This dose has changed meanwhile. Nothing was saved; open it again.</source>
         <translation>Diese Dosis hat sich inzwischen geändert. Nichts wurde gespeichert; öffne sie noch einmal.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="220"/>
+        <location filename="../qml/TakesPage.qml" line="242"/>
         <source>Taken at</source>
         <translation>Genommen um</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="235"/>
+        <location filename="../qml/TakesPage.qml" line="257"/>
         <source>It stays with its planned dose.</source>
         <translation>Sie bleibt bei ihrer geplanten Dosis.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="236"/>
+        <location filename="../qml/TakesPage.qml" line="258"/>
         <source>HealthLog looks which planned dose this time belongs to.</source>
         <translation>HealthLog ordnet die Zeit der passenden geplanten Dosis zu.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="234"/>
+        <location filename="../qml/TakesPage.qml" line="256"/>
         <source>This time has not come yet.</source>
         <translation>Diese Zeit liegt in der Zukunft.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="118"/>
+        <location filename="../qml/TakesPage.qml" line="130"/>
         <source>HealthLog has yet to say to which dose a correction belongs. Until then no other dose here can be changed.</source>
         <translation>HealthLog hat noch nicht gesagt, zu welcher Dosis eine Berichtigung gehört. Bis dahin lässt sich hier keine andere Dosis ändern.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="123"/>
+        <location filename="../qml/TakesPage.qml" line="135"/>
         <source>Try again</source>
         <translation>Erneut versuchen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="241"/>
+        <location filename="../qml/TakesPage.qml" line="263"/>
         <source>Save as taken</source>
         <translation>Als genommen speichern</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="241"/>
+        <location filename="../qml/TakesPage.qml" line="263"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="249"/>
+        <location filename="../qml/TakesPage.qml" line="271"/>
         <source>Delete</source>
         <translation>Löschen</translation>
     </message>

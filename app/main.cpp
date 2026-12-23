@@ -8,6 +8,7 @@
 #include "history.h"
 #include "medications.h"
 #include "packs.h"
+#include "sideeffects.h"
 #include "takes.h"
 #include "modules.h"
 #include "outbox.h"
@@ -67,7 +68,7 @@ static void setupIdentity()
 
 // Makes the C++ objects QML's only way to the core.
 static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules &modules, Dashboard &dashboard,
-                        Arrangement &arrangement, History &history, Entry &entry, Entries &entries, Medications &medications, Takes &takes, Packs &packs, SyncBridge &sync)
+                        Arrangement &arrangement, History &history, Entry &entry, Entries &entries, Medications &medications, Takes &takes, Packs &packs, SideEffects &sideEffects, SyncBridge &sync)
 {
     registerTypes();
 
@@ -81,6 +82,7 @@ static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules
     engine.rootContext()->setContextProperty(QStringLiteral("medications"), &medications);
     engine.rootContext()->setContextProperty(QStringLiteral("takes"), &takes);
     engine.rootContext()->setContextProperty(QStringLiteral("packs"), &packs);
+    engine.rootContext()->setContextProperty(QStringLiteral("sideEffects"), &sideEffects);
     engine.rootContext()->setContextProperty(QStringLiteral("sync"), &sync);
 }
 
@@ -153,6 +155,17 @@ static void takeShot(QQmlApplicationEngine &engine, const QString &path)
     });
 }
 
+static void loadPages(QQmlApplicationEngine &engine, QGuiApplication &app)
+{
+#ifdef Q_OS_ANDROID
+    // Kirigami's style modules sit in the resources there.
+    engine.addImportPath(QStringLiteral("qrc:/qt/qml"));
+#endif
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
+                     [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
+    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/Kladde/Main.qml")));
+}
+
 int main(int argc, char **argv)
 {
     chooseStyle();
@@ -205,19 +218,14 @@ int main(int argc, char **argv)
     Entries entries(account.session(), &cache, &units, &outbox);
     Takes takes(account.session(), &cache, &outbox);
     Packs packs(account.session(), &cache, &outbox);
+    SideEffects sideEffects(account.session(), &cache, &outbox);
 
     QQmlApplicationEngine engine;
-    exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, entries, medications, takes, packs, sync);
-#ifdef Q_OS_ANDROID
-    // Kirigami's style modules sit in the resources there.
-    engine.addImportPath(QStringLiteral("qrc:/qt/qml"));
-#endif
+    exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, entries, medications, takes, packs, sideEffects, sync);
 #ifdef KLADDE_DEMO
     startDemo(app, engine, account, dashboard, history, medications, takes, sync);
 #endif
-    QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
-                     [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
-    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/Kladde/Main.qml")));
+    loadPages(engine, app);
     if (engine.rootObjects().isEmpty())
         return 1;
 #ifdef Q_OS_ANDROID

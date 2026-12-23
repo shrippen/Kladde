@@ -6,7 +6,7 @@ import Kante
 
 // What HealthLog has recorded of one medication (Lastenheft LF-51): tapping a dose opens its
 // form to correct the time or to remove it. On top the ways to change the medication (LF-54) and
-// to its supply (LF-55).
+// to its supply (LF-55) and its side effects (LF-56).
 Kirigami.Page {
     id: page
     title: about ? [about.name, about.amount].filter(part => part.length > 0).join(" ") : takes.name
@@ -20,6 +20,8 @@ Kirigami.Page {
     property bool changing: false
     // Its supply is shown.
     property bool supplying: false
+    // Its side effects are shown.
+    property bool noting: false
     // Saving or removing found it changed meanwhile.
     property bool gone: false
     // The time in the form can be saved; asked anew with every edit.
@@ -35,18 +37,20 @@ Kirigami.Page {
             page.edited = null
             page.changing = false
             page.supplying = false
+            page.noting = false
         }
     }
 
     // Android's Back key: the form first; false: the list is what is shown.
     function back() {
-        if (supplying && supply.item.back()) {
+        if (supplying && supply.item.back() || noting && effects.item.back()) {
             return true
         }
-        const was = edited !== null || changing || supplying
+        const was = edited !== null || changing || supplying || noting
         edited = null
         changing = false
         supplying = false
+        noting = false
         return was
     }
     function edit(row) {
@@ -74,7 +78,7 @@ Kirigami.Page {
     ListView {
         id: list
         anchors.fill: parent
-        visible: page.edited === null && !page.changing && !page.supplying
+        visible: page.edited === null && !page.changing && !page.supplying && !page.noting
         clip: true
         model: takes.rows
         // A new answer must not throw the reader back to the top.
@@ -103,6 +107,14 @@ Kirigami.Page {
                     onClicked: {
                         packs.open(takes.medication, page.title)
                         page.supplying = true
+                    }
+                }
+                KanteButton {
+                    objectName: "effects"
+                    text: qsTr("Side effects")
+                    onClicked: {
+                        sideEffects.open(takes.medication, page.title)
+                        page.noting = true
                     }
                 }
             }
@@ -174,6 +186,16 @@ Kirigami.Page {
         visible: active
         sourceComponent: SupplyView {
             perDose: page.about ? page.about.perDose : ""
+            onDone: page.back()
+        }
+    }
+
+    Loader {
+        id: effects
+        anchors.fill: parent
+        active: page.noting
+        visible: active
+        sourceComponent: SideEffectsView {
             onDone: page.back()
         }
     }

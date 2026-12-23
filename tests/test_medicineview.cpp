@@ -1,5 +1,6 @@
 #include "homepage.h"
 #include "packs.h"
+#include "sideeffects.h"
 #include "takes.h"
 
 #include <QTest>
@@ -261,6 +262,53 @@ private Q_SLOTS:
         QVERIFY(back());
         QVERIFY(!firstBelow(list.get(), "SupplyView"));
         QVERIFY(!back());
+    }
+
+    // LF-56: noted in a form that says what is missing; one noted is opened to delete it.
+    void aSideEffectIsNoted()
+    {
+        Page page(Noon);
+        QTRY_COMPARE(page.asked.size(), 3);
+        page.answerTwo();
+        Takes takes(&page.session, &page.cache, &page.outbox);
+        SideEffects sideEffects(&page.session, &page.cache, &page.outbox);
+        page.engine.rootContext()->setContextProperty(QStringLiteral("takes"), &takes);
+        page.engine.rootContext()->setContextProperty(QStringLiteral("sideEffects"), &sideEffects);
+        const std::unique_ptr<QQuickItem> list(made(page.engine, "TakesPage.qml"));
+        QVERIFY(list);
+        takes.open(QStringLiteral("a"), QStringLiteral("Ramipril 5 mg"));
+        const auto named = [&list](const char *name) -> QQuickItem * {
+            const QList<QQuickItem *> below = itemsBelow(list.get());
+            const auto item = std::find_if(below.begin(), below.end(), [name](const QQuickItem *i) { return i->objectName() == QLatin1String(name) && i->isVisible(); });
+            return item == below.end() ? nullptr : *item;
+        };
+        const auto tap = [&named](const char *name) { return named(name) && QMetaObject::invokeMethod(named(name), "clicked"); };
+        const auto form = [&list] { return firstBelow(list.get(), "SideEffectForm"); };
+        QVERIFY(tap("effects"));
+        const QString path = kladde::sideEffectsPath(QStringLiteral("a")) + QStringLiteral("?limit=200");
+        QTRY_VERIFY(page.asked.contains(path));
+        const QJsonObject before{{QStringLiteral("id"), QStringLiteral("e1")}, {QStringLiteral("entry"), QStringLiteral("HEADACHE")}, {QStringLiteral("severity"), 4},
+                                 {QStringLiteral("occurredAt"), QStringLiteral("2001-03-04T08:00:00.000Z")}};
+        page.asked.value(path)(answered({{QStringLiteral("items"), QJsonArray{before}}}));
+
+        QQuickItem *row = firstBelow(firstBelow(list.get(), "SideEffectsView"), "KanteListRow");
+        QCOMPARE(row->property("text").toString(), QStringLiteral("Headache · severe"));
+        QMetaObject::invokeMethod(row, "clicked");
+        QVERIFY(form() && !named("saveEffect"));
+        QVERIFY(tap("removeEffect"));
+        QVERIFY(!form());
+        QCOMPARE(page.outbox.items().constLast().calls.constFirst().path, kladde::sideEffectsPath(QStringLiteral("a")) + QStringLiteral("/e1"));
+
+        QVERIFY(tap("addEffect"));
+        QVERIFY(tap("saveEffect"));
+        QVERIFY(form() && !form()->property("fault").toString().isEmpty());
+        named("symptom")->setProperty("currentIndex", 0);
+        QMetaObject::invokeMethod(named("severity"), "picked", Q_ARG(int, 2));
+        QVERIFY(tap("saveEffect"));
+        QVERIFY(!form());
+        const QJsonObject sent = page.outbox.items().constLast().calls.constFirst().body.toObject();
+        QCOMPARE(sent.value(QStringLiteral("entry")).toString(), QStringLiteral("NAUSEA"));
+        QCOMPARE(sent.value(QStringLiteral("severity")).toInt(), 2);
     }
 
     // LF-54: the page of a medication opens its form, which saves only what was changed.
