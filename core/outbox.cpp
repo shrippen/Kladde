@@ -525,8 +525,17 @@ void Outbox::flush()
     send();
 }
 
+void Outbox::tellUnsure()
+{
+    const qsizetype unsure = std::count_if(m_items.begin(), m_items.end(), [this](const OutboxItem &i) { return isUnsure(i); });
+    if (std::exchange(m_unsure, unsure) != unsure) {
+        Q_EMIT changed();
+    }
+}
+
 void Outbox::send()
 {
+    tellUnsure();
     if (m_sending || m_session->state() != Session::State::SignedIn) {
         return;
     }

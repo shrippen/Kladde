@@ -468,7 +468,9 @@ private Q_SLOTS:
         QCOMPARE(state(), kladde::OutboxItem::State::Waiting);
 
         now = now.addSecs(2 * 3600); // since the first try
-        f.outbox.flush();
+        QSignalSpy told(&f.outbox, &kladde::Outbox::changed);
+        f.outbox.resume();
+        QCOMPARE(told.size(), 1);
         QVERIFY(std::none_of(f.calls.begin(), f.calls.end(), [](const Call &c) { return c.verb == "POST"; }));
         QCOMPARE(state(), kladde::OutboxItem::State::Unsure);
         QVERIFY(f.medications.added().isEmpty());

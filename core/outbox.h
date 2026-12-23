@@ -43,7 +43,7 @@ struct OutboxItem {
         Unsure, // HealthLog may have it, and would add it twice by now: the user decides
     };
 
-    QByteArray id; // also its Idempotency-Key: sent twice, HealthLog keeps it once
+    QByteArray id; // also its Idempotency-Key: sent twice, HealthLog keeps it once (OutboxCall::Known)
     // Sent one after the other, the first one goes from here when it is through. Only a single
     // POST: HealthLog knows it by the key again, the others may be sent twice. A dose corrected
     // twice can come back as "not found": it has moved to another entry (Outbox::refused).
@@ -77,6 +77,10 @@ private:
 //             ▲          │ no answer, 5xx, 429: later (30 s, 1 min … 15 min, app opened)
 //             └──────────┤
 //          retry ◄── Refused (e.g. 422) ──► discard
+//
+// A new medication without an answer for 23 hours (OutboxCall::Known::ForADay):
+//
+//          retry ◄── Unsure ──► discard
 //
 // Nothing is sent before the server has said in this start who is signed in: an entry goes
 // only to the account it was entered in.
@@ -154,6 +158,8 @@ private:
     void assign();
     QString account() const;
     void send();
+    // The clock alone makes an entry unsure: the pages hear of it here.
+    void tellUnsure();
     void sendNext();
     // An earlier write to the same place still waits: this one must not overtake it.
     bool isHeld(const OutboxItem &item) const;
@@ -180,6 +186,7 @@ private:
     QByteArray m_signIn;
     QSet<QByteArray> m_passed; // tried in this run, wait for the next
     bool m_sending = false;
+    qsizetype m_unsure = 0; // as last told
     QTimer m_retry{this};
     // The pause of a keychain that did not answer; apart from the server's.
     QTimer m_askAgain{this};
