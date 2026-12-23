@@ -79,7 +79,7 @@ Each layer talks only to its neighbour directly below.
 |---|---|
 | A new kind of health data from Health Connect | A source in `android/sync/`, its record translation in `RecordSamples.kt`, its permission in `app/android/AndroidManifest.xml` and `KladdeSync.READ_PERMISSIONS`, `Sample.kt`, `Mapper.kt`, with tests; the C++ side stays frozen |
 | A change to how a value is mapped (unit, day, id) | `Mapper.kt`, with a test; the C++ side stays frozen |
-| Something about how every source asks Health Connect (changes, a range, the cursor) | `HealthReader.kt` (`HealthReader`, `Cursor`), a test; a cursor's format is stored on phones and stays |
+| Something about how every source asks Health Connect (changes, a range, the cursor) | `HealthReader.kt` (`HealthReader`, `Cursor`), a test; a cursor's format is stored on phones and stays; the run sleep and workouts share is `SessionReader.kt`, their cursor the bare token |
 | Something about queueing or uploading on the phone | `android/sync/` (`QueueStore`, `Uploader`, `SyncRunner`), a test |
 | A new call to HealthLog for the app | The object of `app/` that sends it through `core/session`; the shape of its answer or body in `core/api`; a line in `tests/contract.yaml`; a test with the fake server |
 | An answer that should be there without a connection | Its object of `app/` asks through `core/cache` instead of the session; what the cache holds belongs to the sign-in |

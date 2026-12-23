@@ -7,6 +7,8 @@ import androidx.health.connect.client.aggregate.AggregationResultGroupedByPeriod
 import androidx.health.connect.client.changes.Change
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.metadata.DataOrigin
+import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.response.ReadRecordsResponse
 import androidx.health.connect.client.request.AggregateGroupByDurationRequest
@@ -50,6 +52,9 @@ class FakeHealthConnect {
     var recordsPerPage: Int? = null
 
     val calls = mutableListOf<String>()
+
+    /** The token of each getChanges call. */
+    val tokens = mutableListOf<String>()
 
     /** The kind of each readRecords call. */
     val reads = mutableListOf<KClass<out Record>>()
@@ -117,6 +122,7 @@ class FakeHealthConnect {
     }
 
     private fun changesPage(token: String): ChangesResponse {
+        tokens += token
         val per = changesPerPage
         if (changesDenied) {
             throw SecurityException("READ_WEIGHT")
@@ -140,4 +146,12 @@ class FakeHealthConnect {
         val end = filter.javaClass.getDeclaredMethod("getEndTime").invoke(filter) as Instant
         return start to end
     }
+}
+
+/** Metadata's origin is set by Health Connect; the tests need one per app. */
+fun withOrigin(m: Metadata, app: String): Metadata {
+    val field = Metadata::class.java.getDeclaredField("dataOrigin")
+    field.isAccessible = true
+    field.set(m, DataOrigin(app))
+    return m
 }
