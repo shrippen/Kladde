@@ -132,27 +132,32 @@
         <translation>verpasst</translation>
     </message>
     <message>
-        <location filename="../qml/DoseRow.qml" line="35"/>
+        <location filename="../qml/DoseRow.qml" line="34"/>
+        <source>being corrected</source>
+        <translation>wird berichtigt</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseRow.qml" line="36"/>
         <source>later</source>
         <translation>später</translation>
     </message>
     <message>
-        <location filename="../qml/DoseRow.qml" line="38"/>
+        <location filename="../qml/DoseRow.qml" line="39"/>
         <source>taken late, %1</source>
         <translation>verspätet genommen, %1</translation>
     </message>
     <message>
-        <location filename="../qml/DoseRow.qml" line="38"/>
+        <location filename="../qml/DoseRow.qml" line="39"/>
         <source>taken %1</source>
         <translation>genommen %1</translation>
     </message>
     <message>
-        <location filename="../qml/DoseRow.qml" line="39"/>
+        <location filename="../qml/DoseRow.qml" line="40"/>
         <source>waits</source>
         <translation>wartet</translation>
     </message>
     <message>
-        <location filename="../qml/DoseRow.qml" line="59"/>
+        <location filename="../qml/DoseRow.qml" line="60"/>
         <source>Taken now</source>
         <translation>Jetzt genommen</translation>
     </message>

@@ -154,8 +154,9 @@ enum class EntryKind {
 };
 Q_ENUM_NS(EntryKind)
 
-// How a planned dose stands (core/medication). Here, with the other enums QML gets.
-enum class DoseState { Upcoming, Due, Overdue, Taken, Skipped, Missed };
+// How a planned dose stands (core/medication). Here, with the other enums QML gets. Unsure: a
+// correction waits, and only HealthLog knows which dose it is then.
+enum class DoseState { Upcoming, Due, Overdue, Taken, Skipped, Missed, Unsure };
 Q_ENUM_NS(DoseState)
 
 QList<EntryKind> entryKinds();

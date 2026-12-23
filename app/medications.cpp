@@ -195,35 +195,39 @@ QList<kladde::Dose> Medications::doses() const
     return out;
 }
 
+// The dose as this entry leaves it.
+static void say(kladde::Dose &d, const Pending::Dose &p)
+{
+    using kladde::Corrected;
+    const Intake &intake = p.entered.intake;
+    const bool own = intake.medication == d.medication && intake.slot == d.at;
+    const Corrected as = p.entered.what == Entered::What::Change ? kladde::corrected(d, intake) : Corrected::Untouched;
+    const bool open = as == Corrected::Open || (own && p.entered.what == Entered::What::Deletion);
+    if (open || as == Corrected::Unsure) {
+        // Open: the clock says how it stands.
+        d.state = open ? DoseState::Upcoming : DoseState::Unsure;
+        d.takenAt = {};
+        d.takenLate = false;
+        d.waits = !open && p.state == Pending::State::Waits;
+        return;
+    }
+    if (!own || p.entered.what == Entered::What::Change) {
+        return;
+    }
+    const bool taken = intake.what == Intake::What::Taken;
+    d.state = taken ? DoseState::Taken : DoseState::Skipped;
+    d.takenAt = taken ? intake.at : QDateTime();
+    d.takenLate = taken && d.overdueSince.isValid() && intake.at > d.overdueSince;
+    d.waits = p.state == Pending::State::Waits;
+}
+
 QList<kladde::Dose> Medications::withPending() const
 {
     QList<kladde::Dose> out;
     const QList<Pending::Dose> pending = m_pending.doses(m_dosesAsked);
     for (kladde::Dose d : m_plan.doses) {
         for (const Pending::Dose &p : pending) {
-            const Intake &intake = p.entered.intake;
-            if (intake.medication != d.medication) {
-                continue;
-            }
-            const bool changed = p.entered.what == Entered::What::Change;
-            const QDateTime slot = changed ? kladde::slotAfterChange(intake, p.entered.was.isValid(), m_plan.doses) : intake.slot;
-            const bool moved = changed && slot != d.at;
-            if (intake.slot == d.at && (moved || p.entered.what == Entered::What::Deletion)) {
-                // Open again; the clock says how it stands.
-                d.state = DoseState::Upcoming;
-                d.takenAt = {};
-                d.takenLate = false;
-                d.waits = false;
-                continue;
-            }
-            if (slot != d.at) {
-                continue;
-            }
-            const bool taken = intake.what == Intake::What::Taken;
-            d.state = taken ? DoseState::Taken : DoseState::Skipped;
-            d.takenAt = taken ? intake.at : QDateTime();
-            d.takenLate = taken && d.overdueSince.isValid() && intake.at > d.overdueSince;
-            d.waits = p.state == Pending::State::Waits;
+            say(d, p);
         }
         out << d;
     }

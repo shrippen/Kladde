@@ -37,13 +37,17 @@ class TestTakes : public QObject
     }
 
     // The page Medication's own answers, the dose taken.
-    void loadPlan(Fixture &f) const
+    void loadPlan(Fixture &f, const QJsonArray &others = {}) const
     {
         const QJsonObject slot{{QStringLiteral("slotInstant"), kladde::utc(m_dose)}, {QStringLiteral("state"), QStringLiteral("taken")}, {QStringLiteral("takenAt"), kladde::utc(m_taken)},
                                {QStringLiteral("dueAt"), kladde::utc(m_dose.addSecs(-3600))}, {QStringLiteral("overdueSince"), kladde::utc(m_dose.addSecs(3600))},
                                {QStringLiteral("missedAfter"), kladde::utc(m_dose.addSecs(6 * 3600))}};
+        QJsonArray planned{slot};
+        for (const QJsonValue &other : others) {
+            planned.append(other);
+        }
         f.next("GET", QStringLiteral("/api/medications/resolved-slots")).done(answer({{QStringLiteral("from"), kladde::utc(m_dose.addDays(-2))}, {QStringLiteral("to"), kladde::utc(m_dose.addDays(8))},
-            {QStringLiteral("medications"), QJsonArray{QJsonObject{{QStringLiteral("medicationId"), QStringLiteral("a")}, {QStringLiteral("slots"), QJsonArray{slot}}}}}}));
+            {QStringLiteral("medications"), QJsonArray{QJsonObject{{QStringLiteral("medicationId"), QStringLiteral("a")}, {QStringLiteral("slots"), planned}}}}}));
         ApiReply list;
         list.status = 200;
         list.root = {{QStringLiteral("data"), QJsonArray{QJsonObject{{QStringLiteral("id"), QStringLiteral("a")}, {QStringLiteral("name"), QStringLiteral("Ramipril")}, {QStringLiteral("lastTakenAt"), kladde::utc(m_taken)}}}}};
@@ -85,7 +89,7 @@ private Q_SLOTS:
         QCOMPARE(f.takes.rows().size(), 1);
         QCOMPARE(row(f).value(QStringLiteral("when")).toString(), Moments::near(at, m_noon));
         QVERIFY(row(f).value(QStringLiteral("waits")).toBool());
-        QCOMPARE(dose(f).value(QStringLiteral("taken")).toString(), Moments::near(at, m_noon));
+        QCOMPARE(dose(f).value(QStringLiteral("state")).toInt(), int(DoseState::Unsure));
         QCOMPARE(f.medications.list().value(0).toMap().value(QStringLiteral("last")).toString(), Moments::near(at, m_noon));
         // It can get another id there: not to be changed again before HealthLog's answer.
         QVERIFY(!f.takes.change(QStringLiteral("e1"), m_dose));
@@ -115,15 +119,35 @@ private Q_SLOTS:
         QCOMPARE(row(f).value(QStringLiteral("planned")).toString(), QString());
     }
 
-    // Before its window HealthLog still counts it: taken, not open to be taken again.
-    void aCorrectionToEarlierKeepsTheDose()
+    // Which dose it is then, HealthLog has yet to say: not open to be taken again.
+    void aCorrectedDoseIsNotOpen()
     {
         Fixture f;
         start(f, {event(QStringLiteral("e1"), m_dose, m_taken)});
         loadPlan(f); // the window opens an hour before the dose
         QVERIFY(f.takes.change(QStringLiteral("e1"), m_dose.addSecs(-90 * 60)));
-        QCOMPARE(dose(f).value(QStringLiteral("state")).toInt(), int(DoseState::Taken));
+        QCOMPARE(dose(f).value(QStringLiteral("state")).toInt(), int(DoseState::Unsure));
         QVERIFY(!dose(f).value(QStringLiteral("open")).toBool());
+        QVERIFY(f.medications.due().isEmpty());
+        f.medications.take(QStringLiteral("a"), kladde::utc(m_dose));
+        QCOMPARE(f.entry.open().size(), 1);
+    }
+
+    // Of two plans: the weekly dose of two days ago counts for days, and HealthLog names no plan.
+    void aCorrectedDoseOfTwoPlansIsNotOpen()
+    {
+        Fixture f;
+        start(f, {event(QStringLiteral("e1"), m_dose, m_taken)});
+        const QDateTime weekly = m_dose.addDays(-2);
+        loadPlan(f, {QJsonObject{{QStringLiteral("slotInstant"), kladde::utc(weekly)}, {QStringLiteral("state"), QStringLiteral("taken")}, {QStringLiteral("takenAt"), kladde::utc(weekly)},
+                                 {QStringLiteral("dueAt"), kladde::utc(weekly.addSecs(-3600))}, {QStringLiteral("overdueSince"), kladde::utc(weekly.addSecs(3600))},
+                                 {QStringLiteral("missedAfter"), kladde::utc(weekly.addDays(5))}}});
+        QVERIFY(f.takes.change(QStringLiteral("e1"), m_dose.addSecs(-90 * 60)));
+        const QVariantList today = f.medications.today();
+        QVERIFY(!today.isEmpty());
+        for (const QVariant &one : today) {
+            QVERIFY(!one.toMap().value(QStringLiteral("open")).toBool());
+        }
     }
 
     // It arrived, its answer did not: under the new id HealthLog has it, the old one is gone.

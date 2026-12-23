@@ -1,7 +1,6 @@
 #include "medication.h"
 
 #include <algorithm>
-#include <cstdlib>
 
 namespace kladde {
 
@@ -145,7 +144,7 @@ bool standsToday(const Dose &dose, const QDateTime &now)
 bool canRecord(const Dose &dose, const QDateTime &now)
 {
     const DoseState state = stateAt(dose, now);
-    if (state == DoseState::Taken || state == DoseState::Skipped) {
+    if (state == DoseState::Taken || state == DoseState::Skipped || state == DoseState::Unsure) {
         return false;
     }
     return belongsTo(dose, now);
@@ -210,46 +209,18 @@ OutboxCall changeTakeCall(const QString &medication, const QString &id, const QD
     return {OutboxCall::Verb::Put, QStringLiteral("/api/medications/%1/intake/%2").arg(medication, id), body};
 }
 
-// From when on a take is of this dose: early, but not while the one before still counts.
-static QDateTime countsFrom(const Dose &dose, const QList<Dose> &doses)
+Corrected corrected(const Dose &dose, const Intake &change)
 {
-    QDateTime from = dose.dueAt.addSecs(-EarlySeconds);
-    for (const Dose &d : doses) {
-        if (d.medication == dose.medication && d.at < dose.at && d.missedAfter > from) {
-            from = d.missedAfter;
-        }
+    if (dose.medication != change.medication) {
+        return Corrected::Untouched;
     }
-    return std::min(from, dose.dueAt);
-}
-
-// The dose whose time this is. Two can meet at a moment: on time goes before late, then the nearer.
-static QDateTime slotAt(const QString &medication, const QDateTime &taken, const QList<Dose> &doses)
-{
-    using Rank = std::pair<bool, qint64>; // late, how far from the time planned
-    std::optional<Rank> best;
-    QDateTime slot;
-    for (const Dose &d : doses) {
-        const bool known = d.medication == medication && d.dueAt.isValid() && d.overdueSince.isValid() && d.missedAfter.isValid();
-        if (!known || taken > d.missedAfter || taken < countsFrom(d, doses)) {
-            continue;
-        }
-        const Rank rank{taken > d.overdueSince, std::abs(taken.secsTo(d.at))};
-        if (!best || rank < *best) {
-            best = rank;
-            slot = d.at;
-        }
+    const QDateTime from = dose.dueAt.addSecs(-EarlySeconds);
+    if (dose.at == change.slot) {
+        const bool passed = from.isValid() && change.at < from && change.at.addSecs(OwnAheadSeconds) < dose.at;
+        return passed ? Corrected::Open : Corrected::Unsure;
     }
-    return slot;
-}
-
-QDateTime slotAfterChange(const Intake &change, bool wasTaken, const QList<Dose> &doses)
-{
-    const QDateTime own = change.slot <= change.at.addSecs(OwnAheadSeconds) ? change.slot : QDateTime();
-    if (!wasTaken && own.isValid()) {
-        return own;
-    }
-    const QDateTime slot = slotAt(change.medication, change.at, doses);
-    return slot.isValid() ? slot : own;
+    const bool within = from.isValid() && dose.missedAfter.isValid() && change.at >= from && change.at <= dose.missedAfter;
+    return within ? Corrected::Unsure : Corrected::Untouched;
 }
 
 OutboxCall removeTakeCall(const QString &medication, const QString &id)

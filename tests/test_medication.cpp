@@ -26,52 +26,53 @@ class TestMedication : public QObject
     }
 
 private Q_SLOTS:
-    // The rules of HealthLog (attribution.ts, existing-row-slot.ts).
-    void aCorrectedTakeFindsItsDose_data()
+    // Which dose a corrected one is then, only HealthLog knows: it names no plan of a dose. What it
+    // could be is unsure; its own is open where HealthLog cannot keep it (attribution.ts).
+    void aCorrectionLeavesDosesUnsure_data()
     {
         QTest::addColumn<QString>("taken");
         QTest::addColumn<QString>("own");
-        QTest::addColumn<bool>("wasTaken");
-        QTest::addColumn<QString>("expected"); // empty: none of the plan
-        QTest::newRow("in its window") << "07:30" << "08:00" << true << "08:00";
-        QTest::newRow("an hour before it") << "06:00" << "08:00" << true << "08:00";
-        QTest::newRow("earlier still") << "05:59" << "08:00" << true << "";
-        QTest::newRow("late") << "10:30" << "08:00" << true << "08:00";
-        QTest::newRow("on the edge of two: the later") << "11:00" << "08:00" << true << "12:00";
-        QTest::newRow("not before the end of the one before") << "16:30" << "12:00" << true << "12:00";
-        QTest::newRow("after that one: early for the next") << "17:30" << "12:00" << true << "19:00";
-        QTest::newRow("in no window: its own") << "23:00" << "19:00" << true << "19:00";
-        QTest::newRow("was skipped: its own first") << "12:30" << "08:00" << false << "08:00";
-        QTest::newRow("was skipped, taken early") << "06:30" << "08:00" << false << "08:00";
-        QTest::newRow("five minutes ahead: its own") << "13:55" << "14:00" << false << "14:00";
-        QTest::newRow("another medication's window") << "03:00" << "08:00" << true << "";
+        QTest::addColumn<QString>("unsure"); // the times planned
+        QTest::addColumn<QString>("open");
+        QTest::newRow("minutes") << "08:10" << "08:00" << "08:00" << "";
+        QTest::newRow("an hour before the window") << "06:00" << "08:00" << "08:00" << "";
+        QTest::newRow("earlier still") << "05:59" << "08:00" << "" << "08:00";
+        QTest::newRow("late, and early for the next") << "10:30" << "08:00" << "08:00 12:00" << "";
+        QTest::newRow("another dose's time") << "19:00" << "08:00" << "08:00 19:00" << "";
+        QTest::newRow("before its own, in another's") << "14:00" << "19:00" << "12:00" << "19:00";
     }
 
-    void aCorrectedTakeFindsItsDose()
+    void aCorrectionLeavesDosesUnsure()
     {
         QFETCH(QString, taken);
         QFETCH(QString, own);
-        QFETCH(bool, wasTaken);
-        QFETCH(QString, expected);
-        const auto at = [](const QString &clock) {
-            return clock.isEmpty() ? QDateTime() : QDateTime(QDate(2001, 3, 5), QTime::fromString(clock, QStringLiteral("HH:mm")), QTimeZone::UTC);
-        };
-        const auto dose = [&at](const char *medication, const char *slot, const char *due, const char *overdue, const char *missed) {
+        QFETCH(QString, unsure);
+        QFETCH(QString, open);
+        const auto planned = [](const char *medication, const char *slot, const char *due, const char *missed) {
             Dose d;
             d.medication = QLatin1String(medication);
             d.at = at(QLatin1String(slot));
             d.dueAt = at(QLatin1String(due));
-            d.overdueSince = at(QLatin1String(overdue));
+            d.overdueSince = d.at;
             d.missedAfter = at(QLatin1String(missed));
             return d;
         };
-        const QList<Dose> plan{dose("a", "08:00", "07:00", "09:00", "11:00"), dose("a", "12:00", "11:00", "13:00", "17:00"),
-                               dose("a", "19:00", "18:00", "20:00", "22:00"), dose("b", "03:00", "02:00", "04:00", "05:00")};
+        const QList<Dose> plan{planned("a", "08:00", "07:00", "11:00"), planned("a", "12:00", "11:00", "17:00"), planned("a", "19:00", "18:00", "22:00"), planned("b", "08:01", "02:00", "23:00")};
         Intake change;
         change.medication = QStringLiteral("a");
         change.slot = at(own);
         change.at = at(taken);
-        QCOMPARE(slotAfterChange(change, wasTaken, plan), at(expected));
+        const auto those = [&](Corrected as) {
+            QStringList out;
+            for (const Dose &d : plan) {
+                if (corrected(d, change) == as) {
+                    out << d.at.toString(QStringLiteral("HH:mm"));
+                }
+            }
+            return out.join(QLatin1Char(' '));
+        };
+        QCOMPARE(those(Corrected::Unsure), unsure);
+        QCOMPARE(those(Corrected::Open), open);
     }
 
     void theListHasActiveOnesFirst()
