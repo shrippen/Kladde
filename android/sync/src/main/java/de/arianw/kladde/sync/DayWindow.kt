@@ -20,18 +20,15 @@ import java.time.ZoneId
 object DayWindow {
 
     /** Kinds sent as day totals or buckets: re-read and send whole days. */
-    val DAY_KINDS = setOf(Kind.STEPS, Kind.DISTANCE, Kind.ACTIVE_ENERGY, Kind.FLIGHTS_CLIMBED, Kind.HEART_RATE)
+    val DAY_KINDS = Mapper.DAY_TOTALS.keys + Kind.HEART_RATE
 
     fun keep(samples: List<Sample>, days: Set<LocalDate>, zone: ZoneId): List<Sample> =
         samples.filter { it.kind !in DAY_KINDS || Mapper.dayOfSample(it, zone) in days }
 
-    /** Where reading [kind] for a day ending at [end] has to stop: the last bucket complete. */
-    fun readEnd(kind: Kind, end: Instant): Instant {
-        if (kind != Kind.HEART_RATE) {
-            return end
-        }
+    /** Where reading heart rate for a day ending at [end] has to stop: the last bucket complete. */
+    fun readEnd(end: Instant): Instant {
         val start = Mapper.bucketStart(end)
-        return if (start == end) end else start.plusSeconds(600)
+        return if (start == end) end else start.plusMillis(Mapper.BUCKET_MS)
     }
 
     /** [start, end) of a local day. */

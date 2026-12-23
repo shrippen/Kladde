@@ -32,7 +32,7 @@ int main(int argc, char **argv)
                                  QStringLiteral("url"), QStringLiteral("https://hl.arianw.de"));
     QCommandLineOption zoneOpt(QStringLiteral("zone"),
                                QStringLiteral("Account time zone for day totals "
-                                              "(default: from the server, else this machine)"),
+                                              "(default: this machine's)"),
                                QStringLiteral("iana"));
     QCommandLineOption dryOpt(QStringLiteral("dry-run"),
                               QStringLiteral("Print the batch entries, send nothing"));
@@ -122,25 +122,15 @@ int main(int argc, char **argv)
         client.postBatch(batches.constFirst());
     };
 
+    QTimeZone zone = QTimeZone::systemTimeZone();
     if (cli.isSet(zoneOpt)) {
-        const QTimeZone zone(cli.value(zoneOpt).toUtf8());
+        zone = QTimeZone(cli.value(zoneOpt).toUtf8());
         if (!zone.isValid()) {
             err << "unknown time zone " << cli.value(zoneOpt) << Qt::endl;
             return 2;
         }
-        // Queued: exit() only ends a running event loop.
-        QTimer::singleShot(0, &app, [&send, zone] { send(zone); });
-    } else if (dryRun) {
-        QTimer::singleShot(0, &app, [&send] { send(QTimeZone::systemTimeZone()); });
-    } else {
-        QObject::connect(&client, &HealthLogClient::meReceived, &app,
-                         [&](bool ok, const QTimeZone &zone, const QString &error) {
-            if (!ok)
-                err << "account time zone unavailable (" << error
-                    << "), using this machine's" << Qt::endl;
-            send(ok ? zone : QTimeZone::systemTimeZone());
-        });
-        client.fetchMe();
     }
+    // Queued: exit() only ends a running event loop.
+    QTimer::singleShot(0, &app, [&send, zone] { send(zone); });
     return app.exec();
 }

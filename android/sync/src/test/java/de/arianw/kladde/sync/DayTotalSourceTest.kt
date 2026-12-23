@@ -42,6 +42,13 @@ class DayTotalSourceTest {
         StepsRecord(at, null, at.plusSeconds(600), null, 50, Metadata.manualEntryWithId(id))
 
     @Test
+    fun everyDayKindIsRead() = runBlocking {
+        // The source's metrics and the Mapper's table of day totals name the same kinds.
+        val read = DayTotalSource(FakeHealthConnect().client).read(null, zone, 1, { emptySet() }, now)
+        assertEquals(DayWindow.DAY_KINDS, read.kinds)
+    }
+
+    @Test
     fun dayTotalsAndBucketsComeFromTheAggregate() = runBlocking {
         val fake = FakeHealthConnect()
         fake.longs = mapOf(StepsRecord.COUNT_TOTAL.metricKey to 5400L)

@@ -9,10 +9,13 @@
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
+#include <QSettings>
+#include <QStandardPaths>
 #include <QTimer>
 
 namespace {
@@ -76,6 +79,27 @@ void runShots(QGuiApplication &app, QQuickWindow *window, History &history, cons
 }
 
 } // namespace
+
+void prepareDemo()
+{
+    // Own settings file: the demo never touches the real server address.
+    QGuiApplication::setApplicationName(QStringLiteral("kladde-demo"));
+    // Every start the same: no tile sizes of the run before in a screenshot.
+    QSettings().clear();
+
+#ifndef Q_OS_ANDROID
+    // The screenshots run offscreen, without the desktop's icon theme; Breeze for the light page.
+    QIcon::setThemeSearchPaths(QIcon::themeSearchPaths()
+                               + QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, QStringLiteral("icons"),
+                                                           QStandardPaths::LocateDirectory));
+    QIcon::setThemeName(QStringLiteral("breeze"));
+#endif
+
+    // The screenshot tool picks the language.
+    if (const QString lang = qEnvironmentVariable("DEMO_LANG"); !lang.isEmpty()) {
+        QLocale::setDefault(QLocale(lang));
+    }
+}
 
 void startDemo(QGuiApplication &app, QQmlApplicationEngine &engine, Account &account, Dashboard &dashboard,
                History &history, SyncBridge &sync)

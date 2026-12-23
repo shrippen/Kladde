@@ -13,4 +13,4 @@ core/hcjson.cpp	kladde::parseHealthConnectJson	ccn=35 length=135 nesting=7
 core/mapper.cpp	kladde::mapToBatchEntries	length=88
 spikes/hc-probe/app/src/main/java/de/arianw/kladde/probe/MainActivity.kt	toJson	ccn=19
 tests/test_session.cpp	Auth::handle	ccn=16
-tools/kladde-push.cpp	main	ccn=23 length=122
+tools/kladde-push.cpp	main	ccn=20 length=112

@@ -28,7 +28,6 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
-#include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QTranslator>
@@ -50,24 +49,14 @@ static void registerTypes()
 static void setupIdentity()
 {
     QGuiApplication::setOrganizationName(QStringLiteral("shrippen"));
-#ifdef KLADDE_DEMO
-    // Own settings file: the demo never touches the real server address.
-    QGuiApplication::setApplicationName(QStringLiteral("kladde-demo"));
-    // Every start the same: no tile sizes of the run before in a screenshot.
-    QSettings().clear();
-#else
     QGuiApplication::setApplicationName(QStringLiteral("kladde"));
-#endif
     QGuiApplication::setApplicationDisplayName(QStringLiteral("Kladde"));
 #ifdef Q_OS_ANDROID
     QIcon::setThemeSearchPaths(QIcon::themeSearchPaths() << QStringLiteral(":/icons"));
     QIcon::setThemeName(QStringLiteral("breeze-dark"));
-#elif defined(KLADDE_DEMO)
-    // The screenshots run offscreen, without the desktop's icon theme; Breeze for the light page.
-    QIcon::setThemeSearchPaths(QIcon::themeSearchPaths()
-                               + QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, QStringLiteral("icons"),
-                                                           QStandardPaths::LocateDirectory));
-    QIcon::setThemeName(QStringLiteral("breeze"));
+#endif
+#ifdef KLADDE_DEMO
+    prepareDemo();
 #endif
 }
 
@@ -89,11 +78,6 @@ static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules
 // German where the system speaks it, English otherwise.
 static void loadTranslation(QTranslator &translator)
 {
-#ifdef KLADDE_DEMO
-    // The screenshot tool picks the language.
-    if (const QString lang = qEnvironmentVariable("DEMO_LANG"); !lang.isEmpty())
-        QLocale::setDefault(QLocale(lang));
-#endif
     if (translator.load(QLocale(), QStringLiteral("kladde"), QStringLiteral("_"), QStringLiteral(":/i18n")))
         QCoreApplication::installTranslator(&translator);
 }
