@@ -28,7 +28,7 @@ QQC2.ScrollView {
         return m.low ? qsTr("%1, running low").arg(left) : left
     }
     function plan(m) {
-        return !m.active ? qsTr("not active") : m.asNeeded ? qsTr("as needed") : m.next.length > 0 ? qsTr("next: %1").arg(m.next) : ""
+        return m.paused ? qsTr("paused") : !m.active ? qsTr("ended") : m.asNeeded ? qsTr("as needed") : m.next.length > 0 ? qsTr("next: %1").arg(m.next) : ""
     }
 
     KantePullToRefresh {
@@ -110,14 +110,15 @@ QQC2.ScrollView {
                     readonly property var about: listed.modelData
                     Layout.fillWidth: true
                     text: view.joined([about.name, about.amount])
-                    subtitle: view.joined([view.plan(about), about.last.length > 0 ? qsTr("last: %1").arg(about.last) : "",
+                    subtitle: view.joined([view.plan(about), about.active && about.until.length > 0 ? qsTr("until %1").arg(about.until) : "",
+                                           about.waits ? qsTr("change waits") : "", about.last.length > 0 ? qsTr("last: %1").arg(about.last) : "",
                                            view.adherence(about), view.supply(about)])
                     overflow: KanteListRow.Overflow.Wrap
                     focusOnClick: false
                     onClicked: if (about.takable) { view.choice.toggle(about.id) }
                     trailing: KanteToolButton {
                         icon.name: "view-calendar-list"
-                        text: qsTr("Recorded doses")
+                        text: qsTr("Recorded doses, change")
                         display: QQC2.AbstractButton.IconOnly
                         onClicked: view.openTakes(listed.modelData.id, [listed.modelData.name, listed.modelData.amount].filter(part => part.length > 0).join(" "))
                     }

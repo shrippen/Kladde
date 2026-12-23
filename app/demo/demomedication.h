@@ -35,4 +35,5 @@ private:
     When m_when;
     // The request that recorded a dose, by medication and slot; as needed: without a slot.
     QHash<QString, QJsonObject> m_recorded;
+    QHash<QString, QJsonObject> m_changed; // by medication, what a PUT set
 };

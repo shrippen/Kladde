@@ -15,6 +15,9 @@ ColumnLayout {
     spacing: Kirigami.Units.smallSpacing
 
     function title(item) {
+        if (item.medication !== undefined) {
+            return item.medication + ": " + item.change
+        }
         const text = item.dose !== undefined ? (item.skipped ? qsTr("%1: skipped").arg(item.dose) : qsTr("%1: taken").arg(item.dose))
             : words.of(item.kind).label + ": " + words.value(item.kind, item.value)
         switch (item.what) {

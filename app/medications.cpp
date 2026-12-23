@@ -5,6 +5,7 @@
 #include "moments.h"
 
 #include <QLocale>
+#include <QSet>
 #include <QUuid>
 
 #include <algorithm>
@@ -12,6 +13,12 @@
 using kladde::DoseState;
 using kladde::Intake;
 using kladde::Module;
+
+// It changes what stands on this page.
+static bool concerns(const kladde::OutboxItem &item)
+{
+    return EnteredDose::fromJson(item.about) || EnteredMedication::fromJson(item.about);
+}
 
 Medications::Medications(kladde::Session *session, kladde::Cache *cache, const Modules *modules, kladde::Outbox *outbox, QObject *parent)
     : QObject(parent)
@@ -26,21 +33,21 @@ Medications::Medications(kladde::Session *session, kladde::Cache *cache, const M
 
     connect(modules, &Modules::changed, this, &Medications::changed);
     connect(modules, &Modules::turnedOn, this, &Medications::reload);
-    connect(outbox, &kladde::Outbox::changed, this, &Medications::changed);
+    connect(outbox, &kladde::Outbox::changed, this, &Medications::settle);
     connect(outbox, &kladde::Outbox::sent, this, [this](const kladde::OutboxItem &item) {
-        if (EnteredDose::fromJson(item.about)) {
+        if (concerns(item)) {
             m_pending.sent(item);
             reload();
         }
     });
     // Refused, or taken back when it may have arrived: what HealthLog has is not what is shown here.
     connect(outbox, &kladde::Outbox::refused, this, [this](const kladde::OutboxItem &item) {
-        if (EnteredDose::fromJson(item.about)) {
+        if (concerns(item)) {
             reload();
         }
     });
     connect(outbox, &kladde::Outbox::discarded, this, [this](const kladde::OutboxItem &item) {
-        if (item.uncertain && EnteredDose::fromJson(item.about)) {
+        if (item.uncertain && concerns(item)) {
             reload();
         }
     });
@@ -48,6 +55,7 @@ Medications::Medications(kladde::Session *session, kladde::Cache *cache, const M
     connect(session, &kladde::Session::generationChanged, this, [this] {
         ++m_request;
         m_pending.clear();
+        m_answered.clear();
         m_list.clear();
         m_plan = {};
         m_adherence.clear();
@@ -64,11 +72,28 @@ Medications::Medications(kladde::Session *session, kladde::Cache *cache, const M
 void Medications::tick()
 {
     Q_EMIT ticked();
+    applyChanges();
     const QVariantList now{today(), list(), known()};
     if (now != m_lastTick) {
         m_lastTick = now;
         Q_EMIT changed();
     }
+}
+
+void Medications::applyChanges()
+{
+    QList<kladde::MedicationChange> changes;
+    const QList<Pending::Medication> pending = m_pending.medications(m_listAsked);
+    for (const Pending::Medication &p : pending) {
+        changes << p.entered.change;
+    }
+    m_list = kladde::withChanges(m_answered, changes, m_clock().date());
+}
+
+void Medications::settle()
+{
+    applyChanges();
+    Q_EMIT changed();
 }
 
 bool Medications::available() const
@@ -100,7 +125,7 @@ void Medications::reload()
     m_error.clear();
     m_loadedAt = {};
     ask(QStringLiteral("/api/medications"), [this](const kladde::Cache::Answer &a) {
-        m_list = kladde::parseMedications(a.reply.data().toArray());
+        m_answered = kladde::parseMedications(a.reply.data().toArray());
         m_listAsked = a.asked;
     });
     ask(QStringLiteral("/api/medications/resolved-slots"), [this](const kladde::Cache::Answer &a) {
@@ -132,7 +157,7 @@ void Medications::ask(const QString &path, const Take &take)
         } else {
             m_error = Errors::describe(a.reply);
         }
-        Q_EMIT changed();
+        settle();
     });
 }
 
@@ -189,13 +214,83 @@ void Medications::record(const std::optional<Intake> &intake)
     m_outbox->add({kladde::intakeCall(*intake, key)}, EnteredDose{*intake, (m->name + QLatin1Char(' ') + m->dose).trimmed()}.toJson());
 }
 
+kladde::MedicationChange Medications::wanted(const QString &id, const QVariantMap &edits)
+{
+    kladde::MedicationChange out;
+    out.medication = id;
+    const auto name = edits.constFind(QStringLiteral("name"));
+    if (name != edits.cend()) {
+        out.name = name->toString().trimmed();
+    }
+    const auto amount = edits.constFind(QStringLiteral("amount"));
+    if (amount != edits.cend()) {
+        out.dose = amount->toString().trimmed();
+    }
+    const auto lastDay = edits.constFind(QStringLiteral("lastDay"));
+    if (lastDay != edits.cend()) {
+        out.lastDay = lastDay->toDateTime().date();
+    }
+    return out;
+}
+
+bool Medications::edit(const QString &id, const QVariantMap &edits)
+{
+    if (!find(id) || !editFault(id, edits).isEmpty()) {
+        return false;
+    }
+    change(wanted(id, edits));
+    return true;
+}
+
+QString Medications::editFault(const QString &id, const QVariantMap &edits) const
+{
+    using Fault = kladde::MedicationChange::Fault;
+    const kladde::Medication *m = find(id);
+    if (!m) {
+        return {};
+    }
+    switch (wanted(id, edits).fault(*m)) {
+    case Fault::NameMissing:
+        return tr("The name is missing.");
+    case Fault::DoseMissing:
+        return tr("The dose is missing.");
+    case Fault::EndsBeforeStart:
+        return tr("The last day lies before the first one, %1.").arg(QLocale().toString(m->firstDay, QLocale::ShortFormat));
+    case Fault::None:
+        break;
+    }
+    return {};
+}
+
+void Medications::pause(const QString &id)
+{
+    change({id, {}, {}, kladde::MedicationChange::Run::Paused, {}});
+}
+
+void Medications::resume(const QString &id)
+{
+    change({id, {}, {}, kladde::MedicationChange::Run::Resumed, {}});
+}
+
+void Medications::change(const kladde::MedicationChange &wanted)
+{
+    const kladde::Medication *m = find(wanted.medication);
+    if (!m) {
+        return;
+    }
+    const kladde::MedicationChange change = wanted.against(*m);
+    if (!change.body().isEmpty()) {
+        m_outbox->add({kladde::changeMedicationCall(change)}, EnteredMedication{change, m->name, m_clock()}.toJson());
+    }
+}
+
 QList<kladde::Dose> Medications::doses() const
 {
     QList<kladde::Dose> out = withPending();
     // What is paused or over must not ask to be taken; of a spaced one the plan has only some.
     out.removeIf([this](const kladde::Dose &d) {
         const kladde::Medication *m = find(d.medication);
-        return m && (!m->active || m->spaced);
+        return m && (!m->active || m->spaced || (m->lastDay.isValid() && d.at.toLocalTime().date() > m->lastDay));
     });
     return out;
 }
@@ -320,6 +415,13 @@ QVariantList Medications::list() const
     constexpr int None = -1;
     const QDateTime now = m_clock();
     const QList<kladde::Dose> all = doses();
+    QSet<QString> waiting;
+    const QList<Pending::Medication> pending = m_pending.medications(m_listAsked);
+    for (const Pending::Medication &p : pending) {
+        if (p.state == Pending::State::Waits) {
+            waiting << p.entered.change.medication;
+        }
+    }
     QVariantList out;
     for (const kladde::Medication &m : m_list) {
         const kladde::Adherence taken = m_adherence.value(m.id);
@@ -328,6 +430,13 @@ QVariantList Medications::list() const
             {QStringLiteral("name"), m.name},
             {QStringLiteral("amount"), m.dose},
             {QStringLiteral("active"), m.active},
+            {QStringLiteral("paused"), m.paused},
+            {QStringLiteral("ended"), m.ended},
+            {QStringLiteral("once"), m.once},
+            {QStringLiteral("ownDoses"), m.hasOwnDoses},
+            {QStringLiteral("lastDay"), m.lastDay.isValid() ? QVariant(m.lastDay.startOfDay()) : QVariant()},
+            {QStringLiteral("until"), m.lastDay.isValid() ? QLocale().toString(m.lastDay, QLocale::ShortFormat) : QString()},
+            {QStringLiteral("waits"), waiting.contains(m.id)},
             {QStringLiteral("asNeeded"), m.asNeeded},
             {QStringLiteral("takable"), m.asNeeded && m.takesIntake},
             {QStringLiteral("next"), Moments::near(kladde::nextDose(m, all, now), now)},

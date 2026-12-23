@@ -42,6 +42,13 @@ QJsonValue DemoMedication::answer(const QByteArray &verb, const QString &route, 
         }
         return request;
     }
+    if (verb == "PUT" && route.count(QLatin1Char('/')) == 3) { // /api/medications/{id}
+        QJsonObject &changed = m_changed[route.section(QLatin1Char('/'), 3)];
+        for (auto it = request.begin(); it != request.end(); ++it) {
+            changed.insert(it.key(), it.value());
+        }
+        return request;
+    }
     if (verb == "PUT" || verb == "DELETE") { // …/intake/{medication and slot, see takes()}
         m_recorded.insert(route.section(QLatin1Char('/'), 5), verb == "PUT" ? request : QJsonObject{{Removed, true}});
         return request;
@@ -104,7 +111,7 @@ QJsonArray DemoMedication::list() const
     QJsonArray out;
     for (const QJsonValue &v : m_list) {
         const QJsonObject m = v.toObject();
-        out << QJsonObject{
+        QJsonObject row{
             {QStringLiteral("id"), m.value(QLatin1String("id"))},
             {QStringLiteral("name"), m.value(QLatin1String("name"))},
             {QStringLiteral("dose"), m.value(QLatin1String("amount"))},
@@ -117,6 +124,11 @@ QJsonArray DemoMedication::list() const
             {QStringLiteral("runwayDays"), m.value(QLatin1String("days_left"))},
             {QStringLiteral("lowStockTriggerDays"), m.value(QLatin1String("low")).toBool() ? QJsonValue(LowStockDays) : QJsonValue()},
         };
+        const QJsonObject changed = m_changed.value(row.value(QLatin1String("id")).toString());
+        for (auto it = changed.begin(); it != changed.end(); ++it) {
+            row.insert(it.key(), it.value());
+        }
+        out << row;
     }
     return out;
 }

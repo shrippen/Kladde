@@ -339,6 +339,111 @@ private Q_SLOTS:
         QVERIFY(!body.contains(QStringLiteral("scheduledFor")));
     }
 
+    // LF-54: paused, it asks for nothing at once; taken back, it does again.
+    void aPausedMedicationAsksForNothing()
+    {
+        Fixture f;
+        f.medications.setClock([this] { return m_dose; });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        load(f);
+        QCOMPARE(f.medications.due().size(), 1);
+        const auto row = [&f] { return f.medications.list().value(0).toMap(); };
+
+        f.medications.pause(QStringLiteral("a"));
+        QVERIFY(f.medications.due().isEmpty());
+        QVERIFY(row().value(QStringLiteral("paused")).toBool() && row().value(QStringLiteral("waits")).toBool());
+        // Said twice: once is enough.
+        f.medications.pause(QStringLiteral("a"));
+        QCOMPARE(f.outbox.items().size(), 1);
+        const QVariantMap open = f.entry.open().value(0).toMap();
+        QCOMPARE(open.value(QStringLiteral("medication")).toString(), QStringLiteral("Ramipril"));
+        QCOMPARE(open.value(QStringLiteral("change")).toString(), QStringLiteral("pause"));
+
+        const Call put = f.next("PUT", QStringLiteral("/api/medications/a"));
+        QCOMPARE(QJsonDocument::fromJson(put.body).object(), QJsonObject({{QStringLiteral("active"), false}}));
+        put.done(answer({}));
+        // In HealthLog, its next answer still to come.
+        QVERIFY(row().value(QStringLiteral("paused")).toBool() && !row().value(QStringLiteral("waits")).toBool());
+        load(f);
+        QVERIFY(!row().value(QStringLiteral("paused")).toBool());
+
+        f.medications.pause(QStringLiteral("a"));
+        f.next("PUT", QStringLiteral("/api/medications/a")).done(ApiReply());
+        f.outbox.discard(f.outbox.items().constFirst().id);
+        QCOMPARE(f.medications.due().size(), 1);
+    }
+
+    // The first one meets a server error and is sent again later: the last word stays the last.
+    void theLastChangeWins()
+    {
+        Fixture f;
+        f.medications.setClock([this] { return m_dose; });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        load(f);
+        const QString path = QStringLiteral("/api/medications/a");
+        f.medications.pause(QStringLiteral("a"));
+        const Call first = f.next("PUT", path);
+        f.medications.resume(QStringLiteral("a"));
+        first.done(answer({}, 503));
+        f.outbox.flush();
+        const Call again = f.next("PUT", path);
+        QCOMPARE(QJsonDocument::fromJson(again.body).object(), QJsonObject({{QStringLiteral("active"), false}}));
+        again.done(answer({}));
+        const Call last = f.next("PUT", path);
+        QCOMPARE(QJsonDocument::fromJson(last.body).object(), QJsonObject({{QStringLiteral("active"), true}}));
+        last.done(answer({}));
+        QVERIFY(f.outbox.items().isEmpty());
+    }
+
+    // As needed and resumed: it can be recorded at once, if HealthLog tracks it at all.
+    void resumedItCanBeTakenAtOnce_data()
+    {
+        QTest::addColumn<bool>("tracked");
+        QTest::newRow("tracked") << true;
+        QTest::newRow("kept as a record") << false;
+    }
+    void resumedItCanBeTakenAtOnce()
+    {
+        QFETCH(bool, tracked);
+        Fixture f;
+        f.medications.setClock([this] { return m_dose; });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        loadOne(f, {{QStringLiteral("active"), false}, {QStringLiteral("asNeeded"), true}, {QStringLiteral("intakeActionable"), false}, {QStringLiteral("trackIntake"), tracked}}, m_dose);
+        f.medications.resume(QStringLiteral("a"));
+        QCOMPARE(f.medications.list().value(0).toMap().value(QStringLiteral("takable")).toBool(), tracked);
+    }
+
+    // What the form holds goes in one call; a form without a change saves nothing.
+    void aMedicationIsEdited()
+    {
+        Fixture f;
+        f.medications.setClock([this] { return m_dose; });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        load(f);
+        const QString id = QStringLiteral("a");
+        const auto with = [](const QString &key, const QVariant &value) { return QVariantMap{{key, value}}; };
+        QVERIFY(f.medications.edit(id, {}));
+        QVERIFY(f.medications.edit(id, with(QStringLiteral("name"), QStringLiteral(" Ramipril "))));
+        QVERIFY(!f.medications.edit(id, with(QStringLiteral("amount"), QStringLiteral(" "))));
+        QVERIFY(!f.medications.editFault(id, with(QStringLiteral("amount"), QStringLiteral(" "))).isEmpty());
+        QVERIFY(!f.medications.edit(QStringLiteral("z"), with(QStringLiteral("name"), QStringLiteral("Z"))));
+        QVERIFY(f.outbox.items().isEmpty());
+
+        const QDateTime yesterday = m_dose.date().addDays(-1).startOfDay();
+        QVERIFY(f.medications.edit(id, {{QStringLiteral("amount"), QStringLiteral("10 mg")}, {QStringLiteral("lastDay"), yesterday}}));
+        const QVariantMap row = f.medications.list().value(0).toMap();
+        QCOMPARE(row.value(QStringLiteral("amount")).toString(), QStringLiteral("10 mg"));
+        QCOMPARE(row.value(QStringLiteral("lastDay")).toDateTime(), yesterday);
+        QVERIFY(!row.value(QStringLiteral("active")).toBool());
+        QVERIFY(f.medications.today().isEmpty());
+        QCOMPARE(QJsonDocument::fromJson(f.next("PUT", QStringLiteral("/api/medications/a")).body).object(),
+                 QJsonObject({{QStringLiteral("dose"), QStringLiteral("10 mg")}, {QStringLiteral("endsOn"), QStringLiteral("2001-03-04")}}));
+    }
+
     void withoutTheModuleNothingIsAskedFor()
     {
         Fixture f;

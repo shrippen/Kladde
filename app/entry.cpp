@@ -60,6 +60,30 @@ QString problem(const EnteredDose &dose, const OutboxItem &item)
     return Errors::describe(item.problemStatus, item.problem);
 }
 
+QString problem(const OutboxItem &item)
+{
+    return item.problemStatus == HttpNotFound ? Entry::tr("The medication is no longer in HealthLog.") : Errors::describe(item.problemStatus, item.problem);
+}
+
+// "new name: Ramipril, paused"
+QString wordsOf(const kladde::MedicationChange &change)
+{
+    QStringList out;
+    if (change.name) {
+        out << Entry::tr("new name: %1").arg(*change.name);
+    }
+    if (change.dose) {
+        out << Entry::tr("new dose: %1").arg(*change.dose);
+    }
+    if (change.run) {
+        out << (*change.run == kladde::MedicationChange::Run::Paused ? Entry::tr("pause") : Entry::tr("resume"));
+    }
+    if (change.lastDay) {
+        out << (change.lastDay->isValid() ? Entry::tr("last day: %1").arg(QLocale().toString(*change.lastDay, QLocale::ShortFormat)) : Entry::tr("no last day"));
+    }
+    return out.join(QStringLiteral(", "));
+}
+
 } // namespace
 
 QHash<QString, double> Entry::numbers(const QVariantMap &values)
@@ -108,6 +132,11 @@ QVariantList Entry::open() const
             row.insert(QStringLiteral("skipped"), dose->intake.what == kladde::Intake::What::Skipped);
             row.insert(QStringLiteral("at"), dose->intake.at);
             row.insert(QStringLiteral("note"), problem(*dose, item));
+        } else if (const auto medication = EnteredMedication::fromJson(item.about)) {
+            row.insert(QStringLiteral("medication"), medication->name);
+            row.insert(QStringLiteral("change"), wordsOf(medication->change));
+            row.insert(QStringLiteral("at"), medication->at);
+            row.insert(QStringLiteral("note"), problem(item));
         } else if (const auto entered = Entered::fromJson(item.about)) {
             row.insert(QStringLiteral("kind"), int(entered->kind));
             row.insert(QStringLiteral("what"), int(entered->what));

@@ -83,6 +83,7 @@ void Takes::open(const QString &medication, const QString &name)
 
 void Takes::reload()
 {
+    m_outbox->flush();
     if (!m_loading) {
         fetch(m_limit);
     }

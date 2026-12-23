@@ -21,6 +21,13 @@ struct Medication {
     QString name;
     QString dose; // "5 mg"
     bool active = true; // false when paused, or its course has ended
+    bool paused = false; // not when it is over
+    bool ended = false; // its course, or the single dose is taken
+    QDate firstDay; // of its course; invalid: taken since it was added
+    QDate lastDay; // invalid: no end
+    bool once = false; // a single dose: its day is HealthLog's
+    bool tracked = true; // HealthLog keeps its doses; else it is a record only
+    bool hasOwnDoses = false; // a time of its plan has a dose of its own
     bool asNeeded = false; // no plan: it has no doses
     bool takesIntake = false; // HealthLog takes a dose of it today
     // Due some days after the last take: HealthLog's daily plan does not hold its open dose.
@@ -35,6 +42,29 @@ struct Medication {
 
 // GET /api/medications: active ones first, else in HealthLog's order.
 QList<Medication> parseMedications(const QJsonArray &data);
+
+// What the user changes of a medication (LF-54); only what is set goes to HealthLog.
+struct MedicationChange {
+    enum class Run { Paused, Resumed };
+    enum class Fault { None, NameMissing, DoseMissing, EndsBeforeStart };
+
+    QString medication; // its id
+    std::optional<QString> name;
+    std::optional<QString> dose;
+    std::optional<Run> run;
+    std::optional<QDate> lastDay; // of the plan, that day counts; invalid: no end any more
+
+    static MedicationChange fromBody(const QString &medication, const QJsonObject &body);
+    QJsonObject body() const;
+    // Without what is so already.
+    MedicationChange against(const Medication &medication) const;
+    // Why HealthLog would refuse it.
+    Fault fault(const Medication &medication) const;
+};
+
+OutboxCall changeMedicationCall(const MedicationChange &change);
+// The medications with what the user changed, and as they stand on this day.
+QList<Medication> withChanges(QList<Medication> list, const QList<MedicationChange> &changes, const QDate &today);
 
 // One dose of the plan, with the three moments HealthLog gives it:
 //

@@ -48,6 +48,29 @@ class TestEntries : public QObject
     }
 
 private Q_SLOTS:
+    // Blood pressure is changed with a call for each value: a later change waits for all of them.
+    void aLaterChangeWaitsForEveryCall()
+    {
+        Fixture f;
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        const auto put = [](const char *path, int v) { return kladde::OutboxCall{kladde::OutboxCall::Verb::Put, QLatin1String(path), QJsonObject{{QStringLiteral("v"), v}}}; };
+        f.outbox.add({put("/sys", 120), put("/dia", 70)}, {});
+        f.outbox.add({put("/dia", 80), put("/pulse", 60)}, {});
+        f.outbox.add({put("/pulse", 65)}, {});
+        f.next("PUT", QStringLiteral("/sys")).done(answer({}, 503));
+        QStringList order;
+        while (!f.outbox.items().isEmpty()) {
+            f.outbox.flush();
+            const Call call = f.next("PUT", QStringLiteral("/"));
+            order << call.path + QString::fromUtf8(call.body);
+            call.done(answer({}));
+            QVERIFY(order.size() < 6);
+        }
+        QCOMPARE(order, QStringList({QStringLiteral("/sys{\"v\":120}"), QStringLiteral("/dia{\"v\":70}"), QStringLiteral("/dia{\"v\":80}"),
+                                     QStringLiteral("/pulse{\"v\":60}"), QStringLiteral("/pulse{\"v\":65}")}));
+    }
+
     void initTestCase()
     {
         QLocale::setDefault(QLocale::c());

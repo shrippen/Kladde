@@ -195,6 +195,19 @@ private Q_SLOTS:
         QVERIFY(f.takes.remove(QStringLiteral("e1")));
     }
 
+    // "Try again" while the correction waits: it goes too, not only the list.
+    void tryingAgainSendsWhatWaits()
+    {
+        Fixture f;
+        start(f, {event(QStringLiteral("e1"), m_dose, m_taken)});
+        QVERIFY(f.takes.change(QStringLiteral("e1"), m_dose.addSecs(600)));
+        f.next("PUT", m_event).done(ApiReply());
+        QVERIFY(f.takes.unsure());
+        f.takes.reload();
+        f.next("PUT", m_event).done(answer({}));
+        QVERIFY(f.outbox.items().isEmpty());
+    }
+
     // Taken back after its answer was lost: HealthLog may have it all the same.
     void aLostCorrectionTakenBackHoldsTheOthers()
     {

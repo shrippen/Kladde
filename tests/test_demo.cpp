@@ -119,6 +119,10 @@ private Q_SLOTS:
         QCOMPARE(slot()[QLatin1String("state")].toString(), QStringLiteral("due"));
         QVERIFY(ask("GET", "/m/intake?limit=50")[QLatin1String("events")].toArray().isEmpty());
 
+        // A changed medication stays changed.
+        ask("PUT", "/m", {{QStringLiteral("active"), false}});
+        QVERIFY(!ask("GET", "")[0][QLatin1String("active")].toBool(true));
+
         // As needed, the earlier one said last: the later one stays the last.
         const QString later = QDateTime::fromString(at, Qt::ISODateWithMs).addSecs(3600).toString(Qt::ISODateWithMs);
         ask("POST", "/m/intake", {{QStringLiteral("takenAt"), later}});

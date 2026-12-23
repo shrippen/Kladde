@@ -21,6 +21,8 @@ const auto MedicationKey = QStringLiteral("medication");
 const auto NameKey = QStringLiteral("name");
 const auto SlotKey = QStringLiteral("slot");
 const auto SkippedKey = QStringLiteral("skipped");
+const auto ChangedKey = QStringLiteral("changed");
+const auto BodyKey = QStringLiteral("body");
 
 const QHash<Entered::What, QString> &whatNames()
 {
@@ -49,7 +51,7 @@ QString Entered::nameOf(EntryKind kind)
 
 std::optional<Entered> Entered::fromJson(const QJsonObject &about)
 {
-    if (about.contains(MedicationKey)) {
+    if (about.contains(MedicationKey) || about.contains(ChangedKey)) {
         return {};
     }
     Entered out;
@@ -120,6 +122,20 @@ QJsonObject EnteredDose::toJson() const
     return out;
 }
 
+std::optional<EnteredMedication> EnteredMedication::fromJson(const QJsonObject &about)
+{
+    if (!about.contains(ChangedKey)) {
+        return {};
+    }
+    return EnteredMedication{kladde::MedicationChange::fromBody(about.value(ChangedKey).toString(), about.value(BodyKey).toObject()),
+                             about.value(NameKey).toString(), moment(about.value(AtKey))};
+}
+
+QJsonObject EnteredMedication::toJson() const
+{
+    return {{ChangedKey, change.medication}, {NameKey, name}, {BodyKey, change.body()}, {AtKey, kladde::utc(at)}};
+}
+
 QList<Pending::About> Pending::abouts(quint64 asked) const
 {
     QList<About> out;
@@ -157,6 +173,18 @@ QList<Pending::Dose> Pending::doses(quint64 asked) const
     for (const About &a : all) {
         if (const auto entered = EnteredDose::fromJson(a.about)) {
             out << Dose{*entered, a.state};
+        }
+    }
+    return out;
+}
+
+QList<Pending::Medication> Pending::medications(quint64 asked) const
+{
+    QList<Medication> out;
+    const QList<About> all = abouts(asked);
+    for (const About &a : all) {
+        if (const auto entered = EnteredMedication::fromJson(a.about)) {
+            out << Medication{*entered, a.state};
         }
     }
     return out;

@@ -198,6 +198,60 @@ private Q_SLOTS:
         QVERIFY(!firstBelow(due, "DoseForm"));
     }
 
+    // LF-54: the page of a medication opens its form, which saves only what was changed.
+    void aMedicationIsChangedInItsForm()
+    {
+        Page page(Noon);
+        QTRY_COMPARE(page.asked.size(), 3);
+        page.answerTwo();
+        Takes takes(&page.session, &page.cache, &page.outbox);
+        page.engine.rootContext()->setContextProperty(QStringLiteral("takes"), &takes);
+        const std::unique_ptr<QQuickItem> list(made(page.engine, "TakesPage.qml"));
+        QVERIFY(list);
+        takes.open(QStringLiteral("a"), QStringLiteral("Ramipril 5 mg"));
+        const auto tap = [&list](const char *name) {
+            const QList<QQuickItem *> below = itemsBelow(list.get());
+            const auto button = std::find_if(below.begin(), below.end(), [name](const QQuickItem *i) { return i->objectName() == QLatin1String(name) && i->isVisible(); });
+            return button != below.end() && (*button)->isEnabled() && QMetaObject::invokeMethod(*button, "clicked");
+        };
+        QVERIFY(tap("change"));
+        QQuickItem *form = firstBelow(list.get(), "MedicationForm");
+        QVERIFY(form);
+        QCOMPARE(form->findChild<QQuickItem *>(QStringLiteral("name"))->property("text").toString(), QStringLiteral("Ramipril"));
+
+        QMetaObject::invokeMethod(form->findChild<QQuickItem *>(QStringLiteral("lastDay")), "dateEdited", Q_ARG(QVariant, Noon.date().startOfDay()));
+        QVERIFY(tap("save"));
+        QVERIFY(!firstBelow(list.get(), "MedicationForm"));
+        QCOMPARE(page.outbox.items().size(), 1);
+        QCOMPARE(page.outbox.items().constFirst().calls.constFirst().body.toObject(), QJsonObject({{QStringLiteral("endsOn"), QStringLiteral("2001-03-05")}}));
+
+        // Typed and not left yet: it counts, or stops the saving.
+        QVERIFY(tap("change"));
+        form = firstBelow(list.get(), "MedicationForm");
+        QQuickItem *day = form->findChild<QQuickItem *>(QStringLiteral("lastDay"));
+        QQuickItem *input = firstBelow(day, "KanteTextField");
+        input->setProperty("text", QStringLiteral("31.02.2001"));
+        QVERIFY(tap("save"));
+        QVERIFY(firstBelow(list.get(), "MedicationForm"));
+        QVERIFY(!form->property("fault").toString().isEmpty());
+        QCOMPARE(page.outbox.items().size(), 1);
+        QMetaObject::invokeMethod(form->findChild<QQuickItem *>(QStringLiteral("name")), "textEdited");
+        QVERIFY(!tap("pause")); // it would be lost
+        input->setProperty("text", QStringLiteral("09.03.2001"));
+        QVERIFY(tap("save"));
+        QCOMPARE(page.medications.list().constFirst().toMap().value(QStringLiteral("lastDay")).toDateTime(), QDate(2001, 3, 9).startOfDay());
+
+        QVERIFY(tap("change"));
+        QVERIFY(tap("pause"));
+        QVERIFY(page.medications.list().constLast().toMap().value(QStringLiteral("paused")).toBool());
+        // Android's Back key closes the form first.
+        QVERIFY(tap("change"));
+        QVariant handled;
+        QMetaObject::invokeMethod(list.get(), "back", Q_RETURN_ARG(QVariant, handled));
+        QVERIFY(handled.toBool());
+        QVERIFY(!firstBelow(list.get(), "MedicationForm"));
+    }
+
     // LF-51: a tap opens the form, only a time that has come is saved.
     void aDoseIsCorrectedInItsForm()
     {
