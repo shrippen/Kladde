@@ -28,6 +28,7 @@ Takes::Takes(kladde::Session *session, kladde::Cache *cache, kladde::Outbox *out
     // Another user or none.
     connect(session, &kladde::Session::generationChanged, this, [this] {
         m_pending.clear();
+        m_lost.clear();
         clear();
         m_medication.clear();
         Q_EMIT changed();
@@ -44,7 +45,19 @@ Takes::Takes(kladde::Session *session, kladde::Cache *cache, kladde::Outbox *out
         reload(item);
     });
     // What HealthLog has is not what is shown here.
-    connect(outbox, &kladde::Outbox::refused, this, reload);
+    const auto doubt = [this, reload](const kladde::OutboxItem &item) {
+        const std::optional<EnteredDose> entered = EnteredDose::fromJson(item.about);
+        if (entered && entered->unsure() && item.uncertain) {
+            m_lost.insert(entered->intake.medication, kladde::Cache::moment());
+        }
+        reload(item);
+    };
+    connect(outbox, &kladde::Outbox::refused, this, doubt);
+    connect(outbox, &kladde::Outbox::discarded, this, [doubt](const kladde::OutboxItem &item) {
+        if (item.uncertain) {
+            doubt(item);
+        }
+    });
 }
 
 void Takes::clear()
@@ -66,6 +79,13 @@ void Takes::open(const QString &medication, const QString &name)
     m_name = name;
     Q_EMIT opened();
     fetch(PageSize);
+}
+
+void Takes::reload()
+{
+    if (!m_loading) {
+        fetch(m_limit);
+    }
 }
 
 void Takes::loadMore()
@@ -125,6 +145,9 @@ QString Takes::error() const
 
 bool Takes::unsure() const
 {
+    if (m_lost.value(m_medication) > m_asked) {
+        return true;
+    }
     const QList<Pending::Dose> pending = m_pending.doses(m_asked);
     return std::any_of(pending.begin(), pending.end(), [this](const Pending::Dose &p) { return p.entered.unsure() && p.entered.intake.medication == m_medication; });
 }
@@ -196,6 +219,12 @@ std::optional<Take> Takes::find(const QString &id) const
 bool Takes::isPast(const QDateTime &at) const
 {
     return at.isValid() && at <= m_clock();
+}
+
+bool Takes::keepsDose(const QString &id, const QDateTime &at) const
+{
+    const std::optional<Take> take = find(id);
+    return take && kladde::keepsDose(*take, at);
 }
 
 bool Takes::change(const QString &id, const QDateTime &at)

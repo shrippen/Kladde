@@ -471,11 +471,15 @@ void Outbox::add(const QList<OutboxCall> &calls, const QJsonObject &about)
 
 void Outbox::discard(const QByteArray &id)
 {
-    const auto gone = m_items.removeIf([&](const OutboxItem &i) { return i.id == id && i.state != State::Sending; });
-    if (gone > 0) {
-        save();
-        Q_EMIT changed();
+    const OutboxItem *item = find(id);
+    if (!item || item->state == State::Sending) {
+        return;
     }
+    const OutboxItem gone = *item;
+    m_items.removeIf([&id](const OutboxItem &i) { return i.id == id; });
+    save();
+    Q_EMIT discarded(gone);
+    Q_EMIT changed();
 }
 
 void Outbox::retry(const QByteArray &id)

@@ -33,9 +33,14 @@ Medications::Medications(kladde::Session *session, kladde::Cache *cache, const M
             reload();
         }
     });
-    // Refused: what HealthLog has is not what is shown here.
+    // Refused, or taken back when it may have arrived: what HealthLog has is not what is shown here.
     connect(outbox, &kladde::Outbox::refused, this, [this](const kladde::OutboxItem &item) {
         if (EnteredDose::fromJson(item.about)) {
+            reload();
+        }
+    });
+    connect(outbox, &kladde::Outbox::discarded, this, [this](const kladde::OutboxItem &item) {
+        if (item.uncertain && EnteredDose::fromJson(item.about)) {
             reload();
         }
     });

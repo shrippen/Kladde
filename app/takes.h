@@ -4,6 +4,7 @@
 #include "medication.h"
 #include "pending.h"
 
+#include <QHash>
 #include <QObject>
 #include <QVariantList>
 
@@ -23,7 +24,7 @@ class Takes : public QObject
     Q_PROPERTY(QVariantList rows READ rows NOTIFY changed)
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
-    // A correction waits for HealthLog's answer: until then no other one can be changed.
+    // HealthLog has yet to say to which dose a correction belongs: until then no other one can be changed.
     Q_PROPERTY(bool unsure READ unsure NOTIFY changed)
     // Older ones than these.
     Q_PROPERTY(bool more READ more NOTIFY changed)
@@ -38,9 +39,12 @@ public:
     bool more() const { return m_total > m_limit && m_limit < MostRows; }
 
     Q_INVOKABLE void open(const QString &medication, const QString &name);
+    Q_INVOKABLE void reload();
     Q_INVOKABLE void loadMore();
     // A dose can have been taken then: not after now.
     Q_INVOKABLE bool isPast(const QDateTime &at) const;
+    // Whether it surely stays with its planned dose then.
+    Q_INVOKABLE bool keepsDose(const QString &id, const QDateTime &at) const;
     // Taken at this time, also if it was skipped. Both false: nothing was done, it is not to be changed (any more).
     Q_INVOKABLE bool change(const QString &id, const QDateTime &at);
     Q_INVOKABLE bool remove(const QString &id);
@@ -81,6 +85,9 @@ private:
     int m_wanted = 0; // the limit asked for, while loading
     int m_total = 0;
     quint64 m_asked = 0;
+    // When a correction was refused or taken back that HealthLog may have from an earlier try, by medication: its
+    // list has to be asked for after that.
+    QHash<QString, quint64> m_lost;
     QDateTime m_keptAt; // valid: what is shown is an earlier answer
     bool m_loading = false;
     int m_request = 0;
