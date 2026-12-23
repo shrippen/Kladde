@@ -1,5 +1,6 @@
 package de.arianw.kladde.sync
 
+import org.json.JSONObject
 import kotlinx.coroutines.CancellationException
 import java.time.Duration
 import java.time.Instant
@@ -52,7 +53,8 @@ class SyncRunner(
         try {
             val read = reader.read(store.cursor(), zone, now)
             val mapped = Mapper.map(read.samples, zone)
-            store.enqueue(Batches.make(mapped.entries, trigger), read.cursor, read.recordDays, seenOf(read.samples))
+            val revision = Revisions.ofDays(mapped.entries, read.emptied, read.kinds, zone, store::sentOf)
+            store.enqueue(batches(revision, trigger), read.cursor, read.recordDays, seenOf(read.samples), revision.sent)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -62,8 +64,9 @@ class SyncRunner(
         // Each source apart: one failing must not hold the others back.
         try {
             readings?.read(store.cursor(Stream.READINGS), zone, now)?.let {
-                val mapped = Mapper.map(it.samples, zone)
-                store.enqueue(Stream.READINGS, Batches.make(mapped.entries, trigger), it.cursor, now, seenOf(it.samples))
+                val revision = Revisions(store::sentOf, Replace.NEW_ID)
+                    .of(entriesOf(it.samples), it.gone.associateWith { id -> listOf("hc:$id") }, it.doubtful)
+                store.enqueue(Stream.READINGS, batches(revision, trigger), it.cursor, now, seenOf(it.samples), sent = revision.sent)
             }
         } catch (e: CancellationException) {
             throw e
@@ -73,8 +76,10 @@ class SyncRunner(
 
         try {
             sleep?.read(store.cursor(Stream.SLEEP), store.readAt(Stream.SLEEP), zone, now)?.let {
-                val mapped = Mapper.map(it.samples, zone)
-                store.enqueue(Stream.SLEEP, Batches.make(mapped.entries, trigger), it.cursor, now, seenOf(it.samples))
+                // A night whose stages all fell away is read, but brings no sample.
+                val nights = it.days.mapValues { emptyList<JSONObject>() } + entriesOf(it.samples)
+                val revision = Revisions(store::sentOf, Replace.NEW_ID).of(nights, it.gone.associateWith { emptyList() })
+                store.enqueue(Stream.SLEEP, batches(revision, trigger), it.cursor, now, seenOf(it.samples), it.days, revision.sent)
             }
         } catch (e: CancellationException) {
             throw e
@@ -84,7 +89,11 @@ class SyncRunner(
 
         try {
             workouts?.read(store.cursor(Stream.WORKOUTS), store.readAt(Stream.WORKOUTS), zone, now)?.let {
-                store.enqueue(Stream.WORKOUTS, Batches.make(it.entries, trigger, Target.WORKOUTS), it.cursor, now, emptyMap())
+                val gone = it.gone.associateWith { id -> listOf("hc:$id") } + it.absorbed.associateWith { emptyList() }
+                val revision = Revisions(store::sentOf, Replace.SAME_ID, WorkoutMapper.COUNTED)
+                    .of(it.entries.mapValues { (_, e) -> listOf(e) }, gone, it.doubtful)
+                val batches = Batches.deletes(revision.deletes, Target.WORKOUTS_GONE) + Batches.make(revision.entries, trigger, Target.WORKOUTS)
+                store.enqueue(Stream.WORKOUTS, batches, it.cursor, now, emptyMap(), it.days, revision.sent)
             }
         } catch (e: CancellationException) {
             throw e
@@ -103,6 +112,14 @@ class SyncRunner(
         store.setStatus(status)
         return status
     }
+
+    /** Deletions first: what replaces them takes their place in time. */
+    private fun batches(revision: Revision, trigger: Trigger): List<Batch> =
+        Batches.deletes(revision.deletes, Target.MEASUREMENTS_GONE) + Batches.make(revision.entries, trigger)
+
+    /** Each record's entries. */
+    private fun entriesOf(samples: List<Sample>): Map<String, List<JSONObject>> =
+        samples.groupBy { it.id }.mapValues { (_, list) -> Mapper.map(list, zone).entries }
 
     /**
      * Permission withdrawn (SecurityException), or Health Connect busy or rate-limited

@@ -26,6 +26,12 @@ object WorkoutMapper {
     private const val SOURCE = "APPLE_HEALTH" // like the measurements: the session's client
     private const val ID_PREFIX = "hc:"
 
+    /**
+     * Counted by the watch, not part of the session. They may come in late, and to replace a
+     * training for them would cost it what HealthLog hangs on it (route, pulse curve).
+     */
+    val COUNTED = setOf("avgHeartRate", "minHeartRate", "maxHeartRate", "stepCount", "totalDistanceM")
+
     // HealthLog's limits (CreateBatchWorkoutRequest): a value outside is left out, never
     // sent, as one refused entry fails the whole batch (400) and stops the queue.
     private val HEART_RATE = 20..300

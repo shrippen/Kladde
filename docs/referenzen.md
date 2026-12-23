@@ -12,6 +12,8 @@ Was Kladde davon nutzt:
 | Endpunkt | Zweck |
 |---|---|
 | `POST /api/measurements/batch` | Upload, ≤ 500 Einträge, `Idempotency-Key` (24 h), Status je Eintrag |
+| `DELETE /api/measurements/by-external-ids`, `/api/workouts/by-external-ids` | Gelöschtes und Korrigiertes, ≤ 500 Ids |
+| `GET /api/version` | Vor dem Upload: Server ab 1.50 |
 | `GET /api/auth/me` | Feature-Flags (`features.*`), Zeitzone des Kontos |
 | `GET /api/measurements/series`, `/series-batch` | Verläufe für die Anzeige |
 | `GET /api/sync/changes` | Delta-Feed (Anzeige-Cache, später) |

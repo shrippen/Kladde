@@ -3,6 +3,7 @@ package de.arianw.kladde.sync
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.aggregate.AggregationResult
+import androidx.health.connect.client.changes.Change
 import androidx.health.connect.client.changes.DeletionChange
 import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
@@ -47,6 +48,8 @@ class DayTotalSource(
         val samples: List<Sample>,
         val cursor: String?, // null: unchanged
         val recordDays: Map<String, Set<LocalDate>>,
+        val emptied: Set<LocalDate> = emptySet(), // a record was deleted here or moved away
+        val kinds: Set<Kind> = emptySet(), // the ones read
     )
 
     private val reader = HealthReader(client)
@@ -64,27 +67,46 @@ class DayTotalSource(
             return migrate(zone, backfillDays, now)
         }
         if (token == null) {
-            return backfill(zone, backfillDays, now)
+            val missed = changed(reader.lastChanges(cursor), zone, daysOf, now)
+            val window = backfill(zone, backfillDays, now)
+            val before = missed.days - DayWindow.range(Mapper.dayOf(now, zone).minusDays(backfillDays - 1), Mapper.dayOf(now, zone))
+            return Read(aggregate(before, zone, now) + window.samples, window.cursor, missed.recordDays + window.recordDays, missed.emptied, kinds)
         }
 
         // Expired: read the window again.
         val changes = reader.changesSince(token) ?: return backfill(zone, backfillDays, now)
+        val changed = changed(changes.list, zone, daysOf, now)
+        return Read(aggregate(changed.days, zone, now), cursors.of(changes.next), changed.recordDays, changed.emptied, kinds)
+    }
+
+    private val kinds: Set<Kind> =
+        TOTALS.filter { it.type in types }.map { it.kind }.toSet() + setOf(Kind.HEART_RATE).filter { HeartRateRecord::class in types }
+
+    private class Changed(val days: Set<LocalDate>, val recordDays: Map<String, Set<LocalDate>>, val emptied: Set<LocalDate>)
+
+    private fun changed(changes: List<Change>, zone: ZoneId, daysOf: (String) -> Set<LocalDate>, now: Instant): Changed {
         val days = mutableSetOf<LocalDate>()
         val recordDays = mutableMapOf<String, Set<LocalDate>>()
+        val emptied = mutableSetOf<LocalDate>()
         val today = Mapper.dayOf(now, zone)
 
-        for (change in changes.list) {
+        for (change in changes) {
             if (change is DeletionChange) {
-                days += daysOf(change.recordId).ifEmpty { setOf(today, today.minusDays(1)) }
+                val known = daysOf(change.recordId) + recordDays[change.recordId].orEmpty()
+                days += known.ifEmpty { setOf(today, today.minusDays(1)) }
+                emptied += known
                 continue
             }
             val record = (change as? UpsertionChange)?.record ?: continue
             // Its days now and before: a record rewritten to another time leaves its old day.
             val current = daysOf(record, zone)
-            days += current + daysOf(record.metadata.id)
+            val before = daysOf(record.metadata.id) + recordDays[record.metadata.id].orEmpty()
+            days += current + before
+            // Also a day it stays on: a heart-rate series cut short leaves buckets.
+            emptied += before
             recordDays[record.metadata.id] = current
         }
-        return Read(aggregate(days, zone, now), cursors.of(changes.next), recordDays)
+        return Changed(days, recordDays, emptied)
     }
 
     /**
@@ -138,9 +160,8 @@ class DayTotalSource(
      * Each day's totals and 10-minute heart-rate buckets as Health Connect aggregates them,
      * one sample each, cut to [days] (DayWindow).
      *
-     * Known gap: a day or bucket whose records were all deleted brings no sample, so no
-     * entry, and the server keeps its old total; sending 0 would also write zeros for days
-     * the watch was simply off.
+     * A day or bucket without records brings no sample, never a 0: the watch may have been
+     * off. One whose records were deleted is deleted on the server (Revisions.ofDays).
      */
     private suspend fun aggregate(days: Set<LocalDate>, zone: ZoneId, now: Instant): List<Sample> {
         val totals = TOTALS.filter { it.type in types }

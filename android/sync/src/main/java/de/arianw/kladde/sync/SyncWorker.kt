@@ -29,7 +29,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val vault = KladdeSync.vault(applicationContext)
         // Only this session's token: after a sign-out and in, the rest of this run is refused.
         val session = vault.session()
-        val transport = SessionTransport({ stale -> vault.current(stale, session = session) }, http::postBatch)
+        val transport = SessionTransport({ stale -> vault.current(stale, session = session) }, http::postBatch, http::version)
         if (HealthConnectClient.getSdkStatus(applicationContext) != HealthConnectClient.SDK_AVAILABLE) {
             return Result.success()
         }
@@ -50,21 +50,28 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val readings = ReadingSource(client, allowed).takeIf { allowed.isNotEmpty() }
 
         store.use {
+            if (inputData.getString(KEY_REACH) == Reach.WINDOW.name) {
+                it.resetCursor()
+            }
             SyncRunner(it, transport).run({ cursor, zone, now ->
                 source.read(cursor, zone, backfill, it::daysOf, now)
             }, trigger, readings = readings?.let { r ->
-                SyncRunner.ReadingReader { cursor, zone, now -> r.read(cursor, zone, backfill, now) }
+                SyncRunner.ReadingReader { cursor, zone, now -> r.read(cursor, zone, backfill, now, it::sharedPlaces) }
             }, sleep = sleep?.let { s ->
-                SyncRunner.SleepReader { cursor, since, zone, now -> s.read(cursor, since, zone, backfill, now) }
+                SyncRunner.SleepReader { cursor, since, zone, now -> s.read(cursor, since, zone, backfill, now, it::daysOf) }
             }, workouts = workouts?.let { w ->
-                SyncRunner.WorkoutReader { cursor, since, zone, now -> w.read(cursor, since, zone, backfill, now) }
+                SyncRunner.WorkoutReader { cursor, since, zone, now -> w.read(cursor, since, zone, backfill, now, it::daysOf) }
             })
         }
         return Result.success()
     }
 
+    /** How far a run reads: what changed since the last one, or the whole backfill window. */
+    enum class Reach { CHANGES, WINDOW }
+
     companion object {
         const val KEY_TRIGGER = "trigger"
+        const val KEY_REACH = "reach"
         private val oneAtATime = Mutex()
     }
 }

@@ -180,11 +180,13 @@ object KladdeSync {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_INTERVAL, DEFAULT_INTERVAL)
 
     @JvmStatic
-    fun syncNow(context: Context) {
+    fun syncNow(context: Context) = runOnce(context, SyncWorker.Reach.CHANGES, ExistingWorkPolicy.KEEP)
+
+    private fun runOnce(context: Context, reach: SyncWorker.Reach, policy: ExistingWorkPolicy) {
         val request = OneTimeWorkRequestBuilder<SyncWorker>()
-            .setInputData(workDataOf(SyncWorker.KEY_TRIGGER to Trigger.MANUAL.wire))
+            .setInputData(workDataOf(SyncWorker.KEY_TRIGGER to Trigger.MANUAL.wire, SyncWorker.KEY_REACH to reach.name))
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(ONCE, ExistingWorkPolicy.KEEP, request)
+        WorkManager.getInstance(context).enqueueUniqueWork(ONCE, policy, request)
     }
 
     /** How far the first sync reaches back (LF-11). */
@@ -290,10 +292,12 @@ object KladdeSync {
     private fun labelOf(pm: PackageManager, app: String): String =
         runCatching { pm.getApplicationLabel(pm.getApplicationInfo(app, 0)).toString() }.getOrDefault(app)
 
-    /** Forget the cursor: the next sync reads the backfill window again (the server dedups). */
+    /**
+     * Read the backfill window again (the server dedups). The job itself marks the cursors, after
+     * a run under way: that one would store its own over the marks.
+     */
     @JvmStatic
     fun resync(context: Context) {
-        SqliteQueueStore(context).use { it.resetCursor() }
-        syncNow(context)
+        runOnce(context, SyncWorker.Reach.WINDOW, ExistingWorkPolicy.APPEND_OR_REPLACE)
     }
 }

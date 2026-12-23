@@ -21,7 +21,7 @@ class WorkoutSourceTest {
         ExerciseSessionRecord(it, null, it.plusSeconds(1800), null, Metadata.manualEntryWithId(id), EXERCISE_TYPE_RUNNING)
     }
 
-    private fun ids(read: WorkoutSource.Read) = read.entries.map { it.getString("externalId") }
+    private fun ids(read: WorkoutSource.Read) = read.entries.values.map { it.getString("externalId") }
 
     @Test
     fun theFirstReadTakesTheWindowAndSetsTheCursor() = runBlocking {

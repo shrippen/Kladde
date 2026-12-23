@@ -1,7 +1,7 @@
 package de.arianw.kladde.sync
 
 import androidx.health.connect.client.HealthConnectClient
-import androidx.health.connect.client.changes.UpsertionChange
+import androidx.health.connect.client.changes.Change
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.request.ChangesTokenRequest
@@ -17,9 +17,9 @@ import kotlin.reflect.KClass
  * stays (Sessions.select); a night goes once it ended [SETTLE] ago, so the watch's night,
  * synced later than the phone's, still wins.
  *
- * Each run reads the sessions around the days that changed and since the last read. Known
- * gaps: HealthLog keeps a stage's first write, so a night changed or deleted later stays as
- * it was; a night of a later app that loses to one already sent is not taken back.
+ * Each run reads the sessions around the days that changed and since the last read. Changed
+ * and deleted nights: Revisions. Known gap: a night of a later app that loses to one already
+ * sent is not taken back.
  */
 class SleepSource(
     private val client: HealthConnectClient,
@@ -28,41 +28,55 @@ class SleepSource(
 
     private val reader = HealthReader(client)
 
-    class Read(val samples: List<Sample>, val cursor: String)
+    /** [days]: every night read with its days, also one without a stage. [gone]: deleted records. */
+    class Read(
+        val samples: List<Sample>,
+        val cursor: String,
+        val days: Map<String, Set<LocalDate>> = emptyMap(),
+        val gone: Set<String> = emptySet(),
+    )
 
-    /** [since]: when the last read was, null for none. */
-    suspend fun read(cursor: String?, since: Instant?, zone: ZoneId, backfillDays: Long, now: Instant): Read {
+    /** [since]: when the last read was, null for none. [daysOf]: the days of a record sent before. */
+    suspend fun read(
+        cursor: String?,
+        since: Instant?,
+        zone: ZoneId,
+        backfillDays: Long,
+        now: Instant,
+        daysOf: (String) -> Set<LocalDate> = { emptySet() },
+    ): Read {
         val today = Mapper.dayOf(now, zone)
         val backfill = DayWindow.range(today.minusDays(backfillDays - 1), today)
-        if (cursor == null) {
-            return read(newToken(), backfill, null, zone, now)
+        val changed = { list: List<Change> ->
+            SessionChanges.of(list, zone, daysOf) { r -> (r as? SleepSessionRecord)?.let { it.startTime to it.endTime } }
+        }
+        if (cursor == null || Cursor.isAgain(cursor)) {
+            val missed = changed(reader.lastChanges(cursor))
+            return read(newToken(), SessionChanges(backfill + missed.days, missed.gone, missed.changed), null, zone, now)
         }
 
-        val changes = reader.changesSince(cursor) ?: return read(newToken(), backfill, null, zone, now)
-        val days = mutableSetOf<LocalDate>()
-        for (change in changes.list) {
-            val s = (change as? UpsertionChange)?.record as? SleepSessionRecord ?: continue
-            days += DayWindow.range(Mapper.dayOf(s.startTime, zone), Mapper.dayOf(s.endTime, zone))
-        }
-        return read(changes.next, days, since, zone, now)
+        val changes = reader.changesSince(cursor)
+            ?: return read(newToken(), SessionChanges(backfill), null, zone, now)
+        return read(changes.next, changed(changes.list), since, zone, now)
     }
 
     // The token first: what changes while we read comes again next time (first write wins).
     private suspend fun newToken(): String = client.getChangesToken(ChangesTokenRequest(TYPES))
 
-    private suspend fun read(token: String, days: Set<LocalDate>, since: Instant?, zone: ZoneId, now: Instant): Read {
+    private suspend fun read(token: String, changed: SessionChanges, since: Instant?, zone: ZoneId, now: Instant): Read {
         // What was held at the last read ended at most SETTLE before it.
         val held = Mapper.dayOf((since ?: now).minus(SETTLE), zone)
         // A day early: a night begins the evening before.
-        val (start, _) = DayWindow.bounds((days + held).min().minusDays(1), zone)
+        val (start, _) = DayWindow.bounds((changed.days + held).min().minusDays(1), zone)
         val records = reader.all(SleepSessionRecord::class, start, now).associateBy { it.metadata.id }
         val sessions = records.values.map {
             Session(it.metadata.id, it.metadata.dataOrigin.packageName, NO_TYPE, it.title, it.startTime, it.endTime)
         }
 
-        val nights = Sessions.select(sessions, ranking, days, zone, now, SETTLE, since)
+        val nights = Sessions.select(sessions, ranking, changed.days, zone, now, SETTLE, since)
         val samples = nights.flatMap { night -> night.sessions.flatMap { RecordSamples.samplesOf(records.getValue(it.id)) } }
-        return Read(samples, token)
+        val nightDays = nights.flatMap { night -> night.sessions.map { it.id to SessionGroup(listOf(it)).days(zone) } }.toMap()
+        return Read(samples, token, nightDays, changed.gone)
     }
 
     /** The apps that wrote sleep from [start] on: the ones the user may put in order. */

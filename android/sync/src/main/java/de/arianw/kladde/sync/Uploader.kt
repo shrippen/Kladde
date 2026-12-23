@@ -11,6 +11,9 @@ class Response(val status: Int, val body: String)
 /** Sends a batch to HealthLog. HttpTransport in the app, a fake in the tests. */
 fun interface Transport {
     fun postBatch(target: Target, body: String, key: String): Response
+
+    /** The answer of HealthLog's /api/version. */
+    fun version(): Response = Response(Uploader.HTTP_OK, "")
 }
 
 /**
@@ -25,6 +28,9 @@ fun interface Transport {
  *   422          -> drop the named entries and send the rest; naming none, drop the batch
  *   anything else -> stop, the queue stays (a wrong URL or a proxy answering 404 or 308
  *                    must not empty the queue; only 422 is final per HealthLog's contract)
+ *
+ * A server before [MIN_VERSION] gets nothing: a training deleted there does not come back
+ * under its id (1.48.2), or the call is missing and stops the queue.
  */
 class Uploader(private val store: QueueStore, private val transport: Transport) {
 
@@ -33,6 +39,34 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
     class Result(val outcome: Outcome, val uploaded: Int, val inserted: Int, val error: String?)
 
     fun flush(now: Instant): Result {
+        if (store.pendingCount() > 0) {
+            serverProblem()?.let { return it }
+        }
+        return send(now)
+    }
+
+    /** Null if the server may be written to. */
+    private fun serverProblem(): Result? {
+        val response = try {
+            transport.version()
+        } catch (e: IOException) {
+            Response(0, e.message ?: "network error")
+        }
+        if (response.status != HTTP_OK) {
+            val outcome = if (retryable(response.status)) Outcome.RETRY_LATER else Outcome.STOPPED
+            return Result(outcome, 0, 0, describe(response))
+        }
+        // A build of its own names no number: it passes.
+        val version = VERSION.find(response.body) ?: return null
+        val (major, minor) = version.groupValues.drop(1).map { it.toInt() }
+        if (compareValuesBy(major to minor, MIN_VERSION, { it.first }, { it.second }) >= 0) {
+            return null
+        }
+        val name = version.value.substringAfterLast('"')
+        return Result(Outcome.STOPPED, 0, 0, "HealthLog $name is too old, ${MIN_VERSION.first}.${MIN_VERSION.second} or newer is needed; what was read waits here")
+    }
+
+    private fun send(now: Instant): Result {
         var uploaded = 0
         var inserted = 0
         var dropped: String? = null
@@ -55,7 +89,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
             if (response.status == HTTP_OK) {
                 val failed = failedEntries(response.body)
                 val rest = if (failed.isEmpty()) null else Batches.only(pending.batch, failed)
-                uploaded += pending.batch.size - (rest?.size ?: 0)
+                uploaded += pending.batch.values - (rest?.values ?: 0)
                 inserted += insertedOf(response.body)
                 if (rest == null) {
                     store.done(pending.batch.key)
@@ -99,6 +133,10 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
     }
 
     companion object {
+        /** Raise together with OldestServer in core/api.h. */
+        private val MIN_VERSION = 1 to 50
+        private val VERSION = Regex(""""version"\s*:\s*"v?(\d+)\.(\d+)[^"]*""")
+
         const val HTTP_OK = 200
         const val HTTP_UNAUTHORIZED = 401
         const val HTTP_FORBIDDEN = 403
@@ -112,7 +150,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
         val LAST_RETRY: Duration = Duration.ofHours(6)
 
         const val WAITING = "upload waiting for retry"
-        const val QUEUE_LOST = "Android Keystore: the key of the queue is gone, the next run reads everything again"
+        const val QUEUE_LOST = "Android Keystore: the key of the queue is gone; the next run reads the last days again, older waiting readings are lost"
 
         /** Indices of entries a 200 reports as `failed`: retryable on the server's side. */
         fun failedEntries(body: String): Set<Int> {
@@ -166,7 +204,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
             return out
         }
 
-        private val ENTRY_PATH = Regex("""^(?:entries|workouts)\.(\d+)(\.|$)""")
+        private val ENTRY_PATH = Regex("""^(?:entries|workouts|externalIds)\.(\d+)(\.|$)""")
 
         private fun describe(r: Response): String {
             if (r.status == 0) {

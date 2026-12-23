@@ -1,7 +1,7 @@
 package de.arianw.kladde.sync
 
 import androidx.health.connect.client.HealthConnectClient
-import androidx.health.connect.client.changes.UpsertionChange
+import androidx.health.connect.client.changes.Change
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
@@ -21,8 +21,8 @@ import kotlin.reflect.KClass
  *
  * Each run reads the sessions around the days that changed and since the last read (a
  * training held until it settled comes again, however late the next run), maps them
- * (WorkoutMapper) and adds heart rate, steps and distance of its time. Known gap: a deleted
- * session stays in HealthLog.
+ * (WorkoutMapper) and adds heart rate, steps and distance of its time. Changed and deleted
+ * trainings: Revisions.
  */
 class WorkoutSource(
     private val client: HealthConnectClient,
@@ -31,46 +31,68 @@ class WorkoutSource(
 
     private val reader = HealthReader(client)
 
-    class Read(val entries: List<JSONObject>, val cursor: String)
+    /**
+     * [entries] each under the record of its first section. [absorbed]: the other sections, no
+     * longer a training of their own. [days]: of every section. [gone]: deleted records.
+     * [doubtful]: changed trainings that may have been sent without the phone knowing.
+     */
+    class Read(
+        val entries: Map<String, JSONObject>,
+        val cursor: String,
+        val absorbed: Set<String> = emptySet(),
+        val days: Map<String, Set<LocalDate>> = emptyMap(),
+        val gone: Set<String> = emptySet(),
+        val doubtful: Set<String> = emptySet(),
+    )
 
-    /** [since]: when the last read was, null for none. */
-    suspend fun read(cursor: String?, since: Instant?, zone: ZoneId, backfillDays: Long, now: Instant): Read {
+    /** [since]: when the last read was, null for none. [daysOf]: the days of a record sent before. */
+    suspend fun read(
+        cursor: String?,
+        since: Instant?,
+        zone: ZoneId,
+        backfillDays: Long,
+        now: Instant,
+        daysOf: (String) -> Set<LocalDate> = { emptySet() },
+    ): Read {
         val today = Mapper.dayOf(now, zone)
         val backfill = DayWindow.range(today.minusDays(backfillDays - 1), today)
-        if (cursor == null) {
-            return read(newToken(), backfill, null, zone, now)
+        val changed = { list: List<Change> ->
+            SessionChanges.of(list, zone, daysOf) { r -> (r as? ExerciseSessionRecord)?.let { it.startTime to it.endTime } }
+        }
+        if (cursor == null || Cursor.isAgain(cursor)) {
+            val missed = changed(reader.lastChanges(cursor))
+            return read(newToken(), SessionChanges(backfill + missed.days, missed.gone, missed.changed), null, zone, now)
         }
 
-        val changes = reader.changesSince(cursor) ?: return read(newToken(), backfill, null, zone, now)
-        val days = mutableSetOf<LocalDate>()
-        for (change in changes.list) {
-            val s = (change as? UpsertionChange)?.record as? ExerciseSessionRecord ?: continue
-            days += DayWindow.range(Mapper.dayOf(s.startTime, zone), Mapper.dayOf(s.endTime, zone))
-        }
-        return read(changes.next, days, since, zone, now)
+        val changes = reader.changesSince(cursor)
+            ?: return read(newToken(), SessionChanges(backfill), null, zone, now)
+        return read(changes.next, changed(changes.list), since, zone, now)
     }
 
     // The token first: what changes while we read comes again next time (first write wins).
     private suspend fun newToken(): String = client.getChangesToken(ChangesTokenRequest(TYPES))
 
-    private suspend fun read(token: String, days: Set<LocalDate>, since: Instant?, zone: ZoneId, now: Instant): Read {
+    private suspend fun read(token: String, changed: SessionChanges, since: Instant?, zone: ZoneId, now: Instant): Read {
         // What was held at the last read ended at most SETTLE before it.
         val held = Mapper.dayOf((since ?: now).minus(WorkoutMapper.SETTLE), zone)
         // A day early: a training over midnight, or one overlapping it, began the day before.
-        val (start, _) = DayWindow.bounds((days + held).min().minusDays(1), zone)
+        val (start, _) = DayWindow.bounds((changed.days + held).min().minusDays(1), zone)
         val sessions = reader.all(ExerciseSessionRecord::class, start, now).map {
             Session(it.metadata.id, it.metadata.dataOrigin.packageName, it.exerciseType, it.title, it.startTime, it.endTime)
         }
 
-        val workouts = Sessions.select(sessions, ranking, days, zone, now, WorkoutMapper.SETTLE, since)
-        val entries = mutableListOf<JSONObject>()
+        val workouts = Sessions.select(sessions, ranking, changed.days, zone, now, WorkoutMapper.SETTLE, since)
+        val entries = mutableMapOf<String, JSONObject>()
         for (group in clusters(workouts)) {
             val from = group.minOf { it.start }
             val to = group.maxOf { it.end }
             val samples = STAT_TYPES.flatMap { type -> reader.all(type, from, to).flatMap(RecordSamples::samplesOf) }
-            entries += group.map { WorkoutMapper.entry(it, samples) }
+            group.associateTo(entries) { it.first.id to WorkoutMapper.entry(it, samples) }
         }
-        return Read(entries, token)
+        val absorbed = workouts.flatMap { w -> w.sessions.drop(1).map { it.id } }.toSet()
+        val sectionDays = workouts.flatMap { w -> w.sessions.map { it.id to w.days(zone) } }.toMap()
+        val doubtful = workouts.filter { w -> w.sessions.any { it.id in changed.changed } }.map { it.first.id }.toSet()
+        return Read(entries, token, absorbed, sectionDays, changed.gone, doubtful)
     }
 
     /**

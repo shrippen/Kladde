@@ -38,6 +38,8 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         db.execSQL("CREATE TABLE kv (name TEXT PRIMARY KEY, value TEXT)")
         db.execSQL("CREATE TABLE record_day (id TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (id, day))")
         db.execSQL("CREATE TABLE seen (kind TEXT PRIMARY KEY, at INTEGER NOT NULL)")
+        db.execSQL(CREATE_SENT)
+        db.execSQL(INDEX_SENT)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -52,6 +54,7 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
             db.execSQL("DROP TABLE IF EXISTS kv")
             db.execSQL("DROP TABLE IF EXISTS record_day")
             db.execSQL("DROP TABLE IF EXISTS seen")
+            db.execSQL("DROP TABLE IF EXISTS sent")
             onCreate(db)
             return
         }
@@ -63,6 +66,12 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         if (oldVersion < SEALED_VERSION) {
             sealAll(db)
             putValue(db, KEY_WIPE, "due")
+        }
+        // 0.2 -> 0.3: what was sent is noted from now on; the window once more fills it.
+        if (oldVersion < SENT_VERSION) {
+            db.execSQL(CREATE_SENT)
+            db.execSQL(INDEX_SENT)
+            readAgain(db)
         }
     }
 
@@ -80,20 +89,14 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         }
     }
 
-    override fun enqueue(batches: List<Batch>, cursor: String?, recordDays: Map<String, Set<LocalDate>>, seen: Map<Kind, Instant>) {
+    override fun enqueue(batches: List<Batch>, cursor: String?, recordDays: Map<String, Set<LocalDate>>, seen: Map<Kind, Instant>,
+        sent: Map<String, List<Sent>>) {
         val db = writableDatabase
         db.beginTransaction()
         try {
             insert(db, batches)
-            for ((id, days) in recordDays) {
-                db.delete("record_day", "id = ?", arrayOf(id))
-                for (day in days) {
-                    db.insertWithOnConflict("record_day", null, ContentValues().apply {
-                        put("id", id)
-                        put("day", day.toString())
-                    }, SQLiteDatabase.CONFLICT_IGNORE)
-                }
-            }
+            putDays(db, recordDays)
+            putSent(db, sent)
             putSeen(db, seen)
             if (cursor != null) {
                 putValue(db, KEY_CURSOR, cursor)
@@ -104,11 +107,14 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         }
     }
 
-    override fun enqueue(stream: Stream, batches: List<Batch>, cursor: String, readAt: Instant, seen: Map<Kind, Instant>) {
+    override fun enqueue(stream: Stream, batches: List<Batch>, cursor: String, readAt: Instant, seen: Map<Kind, Instant>,
+        recordDays: Map<String, Set<LocalDate>>, sent: Map<String, List<Sent>>) {
         val db = writableDatabase
         db.beginTransaction()
         try {
             insert(db, batches)
+            putDays(db, recordDays)
+            putSent(db, sent)
             putSeen(db, seen)
             putValue(db, cursorKey(stream), cursor)
             putValue(db, readKey(stream), readAt.toString())
@@ -117,6 +123,44 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
             db.endTransaction()
         }
     }
+
+    private fun putDays(db: SQLiteDatabase, recordDays: Map<String, Set<LocalDate>>) {
+        for ((id, days) in recordDays) {
+            db.delete("record_day", "id = ?", arrayOf(id))
+            for (day in days) {
+                db.insertWithOnConflict("record_day", null, ContentValues().apply {
+                    put("id", id)
+                    put("day", day.toString())
+                }, SQLiteDatabase.CONFLICT_IGNORE)
+            }
+        }
+    }
+
+    private fun putSent(db: SQLiteDatabase, sent: Map<String, List<Sent>>) {
+        for ((record, list) in sent) {
+            db.delete("sent", "record = ?", arrayOf(record))
+            for (s in list) {
+                db.insertOrThrow("sent", null, ContentValues().apply {
+                    put("record", record)
+                    put("base", s.base)
+                    put("id", s.id)
+                    put("content", s.content)
+                    put("place", s.place)
+                })
+            }
+        }
+    }
+
+    override fun sentOf(record: String): List<Sent> =
+        readableDatabase.rawQuery("SELECT base, id, content, place FROM sent WHERE record = ?", arrayOf(record)).use { c ->
+            generateSequence { if (c.moveToNext()) Sent(record, c.getString(0), c.getString(1), c.getString(2), c.getString(3)) else null }.toList()
+        }
+
+    override fun sharedPlaces(record: String): Set<String> =
+        readableDatabase.rawQuery(
+            "SELECT DISTINCT a.place FROM sent a JOIN sent b ON a.place = b.place AND a.record <> b.record WHERE a.record = ? AND a.place <> ''",
+            arrayOf(record),
+        ).use { c -> generateSequence { if (c.moveToNext()) c.getString(0) else null }.toSet() }
 
     private fun putSeen(db: SQLiteDatabase, seen: Map<Kind, Instant>) {
         for ((kind, at) in seen) {
@@ -130,7 +174,7 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         for (b in batches) {
             db.insertWithOnConflict("pending", null, ContentValues().apply {
                 put("key", b.key)
-                put("body", seal.close(b.body))
+                put("body", stored(b))
                 put("size", b.size)
                 put("created", now)
                 put("due", 0L)
@@ -138,6 +182,9 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
             }, SQLiteDatabase.CONFLICT_IGNORE)
         }
     }
+
+    /** Ids to delete stay readable: they are no readings, and no second read brings them back. */
+    private fun stored(batch: Batch): String = if (batch.target.deletes) batch.body else seal.close(batch.body)
 
     override fun next(now: Instant): Pending? =
         readableDatabase.rawQuery(
@@ -148,26 +195,27 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
             if (!c.moveToFirst() || !QueueStore.isDue(Instant.ofEpochMilli(c.getLong(4)), now)) {
                 return null
             }
+            val target = Target.entries.firstOrNull { it.name == c.getString(5) } ?: Target.MEASUREMENTS
             val body = try {
-                seal.open(c.getString(0))
+                if (target.deletes) c.getString(0) else seal.open(c.getString(0))
             } catch (_: AEADBadTagException) {
                 startOver()
                 throw QueueLostException()
             }
-            val target = Target.entries.firstOrNull { it.name == c.getString(5) } ?: Target.MEASUREMENTS
             Pending(Batch(body, c.getString(1), c.getInt(2), target), c.getInt(3))
         }
 
     /**
-     * The Keystore lost the key: nothing in the queue can be read again. Drop it and forget the
-     * cursors in one step, so the next run reads the same data from Health Connect once more.
+     * The Keystore lost the key: no reading in the queue can be read again. Drop them and mark
+     * the cursors in one step, so the next run reads the same data from Health Connect once more.
      */
     private fun startOver() {
         val db = writableDatabase
         db.beginTransaction()
         try {
-            db.delete("pending", null, null)
-            resetCursor()
+            val kept = Target.entries.filter { it.deletes }.map { it.name }
+            db.delete("pending", "target NOT IN (${kept.joinToString { "?" }})", kept.toTypedArray())
+            readAgain(db)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -191,7 +239,7 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         // In place: same rowid, so the batch keeps its turn in the queue.
         val attempts = if (keepAttempts) "attempts" else "0"
         writableDatabase.execSQL("UPDATE pending SET key = ?, body = ?, size = ?, attempts = $attempts, due = 0 WHERE key = ?",
-            arrayOf(with.key, seal.close(with.body), with.size, key))
+            arrayOf(with.key, stored(with), with.size, key))
     }
 
     override fun cursor(): String? = value(KEY_CURSOR)
@@ -201,8 +249,14 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
     override fun readAt(stream: Stream): Instant? = value(readKey(stream))?.let(Instant::parse)
 
     override fun resetCursor() {
-        val keys = listOf(KEY_CURSOR) + Stream.entries.flatMap { listOf(cursorKey(it), readKey(it)) }
-        writableDatabase.delete("kv", "name IN (${keys.joinToString { "?" }})", keys.toTypedArray())
+        readAgain(writableDatabase)
+    }
+
+    private fun readAgain(db: SQLiteDatabase) {
+        for (key in listOf(KEY_CURSOR) + Stream.entries.map(::cursorKey)) {
+            val cursor = value(db, key) ?: continue
+            putValue(db, key, Cursor.again(cursor))
+        }
     }
 
     // hc.workoutsToken, hc.workoutsReadAt …
@@ -249,8 +303,10 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         uploaded = value("status.uploaded")?.toIntOrNull() ?: 0,
     )
 
-    private fun value(name: String): String? =
-        readableDatabase.rawQuery("SELECT value FROM kv WHERE name = ?", arrayOf(name)).use {
+    private fun value(name: String): String? = value(readableDatabase, name)
+
+    private fun value(db: SQLiteDatabase, name: String): String? =
+        db.rawQuery("SELECT value FROM kv WHERE name = ?", arrayOf(name)).use {
             if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null
         }
 
@@ -266,7 +322,10 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
         private const val RELEASED_VERSION = 2 // the schema of 0.1.0
         private const val TARGET_VERSION = 3 // pending.target
         private const val SEALED_VERSION = 4 // pending.body encrypted
-        private const val VERSION = SEALED_VERSION
+        private const val SENT_VERSION = 5 // the table sent
+        private const val VERSION = SENT_VERSION
+        private const val CREATE_SENT = "CREATE TABLE sent (record TEXT NOT NULL, base TEXT NOT NULL, id TEXT NOT NULL, content TEXT NOT NULL, place TEXT NOT NULL, PRIMARY KEY (record, id))"
+        private const val INDEX_SENT = "CREATE INDEX sent_place ON sent (place)"
         private const val KEY_ALIAS = "kladde-queue"
         private const val KEY_WIPE = "wipe"
         private const val KEY_CURSOR = "hc.changesToken"

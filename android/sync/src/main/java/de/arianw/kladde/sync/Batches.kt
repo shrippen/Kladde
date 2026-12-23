@@ -11,12 +11,21 @@ import java.util.UUID
  * from its memory for 24 h, so a day total that goes back to an earlier value (1000, 1100,
  * 1000 steps) would never be written.
  */
-class Batch(val body: String, val key: String, val size: Int, val target: Target = Target.MEASUREMENTS)
+class Batch(val body: String, val key: String, val size: Int, val target: Target = Target.MEASUREMENTS) {
+
+    /** How many values it uploads; a deletion is none. */
+    val values: Int get() = if (target.deletes) 0 else size
+}
 
 /** A batch endpoint: its path, the array the entries go in, HealthLog's limit per call. */
-enum class Target(val path: String, val key: String, val max: Int) {
+enum class Target(val path: String, val key: String, val max: Int, val method: String = "POST") {
     MEASUREMENTS("/api/measurements/batch", "entries", 500),
     WORKOUTS("/api/workouts/batch", "workouts", 100),
+    MEASUREMENTS_GONE("/api/measurements/by-external-ids", "externalIds", 500, "DELETE"),
+    WORKOUTS_GONE("/api/workouts/by-external-ids", "externalIds", 500, "DELETE");
+
+    /** Whether a batch holds ids to delete instead of entries. */
+    val deletes: Boolean get() = method == "DELETE"
 }
 
 /** What triggered a sync; HealthLog records it for diagnostics only. */
@@ -37,6 +46,10 @@ object Batches {
             }
             Batch(body.toString(), newKey(), chunk.size, target)
         }
+
+    /** The ids to delete at [target], before what replaces them is sent. */
+    fun deletes(ids: List<String>, target: Target): List<Batch> =
+        ids.chunked(target.max).map { Batch(JSONObject().put(target.key, JSONArray(it)).toString(), newKey(), it.size, target) }
 
     /** The same batch without the entries at [drop] (indices into its entries). */
     fun without(batch: Batch, drop: Set<Int>): Batch? = filter(batch) { it !in drop }

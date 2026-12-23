@@ -351,7 +351,7 @@ abstract class UploaderTest {
         }, sleep = { _, _, _, _ ->
             throw SecurityException("READ_SLEEP")
         }, workouts = { _, _, _, _ ->
-            WorkoutSource.Read(emptyList(), "workouts-1")
+            WorkoutSource.Read(emptyMap(), "workouts-1")
         })
 
         assertNull(store.cursor(Stream.SLEEP))
