@@ -23,7 +23,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 - The limits of the sync settings are kept in one place. Sleep and workouts are read by shared code, and how each kind of value is translated on the phone is tested with values.
 
 #### Note
-- Your settings, the sync state and waiting values carry over; nothing is read again.
+- Your settings and waiting values carry over. The first sync after the update reads the days you set to look back once more.
 
 ### Deutsch
 
@@ -43,7 +43,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Die Grenzen der Sync-Einstellungen stehen an einer Stelle. Schlaf und Training liest gemeinsamer Code, und die Übersetzung jeder Art von Wert auf dem Telefon ist mit Werten getestet.
 
 #### Hinweis
-- Deine Einstellungen, der Stand des Abgleichs und wartende Werte bleiben erhalten; nichts wird neu gelesen.
+- Deine Einstellungen und wartende Werte bleiben erhalten. Der erste Abgleich nach dem Update liest die eingestellten Tage noch einmal.
 
 ## [0.2.2] — 2026-11-26
 
