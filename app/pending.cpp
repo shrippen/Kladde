@@ -15,6 +15,7 @@ const auto AtKey = QStringLiteral("at");
 const auto WhatKey = QStringLiteral("what");
 const auto IdKey = QStringLiteral("id");
 const auto WasKey = QStringLiteral("was");
+const auto KeptKey = QStringLiteral("kept");
 const auto NoteKey = QStringLiteral("note");
 const auto MedicationKey = QStringLiteral("medication");
 const auto NameKey = QStringLiteral("name");
@@ -92,6 +93,10 @@ std::optional<EnteredDose> EnteredDose::fromJson(const QJsonObject &about)
     out.intake.slot = moment(about.value(SlotKey));
     out.intake.at = moment(about.value(AtKey));
     out.intake.what = about.value(SkippedKey).toBool() ? kladde::Intake::What::Skipped : kladde::Intake::What::Taken;
+    out.what = whatNames().key(about.value(WhatKey).toString(), Entered::What::New);
+    out.id = about.value(IdKey).toString();
+    out.was = moment(about.value(WasKey));
+    out.intake.kept = about.value(KeptKey).toBool();
     return out;
 }
 
@@ -103,6 +108,14 @@ QJsonObject EnteredDose::toJson() const
     }
     if (intake.what == kladde::Intake::What::Skipped) {
         out.insert(SkippedKey, true);
+    }
+    if (what != Entered::What::New) {
+        out.insert(WhatKey, whatNames().value(what));
+        out.insert(IdKey, id);
+        out.insert(WasKey, kladde::utc(was));
+    }
+    if (intake.kept) {
+        out.insert(KeptKey, true);
     }
     return out;
 }

@@ -576,7 +576,7 @@ void Outbox::settle(const QByteArray &id, const ApiReply &reply, bool wasUncerta
     Run run = Run::GoesOn;
     const bool gone = reply.status == HttpNotFound && item->calls.value(0).verb == OutboxCall::Verb::Delete;
     const Verdict verdict = reply.verdict() == Verdict::Refused && gone ? Verdict::Done : reply.verdict();
-    const OutboxItem tried = *item;
+    OutboxItem tried = *item;
     const bool more = item->calls.size() > 1;
     if (verdict == Verdict::Done && more) {
         item->calls.removeFirst();
@@ -594,11 +594,15 @@ void Outbox::settle(const QByteArray &id, const ApiReply &reply, bool wasUncerta
         } else {
             run = postpone(*item, reply, wasUncertain);
         }
+        tried = *item;
     }
     save();
     Q_EMIT changed();
     if (verdict == Verdict::Done && !more) {
         Q_EMIT sent(tried);
+    }
+    if (verdict == Verdict::Refused) {
+        Q_EMIT refused(tried);
     }
 
     if (run == Run::GoesOn) {

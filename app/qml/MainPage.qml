@@ -32,12 +32,25 @@ Kirigami.Page {
     }
 
     function showEntries(kind) {
-        const pages = applicationWindow().pageStack
         entries.open(kind)
-        // Beside this page on a wide window: the same kind of page is there already.
-        if (pages.depth === 1) {
-            pages.push(Qt.resolvedUrl("EntriesPage.qml"))
+        showBeside("EntriesPage.qml")
+    }
+    function showTakes(id, name) {
+        takes.open(id, name)
+        showBeside("TakesPage.qml")
+    }
+    // Beside this page on a wide window: the same page may be there already, or the other.
+    property string beside: ""
+    function showBeside(file) {
+        const pages = applicationWindow().pageStack
+        if (pages.depth > 1 && beside === file) {
+            return
         }
+        if (pages.depth > 1) {
+            pages.pop(main)
+        }
+        beside = file
+        pages.push(Qt.resolvedUrl(file))
     }
 
     // Android's Back key: an open form or arranging goes first; false: neither was on.
@@ -55,7 +68,10 @@ Kirigami.Page {
             onOpen: kind => main.showHistory(kind)
             onOpenLog: applicationWindow().tab = "log"
         }
-        MedicineView { id: medicine }
+        MedicineView {
+            id: medicine
+            onOpenTakes: (id, name) => main.showTakes(id, name)
+        }
         LogView {
             id: log
             onSaved: applicationWindow().tab = "home"

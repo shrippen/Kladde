@@ -31,6 +31,7 @@ ColumnLayout {
         case EntryKind.Taken: return qsTr("taken")
         case EntryKind.Skipped: return qsTr("skipped")
         case EntryKind.Missed: return qsTr("missed")
+        case EntryKind.Unsure: return qsTr("being corrected")
         }
         return qsTr("later")
     }

@@ -8,6 +8,7 @@
 #include "medications.h"
 #include "modules.h"
 #include "secretstore.h"
+#include "takes.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -85,6 +86,7 @@ struct Fixture {
     Entry entry{&outbox, &modules, &units, &cache};
     Entries entries{&session, &cache, &units, &outbox};
     Medications medications{&session, &cache, &modules, &outbox};
+    Takes takes{&session, &cache, &outbox};
 
     // Waits for the next call of this kind and takes it out.
     Call next(const QByteArray &verb, const QString &path)

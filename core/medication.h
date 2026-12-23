@@ -85,11 +85,40 @@ struct Intake {
     QDateTime dueAt; // of that dose
     QDateTime at; // when it was taken
     What what = What::Taken;
+    bool kept = false; // a correction that stays with this dose (keepsDose)
 };
 
 // Its request. `key` is one of its own: HealthLog keeps it with the dose, so one sent twice,
 // even days later, counts once.
 OutboxCall intakeCall(const Intake &intake, const QString &key);
+
+// A dose HealthLog has as taken or skipped.
+struct Take {
+    QString id;
+    QDateTime slot; // the time planned; of one as needed the time taken
+    QDateTime takenAt; // invalid: skipped
+    QString amount = {}; // if another than the medication's
+    bool automatic = false; // recorded by HealthLog itself, the medication is set so
+    bool pinned = false; // to its dose, by the user: HealthLog keeps it there whatever the time
+};
+
+// GET /api/medications/{id}/intake: these alone, the newest first, and how many there are.
+QString takesPath(const QString &medication, int limit);
+QList<Take> parseTakes(const QJsonObject &data);
+int takesTotal(const QJsonObject &data);
+
+// Whether it is certain that it stays with its dose when taken at this time: one that was skipped,
+// unless the dose is later, and one pinned to it because it was taken early, if it still is.
+bool keepsDose(const Take &take, const QDateTime &at);
+// Taken at this time. Else HealthLog looks again which dose of the plan it is, and may give it a
+// new id.
+OutboxCall changeTakeCall(const QString &medication, const Take &take, const QDateTime &at);
+// What a correction makes of a dose of the plan until HealthLog's answer. Which one it is then
+// cannot be told here (HealthLog names no plan of a dose), only which ones it could be: from an
+// hour before the window until it is missed. Open: its own one, when the new time is before that.
+enum class Corrected { Untouched, Unsure, Open };
+Corrected corrected(const Dose &dose, const Intake &change);
+OutboxCall removeTakeCall(const QString &medication, const QString &id);
 
 // The last time a clock showed this, up to now: "22:10", said at 00:30, was yesterday.
 QDateTime lastTimeAt(const QTime &clock, const QDateTime &now);

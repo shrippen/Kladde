@@ -109,6 +109,15 @@ private Q_SLOTS:
         QCOMPARE(slot()[QLatin1String("state")].toString(), QStringLiteral("taken"));
         QCOMPARE(ask("GET", "")[0][QLatin1String("lastTakenAt")].toString(), at);
         QVERIFY(ask("GET", "")[0][QLatin1String("nextDueAt")].isNull());
+        QCOMPARE(ask("GET", "/m/intake?limit=50")[QLatin1String("events")][0][QLatin1String("takenAt")].toString(), at);
+
+        // Corrected and removed, as in HealthLog.
+        const QByteArray event = "/m/intake/" + ask("GET", "/m/intake?limit=50")[QLatin1String("events")][0][QLatin1String("id")].toString().toLatin1();
+        ask("PUT", event.constData(), {{QStringLiteral("takenAt"), dueAt}, {QStringLiteral("skipped"), false}});
+        QCOMPARE(slot()[QLatin1String("takenAt")].toString(), dueAt);
+        ask("DELETE", event.constData());
+        QCOMPARE(slot()[QLatin1String("state")].toString(), QStringLiteral("due"));
+        QVERIFY(ask("GET", "/m/intake?limit=50")[QLatin1String("events")].toArray().isEmpty());
 
         // As needed, the earlier one said last: the later one stays the last.
         const QString later = QDateTime::fromString(at, Qt::ISODateWithMs).addSecs(3600).toString(Qt::ISODateWithMs);

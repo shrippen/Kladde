@@ -263,7 +263,10 @@ nach. Je Punkt ein PR.
        die mehr als zwei Tage überfällig sind, stehen nur in der Liste; ein Satz nennt sie (Eigentümer, 23.12.2026).
 2. [ ] **Eintragen** (LF-51), über die Warteschlange (`core/outbox`):
        - [x] genommen, ausgelassen, bei Bedarf, auch zu einer früheren Uhrzeit.
-       - [ ] Verschieben; Zeitpunkt und Menge einer Einnahme ändern, die HealthLog schon hat.
+       - [x] Zeitpunkt einer Einnahme ändern, die HealthLog schon hat, oder sie löschen (`app/takes`).
+       - [ ] Verschieben: kommt mit den Erinnerungen (6). HealthLog verschiebt nicht die Dosis,
+             sondern alle Erinnerungen des Medikaments.
+       - [ ] Menge einer Einnahme: HealthLog nimmt sie über diese API nicht an.
 3. [x] **„Steht an“** auf der Startseite (LF-40), zuerst mit Dosen (`DueList.qml`).
 4. [x] **Demo-Welt:** Medikamente für Mara (Repo `shrippen.github.io`, `health.medication`).
 5. [ ] **Probe auf dem Telefon:** exakte Wecker im Ruhezustand und nach Neustart.

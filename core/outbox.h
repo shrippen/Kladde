@@ -36,7 +36,8 @@ struct OutboxItem {
 
     QByteArray id; // also its Idempotency-Key: sent twice, HealthLog keeps it once
     // Sent one after the other, the first one goes from here when it is through. Only a single
-    // POST: HealthLog knows it by the key again, the others may be sent twice.
+    // POST: HealthLog knows it by the key again, the others may be sent twice. A dose corrected
+    // twice can come back as "not found": it has moved to another entry (Outbox::refused).
     QList<OutboxCall> calls;
     QJsonObject about; // what the app shows of it; Outbox only keeps it
     State state = State::Waiting;
@@ -112,6 +113,8 @@ Q_SIGNALS:
     void changed();
     // One more is in HealthLog.
     void sent(const kladde::OutboxItem &item);
+    // HealthLog said no to this one.
+    void refused(const kladde::OutboxItem &item);
 
 private:
     enum class Run { GoesOn, Stops };

@@ -4,6 +4,7 @@
 
 namespace {
 
+const auto Removed = QStringLiteral("removed"); // in m_recorded: the dose is open again
 constexpr int LowStockDays = 7; // HealthLog's default mark for "order soon"
 
 QString iso(const QDateTime &t)
@@ -41,8 +42,15 @@ QJsonValue DemoMedication::answer(const QByteArray &verb, const QString &route, 
         }
         return request;
     }
+    if (verb == "PUT" || verb == "DELETE") { // …/intake/{medication and slot, see takes()}
+        m_recorded.insert(route.section(QLatin1Char('/'), 5), verb == "PUT" ? request : QJsonObject{{Removed, true}});
+        return request;
+    }
     if (route.endsWith(QLatin1String("/resolved-slots"))) {
         return doses();
+    }
+    if (route.endsWith(QLatin1String("/intake"))) {
+        return takes(route.section(QLatin1Char('/'), 3, 3));
     }
     return route.endsWith(QLatin1String("/compliance")) ? compliance() : list();
 }
@@ -60,7 +68,7 @@ QJsonObject DemoMedication::slot(const QString &id, const QJsonObject &dose) con
     const auto recorded = m_recorded.constFind(id + at);
     if (recorded != m_recorded.cend()) {
         taken = recorded->value(QLatin1String("takenAt")).toString();
-        state = taken.isEmpty() ? QStringLiteral("skipped") : QStringLiteral("taken");
+        state = !taken.isEmpty() ? QStringLiteral("taken") : recorded->contains(Removed) ? QStringLiteral("due") : QStringLiteral("skipped");
     }
     // Due since midnight: it can be recorded at any hour the demo runs.
     const QString dueAt = state == QLatin1String("due") ? iso(m_when(dose.value(QLatin1String("at")).toString()).date().startOfDay()) : QString();
@@ -126,6 +134,25 @@ QJsonObject DemoMedication::doses() const
     }
     const QDate day = m_when(QStringLiteral("@date+0 12:00")).date();
     return {{QStringLiteral("from"), iso(day.startOfDay())}, {QStringLiteral("to"), iso(day.addDays(1).startOfDay())}, {QStringLiteral("medications"), medications}};
+}
+
+// Today's alone: the world has no doses of the days before.
+QJsonObject DemoMedication::takes(const QString &id) const
+{
+    QJsonArray events;
+    for (const QJsonValue &m : m_list) {
+        const QJsonArray today = m[QLatin1String("id")] == id ? m[QLatin1String("today")].toArray() : QJsonArray();
+        for (const QJsonValue &dose : today) {
+            const QJsonObject s = slot(id, dose.toObject());
+            const QJsonValue at = s.value(QLatin1String("slotInstant"));
+            const bool skipped = s.value(QLatin1String("state")) == QLatin1String("skipped");
+            if (skipped || s.value(QLatin1String("takenAt")).isString()) {
+                events << QJsonObject{{QStringLiteral("id"), id + at.toString()}, {QStringLiteral("scheduledFor"), at},
+                                      {QStringLiteral("takenAt"), s.value(QLatin1String("takenAt"))}, {QStringLiteral("skipped"), skipped}};
+            }
+        }
+    }
+    return {{QStringLiteral("events"), events}, {QStringLiteral("meta"), QJsonObject{{QStringLiteral("total"), events.size()}}}};
 }
 
 QJsonArray DemoMedication::compliance() const

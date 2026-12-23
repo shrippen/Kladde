@@ -26,6 +26,55 @@ class TestMedication : public QObject
     }
 
 private Q_SLOTS:
+    // Which dose a corrected one is then, only HealthLog knows: it names no plan of a dose. What it
+    // could be is unsure; its own is open where HealthLog cannot keep it (attribution.ts).
+    void aCorrectionLeavesDosesUnsure_data()
+    {
+        QTest::addColumn<QString>("taken");
+        QTest::addColumn<QString>("own");
+        QTest::addColumn<QString>("unsure"); // the times planned
+        QTest::addColumn<QString>("open");
+        QTest::newRow("minutes") << "08:10" << "08:00" << "08:00" << "";
+        QTest::newRow("an hour before the window") << "06:00" << "08:00" << "08:00" << "";
+        QTest::newRow("earlier still") << "05:59" << "08:00" << "" << "08:00";
+        QTest::newRow("late, and early for the next") << "10:30" << "08:00" << "08:00 12:00" << "";
+        QTest::newRow("another dose's time") << "19:00" << "08:00" << "08:00 19:00" << "";
+        QTest::newRow("before its own, in another's") << "14:00" << "19:00" << "12:00" << "19:00";
+    }
+
+    void aCorrectionLeavesDosesUnsure()
+    {
+        QFETCH(QString, taken);
+        QFETCH(QString, own);
+        QFETCH(QString, unsure);
+        QFETCH(QString, open);
+        const auto planned = [](const char *medication, const char *slot, const char *due, const char *missed) {
+            Dose d;
+            d.medication = QLatin1String(medication);
+            d.at = at(QLatin1String(slot));
+            d.dueAt = at(QLatin1String(due));
+            d.overdueSince = d.at;
+            d.missedAfter = at(QLatin1String(missed));
+            return d;
+        };
+        const QList<Dose> plan{planned("a", "08:00", "07:00", "11:00"), planned("a", "12:00", "11:00", "17:00"), planned("a", "19:00", "18:00", "22:00"), planned("b", "08:01", "02:00", "23:00")};
+        Intake change;
+        change.medication = QStringLiteral("a");
+        change.slot = at(own);
+        change.at = at(taken);
+        const auto those = [&](Corrected as) {
+            QStringList out;
+            for (const Dose &d : plan) {
+                if (corrected(d, change) == as) {
+                    out << d.at.toString(QStringLiteral("HH:mm"));
+                }
+            }
+            return out.join(QLatin1Char(' '));
+        };
+        QCOMPARE(those(Corrected::Unsure), unsure);
+        QCOMPARE(those(Corrected::Open), open);
+    }
+
     void theListHasActiveOnesFirst()
     {
         const QList<Medication> list = parseMedications(json(R"([

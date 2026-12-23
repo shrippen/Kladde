@@ -6,6 +6,7 @@
 #include "../history.h"
 #include "../medications.h"
 #include "../syncbridge.h"
+#include "../takes.h"
 
 #include <QDir>
 #include <QFile>
@@ -123,13 +124,14 @@ void prepareDemo()
 }
 
 void startDemo(QGuiApplication &app, QQmlApplicationEngine &engine, Account &account, Dashboard &dashboard,
-               History &history, Medications &medications, SyncBridge &sync)
+               History &history, Medications &medications, Takes &takes, SyncBridge &sync)
 {
     loadWorld(account, sync);
 
     // "today" is the world's day too, not only its values.
     dashboard.setClock([] { return DemoBackend::now(); });
     medications.setClock([] { return DemoBackend::now(); });
+    takes.setClock([] { return DemoBackend::now(); });
 
     // Signed in from the start, as if kept from the last time: no setup over the tabs.
     account.session()->login(QStringLiteral("mara"), QStringLiteral("demo"));
