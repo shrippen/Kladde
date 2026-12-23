@@ -21,15 +21,19 @@ constexpr int FirstShotMs = 2000;
 constexpr int GrabAfterMs = 1500;
 constexpr int ShotStepMs = 2000;
 
+QByteArray demoFile(const QString &name)
+{
+    QFile file(QStringLiteral(":/demo/") + name);
+    if (!file.open(QIODevice::ReadOnly)) {
+        qFatal("demo file missing: %s", qPrintable(name));
+    }
+    return file.readAll();
+}
+
 void loadWorld(Account &account, SyncBridge &sync)
 {
-    QFile worldFile(QStringLiteral(":/demo/world.json"));
-    if (!worldFile.open(QIODevice::ReadOnly)) {
-        qFatal("demo world missing");
-    }
-
     // Lives as long as the app: the transport below keeps answering from it.
-    static DemoBackend demo(QJsonDocument::fromJson(worldFile.readAll()).object());
+    static DemoBackend demo(QJsonDocument::fromJson(demoFile(QStringLiteral("world.json"))).object());
     account.session()->setTransport([](const QByteArray &verb, const QString &path, const QByteArray &body,
                                        const kladde::Session::Callback &done) { demo.answer(verb, path, body, done); });
 
@@ -38,7 +42,7 @@ void loadWorld(Account &account, SyncBridge &sync)
                   QDateTime::fromString(status.value(QLatin1String("lastSuccess")).toString(), Qt::ISODateWithMs),
                   status.value(QLatin1String("uploaded")).toInt(), status.value(QLatin1String("pending")).toInt(),
                   QJsonDocument(status.value(QLatin1String("apps")).toObject()).toJson(QJsonDocument::Compact),
-                  QJsonDocument(status.value(QLatin1String("settings")).toObject()).toJson(QJsonDocument::Compact));
+                  demoFile(QStringLiteral("sync-settings.json")));
     account.setServer(demo.server());
 }
 
