@@ -80,6 +80,8 @@ Wie `Revisions.kt` vorgeht:
 
 - Gesendet wird, solange Kladde läuft: sofort, dann nach 30 s bis 15 min und beim Öffnen.
 - Nur HealthLogs eigenes Nein lehnt ab; Anmeldeseite eines WLAN, Proxy oder 5xx: warten.
+- Eine gezählte Packung gilt zehn Minuten: HealthLog zieht selbst Dosen ab, danach fragt Kladde vor dem
+  Senden nach.
 - Einträge gehören zum Konto, in dem sie eingegeben wurden, und gehen nie an ein anderes: gesendet
   wird erst, wenn der Server in diesem Start gesagt hat, wer angemeldet ist.
 - Jede Warteschlange hat ihren eigenen Schlüssel, keiner wird überschrieben. Gibt der

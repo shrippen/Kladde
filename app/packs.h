@@ -16,7 +16,7 @@ class Packs : public QObject
     Q_OBJECT
     Q_PROPERTY(QString medication READ medication NOTIFY opened)
     // id (empty: not in HealthLog yet), kind, state, left and size ("19", empty: unknown), until
-    // (the day it expires, empty: unknown), waits.
+    // (the day it expires, empty: unknown), over (that day has come), waits.
     Q_PROPERTY(QVariantList rows READ rows NOTIFY changed)
     // The units left in all of them, "49"; empty: unknown.
     Q_PROPERTY(QString left READ left NOTIFY changed)

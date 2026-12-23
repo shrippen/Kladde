@@ -41,7 +41,7 @@ class Entry : public QObject
     // Entries lie here that cannot be read right now; signing out would delete them.
     Q_PROPERTY(bool locked READ locked NOTIFY openChanged)
 public:
-    enum State { Sending, Waiting, Refused, Foreign, Unassigned, Unsure };
+    enum State { Sending, Waiting, Refused, Foreign, Unassigned, Unsure, Old };
     Q_ENUM(State)
     // Done with an entry; as Entered::What.
     enum What { New, Change, Deletion, Restoration };

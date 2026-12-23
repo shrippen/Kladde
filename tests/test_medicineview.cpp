@@ -249,6 +249,13 @@ private Q_SLOTS:
 
         QMetaObject::invokeMethod(firstBelow(firstBelow(list.get(), "SupplyView"), "KanteListRow"), "clicked");
         QCOMPARE(named("count")->property("text").toString(), QStringLiteral("4"));
+        // Gone from HealthLog meanwhile: the form says so.
+        QVERIFY(form()->property("fault").toString().isEmpty());
+        page.asked.remove(kladde::packsPath(QStringLiteral("a")));
+        packs.open(QStringLiteral("a"), QStringLiteral("Ramipril 5 mg"));
+        QTRY_VERIFY(page.asked.contains(kladde::packsPath(QStringLiteral("a"))));
+        page.asked.value(kladde::packsPath(QStringLiteral("a")))(answered({{QStringLiteral("items"), QJsonArray()}}));
+        QVERIFY(!form()->property("fault").toString().isEmpty());
         QVERIFY(back());
         QVERIFY(!form() && firstBelow(list.get(), "SupplyView"));
         QVERIFY(back());

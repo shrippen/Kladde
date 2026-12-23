@@ -20,10 +20,11 @@ namespace kladde {
 // One request of an entry.
 struct OutboxCall {
     enum class Verb { Post, Put, Patch, Delete };
-    // How long HealthLog knows it again when it is sent twice.
+    // How long it can be sent as it is, also twice.
     enum class Known {
-        Always, // by the entry itself
+        Always, // HealthLog knows it again by the entry itself
         ForADay, // only by the Idempotency-Key, which HealthLog forgets after 24 hours
+        Shortly, // it says how much there is now: HealthLog changes that too
     };
 
     Verb verb = Verb::Post;
@@ -41,6 +42,7 @@ struct OutboxItem {
         Foreign, // entered in another account, never sent to this one
         Unassigned, // entered in an earlier sign-in that never got a name: the user decides
         Unsure, // HealthLog may have it, and would add it twice by now: the user decides
+        Old, // no longer sure to be true (OutboxCall::Known::Shortly): the user decides
     };
 
     QByteArray id; // also its Idempotency-Key: sent twice, HealthLog keeps it once (OutboxCall::Known)
@@ -68,6 +70,7 @@ private:
     QString account;
     QByteArray signIn;
     QDateTime triedAt; // the first try under this id
+    QDateTime addedAt; // when the user said it, or said it again
 };
 
 // What the user enters goes here first and counts at once (Lastenheft LF-25). It is kept
@@ -81,6 +84,10 @@ private:
 // A new medication without an answer for 23 hours (OutboxCall::Known::ForADay):
 //
 //          retry ◄── Unsure ──► discard
+//
+// What is only true for a while (Known::Shortly), after ten minutes here:
+//
+//          retry ◄── Old ──► discard
 //
 // Nothing is sent before the server has said in this start who is signed in: an entry goes
 // only to the account it was entered in.
@@ -158,13 +165,17 @@ private:
     void assign();
     QString account() const;
     void send();
-    // The clock alone makes an entry unsure: the pages hear of it here.
-    void tellUnsure();
+    // The clock alone makes an entry unsure or old: the pages hear of it here.
+    void tellAged();
     void sendNext();
     // An earlier write to the same place still waits: this one must not overtake it.
     bool isHeld(const OutboxItem &item) const;
     // It may be in HealthLog, which no longer knows it again (OutboxCall::Known).
     bool isUnsure(const OutboxItem &item) const;
+    // It says how something stood a while ago (OutboxCall::Known::Shortly).
+    bool isOld(const OutboxItem &item) const;
+    // Either: it does not go before the user has said so.
+    bool hasAged(const OutboxItem &item) const { return isUnsure(item) || isOld(item); }
     void transmit(const OutboxCall &call, const QByteArray &id, const Session::Callback &done);
     void settle(const QByteArray &id, const ApiReply &reply, bool wasUncertain);
     Run postpone(OutboxItem &item, const ApiReply &reply, bool wasUncertain);
@@ -186,7 +197,7 @@ private:
     QByteArray m_signIn;
     QSet<QByteArray> m_passed; // tried in this run, wait for the next
     bool m_sending = false;
-    QSet<QByteArray> m_unsure; // as last told
+    QSet<QByteArray> m_aged; // as last told
     QTimer m_retry{this};
     // The pause of a keychain that did not answer; apart from the server's.
     QTimer m_askAgain{this};

@@ -122,8 +122,8 @@ Item {
             required property var modelData
             width: list.width
             text: view.kinds.find(k => k.value === modelData.kind).text + " · " + view.amount(modelData)
-            subtitle: [view.standing(modelData.state),
-                       modelData.until.length > 0 ? qsTr("expires %1").arg(modelData.until) : "",
+            subtitle: [modelData.over && modelData.state === EntryKind.Expired && modelData.until.length > 0 ? "" : view.standing(modelData.state),
+                       modelData.until.length === 0 ? "" : (modelData.over ? qsTr("expired on %1") : qsTr("expires %1")).arg(modelData.until),
                        modelData.waits ? qsTr("waits") : ""].filter(part => part.length > 0).join(" · ")
             overflow: KanteListRow.Overflow.Wrap
             focusOnClick: false

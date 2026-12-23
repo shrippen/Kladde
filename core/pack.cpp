@@ -99,7 +99,7 @@ OutboxCall packCall(const PackChange &change)
         return {OutboxCall::Verb::Delete, path + QLatin1Char('/') + change.pack, {}};
     }
     if (change.what == PackChange::What::Count) {
-        return {OutboxCall::Verb::Patch, path + QLatin1Char('/') + change.pack, QJsonObject{{QStringLiteral("unitsRemaining"), change.units}}};
+        return {OutboxCall::Verb::Patch, path + QLatin1Char('/') + change.pack, QJsonObject{{QStringLiteral("unitsRemaining"), change.units}}, OutboxCall::Known::Shortly};
     }
 
     QJsonObject body{{QStringLiteral("unitsTotal"), change.units}, {QStringLiteral("containerType"), nameOf(change.kind)}};

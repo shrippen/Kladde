@@ -23,6 +23,9 @@ struct Pack {
     std::optional<double> size;
     QDate until; // the day it expires; invalid: unknown
     bool waits = false; // said here, not in HealthLog yet
+
+    // Its day is over, though HealthLog goes on counting one never opened.
+    bool isOver(const QDate &today) const { return state == PackState::Expired || (until.isValid() && until <= today); }
 };
 
 // GET /api/medications/{id}/inventory: the ones in use first, those used up last.
@@ -53,7 +56,8 @@ OutboxCall packCall(const PackChange &change);
 // The packs with this one said of them; `waits`: HealthLog does not have it yet.
 QList<Pack> withPackChange(QList<Pack> packs, const PackChange &change, bool waits);
 
-// The units that can still be taken: not those expired. None: of one of them the count is unknown.
+// The units HealthLog counts for the days it lasts: not those of an expired or used up pack. None:
+// of one of them the count is unknown.
 std::optional<double> unitsLeft(const QList<Pack> &packs);
 
 // "19" or "29,5", as the user can type it too.

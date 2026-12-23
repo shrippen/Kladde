@@ -16,8 +16,11 @@ QQC2.ScrollView {
     readonly property bool isNew: pack === null
     // Said only once saving was tried: an empty form is no mistake.
     property bool tried: false
-    // Of the last try; asked anew with every edit.
+    // From the list, with an answer of HealthLog.
+    readonly property bool gone: !isNew && !packs.rows.some(p => p.id === pack.id)
+    // Asked anew with every edit, and when the pack is gone.
     readonly property string fault: untilField.invalid ? qsTr("The day is not a date.")
+        : gone ? qsTr("This pack is no longer in HealthLog.")
         : isNew ? packs.addFault(countField.text) : packs.countFault(pack.id, countField.text)
 
     contentWidth: availableWidth
@@ -105,12 +108,12 @@ QQC2.ScrollView {
             wrapMode: Text.Wrap
             font: KanteStyle.smallFont
             color: KanteStyle.mutedTextColor
-            text: qsTr("From that day on HealthLog no longer counts it. A pen or an ampoule expires 30 days after it was opened, if that is earlier. Empty: unknown.")
+            text: qsTr("From that day on HealthLog no longer counts an open pack; one never opened it goes on counting. A pen or an ampoule expires 30 days after it was opened, if that is earlier. Empty: unknown.")
         }
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             type: Kirigami.MessageType.Error
-            visible: form.tried && form.fault.length > 0
+            visible: (form.tried || form.gone) && form.fault.length > 0
             text: form.fault
         }
         KanteButton {

@@ -73,6 +73,67 @@ private Q_SLOTS:
         QVERIFY(f.packs.rows().isEmpty());
     }
 
+    // HealthLog takes doses off by itself or from elsewhere: a count that waited would undo that.
+    void anOldCountAsksFirst()
+    {
+        Fixture f;
+        QDateTime now = QDateTime::currentDateTimeUtc();
+        f.outbox.setClock([&now] { return now; });
+        start(f, {pack(QStringLiteral("p1"), 12)});
+        ApiReply offline;
+        offline.neverSent = true;
+        QVERIFY(f.packs.count(QStringLiteral("p1"), QStringLiteral("10")));
+        f.next("PATCH", m_pack).done(offline);
+        const auto sends = [&f] { return std::any_of(f.calls.begin(), f.calls.end(), [](const Call &c) { return c.verb == "PATCH"; }); };
+        now = now.addSecs(9 * 60);
+        f.outbox.flush();
+        f.next("PATCH", m_pack).done(offline);
+        now = now.addSecs(2 * 60);
+        f.outbox.flush();
+        QVERIFY(!sends());
+        QCOMPARE(f.entry.open().constFirst().toMap().value(QStringLiteral("state")).toInt(), int(Entry::Old));
+        QCOMPARE(f.entry.undecided(), 1);
+        QCOMPARE(f.packs.left(), QStringLiteral("12"));
+
+        // Counted again: the old one is gone and does not hold it up.
+        QVERIFY(f.packs.count(QStringLiteral("p1"), QStringLiteral("9")));
+        QCOMPARE(f.outbox.items().size(), 1);
+        QCOMPARE(QJsonDocument::fromJson(f.next("PATCH", m_pack).body).object().value(QStringLiteral("unitsRemaining")).toInt(), 9);
+    }
+
+    // The user says it still holds: it goes.
+    void anOldCountCanBeSent()
+    {
+        Fixture f;
+        QDateTime now = QDateTime::currentDateTimeUtc();
+        f.outbox.setClock([&now] { return now; });
+        start(f, {pack(QStringLiteral("p1"), 12)});
+        QVERIFY(f.packs.count(QStringLiteral("p1"), QStringLiteral("10")));
+        ApiReply offline;
+        offline.neverSent = true;
+        f.next("PATCH", m_pack).done(offline);
+        now = now.addSecs(3600);
+        f.outbox.flush();
+        f.entry.retry(f.entry.open().constFirst().toMap().value(QStringLiteral("id")).toString());
+        f.next("PATCH", m_pack).done(answer({}));
+        QVERIFY(f.outbox.items().isEmpty());
+    }
+
+    // HealthLog goes on counting one that was never opened: the row says its day is over.
+    void aPackPastItsDayIsNamed()
+    {
+        Fixture f;
+        f.packs.setClock([] { return QDateTime(QDate(2001, 3, 5), QTime(12, 0)); });
+        QJsonObject over = pack(QStringLiteral("p1"), 30, QStringLiteral("ACTIVE"));
+        over.insert(QStringLiteral("expiresAt"), kladde::utc(QDate(2001, 3, 5).startOfDay()));
+        QJsonObject good = pack(QStringLiteral("p2"), 30, QStringLiteral("ACTIVE"));
+        good.insert(QStringLiteral("expiresAt"), kladde::utc(QDate(2001, 3, 6).startOfDay()));
+        start(f, {over, good});
+        QVERIFY(row(f).value(QStringLiteral("over")).toBool());
+        QVERIFY(!row(f, 1).value(QStringLiteral("over")).toBool());
+        QCOMPARE(f.packs.left(), QStringLiteral("60"));
+    }
+
     void whatCannotBeIsNotSaved()
     {
         Fixture f;

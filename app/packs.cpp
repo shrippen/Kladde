@@ -144,6 +144,7 @@ QVariantList Packs::rows() const
             {QStringLiteral("left"), shown(p.left)},
             {QStringLiteral("size"), shown(p.size)},
             {QStringLiteral("until"), p.until.isValid() ? QLocale().toString(p.until, QLocale::ShortFormat) : QString()},
+            {QStringLiteral("over"), p.isOver(m_clock().date())},
             {QStringLiteral("waits"), p.waits},
         };
     }
@@ -221,5 +222,13 @@ bool Packs::remove(const QString &id)
 
 void Packs::queue(const PackChange &change)
 {
+    // An earlier count of the same pack says nothing any more, and an old one would hold this up.
+    const QList<kladde::OutboxItem> items = m_outbox->items();
+    for (const kladde::OutboxItem &item : items) {
+        const auto earlier = EnteredPack::fromJson(item.about);
+        if (earlier && item.ours && !change.pack.isEmpty() && earlier->change.what == PackChange::What::Count && earlier->change.pack == change.pack) {
+            m_outbox->discard(item.id);
+        }
+    }
     m_outbox->add({kladde::packCall(change)}, EnteredPack{change, m_name, m_clock()}.toJson());
 }
