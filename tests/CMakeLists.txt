@@ -43,7 +43,7 @@ if(KLADDE_APP)
     target_link_libraries(test_serialqueue PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_serialqueue COMMAND test_serialqueue)
 
-    qt_add_executable(test_demo test_demo.cpp ${app}/demo/demobackend.cpp)
+    qt_add_executable(test_demo test_demo.cpp ${app}/demo/demobackend.cpp ${app}/demo/demomedication.cpp)
     target_include_directories(test_demo PRIVATE ${app}/demo)
     target_link_libraries(test_demo PRIVATE kladde-core Qt6::Test)
     add_test(NAME test_demo COMMAND test_demo)

@@ -263,8 +263,7 @@ nach. Je Punkt ein PR.
        - [x] genommen, ausgelassen, bei Bedarf, auch zu einer früheren Uhrzeit.
        - [ ] Verschieben; Zeitpunkt und Menge einer Einnahme ändern, die HealthLog schon hat.
 3. [x] **„Steht an“** auf der Startseite (LF-40), zuerst mit Dosen (`DueList.qml`).
-4. [ ] **Demo-Welt:** Medikamente für Mara (Repo `shrippen.github.io`), dann `sync-demo.py`. Bis
-       dahin ist das Modul in der Demo aus.
+4. [x] **Demo-Welt:** Medikamente für Mara (Repo `shrippen.github.io`, `health.medication`).
 5. [ ] **Probe auf dem Telefon:** exakte Wecker im Ruhezustand und nach Neustart.
 6. [ ] **Erinnern** (LF-52, LF-53, LF-81), nach der Probe.
 7. [ ] **Anlegen und ändern** (LF-54), **Vorrat** (LF-55), **Kalender** (LF-56).

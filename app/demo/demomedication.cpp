@@ -1,0 +1,141 @@
+#include "demomedication.h"
+
+#include <algorithm>
+
+namespace {
+
+constexpr int LowStockDays = 7; // HealthLog's default mark for "order soon"
+
+QString iso(const QDateTime &t)
+{
+    return t.isValid() ? t.toUTC().toString(QStringLiteral("yyyy-MM-dd'T'HH:mm:ss.zzz'Z'")) : QString();
+}
+
+QJsonValue orNull(const QString &text)
+{
+    return text.isEmpty() ? QJsonValue() : QJsonValue(text);
+}
+
+bool isOpen(const QJsonObject &slot)
+{
+    const QString state = slot.value(QLatin1String("state")).toString();
+    return state == QLatin1String("upcoming") || state == QLatin1String("due") || state == QLatin1String("overdue");
+}
+
+} // namespace
+
+DemoMedication::DemoMedication(const QJsonArray &list, const When &when)
+    : m_list(list)
+    , m_when(when)
+{
+}
+
+QJsonValue DemoMedication::answer(const QByteArray &verb, const QString &route, const QJsonObject &request)
+{
+    if (verb == "POST") { // /api/medications/{id}/intake
+        const QString slot = request.value(QLatin1String("scheduledFor")).toString(request.value(QLatin1String("forceSlotInstant")).toString());
+        m_recorded.insert(route.section(QLatin1Char('/'), 3, 3) + slot, request);
+        return request;
+    }
+    if (route.endsWith(QLatin1String("/resolved-slots"))) {
+        return doses();
+    }
+    return route.endsWith(QLatin1String("/compliance")) ? compliance() : list();
+}
+
+QString DemoMedication::moment(const QJsonValue &text) const
+{
+    return text.isString() ? iso(m_when(text.toString())) : QString();
+}
+
+QJsonObject DemoMedication::slot(const QString &id, const QJsonObject &dose) const
+{
+    const QString at = moment(dose.value(QLatin1String("at")));
+    QString state = dose.value(QLatin1String("state")).toString();
+    QString taken = moment(dose.value(QLatin1String("taken")));
+    const auto recorded = m_recorded.constFind(id + at);
+    if (recorded != m_recorded.cend()) {
+        taken = recorded->value(QLatin1String("takenAt")).toString();
+        state = taken.isEmpty() ? QStringLiteral("skipped") : QStringLiteral("taken");
+    }
+    return {{QStringLiteral("slotInstant"), at}, {QStringLiteral("state"), state}, {QStringLiteral("takenAt"), orNull(taken)}};
+}
+
+QString DemoMedication::lastTaken(const QJsonObject &medication) const
+{
+    const QString id = medication.value(QLatin1String("id")).toString();
+    // The moments sort as text.
+    QString last = std::max(moment(medication.value(QLatin1String("last"))), m_recorded.value(id).value(QLatin1String("takenAt")).toString());
+    const QJsonArray today = medication.value(QLatin1String("today")).toArray();
+    for (const QJsonValue &dose : today) {
+        last = std::max(last, slot(id, dose.toObject()).value(QLatin1String("takenAt")).toString());
+    }
+    return last;
+}
+
+QString DemoMedication::nextDue(const QJsonObject &medication) const
+{
+    const QJsonArray today = medication.value(QLatin1String("today")).toArray();
+    for (const QJsonValue &dose : today) {
+        const QJsonObject s = slot(medication.value(QLatin1String("id")).toString(), dose.toObject());
+        if (isOpen(s)) {
+            return s.value(QLatin1String("slotInstant")).toString();
+        }
+    }
+    return moment(medication.value(QLatin1String("next")));
+}
+
+QJsonArray DemoMedication::list() const
+{
+    QJsonArray out;
+    for (const QJsonValue &v : m_list) {
+        const QJsonObject m = v.toObject();
+        out << QJsonObject{
+            {QStringLiteral("id"), m.value(QLatin1String("id"))},
+            {QStringLiteral("name"), m.value(QLatin1String("name"))},
+            {QStringLiteral("dose"), m.value(QLatin1String("amount"))},
+            {QStringLiteral("active"), true},
+            {QStringLiteral("asNeeded"), m.value(QLatin1String("as_needed")).toBool()},
+            {QStringLiteral("intakeActionable"), true},
+            {QStringLiteral("lastTakenAt"), orNull(lastTaken(m))},
+            {QStringLiteral("nextDueAt"), orNull(nextDue(m))},
+            {QStringLiteral("stockDosesRemaining"), m.value(QLatin1String("doses_left"))},
+            {QStringLiteral("runwayDays"), m.value(QLatin1String("days_left"))},
+            {QStringLiteral("lowStockTriggerDays"), m.value(QLatin1String("low")).toBool() ? QJsonValue(LowStockDays) : QJsonValue()},
+        };
+    }
+    return out;
+}
+
+QJsonObject DemoMedication::doses() const
+{
+    QJsonArray medications;
+    for (const QJsonValue &m : m_list) {
+        const QJsonArray today = m[QLatin1String("today")].toArray();
+        QJsonArray slotsOfDay;
+        for (const QJsonValue &dose : today) {
+            slotsOfDay << slot(m[QLatin1String("id")].toString(), dose.toObject());
+        }
+        medications << QJsonObject{{QStringLiteral("medicationId"), m[QLatin1String("id")]}, {QStringLiteral("slots"), slotsOfDay}};
+    }
+    const QDate day = m_when(QStringLiteral("@date+0 12:00")).date();
+    return {{QStringLiteral("from"), iso(day.startOfDay())}, {QStringLiteral("to"), iso(day.addDays(1).startOfDay())}, {QStringLiteral("medications"), medications}};
+}
+
+QJsonArray DemoMedication::compliance() const
+{
+    const auto period = [](const QJsonValue &rate) {
+        return QJsonObject{{QStringLiteral("taken"), rate}, {QStringLiteral("missed"), 100 - rate.toInt()}, {QStringLiteral("rate"), rate}};
+    };
+    QJsonArray out;
+    for (const QJsonValue &m : m_list) {
+        if (m[QLatin1String("as_needed")].toBool()) {
+            continue;
+        }
+        out << QJsonObject{{QStringLiteral("medicationId"), m[QLatin1String("id")]},
+                           {QStringLiteral("applicable"), true},
+                           {QStringLiteral("compliance7"), period(m[QLatin1String("week")])},
+                           {QStringLiteral("compliance30"), period(m[QLatin1String("month")])}};
+    }
+    return out;
+}

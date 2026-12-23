@@ -1,6 +1,7 @@
 #pragma once
 
 #include "session.h"
+#include "demomedication.h"
 
 #include <QDate>
 #include <QHash>
@@ -68,6 +69,7 @@ private:
 
     QJsonObject m_health;
     QDate m_today;
+    DemoMedication m_medication;
     QHash<QString, QList<Point>> m_logged; // typed in during the demo
     QHash<QString, Point> m_pendingPressure; // systolic waiting for its diastolic, by time
     std::optional<int> m_moodToday;

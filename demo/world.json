@@ -10985,6 +10985,46 @@
    ]
   }
  },
+ "splats": {
+  "note": "Klecks: scenes the studio turns into Gaussian splats for Blender. Klecks renders the photos and the clip from the room below (demo/render_room.py in Blender, the clip with ffmpeg in demo/prepare.py), never real footage. Room colours come from the Kante palette (gold accents).",
+  "library": {
+   "de": "Splats",
+   "en": "Splats"
+  },
+  "scenes": [
+   {
+    "id": "kajuete",
+    "project": "tidenhub",
+    "place": "hafencity",
+    "name": {
+     "de": "Feuerschiff-Kajüte",
+     "en": "Light vessel cabin"
+    },
+    "photos": {
+     "prefix": "DSC_",
+     "first": 4101,
+     "count": 36,
+     "size": "1920x1280",
+     "suffix": ".jpg"
+    },
+    "clip": {
+     "name": "elbfeuer_kajuete_rundgang.mp4",
+     "seconds": 8,
+     "rate": 25,
+     "size": "1920x1080"
+    },
+    "room": {
+     "width_m": 4.0,
+     "depth_m": 3.0,
+     "height_m": 2.2,
+     "wall": "#d08a55",
+     "floor": "#3b3229",
+     "ceiling": "#cdc2ae",
+     "lamp": "#fabd2f"
+    }
+   }
+  ]
+ },
  "graufeld": {
   "note": "Second shooting area: fog, marsh and mud flats at the Elbe mouth, about 110 km from the studio. Places: graufeld-lighthouse, kolk, moorhof, sendehaus.",
   "description": {
@@ -11702,6 +11742,66 @@
      "day": -7,
      "time": "07:02",
      "value": 24.3
+    }
+   ]
+  },
+  "medication": {
+   "note": "Mara's plan in HealthLog. today: her doses of this day and how each stands, whatever the clock says; next, last: when, for a medication without a dose today; days_left, doses_left: the supply, low where HealthLog says to order; week, month: how much of the plan she took, in percent (none as needed). Vitamin D runs low, and at noon the Omega-3 is due.",
+   "list": [
+    {
+     "id": "vitamin-d",
+     "name": "Vitamin D",
+     "amount": "25 µg",
+     "today": [
+      {
+       "at": "@date+0 08:00",
+       "state": "taken",
+       "taken": "@date+0 08:06"
+      }
+     ],
+     "next": "@date+1 08:00",
+     "days_left": 5,
+     "low": true,
+     "week": 100,
+     "month": 97
+    },
+    {
+     "id": "omega-3",
+     "name": "Omega-3",
+     "amount": "1000 mg",
+     "today": [
+      {
+       "at": "@date+0 12:00",
+       "state": "due"
+      }
+     ],
+     "last": "@date-1 12:20",
+     "days_left": 41,
+     "week": 86,
+     "month": 90
+    },
+    {
+     "id": "magnesium",
+     "name": "Magnesium",
+     "amount": "300 mg",
+     "today": [
+      {
+       "at": "@date+0 22:00",
+       "state": "upcoming"
+      }
+     ],
+     "last": "@date-1 22:15",
+     "days_left": 18,
+     "week": 71,
+     "month": 83
+    },
+    {
+     "id": "ibuprofen",
+     "name": "Ibuprofen",
+     "amount": "400 mg",
+     "as_needed": true,
+     "last": "@date-6 23:40",
+     "doses_left": 14
     }
    ]
   },
@@ -13834,10 +13934,12 @@
           "facing_deg": 203.0,
           "pose": "standing",
           "hold_s": 28.0,
-          "via": {
-           "x_m": 4.7,
-           "y_m": 3.6
-          }
+          "via": [
+           {
+            "x_m": 4.65,
+            "y_m": 3.425
+           }
+          ]
          },
          {
           "at_s": 38.0,
@@ -14078,6 +14180,258 @@
       "axis": {
        "a": "ilva",
        "b": "waerter"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "set": {
+  "note": "Klappe Companion's VFX data sheet for scene 14 of Nachtwache (see klappe): two shooting days at the lighthouse, one slate per shot of the plan (picture = scene number, setup = the shot's number after the dot, 14.1 to 14.5; its camera and lens as in `shots`). Field ids are those of the app's standard template (Companion's `vfx.field.<id>`); a take lists only what it changes against the one before (the app carries the rest over), `null` clears a value, `lens` names a lens below, `filter` a filter of the standard list by name, a distance is {reach, unit}. Splat `checks` are the checklist of the scan, left out means open. The last take is cut short on purpose: aperture, height and focus are open. Dates are `@date±N` from today (the last day is today), times local `HH:MM`.",
+  "project": {
+   "de": "Nachtwache",
+   "en": "Nightwatch"
+  },
+  "picture": "14",
+  "lenses": [
+   {
+    "id": "p24",
+    "name": "Aurel Prime 24 mm",
+    "focal_mm": 24,
+    "optics": "spherical"
+   },
+   {
+    "id": "p35",
+    "name": "Aurel Prime 35 mm",
+    "focal_mm": 35,
+    "optics": "spherical"
+   },
+   {
+    "id": "p50",
+    "name": "Aurel Prime 50 mm",
+    "focal_mm": 50,
+    "optics": "spherical"
+   },
+   {
+    "id": "p85",
+    "name": "Aurel Prime 85 mm",
+    "focal_mm": 85,
+    "optics": "spherical"
+   }
+  ],
+  "days": [
+   {
+    "id": "tag1",
+    "name": "DT01",
+    "date": "@date-1",
+    "splats": [
+     {
+      "id": "scan1",
+      "time": "19:10",
+      "room": {
+       "de": "Wachraum",
+       "en": "Watch room"
+      },
+      "light": {
+       "de": "Leuchtfeuer an, Läden zu",
+       "en": "Beacon on, shutters closed"
+      },
+      "checks": {
+       "splat_pattern": true,
+       "splat_colorcard": true,
+       "splat_light": true,
+       "splat_distometer": true,
+       "splat_osmo": true,
+       "splat_nikon": true
+      }
+     },
+     {
+      "id": "scan2",
+      "time": "23:50",
+      "room": {
+       "de": "Wachraum",
+       "en": "Watch room"
+      },
+      "light": {
+       "de": "Leuchtfeuer aus, Schreibtischlampe an",
+       "en": "Beacon off, desk lamp on"
+      },
+      "checks": {
+       "splat_pattern": true,
+       "splat_colorcard": true,
+       "splat_light": true,
+       "splat_distometer": true,
+       "splat_osmo": true,
+       "splat_nikon": false
+      }
+     }
+    ],
+    "takes": [
+     {
+      "setup": "1",
+      "time": "21:40",
+      "splat": "scan1",
+      "values": {
+       "iso": 800,
+       "kelvin": 3200,
+       "fps": 24,
+       "shutter": "180°",
+       "tripod": true,
+       "osmo": true,
+       "ring": "band",
+       "pattern": false,
+       "lens": "p24",
+       "aperture": 4,
+       "height": 150,
+       "focus_start": {
+        "reach": 1.9,
+        "unit": "m"
+       },
+       "focus_end": {
+        "reach": 1.9,
+        "unit": "m"
+       },
+       "hdri": true
+      }
+     },
+     {
+      "setup": "1",
+      "time": "21:52",
+      "splat": "scan1",
+      "values": {
+       "aperture": 5.6
+      }
+     },
+     {
+      "setup": "2",
+      "time": "22:35",
+      "splat": "scan1",
+      "values": {
+       "lens": "p50",
+       "aperture": 2.8,
+       "height": 140,
+       "focus_start": {
+        "reach": 2.1,
+        "unit": "m"
+       },
+       "focus_end": {
+        "reach": 2.1,
+        "unit": "m"
+       },
+       "filter": [
+        {
+         "filter": "Pol"
+        }
+       ],
+       "hdri": false
+      }
+     },
+     {
+      "setup": "2",
+      "time": "22:47",
+      "splat": "scan1",
+      "values": {
+       "aperture": 4
+      }
+     },
+     {
+      "setup": "3",
+      "time": "23:30",
+      "splat": "scan1",
+      "values": {
+       "lens": "p35",
+       "aperture": 4,
+       "tripod": false,
+       "height": null,
+       "focus_start": {
+        "reach": 3.0,
+        "unit": "m"
+       },
+       "focus_end": {
+        "reach": 2.1,
+        "unit": "m"
+       },
+       "filter": [],
+       "hdri": false
+      }
+     }
+    ]
+   },
+   {
+    "id": "tag2",
+    "name": "DT02",
+    "date": "@date+0",
+    "splats": [
+     {
+      "id": "scan3",
+      "time": "20:20",
+      "room": {
+       "de": "Wachraum",
+       "en": "Watch room"
+      },
+      "light": {
+       "de": "Leuchtfeuer an",
+       "en": "Beacon on"
+      },
+      "checks": {
+       "splat_pattern": true,
+       "splat_colorcard": true,
+       "splat_light": true
+      }
+     }
+    ],
+    "takes": [
+     {
+      "setup": "4",
+      "time": "20:50",
+      "splat": "scan3",
+      "values": {
+       "iso": 1600,
+       "kelvin": 3200,
+       "fps": 24,
+       "shutter": "180°",
+       "tripod": true,
+       "osmo": true,
+       "ring": "band",
+       "pattern": false,
+       "lens": "p85",
+       "aperture": 2,
+       "height": 140,
+       "focus_start": {
+        "reach": 2.1,
+        "unit": "m"
+       },
+       "focus_end": {
+        "reach": 2.1,
+        "unit": "m"
+       },
+       "filter": [
+        {
+         "filter": "Pol"
+        }
+       ],
+       "hdri": false
+      }
+     },
+     {
+      "setup": "4",
+      "time": "21:02",
+      "splat": "scan3",
+      "values": {
+       "aperture": 2.8
+      }
+     },
+     {
+      "setup": "5",
+      "time": "21:40",
+      "splat": "scan3",
+      "values": {
+       "lens": "p24",
+       "aperture": null,
+       "height": null,
+       "focus_start": null,
+       "focus_end": null,
+       "hdri": false
       }
      }
     ]
