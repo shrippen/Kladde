@@ -19,8 +19,11 @@ ColumnLayout {
     Component.onCompleted: dashboard.reload()
     onVisibleChanged: if (!visible) back()
 
-    // Ends arranging and saves; false: that was not on.
+    // Closes a dose's form, or ends arranging and saves; false: neither was on.
     function back() {
+        if (due.choice.close()) {
+            return true
+        }
         const was = grid.picking
         grid.picking = false
         if (was) {
@@ -43,6 +46,7 @@ ColumnLayout {
             busy: dashboard.loading
             onRefreshRequested: {
                 dashboard.reload()
+                medications.reload()
                 modules.reload()
                 arrangement.reload()
             }
@@ -104,6 +108,14 @@ ColumnLayout {
                     text: qsTr("Delete the earlier entries")
                     onTriggered: entry.discardLost()
                 }
+            }
+
+            DueList {
+                id: due
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                enabled: !view.arranging
             }
 
             // The first load: say it is coming (the summary can take seconds on a large account).

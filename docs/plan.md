@@ -262,7 +262,7 @@ nach. Je Punkt ein PR.
 2. [ ] **Eintragen** (LF-51), über die Warteschlange (`core/outbox`):
        - [x] genommen, ausgelassen, bei Bedarf, auch zu einer früheren Uhrzeit.
        - [ ] Verschieben; Zeitpunkt und Menge einer Einnahme ändern, die HealthLog schon hat.
-3. [ ] **„Steht an“** auf der Startseite (LF-40), zuerst mit Dosen.
+3. [x] **„Steht an“** auf der Startseite (LF-40), zuerst mit Dosen (`DueList.qml`).
 4. [ ] **Demo-Welt:** Medikamente für Mara (Repo `shrippen.github.io`), dann `sync-demo.py`. Bis
        dahin ist das Modul in der Demo aus.
 5. [ ] **Probe auf dem Telefon:** exakte Wecker im Ruhezustand und nach Neustart.

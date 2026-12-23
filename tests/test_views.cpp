@@ -5,6 +5,7 @@
 #include "entry.h"
 #include "errors.h"
 #include "history.h"
+#include "homepage.h"
 #include "medications.h"
 #include "modules.h"
 #include "secretstore.h"
@@ -35,49 +36,6 @@ using kladde::Session;
 class TestViews : public QObject
 {
     Q_OBJECT
-
-    // Home signed in, the summary held back until the test answers.
-    struct HomePage {
-        MemorySecretStore secrets;
-        Session session{&secrets};
-        Session::Callback summaryAnswer;
-        QJsonArray widgets; // what is arranged on the server
-        QByteArray sent; // the arrangement saved
-        kladde::Cache cache{&session, &secrets, {}};
-        Modules modules{&session, &cache};
-        AccountUnits units{&session, &cache};
-        kladde::Outbox outbox{&session, &secrets, {}};
-        Dashboard dashboard{&session, &cache, &modules, &units, &outbox};
-        Arrangement arrangement{&session, &cache};
-        Entry entry{&outbox, &modules, &units, &cache};
-        QQmlEngine engine;
-        std::unique_ptr<QQuickItem> view;
-
-        explicit HomePage(const QJsonArray &arranged = {})
-            : widgets(arranged)
-        {
-            session.setTransport([this](const QByteArray &verb, const QString &path, const QByteArray &body, Session::Callback done) {
-                if (path == QLatin1String("/api/dashboard/summary")) {
-                    summaryAnswer = done;
-                } else if (path == QLatin1String("/api/dashboard/widgets") && verb == "GET") {
-                    done(answered({{QStringLiteral("widgets"), widgets}, {QStringLiteral("tilesCustomized"), true}}));
-                } else if (path == QLatin1String("/api/dashboard/widgets")) {
-                    sent = body;
-                } else if (path == QLatin1String("/api/auth/login")) {
-                    done(answered({{QStringLiteral("token"), QStringLiteral("access")},
-                                   {QStringLiteral("tokenExpiresAt"),
-                                    QDateTime::currentDateTimeUtc().addDays(1).toString(Qt::ISODateWithMs)},
-                                   {QStringLiteral("refreshToken"), QStringLiteral("refresh")}}));
-                }
-            });
-            session.login(QStringLiteral("weber"), QStringLiteral("pw"));
-            engine.addImportPath(QStringLiteral(KLADDE_QML));
-            engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), &dashboard);
-            engine.rootContext()->setContextProperty(QStringLiteral("arrangement"), &arrangement);
-            engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
-            view.reset(made(engine, "HomeView.qml"));
-        }
-    };
 
     // A card of GET /api/dashboard/summary. Blood pressure stands for one without a previous month.
     static QJsonObject metric(const char *kind, double value, const QDateTime &at)

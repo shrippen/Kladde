@@ -79,29 +79,95 @@
 <context>
     <name>DoseForm</name>
     <message>
-        <location filename="../qml/DoseForm.qml" line="33"/>
+        <location filename="../qml/DoseForm.qml" line="40"/>
         <source>Taken at</source>
         <translation>Genommen um</translation>
     </message>
     <message>
-        <location filename="../qml/DoseForm.qml" line="37"/>
+        <location filename="../qml/DoseForm.qml" line="44"/>
         <source>Taken</source>
         <translation>Genommen</translation>
     </message>
     <message>
-        <location filename="../qml/DoseForm.qml" line="47"/>
+        <location filename="../qml/DoseForm.qml" line="54"/>
         <source>Skip</source>
         <translation>Auslassen</translation>
     </message>
     <message>
-        <location filename="../qml/DoseForm.qml" line="58"/>
+        <location filename="../qml/DoseForm.qml" line="65"/>
         <source>Taken: %1</source>
         <translation>Genommen: %1</translation>
     </message>
     <message>
-        <location filename="../qml/DoseForm.qml" line="58"/>
+        <location filename="../qml/DoseForm.qml" line="65"/>
         <source>This time does not belong to the dose.</source>
         <translation>Diese Uhrzeit passt nicht zur Dosis.</translation>
+    </message>
+</context>
+<context>
+    <name>DoseRow</name>
+    <message>
+        <location filename="../qml/DoseRow.qml" line="29"/>
+        <source>due</source>
+        <translation>fällig</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseRow.qml" line="30"/>
+        <source>late</source>
+        <translation>überfällig</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseRow.qml" line="31"/>
+        <source>taken</source>
+        <translation>genommen</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseRow.qml" line="32"/>
+        <source>skipped</source>
+        <translation>ausgelassen</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseRow.qml" line="33"/>
+        <source>missed</source>
+        <translation>verpasst</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseRow.qml" line="35"/>
+        <source>later</source>
+        <translation>später</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseRow.qml" line="38"/>
+        <source>taken late, %1</source>
+        <translation>verspätet genommen, %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseRow.qml" line="38"/>
+        <source>taken %1</source>
+        <translation>genommen %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseRow.qml" line="39"/>
+        <source>waits</source>
+        <translation>wartet</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseRow.qml" line="59"/>
+        <source>Taken now</source>
+        <translation>Jetzt genommen</translation>
+    </message>
+</context>
+<context>
+    <name>DueList</name>
+    <message>
+        <location filename="../qml/DueList.qml" line="18"/>
+        <source>Due</source>
+        <translation>Steht an</translation>
+    </message>
+    <message>
+        <location filename="../qml/DueList.qml" line="24"/>
+        <source>Kladde does not have all of today&apos;s doses.</source>
+        <translation>Kladde kennt nicht alle Dosen von heute.</translation>
     </message>
 </context>
 <context>
@@ -549,112 +615,112 @@
 <context>
     <name>HomeView</name>
     <message>
-        <location filename="../qml/HomeView.qml" line="73"/>
+        <location filename="../qml/HomeView.qml" line="77"/>
         <source>Try again</source>
         <translation>Erneut versuchen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="85"/>
+        <location filename="../qml/HomeView.qml" line="89"/>
         <source>An entry was not accepted.</source>
         <translation>Ein Eintrag wurde nicht angenommen.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="86"/>
+        <location filename="../qml/HomeView.qml" line="90"/>
         <source>%1 entries were not accepted.</source>
         <translation>%1 Einträge wurden nicht angenommen.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="87"/>
+        <location filename="../qml/HomeView.qml" line="91"/>
         <source>An entry needs your decision.</source>
         <translation>Ein Eintrag wartet auf deine Entscheidung.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="88"/>
+        <location filename="../qml/HomeView.qml" line="92"/>
         <source>%1 entries need your decision.</source>
         <translation>%1 Einträge warten auf deine Entscheidung.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="89"/>
+        <location filename="../qml/HomeView.qml" line="93"/>
         <source>An entry waits for the server.</source>
         <translation>Ein Eintrag wartet auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="90"/>
+        <location filename="../qml/HomeView.qml" line="94"/>
         <source>%1 entries wait for the server.</source>
         <translation>%1 Einträge warten auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="92"/>
+        <location filename="../qml/HomeView.qml" line="96"/>
         <source>Show</source>
         <translation>Anzeigen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="104"/>
+        <location filename="../qml/HomeView.qml" line="108"/>
         <source>Delete the earlier entries</source>
         <translation>Frühere Einträge löschen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="120"/>
+        <location filename="../qml/HomeView.qml" line="132"/>
         <source>No measurements yet</source>
         <translation>Noch keine Messwerte</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="121"/>
+        <location filename="../qml/HomeView.qml" line="133"/>
         <source>Values arrive here from the watch and from the Log tab.</source>
         <translation>Werte kommen von der Uhr und aus „Erfassen“ hierher.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="130"/>
+        <location filename="../qml/HomeView.qml" line="142"/>
         <source>No tile is shown</source>
         <translation>Keine Kachel eingeblendet</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="131"/>
+        <location filename="../qml/HomeView.qml" line="143"/>
         <source>Arrange brings hidden tiles back.</source>
         <translation>„Anordnen“ holt ausgeblendete Kacheln zurück.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="179"/>
+        <location filename="../qml/HomeView.qml" line="191"/>
         <source>%1 days</source>
         <translation>%1 Tage</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="200"/>
+        <location filename="../qml/HomeView.qml" line="212"/>
         <source>Arrange</source>
         <translation>Anordnen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="210"/>
+        <location filename="../qml/HomeView.qml" line="222"/>
         <source>Small</source>
         <translation>Klein</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="210"/>
+        <location filename="../qml/HomeView.qml" line="222"/>
         <source>Wide</source>
         <translation>Breit</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="210"/>
+        <location filename="../qml/HomeView.qml" line="222"/>
         <source>Big</source>
         <translation>Groß</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="211"/>
+        <location filename="../qml/HomeView.qml" line="223"/>
         <source>Tap a tile, then its new place. Or hold and drag it.</source>
         <translation>Tippe auf eine Kachel, dann auf ihren neuen Platz. Oder halte und ziehe sie.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="212"/>
+        <location filename="../qml/HomeView.qml" line="224"/>
         <source>Hide</source>
         <translation>Ausblenden</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="213"/>
+        <location filename="../qml/HomeView.qml" line="225"/>
         <source>Hidden</source>
         <translation>Ausgeblendet</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="222"/>
+        <location filename="../qml/HomeView.qml" line="234"/>
         <source>Done</source>
         <translation>Fertig</translation>
     </message>
@@ -786,132 +852,82 @@
 <context>
     <name>MedicineView</name>
     <message>
-        <location filename="../qml/MedicineView.qml" line="41"/>
-        <source>due</source>
-        <translation>fällig</translation>
-    </message>
-    <message>
-        <location filename="../qml/MedicineView.qml" line="42"/>
-        <source>late</source>
-        <translation>überfällig</translation>
-    </message>
-    <message>
-        <location filename="../qml/MedicineView.qml" line="43"/>
-        <source>taken</source>
-        <translation>genommen</translation>
-    </message>
-    <message>
-        <location filename="../qml/MedicineView.qml" line="44"/>
-        <source>skipped</source>
-        <translation>ausgelassen</translation>
-    </message>
-    <message>
-        <location filename="../qml/MedicineView.qml" line="45"/>
-        <source>missed</source>
-        <translation>verpasst</translation>
-    </message>
-    <message>
-        <location filename="../qml/MedicineView.qml" line="47"/>
-        <source>later</source>
-        <translation>später</translation>
-    </message>
-    <message>
-        <location filename="../qml/MedicineView.qml" line="53"/>
-        <source>taken late, %1</source>
-        <translation>verspätet genommen, %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/MedicineView.qml" line="53"/>
-        <source>taken %1</source>
-        <translation>genommen %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/MedicineView.qml" line="54"/>
-        <source>waits</source>
-        <translation>wartet</translation>
-    </message>
-    <message>
-        <location filename="../qml/MedicineView.qml" line="57"/>
+        <location filename="../qml/MedicineView.qml" line="23"/>
         <source>7 days: %1%</source>
         <translation>7 Tage: %1&#xa0;%</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="57"/>
+        <location filename="../qml/MedicineView.qml" line="23"/>
         <source>30 days: %1%</source>
         <translation>30 Tage: %1&#xa0;%</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="60"/>
+        <location filename="../qml/MedicineView.qml" line="26"/>
         <source>Supply for %1 days</source>
         <translation>Vorrat für %1 Tage</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="60"/>
+        <location filename="../qml/MedicineView.qml" line="26"/>
         <source>Doses left: %1</source>
         <translation>Noch %1 Dosen</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="61"/>
+        <location filename="../qml/MedicineView.qml" line="27"/>
         <source>%1, running low</source>
         <translation>%1, geht zur Neige</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="64"/>
+        <location filename="../qml/MedicineView.qml" line="30"/>
         <source>not active</source>
         <translation>nicht aktiv</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="64"/>
+        <location filename="../qml/MedicineView.qml" line="30"/>
         <source>as needed</source>
         <translation>bei Bedarf</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="64"/>
+        <location filename="../qml/MedicineView.qml" line="30"/>
         <source>next: %1</source>
         <translation>nächste: %1</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="96"/>
+        <location filename="../qml/MedicineView.qml" line="62"/>
         <source>No medication yet</source>
         <translation>Noch keine Medikamente</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="97"/>
+        <location filename="../qml/MedicineView.qml" line="63"/>
         <source>Add one in HealthLog; it appears here.</source>
         <translation>In HealthLog angelegt, erscheinen sie hier.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="102"/>
+        <location filename="../qml/MedicineView.qml" line="68"/>
         <source>Today</source>
         <translation>Heute</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="109"/>
+        <location filename="../qml/MedicineView.qml" line="75"/>
         <source>No dose planned today.</source>
         <translation>Heute ist keine Dosis geplant.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="138"/>
-        <source>Taken now</source>
-        <translation>Jetzt genommen</translation>
-    </message>
-    <message>
-        <location filename="../qml/MedicineView.qml" line="109"/>
+        <location filename="../qml/MedicineView.qml" line="75"/>
         <source>Kladde does not have all of today&apos;s doses.</source>
         <translation>Kladde kennt nicht alle Dosen von heute.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="161"/>
+        <location filename="../qml/MedicineView.qml" line="89"/>
         <source>Medication</source>
         <translation>Medikamente</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="175"/>
+        <location filename="../qml/MedicineView.qml" line="103"/>
         <source>last: %1</source>
         <translation>letzte: %1</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="200"/>
+        <location filename="../qml/MedicineView.qml" line="128"/>
         <source>Kladde shows the plan in HealthLog. It is no medical device and gives no advice on doses.</source>
         <translation>Kladde zeigt den Plan aus HealthLog. Es ist kein Medizinprodukt und rät nicht zu Dosen.</translation>
     </message>

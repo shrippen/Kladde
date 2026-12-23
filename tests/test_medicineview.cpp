@@ -1,14 +1,5 @@
-#include "medications.h"
-#include "modules.h"
-#include "secretstore.h"
-#include "viewfixture.h"
+#include "homepage.h"
 
-#include <QJsonArray>
-#include <QJsonObject>
-#include <QMap>
-#include <QQmlContext>
-#include <QQmlEngine>
-#include <QQuickItem>
 #include <QTest>
 
 using kladde::ApiReply;
@@ -148,6 +139,41 @@ private Q_SLOTS:
         QVERIFY2(when().startsWith(QStringLiteral("today")), qPrintable(when()));
         QMetaObject::invokeMethod(firstBelow(form, "KanteButton"), "clicked");
         QCOMPARE(outbox.items().size(), 1);
+    }
+
+    // LF-40: home lists what is due or was missed, and says when it cannot know.
+    void homeNamesTheDosesDue()
+    {
+        HomePage home;
+        const QDateTime noon(QDate(2001, 3, 5), QTime(12, 0));
+        home.medications.setClock([noon] { return noon; });
+        QVERIFY(home.view);
+        QTRY_COMPARE(home.doses.size(), 3);
+        QQuickItem *due = firstBelow(home.view.get(), "DueList");
+        QVERIFY(!due->property("visible").toBool());
+
+        ApiReply list = answered({});
+        list.root = {{QStringLiteral("data"), QJsonArray{QJsonObject{{QStringLiteral("id"), QStringLiteral("a")}, {QStringLiteral("name"), QStringLiteral("Ramipril")}}}}};
+        home.doses.value(QStringLiteral("/api/medications"))(list);
+        const auto dose = [](const QDateTime &at, const char *state) {
+            return QJsonObject{{QStringLiteral("slotInstant"), kladde::utc(at)}, {QStringLiteral("state"), QLatin1String(state)}};
+        };
+        home.doses.value(QStringLiteral("/api/medications/resolved-slots"))(answered({{QStringLiteral("medications"), QJsonArray{QJsonObject{
+            {QStringLiteral("medicationId"), QStringLiteral("a")},
+            {QStringLiteral("slots"), QJsonArray{dose(noon.addSecs(-5 * 3600), "taken"), dose(noon.addSecs(-4 * 3600), "missed"), dose(noon, "due"),
+                                                  dose(noon.addSecs(3600), "upcoming")}}}}}}));
+        QVERIFY(!due->property("unsure").toBool());
+        home.doses.value(QStringLiteral("/api/medications/compliance"))(ApiReply());
+        QVERIFY(due->property("unsure").toBool());
+        QCOMPARE(home.medications.due().size(), 2);
+        QVERIFY(rowAt(due, "08"));
+
+        QMetaObject::invokeMethod(rowAt(due, "12"), "clicked");
+        QVERIFY(firstBelow(due, "DoseForm"));
+        QVariant handled;
+        QMetaObject::invokeMethod(home.view.get(), "back", Q_RETURN_ARG(QVariant, handled));
+        QVERIFY(handled.toBool());
+        QVERIFY(!firstBelow(due, "DoseForm"));
     }
 };
 
