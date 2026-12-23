@@ -111,7 +111,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | LF-52 | Muss | Lokale Erinnerung zur Dosiszeit, ohne Netz, im Ruhezustand und nach einem Neustart. Aktionen „Genommen“, „Später“, „Auslassen“ in der Benachrichtigung, ohne die App zu öffnen, über die Pebble-App auch am Handgelenk. | ○ | 2 |
 | LF-53 | Muss | Je Dosis genau eine Erinnerung. Eine anderswo eingetragene Dosis räumt sie spätestens beim nächsten Hintergrundlauf ab. | ○ | 2 |
 | LF-54 | Muss | Medikament anlegen, ändern, pausieren, beenden; Zeitpläne täglich, wöchentlich, im Abstand, zyklisch, bei Bedarf. Heute: anlegen mit einem Zeitplan und einer Dosis; Name und Dosis ändern (die eigene Dosis einer Uhrzeit bleibt), pausieren, letzter Tag; den Zeitplan ändern, wenn es einer ist, den das Formular ganz abbilden kann, sonst in HealthLog. | ✓ | 2 |
-| LF-55 | Soll | Vorrat führen, Warnung vor dem Leerlaufen. | ○ | 2 |
+| LF-55 | Soll | Vorrat führen, Warnung vor dem Leerlaufen. | ✓ | 2 |
 | LF-56 | Soll | Verlauf der Einnahmen als Kalender; Nebenwirkungen erfassen. | ○ | 2 |
 | LF-57 | Kann | GLP-1: Dosisstufen, Injektionsstelle, Wirkstoffverlauf. | ○ | – |
 

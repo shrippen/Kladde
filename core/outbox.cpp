@@ -38,6 +38,7 @@ const QHash<OutboxCall::Verb, QString> &verbNames()
 {
     static const QHash<OutboxCall::Verb, QString> names{{OutboxCall::Verb::Post, QStringLiteral("POST")},
                                                         {OutboxCall::Verb::Put, QStringLiteral("PUT")},
+                                                        {OutboxCall::Verb::Patch, QStringLiteral("PATCH")},
                                                         {OutboxCall::Verb::Delete, QStringLiteral("DELETE")}};
     return names;
 }
@@ -619,6 +620,9 @@ void Outbox::transmit(const OutboxCall &call, const QByteArray &id, const Sessio
         return;
     case OutboxCall::Verb::Put:
         m_session->put(call.path, call.body.toObject(), done);
+        return;
+    case OutboxCall::Verb::Patch:
+        m_session->patch(call.path, call.body.toObject(), done);
         return;
     case OutboxCall::Verb::Delete:
         m_session->remove(call.path, done);

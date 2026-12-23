@@ -164,6 +164,12 @@ Q_ENUM_NS(DoseState)
 enum class Rhythm { Daily, Weekly, Spaced, Cyclic, AsNeeded };
 Q_ENUM_NS(Rhythm)
 
+// What a medication comes in, and how a pack of it stands.
+enum class PackKind { Blister, Bottle, Pen, Ampoule, Inhaler, OtherPack };
+Q_ENUM_NS(PackKind)
+enum class PackState { Opened, Unopened, Expired, UsedUp };
+Q_ENUM_NS(PackState)
+
 QList<EntryKind> entryKinds();
 
 // The metric an entry is a value of ("weight"), and the unit its value is kept in ("kg").

@@ -12,6 +12,7 @@ add_library(kladde-core STATIC
     medication.h medication.cpp
     newmedication.h newmedication.cpp
     plan.h plan.cpp
+    pack.h pack.cpp
     units.h units.cpp
     readings.h readings.cpp
     homelayout.h homelayout.cpp

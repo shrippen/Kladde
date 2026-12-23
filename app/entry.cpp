@@ -67,6 +67,28 @@ QString problem(const OutboxItem &item)
     return item.problemStatus == HttpNotFound ? Entry::tr("The medication is no longer in HealthLog.") : Errors::describe(item.problemStatus, item.problem);
 }
 
+QString problem(const EnteredPack &pack, const OutboxItem &item)
+{
+    if (pack.change.what != kladde::PackChange::What::New && item.problemStatus == HttpNotFound) {
+        return Entry::tr("The pack is no longer in HealthLog.");
+    }
+    return problem(item);
+}
+
+QString wordsOf(const kladde::PackChange &change)
+{
+    const QString units = kladde::unitsText(change.units);
+    switch (change.what) {
+    case kladde::PackChange::What::New:
+        return Entry::tr("new pack of %1").arg(units);
+    case kladde::PackChange::What::Count:
+        return Entry::tr("%1 left in the pack").arg(units);
+    case kladde::PackChange::What::Deletion:
+        break;
+    }
+    return Entry::tr("delete a pack");
+}
+
 // "new name: Ramipril, paused"
 QString wordsOf(const kladde::MedicationChange &change)
 {
@@ -87,6 +109,22 @@ QString wordsOf(const kladde::MedicationChange &change)
         out << Entry::tr("new plan");
     }
     return out.join(QStringLiteral(", "));
+}
+
+// What a row says of a change to a medication or its supply; empty: the item is something else.
+QVariantMap changeOf(const OutboxItem &item)
+{
+    const auto row = [](const QString &medication, const QString &change, const QDateTime &at, const QString &note) {
+        return QVariantMap{{QStringLiteral("medication"), medication}, {QStringLiteral("change"), change}, {QStringLiteral("at"), at}, {QStringLiteral("note"), note}};
+    };
+    if (const auto pack = EnteredPack::fromJson(item.about)) {
+        return row(pack->name, wordsOf(pack->change), pack->at, problem(*pack, item));
+    }
+    if (const auto medication = EnteredMedication::fromJson(item.about)) {
+        const QString change = medication->isNew() ? Entry::tr("new, %1").arg(medication->change.dose.value_or(QString())) : wordsOf(medication->change);
+        return row(medication->name, change, medication->at, problem(item));
+    }
+    return {};
 }
 
 } // namespace
@@ -137,11 +175,8 @@ QVariantList Entry::open() const
             row.insert(QStringLiteral("skipped"), dose->intake.what == kladde::Intake::What::Skipped);
             row.insert(QStringLiteral("at"), dose->intake.at);
             row.insert(QStringLiteral("note"), problem(*dose, item));
-        } else if (const auto medication = EnteredMedication::fromJson(item.about)) {
-            row.insert(QStringLiteral("medication"), medication->name);
-            row.insert(QStringLiteral("change"), medication->isNew() ? tr("new, %1").arg(medication->change.dose.value_or(QString())) : wordsOf(medication->change));
-            row.insert(QStringLiteral("at"), medication->at);
-            row.insert(QStringLiteral("note"), problem(item));
+        } else if (const QVariantMap change = changeOf(item); !change.isEmpty()) {
+            row.insert(change);
         } else if (const auto entered = Entered::fromJson(item.about)) {
             row.insert(QStringLiteral("kind"), int(entered->kind));
             row.insert(QStringLiteral("what"), int(entered->what));

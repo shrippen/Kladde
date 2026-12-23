@@ -1,4 +1,5 @@
 #include "homepage.h"
+#include "packs.h"
 #include "takes.h"
 
 #include <QTest>
@@ -198,6 +199,61 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(home.view.get(), "back", Q_RETURN_ARG(QVariant, handled));
         QVERIFY(handled.toBool());
         QVERIFY(!firstBelow(due, "DoseForm"));
+    }
+
+    // LF-55: from the page of a medication to its supply; the Back key closes the form, then the supply.
+    void theSupplyIsKept()
+    {
+        Page page(Noon);
+        QTRY_COMPARE(page.asked.size(), 3);
+        page.answerTwo();
+        Takes takes(&page.session, &page.cache, &page.outbox);
+        Packs packs(&page.session, &page.cache, &page.outbox);
+        page.engine.rootContext()->setContextProperty(QStringLiteral("takes"), &takes);
+        page.engine.rootContext()->setContextProperty(QStringLiteral("packs"), &packs);
+        const std::unique_ptr<QQuickItem> list(made(page.engine, "TakesPage.qml"));
+        QVERIFY(list);
+        takes.open(QStringLiteral("a"), QStringLiteral("Ramipril 5 mg"));
+        const auto named = [&list](const char *name) -> QQuickItem * {
+            const QList<QQuickItem *> below = itemsBelow(list.get());
+            const auto item = std::find_if(below.begin(), below.end(), [name](const QQuickItem *i) { return i->objectName() == QLatin1String(name) && i->isVisible(); });
+            return item == below.end() ? nullptr : *item;
+        };
+        const auto tap = [&named](const char *name) { return named(name) && QMetaObject::invokeMethod(named(name), "clicked"); };
+        const auto back = [&list] {
+            QVariant handled;
+            QMetaObject::invokeMethod(list.get(), "back", Q_RETURN_ARG(QVariant, handled));
+            return handled.toBool();
+        };
+        QVERIFY(tap("supply"));
+        const QJsonObject open{{QStringLiteral("id"), QStringLiteral("p1")}, {QStringLiteral("state"), QStringLiteral("IN_USE")}, {QStringLiteral("containerType"), QStringLiteral("BLISTER")},
+                               {QStringLiteral("unitsTotal"), 30}, {QStringLiteral("unitsRemaining"), 4}};
+        QTRY_VERIFY(page.asked.contains(kladde::packsPath(QStringLiteral("a"))));
+        page.asked.value(kladde::packsPath(QStringLiteral("a")))(answered({{QStringLiteral("items"), QJsonArray{open}}}));
+        QVERIFY(named("left"));
+        QQuickItem *row = firstBelow(firstBelow(list.get(), "SupplyView"), "KanteListRow");
+        QVERIFY(row);
+        QCOMPARE(row->property("text").toString(), QStringLiteral("Blister pack · 4 of 30 left"));
+
+        // A new one; the empty form is not saved.
+        QVERIFY(tap("addPack"));
+        const auto form = [&list] { return firstBelow(list.get(), "PackForm"); };
+        QVERIFY(form());
+        QVERIFY(tap("savePack"));
+        QVERIFY(form());
+        named("count")->setProperty("text", QStringLiteral("30"));
+        firstBelow(named("until"), "KanteTextField")->setProperty("text", QStringLiteral("01.06.2002"));
+        QVERIFY(tap("savePack"));
+        QVERIFY(!form());
+        QCOMPARE(page.outbox.items().constLast().calls.constFirst().body.toObject().value(QStringLiteral("printedExpiry")).toString(), kladde::utc(QDate(2002, 6, 1).startOfDay()));
+
+        QMetaObject::invokeMethod(firstBelow(firstBelow(list.get(), "SupplyView"), "KanteListRow"), "clicked");
+        QCOMPARE(named("count")->property("text").toString(), QStringLiteral("4"));
+        QVERIFY(back());
+        QVERIFY(!form() && firstBelow(list.get(), "SupplyView"));
+        QVERIFY(back());
+        QVERIFY(!firstBelow(list.get(), "SupplyView"));
+        QVERIFY(!back());
     }
 
     // LF-54: the page of a medication opens its form, which saves only what was changed.

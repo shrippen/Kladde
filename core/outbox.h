@@ -19,7 +19,7 @@ namespace kladde {
 
 // One request of an entry.
 struct OutboxCall {
-    enum class Verb { Post, Put, Delete };
+    enum class Verb { Post, Put, Patch, Delete };
     // How long HealthLog knows it again when it is sent twice.
     enum class Known {
         Always, // by the entry itself

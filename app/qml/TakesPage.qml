@@ -5,7 +5,8 @@ import org.kde.kirigami as Kirigami
 import Kante
 
 // What HealthLog has recorded of one medication (Lastenheft LF-51): tapping a dose opens its
-// form to correct the time or to remove it. On top the way to change the medication (LF-54).
+// form to correct the time or to remove it. On top the ways to change the medication (LF-54) and
+// to its supply (LF-55).
 Kirigami.Page {
     id: page
     title: about ? [about.name, about.amount].filter(part => part.length > 0).join(" ") : takes.name
@@ -17,6 +18,8 @@ Kirigami.Page {
     readonly property var about: medications.list.find(m => m.id === takes.medication) ?? null
     // Its form is open.
     property bool changing: false
+    // Its supply is shown.
+    property bool supplying: false
     // Saving or removing found it changed meanwhile.
     property bool gone: false
     // The time in the form can be saved; asked anew with every edit.
@@ -31,14 +34,19 @@ Kirigami.Page {
         function onOpened() {
             page.edited = null
             page.changing = false
+            page.supplying = false
         }
     }
 
     // Android's Back key: the form first; false: the list is what is shown.
     function back() {
-        const was = edited !== null || changing
+        if (supplying && supply.item.back()) {
+            return true
+        }
+        const was = edited !== null || changing || supplying
         edited = null
         changing = false
+        supplying = false
         return was
     }
     function edit(row) {
@@ -66,7 +74,7 @@ Kirigami.Page {
     ListView {
         id: list
         anchors.fill: parent
-        visible: page.edited === null && !page.changing
+        visible: page.edited === null && !page.changing && !page.supplying
         clip: true
         model: takes.rows
         // A new answer must not throw the reader back to the top.
@@ -78,13 +86,25 @@ Kirigami.Page {
             width: list.width
             spacing: Kirigami.Units.smallSpacing
 
-            KanteButton {
-                objectName: "change"
+            Flow {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.topMargin: Kirigami.Units.smallSpacing
+                Layout.maximumWidth: list.width
                 visible: page.about !== null
-                text: qsTr("Change the medication")
-                onClicked: page.changing = true
+                spacing: Kirigami.Units.smallSpacing
+                KanteButton {
+                    objectName: "change"
+                    text: qsTr("Change the medication")
+                    onClicked: page.changing = true
+                }
+                KanteButton {
+                    objectName: "supply"
+                    text: qsTr("Supply")
+                    onClicked: {
+                        packs.open(takes.medication, page.title)
+                        page.supplying = true
+                    }
+                }
             }
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
@@ -143,6 +163,17 @@ Kirigami.Page {
         visible: active
         sourceComponent: MedicationForm {
             medication: takes.medication
+            onDone: page.back()
+        }
+    }
+
+    Loader {
+        id: supply
+        anchors.fill: parent
+        active: page.supplying
+        visible: active
+        sourceComponent: SupplyView {
+            perDose: page.about ? page.about.perDose : ""
             onDone: page.back()
         }
     }
