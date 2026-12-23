@@ -9,6 +9,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Instant
 
 /**
  * One background or manual sync (LF-13). Retries come from the queue's own backoff. The
@@ -17,7 +18,25 @@ import kotlinx.coroutines.sync.withLock
  */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result = oneAtATime.withLock { sync() }
+    override suspend fun doWork(): Result = oneAtATime.withLock {
+        // Also after a run that broke off: it is no success either.
+        try {
+            sync()
+        } finally {
+            tellStall()
+        }
+    }
+
+    /** A server set but no session left: the server ended it, a sign-out would have stopped this job. */
+    private fun tellStall() {
+        val credentials = Credentials(applicationContext)
+        if (isStopped || credentials.server.isNullOrEmpty()) {
+            return
+        }
+        val session = if (credentials.complete()) SessionState.OPEN else SessionState.ENDED
+        val lastSuccess = SqliteQueueStore(applicationContext).use { it.status().lastSuccess }
+        StallNotice(applicationContext).check(session, lastSuccess, Instant.now())
+    }
 
     private suspend fun sync(): Result {
         val credentials = Credentials(applicationContext)

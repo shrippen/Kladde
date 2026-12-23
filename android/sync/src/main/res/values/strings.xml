@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stall_channel">Sync stands still</string>
+    <string name="stall_channel_about">When nothing has reached HealthLog for days, or you have to sign in again.</string>
+    <string name="stall_signed_out">Sign in again</string>
+    <string name="stall_signed_out_text">HealthLog ended the session. Kladde syncs again once you sign in.</string>
+    <string name="stall_no_success">Sync stands still</string>
+    <string name="stall_no_success_text">No sync has succeeded for more than three days. Open Kladde to see why.</string>
+</resources>

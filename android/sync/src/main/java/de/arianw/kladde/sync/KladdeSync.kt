@@ -69,6 +69,7 @@ object KladdeSync {
             work.cancelUniqueWork(PERIODIC)
             work.cancelUniqueWork(ONCE)
             context.deleteDatabase(SqliteQueueStore.NAME)
+            StallNotice(context).reset()
         }
         val credentials = Credentials(context)
         credentials.server = server.trim().trimEnd('/')
@@ -247,6 +248,7 @@ object KladdeSync {
         // Not the vault: the session ends it (endSession) after reading the token to revoke;
         // the app calls this on its UI thread, where the vault's lock may wait a minute.
         context.deleteDatabase(SqliteQueueStore.NAME)
+        StallNotice(context).reset()
     }
 
     /**
