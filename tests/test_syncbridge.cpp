@@ -65,11 +65,13 @@ private Q_SLOTS:
         row("sync.offline", "No connection to the server. Kladde tries again");
         row("sync.http|401|auth.expired", "Please sign in again");
         row("sync.http|401|", "Please sign in again");
-        row("sync.http|403|", "does not let this account upload (HTTP 403)");
+        row("sync.certificate", "certificate");
+        row("sync.http|403|", "Something other than HealthLog may have answered (HTTP 403)");
         row("sync.http|403|auth.forbidden", "(auth.forbidden)");
-        row("sync.http|404|", "does not answer like a HealthLog (HTTP 404)");
-        row("sync.http|308|", "does not answer like a HealthLog (HTTP 308)");
-        row("sync.http|400|", "Please check the address");
+        row("sync.http|404|", "Something other than HealthLog may have answered (HTTP 404)");
+        row("sync.http|308|", "Something other than HealthLog may have answered (HTTP 308)");
+        row("sync.http|400|", "Something other than HealthLog may have answered (HTTP 400)");
+        row("sync.http|400|workout.batch.invalid", "HealthLog refused the upload (workout.batch.invalid). What was read waits here");
         row("sync.http|409|", "still busy");
         row("sync.http|422|", "refused some values (HTTP 422). They are not sent again");
         row("sync.http|422|measurement.out_of_range", "(measurement.out_of_range)");
@@ -107,7 +109,7 @@ private Q_SLOTS:
             QVERIFY2(!shown.startsWith(code), qPrintable(code));
             ++found;
         }
-        QCOMPARE(found, 9);
+        QCOMPARE(found, 10);
     }
 
     // Stored by an earlier version, or a code from a later one: as it is.

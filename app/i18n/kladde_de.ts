@@ -204,9 +204,19 @@
         <translation>HealthLog wird zu oft gefragt. Kladde versucht es von selbst erneut.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="42"/>
-        <source>The server does not answer like a HealthLog (HTTP %1). Please check the address.</source>
-        <translation>Der Server antwortet nicht wie ein HealthLog (HTTP %1). Prüfe die Adresse.</translation>
+        <location filename="../errors.cpp" line="50"/>
+        <source>HealthLog refused the upload (%1). What was read waits here.</source>
+        <translation>HealthLog hat das Hochladen abgelehnt (%1). Das Gelesene wartet hier.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="52"/>
+        <source>The server refused the upload. Something other than HealthLog may have answered (HTTP %1).</source>
+        <translation>Der Server hat das Hochladen abgelehnt. Vielleicht hat etwas anderes als HealthLog geantwortet (HTTP %1).</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="108"/>
+        <source>The server&apos;s certificate is not accepted. Check whether it has expired or is not trusted by this phone.</source>
+        <translation>Das Zertifikat des Servers wird nicht angenommen. Prüfe, ob es abgelaufen ist oder dieses Telefon ihm nicht vertraut.</translation>
     </message>
     <message>
         <location filename="../errors.cpp" line="98"/>
@@ -215,8 +225,8 @@
     </message>
     <message>
         <location filename="../errors.cpp" line="104"/>
-        <source>Kladde may not read from Health Connect. Allow it in Health Connect&apos;s settings.</source>
-        <translation>Kladde darf nicht aus Health Connect lesen. Erlaube es in den Einstellungen von Health Connect.</translation>
+        <source>Kladde may not read everything it needs from Health Connect. Allow it in Health Connect&apos;s settings.</source>
+        <translation>Kladde darf nicht alles Nötige aus Health Connect lesen. Erlaube es in den Einstellungen von Health Connect.</translation>
     </message>
     <message>
         <location filename="../errors.cpp" line="107"/>

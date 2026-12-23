@@ -13,6 +13,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import javax.net.ssl.SSLHandshakeException
 
 abstract class UploaderTest {
 
@@ -123,6 +124,14 @@ abstract class UploaderTest {
             assertEquals(1, calls)
             assertEquals(700, store.pendingCount())
         }
+    }
+
+    @Test
+    fun aRefusedCertificateIsNoLostConnection() {
+        val store = newStore()
+        store.enqueue(Batches.make(entries(1), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
+        val refused = Uploader(store) { _, _, _ -> throw SSLHandshakeException("health.example.org: expired") }
+        assertEquals("sync.certificate", refused.flush(now).error)
     }
 
     @Test

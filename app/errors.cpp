@@ -29,8 +29,13 @@ QString describeUpload(int status, const QString &code)
     if (status == Unauthorized || status >= ServerError) {
         return describe(status, known);
     }
+    // Without HealthLog's code a proxy or another server may have answered.
+    const bool byHealthLog = !code.isEmpty();
     switch (status) {
     case Forbidden:
+        if (!byHealthLog) {
+            break;
+        }
         return tr("HealthLog does not let this account upload (%1). Check the account's rights in HealthLog.").arg(known);
     case Conflict:
         return tr("HealthLog is still busy with the last upload. Kladde tries again by itself.");
@@ -39,8 +44,12 @@ QString describeUpload(int status, const QString &code)
     case TooMany:
         return tr("HealthLog is asked too often. Kladde tries again by itself.");
     default:
-        return tr("The server does not answer like a HealthLog (HTTP %1). Please check the address.").arg(status);
+        break;
     }
+    if (byHealthLog) {
+        return tr("HealthLog refused the upload (%1). What was read waits here.").arg(code);
+    }
+    return tr("The server refused the upload. Something other than HealthLog may have answered (HTTP %1).").arg(status);
 }
 
 } // namespace
@@ -97,11 +106,14 @@ QString describeSync(const QString &error)
     if (name == QLatin1String("sync.offline")) {
         return tr("No connection to the server. Kladde tries again by itself.");
     }
+    if (name == QLatin1String("sync.certificate")) {
+        return tr("The server's certificate is not accepted. Check whether it has expired or is not trusted by this phone.");
+    }
     if (name == QLatin1String("sync.http")) {
         return describeUpload(first.toInt(), error.section(Separator, 2));
     }
     if (name == QLatin1String("sync.permission")) {
-        return tr("Kladde may not read from Health Connect. Allow it in Health Connect's settings.");
+        return tr("Kladde may not read everything it needs from Health Connect. Allow it in Health Connect's settings.");
     }
     if (name == QLatin1String("sync.health_connect")) {
         return tr("Health Connect could not be read. Kladde tries again at the next sync. (%1)").arg(exception);

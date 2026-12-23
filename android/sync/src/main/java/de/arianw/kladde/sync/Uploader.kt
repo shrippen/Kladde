@@ -4,9 +4,15 @@ import org.json.JSONObject
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLPeerUnverifiedException
 
 /** One HTTP answer; status 0 means no answer (network down, timeout). */
 class Response(val status: Int, val body: String)
+
+/** No answer, and why: a code of [SyncError] in place of a body, never the exception's text (NF-12). */
+internal fun noAnswer(e: IOException) =
+    Response(0, if (e is SSLHandshakeException || e is SSLPeerUnverifiedException) SyncError.CERTIFICATE else SyncError.OFFLINE)
 
 /** Sends a batch to HealthLog. HttpTransport in the app, a fake in the tests. */
 fun interface Transport {
@@ -50,7 +56,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
         val response = try {
             transport.version()
         } catch (e: IOException) {
-            Response(0, e.message ?: "network error")
+            noAnswer(e)
         }
         if (response.status != HTTP_OK) {
             val outcome = if (retryable(response.status)) Outcome.RETRY_LATER else Outcome.STOPPED
@@ -129,7 +135,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
     private fun post(batch: Batch): Response = try {
         transport.postBatch(batch.target, batch.body, batch.key)
     } catch (e: IOException) {
-        Response(0, e.message ?: "network error")
+        noAnswer(e)
     }
 
     companion object {
@@ -208,7 +214,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
 
         private fun describe(r: Response): String {
             if (r.status == 0) {
-                return SyncError.OFFLINE
+                return if (r.body == SyncError.CERTIFICATE) SyncError.CERTIFICATE else SyncError.OFFLINE
             }
             val code = try {
                 JSONObject(r.body).optJSONObject("meta")?.optString("errorCode")
