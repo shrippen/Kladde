@@ -52,7 +52,7 @@ android/sync  Kotlin, Android only: the background sync from Health Connect
 On Android the Kotlin module `android/sync` reads Health Connect in a WorkManager job, maps the records
 (this mapping leads; `core/mapper.cpp` is frozen until the work on Plasma Mobile), queues them and sends them to `/api/measurements/batch`, workouts to `/api/workouts/batch`.
 `core/` maps and sends for `kladde-push` (no queue: it stops at the first error) and, later, the Pebble daemon.
-Requirements: [docs/lastenheft.md](docs/lastenheft.md), plan: [docs/plan.md](docs/plan.md).
+Requirements: [docs/lastenheft.md](docs/lastenheft.md), decisions: [docs/entscheidungen.md](docs/entscheidungen.md) (both in German).
 
 ## Install
 

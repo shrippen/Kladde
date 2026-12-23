@@ -23,7 +23,7 @@ history from HealthLog and lets the user enter values by hand.
 | `app/android/`, `android/` (rest) | The Android package of the app; the Gradle build. |
 | `tools/kladde-push.cpp` | A command line tool that uploads a file in the exchange format through `core/`. |
 | `tests/` | Tests of `core/` and `app/` against a fake server; `fixtures/` with the shared example day; `contract.yaml` with every call to HealthLog, checked against its OpenAPI file. The Kotlin tests lie in `android/sync/src/test/`. |
-| `docs/` | Requirements (`lastenheft.md`), plan (`plan.md`), sources, landing page. |
+| `docs/` | Requirements (`lastenheft.md`), decisions (`entscheidungen.md`), sources, landing page. |
 | `demo/`, `scripts/`, `spikes/`, `tools/` (rest) | Demo world and its start; Android build and release notes; the Health Connect probe, kept as record; Kante sync, QML lint, the structure check (synced copy). |
 
 ## Layers
@@ -95,7 +95,7 @@ Each layer talks only to its neighbour directly below.
 | A new error text | `app/errors`, translations in `app/i18n/` |
 | A new data source besides Health Connect | It delivers the exchange format (`core/hcjson.h`) to `core/` |
 | A design element that is missing | Kante, then `tools/sync-kante.sh`; never `app/qml/Kante/` here |
-| A requirement or a step of the plan | `docs/lastenheft.md`, `docs/plan.md` |
+| A requirement or a decision | `docs/lastenheft.md`, `docs/entscheidungen.md`; the work itself is in the Gitea issues |
 
 ## Known deviations
 
