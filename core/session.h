@@ -21,8 +21,8 @@ namespace kladde {
 // refresh token that rotates on every use.
 //
 //   login ──▶ (NeedsMfa ──verifyMfa──▶) SignedIn ──logout──▶ SignedOut
-//   startSso ─ browser ─▶ finishSso(healthlog://oidc-callback?code=…) ─▶ SignedIn
-//                                        (?mfa_ticket=…) ─▶ NeedsMfa
+//   startInBrowser ─ browser ─▶ finishInBrowser(healthlog://login-callback?code=…) ─▶ SignedIn
+//                                              (SSO: ?mfa_ticket=…) ─▶ NeedsMfa
 //   restore: refresh token from the keychain ──refresh──▶ SignedIn | SignedOut
 //
 // Every call goes through send(): an access token close to expiry is refreshed first, a
@@ -75,10 +75,13 @@ public:
     void restore();
     void login(const QString &email, const QString &password);
     void verifyMfa(const QString &code, const QString &method = QStringLiteral("totp"));
-    // Sign-in with the server's SSO (OIDC) in the browser: returns the address to open.
-    // The browser comes back on healthlog://oidc-callback, which goes to finishSso.
-    QUrl startSso();
-    void finishSso(const QUrl &callback);
+    // HealthLog's own sign-in page (password, passkey, second factor), or its SSO (OIDC).
+    enum class Browser { Page, Sso };
+    Q_ENUM(Browser)
+    // Returns the address to open. The browser comes back on healthlog://login-callback or
+    // healthlog://oidc-callback, which goes to finishInBrowser.
+    QUrl startInBrowser(Browser way);
+    void finishInBrowser(const QUrl &callback);
     void logout();
 
     void get(const QString &path, Callback done);
@@ -146,7 +149,8 @@ private:
     QStringList m_mfaMethods;
     QString m_mfaTicket;
     Renewer m_renewer;
-    QByteArray m_ssoVerifier; // PKCE verifier of the SSO sign-in under way, single-use
+    QByteArray m_verifier; // PKCE verifier of the sign-in under way in the browser, single-use
+    Browser m_browser = Browser::Page; // which one that is
     QString m_lastError;
     int m_lastErrorStatus = -1;
 
