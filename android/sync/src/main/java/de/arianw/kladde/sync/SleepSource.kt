@@ -18,8 +18,7 @@ import kotlin.reflect.KClass
  * synced later than the phone's, still wins.
  *
  * Each run reads the sessions around the days that changed and since the last read. Changed
- * and deleted nights: Revisions. Known gap: a night of a later app that loses to one already
- * sent is not taken back.
+ * and deleted nights: Revisions.
  */
 class SleepSource(
     private val client: HealthConnectClient,
@@ -28,12 +27,13 @@ class SleepSource(
 
     private val reader = HealthReader(client)
 
-    /** [days]: every night read with its days, also one without a stage. [gone]: deleted records. */
+    /** [days]: every night read with its days, also one without a stage. [gone]: deleted records. [displaced]: by another app's night. */
     class Read(
         val samples: List<Sample>,
         val cursor: String,
         val days: Map<String, Set<LocalDate>> = emptyMap(),
         val gone: Set<String> = emptySet(),
+        val displaced: Set<String> = emptySet(),
     )
 
     /** [since]: when the last read was, null for none. [daysOf]: the days of a record sent before. */
@@ -73,10 +73,15 @@ class SleepSource(
             Session(it.metadata.id, it.metadata.dataOrigin.packageName, NO_TYPE, it.title, it.startTime, it.endTime)
         }
 
-        val nights = Sessions.select(sessions, ranking, changed.days, zone, now, SETTLE, since)
+        // One without a stage of sleep (only out of bed) brings nothing, so it displaces nothing.
+        val (nightly, empty) = sessions.partition { Mapper.map(RecordSamples.samplesOf(records.getValue(it.id)), zone).entries.isNotEmpty() }
+        val emptied = empty.filter { s -> SessionGroup(listOf(s)).days(zone).any { it in changed.days } }
+
+        val choice = Sessions.select(nightly, ranking, changed.days, zone, now, SETTLE, since)
+        val nights = choice.sent
         val samples = nights.flatMap { night -> night.sessions.flatMap { RecordSamples.samplesOf(records.getValue(it.id)) } }
-        val nightDays = nights.flatMap { night -> night.sessions.map { it.id to SessionGroup(listOf(it)).days(zone) } }.toMap()
-        return Read(samples, token, nightDays, changed.gone)
+        val nightDays = (nights.flatMap { it.sessions } + emptied).associate { it.id to SessionGroup(listOf(it)).days(zone) }
+        return Read(samples, token, nightDays, changed.gone, choice.displaced)
     }
 
     /** The apps that wrote sleep from [start] on: the ones the user may put in order. */

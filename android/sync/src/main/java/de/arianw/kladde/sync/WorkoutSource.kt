@@ -35,6 +35,7 @@ class WorkoutSource(
      * [entries] each under the record of its first section. [absorbed]: the other sections, no
      * longer a training of their own. [days]: of every section. [gone]: deleted records.
      * [doubtful]: changed trainings that may have been sent without the phone knowing.
+     * [displaced]: by another app's training.
      */
     class Read(
         val entries: Map<String, JSONObject>,
@@ -43,6 +44,7 @@ class WorkoutSource(
         val days: Map<String, Set<LocalDate>> = emptyMap(),
         val gone: Set<String> = emptySet(),
         val doubtful: Set<String> = emptySet(),
+        val displaced: Set<String> = emptySet(),
     )
 
     /** [since]: when the last read was, null for none. [daysOf]: the days of a record sent before. */
@@ -81,7 +83,8 @@ class WorkoutSource(
             Session(it.metadata.id, it.metadata.dataOrigin.packageName, it.exerciseType, it.title, it.startTime, it.endTime)
         }
 
-        val workouts = Sessions.select(sessions, ranking, changed.days, zone, now, WorkoutMapper.SETTLE, since)
+        val choice = Sessions.select(sessions, ranking, changed.days, zone, now, WorkoutMapper.SETTLE, since)
+        val workouts = choice.sent
         val entries = mutableMapOf<String, JSONObject>()
         for (group in clusters(workouts)) {
             val from = group.minOf { it.start }
@@ -92,7 +95,7 @@ class WorkoutSource(
         val absorbed = workouts.flatMap { w -> w.sessions.drop(1).map { it.id } }.toSet()
         val sectionDays = workouts.flatMap { w -> w.sessions.map { it.id to w.days(zone) } }.toMap()
         val doubtful = workouts.filter { w -> w.sessions.any { it.id in changed.changed } }.map { it.first.id }.toSet()
-        return Read(entries, token, absorbed, sectionDays, changed.gone, doubtful)
+        return Read(entries, token, absorbed, sectionDays, changed.gone, doubtful, choice.displaced)
     }
 
     /**

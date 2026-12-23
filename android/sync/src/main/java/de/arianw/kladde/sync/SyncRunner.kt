@@ -64,8 +64,8 @@ class SyncRunner(
         // Each source apart: one failing must not hold the others back.
         try {
             readings?.read(store.cursor(Stream.READINGS), zone, now)?.let {
-                val revision = Revisions(store::sentOf, Replace.NEW_ID)
-                    .of(entriesOf(it.samples), it.gone.associateWith { id -> listOf("hc:$id") }, it.doubtful)
+                val revision = Revisions(store, Replace.NEW_ID)
+                    .of(entriesOf(it.samples), it.gone.associateWith { id -> listOf("hc:$id") } + it.displaced.associateWith { emptyList() }, it.doubtful)
                 store.enqueue(Stream.READINGS, batches(revision, trigger), it.cursor, now, seenOf(it.samples), sent = revision.sent)
             }
         } catch (e: CancellationException) {
@@ -78,7 +78,7 @@ class SyncRunner(
             sleep?.read(store.cursor(Stream.SLEEP), store.readAt(Stream.SLEEP), zone, now)?.let {
                 // A night whose stages all fell away is read, but brings no sample.
                 val nights = it.days.mapValues { emptyList<JSONObject>() } + entriesOf(it.samples)
-                val revision = Revisions(store::sentOf, Replace.NEW_ID).of(nights, it.gone.associateWith { emptyList() })
+                val revision = Revisions(store, Replace.NEW_ID).of(nights, (it.gone + it.displaced).associateWith { emptyList() })
                 store.enqueue(Stream.SLEEP, batches(revision, trigger), it.cursor, now, seenOf(it.samples), it.days, revision.sent)
             }
         } catch (e: CancellationException) {
@@ -89,8 +89,8 @@ class SyncRunner(
 
         try {
             workouts?.read(store.cursor(Stream.WORKOUTS), store.readAt(Stream.WORKOUTS), zone, now)?.let {
-                val gone = it.gone.associateWith { id -> listOf("hc:$id") } + it.absorbed.associateWith { emptyList() }
-                val revision = Revisions(store::sentOf, Replace.SAME_ID, WorkoutMapper.COUNTED)
+                val gone = it.gone.associateWith { id -> listOf("hc:$id") } + (it.absorbed + it.displaced).associateWith { emptyList() }
+                val revision = Revisions(store, Replace.SAME_ID, WorkoutMapper.COUNTED)
                     .of(it.entries.mapValues { (_, e) -> listOf(e) }, gone, it.doubtful)
                 val batches = Batches.deletes(revision.deletes, Target.WORKOUTS_GONE) + Batches.make(revision.entries, trigger, Target.WORKOUTS)
                 store.enqueue(Stream.WORKOUTS, batches, it.cursor, now, emptyMap(), it.days, revision.sent)

@@ -105,11 +105,13 @@ private Q_SLOTS:
     {
         FakeSync::apps = R"({"sleep": [{"app": "coredevices.coreapp", "label": "Pebble"},
                                        {"app": "com.urbandroid.sleep", "label": "Sleep"}],
-                             "workouts": [{"app": "com.freeletics.lite", "label": "Freeletics"}]})";
+                             "workouts": [{"app": "com.freeletics.lite", "label": "Freeletics"}],
+                             "readings": [{"app": "com.example.scale", "label": "Scale"}]})";
         SyncBridge sync;
         sync.loadApps();
         QCOMPARE(sync.sleepApps().size(), 2);
         QCOMPARE(sync.workoutApps().size(), 1);
+        QCOMPARE(sync.readingApps().size(), 1);
 
         sync.moveApp(SyncBridge::Ranked::Sleep, 1, 0);
         QCOMPARE(FakeSync::orders.value(QStringLiteral("sleep")),

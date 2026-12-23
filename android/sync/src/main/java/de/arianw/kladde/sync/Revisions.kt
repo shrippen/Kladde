@@ -1,7 +1,6 @@
 package de.arianw.kladde.sync
 
 import org.json.JSONObject
-import java.security.MessageDigest
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -10,7 +9,16 @@ import java.time.ZoneId
  * One entry HealthLog holds from [record]: its plain id [base], the [id] it was sent under, a
  * hash of its [content], its [place] (Revisions.placeOf; empty for a training or a day total).
  */
-data class Sent(val record: String, val base: String, val id: String, val content: String, val place: String = "")
+data class Sent(val record: String, val base: String, val id: String, val content: String, val place: String = "") {
+
+    /** Nothing is held any more, but was: false for [takenBack]. */
+    val held: Boolean get() = id.isNotEmpty()
+
+    companion object {
+        /** Kept of a record whose entries were deleted: should it come back, its plain id is used up. */
+        fun takenBack(record: String) = Sent(record, "", "", "")
+    }
+}
 
 /** What has to go to HealthLog, deletions first, and what it holds of each record after that. */
 class Revision(val deletes: List<String>, val entries: List<JSONObject>, val sent: Map<String, List<Sent>>)
@@ -35,7 +43,7 @@ enum class Replace {
  * looked at: a record that is merely missing (new phone, no permission) is never deleted.
  */
 class Revisions(
-    private val sentOf: (String) -> List<Sent>,
+    private val store: QueueStore,
     private val replace: Replace,
     private val ignored: Set<String> = emptySet(), // fields that are no correction when they change
 ) {
@@ -52,16 +60,18 @@ class Revisions(
         val sent = mutableMapOf<String, List<Sent>>()
 
         for ((record, unknown) in gone) {
-            deletes += sentOf(record).map { it.id }.ifEmpty { unknown }
-            sent[record] = emptyList()
+            val old = store.sentOf(record)
+            val ids = if (old.isEmpty()) unknown else old.filter { it.held }.map { it.id }
+            deletes += ids
+            sent[record] = if (old.isEmpty() && ids.isEmpty()) emptyList() else listOf(Sent.takenBack(record))
         }
 
         for ((record, list) in read) {
-            val old = sentOf(record)
+            val old = store.sentOf(record)
             val now = list.map { state(record, it, list, old, record in doubtful) }
             deletes += outdated(old, now, record in doubtful)
             list.zip(now) { entry, state -> entries += entry.put(ID, state.id) }
-            sent[record] = now.distinctBy { it.id }
+            sent[record] = if (now.isEmpty() && old.isNotEmpty()) listOf(Sent.takenBack(record)) else now.distinctBy { it.id }
         }
         return Revision(deletes.toList(), entries, sent)
     }
@@ -69,8 +79,9 @@ class Revisions(
     private fun state(record: String, entry: JSONObject, all: List<JSONObject>, old: List<Sent>, doubtful: Boolean): Sent {
         val base = entry.getString(ID)
         // Entries under one id (systolic, diastolic) are deleted together, so they change together.
-        val content = hash(all.filter { it.getString(ID) == base }.joinToString(transform = ::told))
-        old.firstOrNull { it.base == base && it.content == content }?.let { return it }
+        val content = store.fingerprint(all.filter { it.getString(ID) == base }.joinToString(transform = ::told))
+        // An unreadable one (QueueStore.fingerprint) counts as unchanged.
+        old.firstOrNull { it.base == base && it.content in setOf(content, "") }?.let { return it.copy(content = content) }
 
         val first = old.isEmpty() && !doubtful
         val id = if (first || replace == Replace.SAME_ID) base else "$base:$content"
@@ -79,7 +90,7 @@ class Revisions(
 
     private fun outdated(old: List<Sent>, now: List<Sent>, doubtful: Boolean): List<String> {
         val unknown = if (old.isEmpty() && doubtful) now.map { it.base } else emptyList()
-        return unknown + (old - now.toSet()).map { it.id }
+        return unknown + old.filter { o -> o.held && now.none { it.id == o.id && o.content in setOf(it.content, "") } }.map { it.id }
     }
 
     private fun told(entry: JSONObject): String {
@@ -90,21 +101,14 @@ class Revisions(
 
     companion object {
         private const val ID = "externalId"
-        private const val HASH_BYTES = 4
 
-        /**
-         * Kind and time. HealthLog keeps one row per place, so two readings there (one weighing,
-         * two apps) share it. A training has no kind and so no place.
-         */
+        /** Kind and time; a training has no kind and so no place. */
         fun placeOf(entry: JSONObject): String =
             if (entry.has("hkIdentifier")) "${entry.getString("hkIdentifier")}$AT${entry.getString("endDate")}" else ""
 
         fun timeOf(place: String): Instant = Instant.parse(place.substringAfter(AT))
 
         private const val AT = "@"
-
-        private fun hash(text: String): String =
-            MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(HASH_BYTES).joinToString("") { "%02x".format(it) }
 
         /**
          * Day totals and heart-rate buckets overwrite under their id; only one that is left

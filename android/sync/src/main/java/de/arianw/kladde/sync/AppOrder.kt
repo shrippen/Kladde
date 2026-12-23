@@ -7,10 +7,11 @@ import org.json.JSONObject
 import java.time.Instant
 import kotlin.reflect.KClass
 
-/** The kinds whose sessions overlap between apps: there the app first in the order stays. */
+/** The kinds two apps may both write: there the app first in the order stays. */
 enum class Ranked(val key: String, val defaults: List<String>, val types: Set<KClass<out Record>>) {
     SLEEP("sleep", SleepSource.DEFAULT_ORDER, SleepSource.TYPES),
     WORKOUTS("workouts", WorkoutMapper.DEFAULT_ORDER, WorkoutSource.TYPES),
+    READINGS("readings", ReadingSource.DEFAULT_ORDER, ReadingSource.TYPES),
 }
 
 /**

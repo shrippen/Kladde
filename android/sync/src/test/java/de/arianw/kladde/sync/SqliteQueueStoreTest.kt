@@ -4,7 +4,9 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -155,6 +157,25 @@ class SqliteQueueStoreTest {
             assertEquals(0, it.pendingCount())
             assertEquals("again|cursor", it.cursor())
             assertEquals("again|sleep", it.cursor(Stream.SLEEP))
+        }
+    }
+
+    @Test
+    fun aLostKeyDoesNotMakeEverythingACorrection() {
+        val entry = { JSONObject().put("externalId", "hc:kladde-test-1").put("value", 72.4) }
+        val seal = testSeal()
+        SqliteQueueStore(context, seal).use {
+            val first = Revisions(it, Replace.NEW_ID).of(mapOf("kladde-test-1" to listOf(entry())), emptyMap())
+            it.enqueue(emptyList(), "cursor", emptyMap(), emptyMap(), first.sent)
+        }
+        // The hash cannot be had without the key: another store hashes otherwise.
+        val noted = SqliteQueueStore(context, seal).use { it.sentOf("kladde-test-1").single() to it.fingerprint("x") }
+        SqliteQueueStore(context, testSeal()).use {
+            val again = Revisions(it, Replace.NEW_ID).of(mapOf("kladde-test-1" to listOf(entry())), emptyMap())
+            assertEquals(emptyList<String>(), again.deletes)
+            assertEquals("hc:kladde-test-1", again.sent.getValue("kladde-test-1").single().id)
+            assertNotEquals(noted.first.content, again.sent.getValue("kladde-test-1").single().content)
+            assertNotEquals(noted.second, it.fingerprint("x"))
         }
     }
 
