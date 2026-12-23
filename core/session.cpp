@@ -385,6 +385,11 @@ void Session::put(const QString &path, const QJsonObject &body, Callback done)
     send({"PUT", path, QJsonDocument(body).toJson(QJsonDocument::Compact), {}, std::move(done)});
 }
 
+void Session::remove(const QString &path, Callback done)
+{
+    send({"DELETE", path, {}, {}, std::move(done)});
+}
+
 void Session::send(Call call)
 {
     const bool stale = m_accessToken.isEmpty()

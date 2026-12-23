@@ -27,8 +27,9 @@ Kirigami.ApplicationWindow {
     // Android's Back key (platform/androidbackfilter.h): "pass" leaves it to Kirigami
     // (pages, dialogs), "handled" means done here, "leave" sends the app to the background.
     function androidBack() {
-        if (pageStack.depth > 1)
-            return "pass"
+        if (pageStack.depth > 1) {
+            return pageStack.currentItem.back() ? "handled" : "pass"
+        }
         if (signedIn && pageStack.currentItem.back()) {
             return "handled"
         }
