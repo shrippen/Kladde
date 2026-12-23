@@ -451,4 +451,30 @@ QHash<QString, Adherence> parseAdherence(const QJsonArray &data)
     return out;
 }
 
+QString doseHistoryPath(const QString &medication, const QDate &day)
+{
+    const QDate first(day.year(), day.month(), 1);
+    const QDateTime last = first.addMonths(1).startOfDay().addMSecs(-1);
+    return QStringLiteral("/api/medications/%1/dose-history?from=%2&to=%3").arg(medication, utc(first.startOfDay()), utc(last));
+}
+
+QList<PastDose> parseDoseHistory(const QJsonObject &data)
+{
+    QList<PastDose> out;
+    const QJsonArray rows = data.value(QLatin1String("rows")).toArray();
+    for (const QJsonValue &row : rows) {
+        const QJsonValue intake = row[QLatin1String("intake")];
+        PastDose d;
+        d.id = intake[QLatin1String("id")].toString();
+        d.at = moment(row[QLatin1String("at")]);
+        d.planned = row[QLatin1String("kind")] == QLatin1String("slot");
+        // Beside the plan there is only what was taken.
+        d.state = d.planned ? stateOf(row[QLatin1String("state")].toString()).value_or(DoseState::Upcoming) : DoseState::Taken;
+        d.takenAt = moment(intake[QLatin1String("takenAt")]);
+        d.late = row[QLatin1String("takenLate")].toBool();
+        out << d;
+    }
+    return out;
+}
+
 } // namespace kladde

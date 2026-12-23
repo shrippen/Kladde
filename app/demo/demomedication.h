@@ -26,6 +26,7 @@ private:
     QJsonArray schedules(const QJsonObject &medication) const;
     QJsonObject doses() const;
     QJsonObject takes(const QString &id) const;
+    QJsonObject history(const QString &id) const;
     QJsonValue look(const QString &route) const;
     QJsonValue supply(const QByteArray &verb, const QString &route, const QJsonObject &request);
     QJsonValue effects(const QByteArray &verb, const QString &route, const QJsonObject &request);

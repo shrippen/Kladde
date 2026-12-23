@@ -13,6 +13,7 @@ ColumnLayout {
     required property DoseChoice choice
 
     readonly property string key: modelData.id + modelData.slot
+    readonly property DoseWords words: DoseWords {}
     readonly property bool now: modelData.state === EntryKind.Due || modelData.state === EntryKind.Overdue
 
     function mark(state) {
@@ -24,20 +25,8 @@ ColumnLayout {
         }
         return KantePill.State.Off
     }
-    function word(state) {
-        switch (state) {
-        case EntryKind.Due: return qsTr("due")
-        case EntryKind.Overdue: return qsTr("late")
-        case EntryKind.Taken: return qsTr("taken")
-        case EntryKind.Skipped: return qsTr("skipped")
-        case EntryKind.Missed: return qsTr("missed")
-        case EntryKind.Unsure: return qsTr("being corrected")
-        }
-        return qsTr("later")
-    }
     function under(dose) {
-        const taken = dose.taken.length === 0 ? "" : dose.late ? qsTr("taken late, %1").arg(dose.taken) : qsTr("taken %1").arg(dose.taken)
-        return [dose.amount, dose.day, taken, dose.waits ? qsTr("waits") : ""].filter(part => part.length > 0).join(" · ")
+        return [dose.amount, dose.day, words.taken(dose.taken, dose.late), dose.waits ? qsTr("waits") : ""].filter(part => part.length > 0).join(" · ")
     }
 
     KanteListRow {
@@ -53,7 +42,7 @@ ColumnLayout {
             KantePill {
                 anchors.verticalCenter: parent.verticalCenter
                 status: row.mark(row.modelData.state)
-                text: row.word(row.modelData.state)
+                text: row.words.word(row.modelData.state)
             }
             KanteToolButton {
                 icon.name: "checkmark"

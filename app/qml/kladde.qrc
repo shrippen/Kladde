@@ -23,6 +23,8 @@
   <file alias="MedicationForm.qml">MedicationForm.qml</file>
   <file alias="SupplyView.qml">SupplyView.qml</file>
   <file alias="PackForm.qml">PackForm.qml</file>
+  <file alias="DoseCalendarView.qml">DoseCalendarView.qml</file>
+  <file alias="DoseWords.qml">DoseWords.qml</file>
   <file alias="SideEffectsView.qml">SideEffectsView.qml</file>
   <file alias="SideEffectForm.qml">SideEffectForm.qml</file>
   <file alias="TakesPage.qml">TakesPage.qml</file>

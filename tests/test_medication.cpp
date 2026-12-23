@@ -110,6 +110,23 @@ private Q_SLOTS:
         QVERIFY(!list[2].perDose);
     }
 
+    void aMonthOfDosesIsRead()
+    {
+        QCOMPARE(doseHistoryPath(QStringLiteral("m"), QDate(2001, 2, 17)),
+                 QStringLiteral("/api/medications/m/dose-history?from=%1&to=%2").arg(utc(QDate(2001, 2, 1).startOfDay()), utc(QDate(2001, 2, 28).endOfDay())));
+        const QList<PastDose> doses = parseDoseHistory(json(R"({"rows": [
+            {"kind": "slot", "at": "2001-02-05T08:00:00.000Z", "state": "taken", "takenLate": true, "intake": {"id": "i1", "takenAt": "2001-02-05T10:00:00.000Z"}},
+            {"kind": "slot", "at": "2001-02-06T08:00:00.000Z", "state": "missed", "takenLate": false, "intake": null},
+            {"kind": "ad_hoc", "at": "2001-02-07T09:00:00.000Z", "state": null, "takenLate": false, "intake": {"id": "i2", "takenAt": "2001-02-07T09:00:00.000Z"}}]})").object());
+        QCOMPARE(doses.size(), 3);
+        QCOMPARE(doses[0].id, QStringLiteral("i1"));
+        QVERIFY(doses[0].late && doses[0].planned && doses[0].takenAt.isValid());
+        QCOMPARE(doses[1].state, DoseState::Missed);
+        QVERIFY(doses[1].id.isEmpty() && !doses[1].takenAt.isValid());
+        QVERIFY(!doses[2].planned);
+        QCOMPARE(doses[2].state, DoseState::Taken);
+    }
+
     void dosesStandByTime()
     {
         const QList<Dose> doses = parseDoses(json(R"({"medications": [
