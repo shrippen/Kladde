@@ -4,6 +4,9 @@
 #include "secretstore.h"
 
 #include <QCoreApplication>
+#include <QFile>
+#include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 
 namespace {
@@ -16,6 +19,15 @@ QVariantMap value(const char *text)
 } // namespace
 
 // EntryKind must mean the same kind in the core (validation and ranges come from there).
+// A keychain that gives nothing and takes nothing.
+class ShutSecretStore : public kladde::MemorySecretStore
+{
+public:
+    void read(const QString &, ReadDone done) override { done(answer, {}); }
+    void write(const QString &, const QString &, Done done) override { done(false); }
+    kladde::SecretRead answer = kladde::SecretRead::NoAnswer;
+};
+
 class TestEntry : public QObject
 {
     Q_OBJECT
@@ -26,7 +38,8 @@ private Q_SLOTS:
         kladde::MemorySecretStore secrets;
         kladde::Session session(&secrets);
         Modules modules(&session);
-        Entry entry(&session, &modules);
+        kladde::Outbox outbox(&session, &secrets, {});
+        Entry entry(&outbox, &modules);
         const QStringList bad{QStringLiteral("value")};
 
         // 100 fits weight and pulse, 3 fits body fat and mood (see kladde::entryFields).
@@ -42,12 +55,69 @@ private Q_SLOTS:
                  (QStringList{QStringLiteral("systolic"), QStringLiteral("diastolic")}));
     }
 
+    void anEntryOnlyInMemoryIsAlwaysSaid()
+    {
+        // The queue of an earlier start, its key kept back or not to be had: neither message
+        // may hide that the new entry goes when Kladde closes.
+        for (const kladde::SecretRead answer : {kladde::SecretRead::NoAnswer, kladde::SecretRead::Missing}) {
+            QTemporaryDir dir;
+            QFile file(dir.filePath(QStringLiteral("outbox")));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("some-key\nsealed");
+            file.close();
+            ShutSecretStore secrets;
+            secrets.answer = answer;
+            kladde::Session session(&secrets);
+            Modules modules(&session);
+            kladde::Outbox outbox(&session, &secrets, file.fileName());
+            Entry entry(&outbox, &modules);
+            entry.save(kladde::EntryKind::Weight, value("72.5"), QDateTime::currentDateTime(), {});
+            QVERIFY(!outbox.kept());
+            const QString said = entry.warning();
+            QVERIFY2(said.contains(QLatin1String("lost when Kladde closes")), qPrintable(said));
+            QVERIFY2(said.contains(QLatin1String("earlier start")), qPrintable(said));
+            QVERIFY2(!said.contains(QLatin1String("Nothing is lost")), qPrintable(said));
+        }
+    }
+
+    void aSavedEntryIsListedUntilItArrived()
+    {
+        kladde::MemorySecretStore secrets;
+        kladde::Session session(&secrets);
+        Modules modules(&session);
+        kladde::Outbox outbox(&session, &secrets, {});
+        Entry entry(&outbox, &modules);
+        QSignalSpy saved(&entry, &Entry::saved);
+
+        // Out of range: not taken over.
+        entry.save(kladde::EntryKind::Weight, value("3"), QDateTime::currentDateTime(), {});
+        QCOMPARE(saved.size(), 0);
+
+        const QDateTime at(QDate(2001, 3, 4), QTime(7, 30));
+        entry.save(kladde::EntryKind::BloodPressure,
+                   {{QStringLiteral("systolic"), QStringLiteral("128")}, {QStringLiteral("diastolic"), QStringLiteral("82")}}, at, {});
+        QCOMPARE(saved.size(), 1);
+        QCOMPARE(entry.open().size(), 1);
+        const QVariantMap item = entry.open().constFirst().toMap();
+        QCOMPARE(item.value(QStringLiteral("kind")).toInt(), int(kladde::EntryKind::BloodPressure));
+        QCOMPARE(item.value(QStringLiteral("value")).toString(), QStringLiteral("128/82"));
+        QCOMPARE(item.value(QStringLiteral("at")).toDateTime(), at);
+        QCOMPARE(item.value(QStringLiteral("state")).toInt(), int(Entry::Waiting));
+        QVERIFY(item.value(QStringLiteral("certain")).toBool());
+        QCOMPARE(entry.waiting(), 1);
+        QCOMPARE(entry.refused(), 0);
+
+        entry.discard(item.value(QStringLiteral("id")).toString());
+        QCOMPARE(entry.waiting(), 0);
+    }
+
     void rangeByKind()
     {
         kladde::MemorySecretStore secrets;
         kladde::Session session(&secrets);
         Modules modules(&session);
-        Entry entry(&session, &modules);
+        kladde::Outbox outbox(&session, &secrets, {});
+        Entry entry(&outbox, &modules);
         const QLocale locale;
         const QString value = QStringLiteral("value");
 

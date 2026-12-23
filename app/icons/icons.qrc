@@ -2,6 +2,7 @@
 <qresource prefix="/icons">
   <file>breeze-dark/index.theme</file>
   <file>breeze-dark/actions/22/application-menu.svg</file>
+  <file>breeze-dark/actions/22/edit-delete.svg</file>
   <file>breeze-dark/actions/22/go-down.svg</file>
   <file>breeze-dark/actions/22/go-home.svg</file>
   <file>breeze-dark/actions/22/go-next.svg</file>

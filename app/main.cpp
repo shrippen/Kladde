@@ -3,6 +3,7 @@
 #include "entry.h"
 #include "history.h"
 #include "modules.h"
+#include "outbox.h"
 #include "syncbridge.h"
 
 #ifdef KLADDE_DEMO
@@ -19,6 +20,7 @@
 #endif
 
 #include <QCommandLineParser>
+#include <QDir>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
@@ -90,6 +92,28 @@ static void loadTranslation(QTranslator &translator)
         QCoreApplication::installTranslator(&translator);
 }
 
+// Where the queue of entries lies; the demo writes none.
+static QString outboxFile()
+{
+#ifdef KLADDE_DEMO
+    return {};
+#else
+    const QDir dir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+    dir.mkpath(QStringLiteral("."));
+    return dir.filePath(QStringLiteral("outbox"));
+#endif
+}
+
+// Coming back to the app sends what waits: Android stops its timers in the background.
+static void flushWhenOpened(QGuiApplication &app, kladde::Outbox &outbox)
+{
+    QObject::connect(&app, &QGuiApplication::applicationStateChanged, &outbox, [&outbox](Qt::ApplicationState state) {
+        if (state == Qt::ApplicationActive) {
+            outbox.resume();
+        }
+    });
+}
+
 int main(int argc, char **argv)
 {
 #ifdef Q_OS_ANDROID
@@ -113,13 +137,16 @@ int main(int argc, char **argv)
     cli.process(app);
 
 #ifdef KLADDE_DEMO
-    // Nothing goes to the keychain.
+    // Nothing goes to the keychain or the disk.
     kladde::MemorySecretStore secrets;
+    kladde::MemorySecretStore &keys = secrets;
 #elif defined(Q_OS_ANDROID)
     // The sync module keeps and renews the session for the app and the background job.
     SessionVault secrets;
+    KeychainStore keys;
 #else
     KeychainStore secrets;
+    KeychainStore &keys = secrets;
 #endif
     SyncBridge sync;
     Account account(&secrets, &sync);
@@ -129,9 +156,12 @@ int main(int argc, char **argv)
     });
 #endif
     Modules modules(account.session());
-    Dashboard dashboard(account.session(), &modules);
+    // What the user enters: kept encrypted, its key in the keychain, sent when it can be.
+    kladde::Outbox outbox(account.session(), &keys, outboxFile());
+    flushWhenOpened(app, outbox);
+    Dashboard dashboard(account.session(), &modules, &outbox);
     History history(account.session(), &modules);
-    Entry entry(account.session(), &modules);
+    Entry entry(&outbox, &modules);
 
     QQmlApplicationEngine engine;
     exposeToQml(engine, account, modules, dashboard, history, entry, sync);

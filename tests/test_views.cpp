@@ -14,6 +14,7 @@
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QTemporaryDir>
 #include <QTest>
 
 using kladde::ApiReply;
@@ -84,11 +85,14 @@ private Q_SLOTS:
         Session session(&secrets);
         session.setTransport([](const QByteArray &, const QString &, const QByteArray &, Session::Callback) {});
         Modules modules(&session);
-        Dashboard dashboard(&session, &modules);
+        kladde::Outbox outbox(&session, &secrets, {});
+        Dashboard dashboard(&session, &modules, &outbox);
+        Entry entry(&outbox, &modules);
 
         QQmlEngine engine;
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), &dashboard);
+        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
         QQmlComponent component(&engine, page("HomeView.qml"));
         std::unique_ptr<QObject> view(component.create());
         QVERIFY2(view, qPrintable(component.errorString()));
@@ -199,7 +203,8 @@ private Q_SLOTS:
             modulesAnswer = done;
         });
         Modules modules(&session);
-        Entry entry(&session, &modules);
+        kladde::Outbox outbox(&session, &secrets, {});
+        Entry entry(&outbox, &modules);
 
         QQmlEngine engine;
         qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
@@ -235,6 +240,125 @@ private Q_SLOTS:
         // Still a pulse of 62, not a weight.
         QCOMPARE(kind(), int(kladde::EntryKind::Pulse));
         QCOMPARE(box->property("currentIndex").toInt(), 2);
+    }
+
+    void theLogListsWhatWaits()
+    {
+        MemorySecretStore secrets;
+        Session session(&secrets);
+        Modules modules(&session);
+        kladde::Outbox outbox(&session, &secrets, {});
+        Entry entry(&outbox, &modules);
+        entry.save(kladde::EntryKind::Weight, {{QStringLiteral("value"), QStringLiteral("72.5")}}, QDateTime::currentDateTime(), {});
+        entry.save(kladde::EntryKind::Mood, {{QStringLiteral("value"), 4}}, QDateTime::currentDateTime(), {});
+
+        QQmlEngine engine;
+        qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
+        qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
+        engine.addImportPath(QStringLiteral(KLADDE_QML));
+        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        QQmlComponent component(&engine, page("LogView.qml"));
+        std::unique_ptr<QObject> view(component.create());
+        QVERIFY2(view, qPrintable(component.errorString()));
+
+        const auto rows = [&] {
+            QStringList out;
+            for (QQuickItem *i : itemsBelow(qobject_cast<QQuickItem *>(view.get()))) {
+                if (QByteArray(i->metaObject()->className()).startsWith("KanteListRow"))
+                    out << i->property("text").toString();
+            }
+            return out;
+        };
+        QCOMPARE(rows(), QStringList({QStringLiteral("Weight: ") + QLocale().toString(72.5) + QStringLiteral(" kg"), QStringLiteral("Mood: Good")}));
+
+        // Taken back with the row's button.
+        for (QQuickItem *i : itemsBelow(qobject_cast<QQuickItem *>(view.get()))) {
+            if (i->property("text").toString() == QLatin1String("Take back")) {
+                QMetaObject::invokeMethod(i, "clicked");
+                break;
+            }
+        }
+        QTRY_COMPARE(rows(), QStringList{QStringLiteral("Mood: Good")});
+    }
+
+    void aLostQueueIsSaidWithoutEntries()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("outbox"));
+        QFile broken(file);
+        QVERIFY(broken.open(QIODevice::WriteOnly));
+        broken.write("some-key\nnot a queue");
+        broken.close();
+
+        MemorySecretStore secrets;
+        Session session(&secrets);
+        Modules modules(&session);
+        kladde::Outbox outbox(&session, &secrets, file);
+        Entry entry(&outbox, &modules);
+        QVERIFY(entry.lost());
+
+        QQmlEngine engine;
+        qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
+        qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
+        engine.addImportPath(QStringLiteral(KLADDE_QML));
+        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        QQmlComponent component(&engine, page("LogView.qml"));
+        QQuickWindow window;
+        std::unique_ptr<QObject> view(component.create());
+        QVERIFY2(view, qPrintable(component.errorString()));
+        auto *item = qobject_cast<QQuickItem *>(view.get());
+        item->setParentItem(window.contentItem());
+
+        const auto said = [&] {
+            for (QQuickItem *i : itemsBelow(item)) {
+                if (i->isVisible() && i->property("text").toString().startsWith(QLatin1String("Entries of an earlier start cannot")))
+                    return true;
+            }
+            return false;
+        };
+        QTRY_VERIFY(said());
+        entry.discardLost();
+        QTRY_VERIFY(!said());
+        item->setParentItem(nullptr);
+    }
+
+    void signingOutAsksAboutALostQueue()
+    {
+        FakeSync::apps = Apps;
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("outbox"));
+        QFile aside(file + QStringLiteral(".some-key.unreadable"));
+        QVERIFY(aside.open(QIODevice::WriteOnly));
+        aside.write("some-key\nsealed");
+        aside.close();
+
+        MemorySecretStore secrets;
+        SyncBridge sync;
+        Account account(&secrets, &sync);
+        Modules modules(account.session());
+        kladde::Outbox outbox(account.session(), &secrets, file);
+        Entry entry(&outbox, &modules);
+        QVERIFY(entry.lost());
+
+        QQmlEngine engine;
+        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        QQuickWindow window;
+        std::unique_ptr<QQuickItem> view(more(engine, sync, account));
+        QVERIFY(view);
+        view->setParentItem(window.contentItem());
+        for (QQuickItem *i : itemsBelow(view.get())) {
+            if (i->property("text").toString() == QLatin1String("Sign out")) {
+                QMetaObject::invokeMethod(i, "clicked");
+                break;
+            }
+        }
+        // The question is open and nothing has gone.
+        const auto dialogs = view->findChildren<QObject *>();
+        QVERIFY(std::any_of(dialogs.begin(), dialogs.end(), [](QObject *o) {
+            return o->property("title").toString() == QLatin1String("Sign out?") && o->property("opened").toBool();
+        }));
+        QVERIFY(aside.exists());
+        view->setParentItem(nullptr);
     }
 
     void moreReadsTheAppsOnlyWhenShown()

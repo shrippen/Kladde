@@ -144,6 +144,9 @@ QList<EntryField> entryFields(EntryKind kind);
 // of range or missing (diastolic above systolic counts as out of range).
 QStringList validateEntry(EntryKind kind, const QHash<QString, double> &values);
 
+// What was typed, as a list shows it: "72,45", blood pressure "128/82"; a mood its number.
+QString entryText(EntryKind kind, const QHash<QString, double> &values, const QLocale &locale = QLocale());
+
 // The bodies for POST /api/measurements, one per measurement, measuredAt in UTC.
 QList<QJsonObject> measurementBodies(EntryKind kind, const QHash<QString, double> &values,
                                      const QDateTime &at, const QString &note = {});

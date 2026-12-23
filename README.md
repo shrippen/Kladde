@@ -67,7 +67,7 @@ scripts/build-android.sh debug     # "Kladde Dev" (de.arianw.kladde.dev), instal
 adb install -r dist/android/kladde-debug.apk
 ```
 
-- Desktop: Qt 6 (Core, Network, Quick, QuickControls2, Test, LinguistTools), QtKeychain, Kirigami at run time.
+- Desktop: Qt 6 (Core, Network, Quick, QuickControls2, Test, LinguistTools), QtKeychain, OpenSSL 3 or newer, Kirigami at run time.
   `-DKLADDE_APP=OFF` builds only the core, the tests and `kladde-push`.
 - Android: `scripts/build-android.sh` installs what is missing (NDK, Qt via aqtinstall, KF6, QtKeychain, OpenSSL).
 - Demo mode for screenshots (no server, demo data "Studio Weber"): `demo/start.sh [de|en]`.

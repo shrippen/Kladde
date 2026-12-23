@@ -61,9 +61,10 @@ class TestModules : public QObject
         Session session{&secrets};
         QList<Call> calls;
         Modules modules{&session};
-        Dashboard dashboard{&session, &modules};
+        kladde::Outbox outbox{&session, &secrets, {}};
+        Dashboard dashboard{&session, &modules, &outbox};
         History history{&session, &modules};
-        Entry entry{&session, &modules};
+        Entry entry{&outbox, &modules};
 
         Fixture()
         {

@@ -18,6 +18,17 @@ class TestApi : public QObject
 {
     Q_OBJECT
 private Q_SLOTS:
+    void anEntryAsTyped()
+    {
+        const QLocale german(QStringLiteral("de"));
+        const QString value = QStringLiteral("value");
+        QCOMPARE(entryText(EntryKind::Weight, {{value, 72.45}}, german), QStringLiteral("72,45"));
+        QCOMPARE(entryText(EntryKind::Pulse, {{value, 62}}, german), QStringLiteral("62"));
+        QCOMPARE(entryText(EntryKind::BloodPressure,
+                           {{QStringLiteral("systolic"), 128}, {QStringLiteral("diastolic"), 82}, {QStringLiteral("pulse"), 62}}, german),
+                 QStringLiteral("128/82"));
+    }
+
     void versionTellsWhetherTheServerIsTooOld()
     {
         const auto info = [](const char *version) {

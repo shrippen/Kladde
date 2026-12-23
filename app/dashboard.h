@@ -1,5 +1,6 @@
 #pragma once
 
+#include "outbox.h"
 #include "session.h"
 
 #include <QObject>
@@ -18,7 +19,7 @@ class Dashboard : public QObject
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 public:
-    Dashboard(kladde::Session *session, const Modules *modules, QObject *parent = nullptr);
+    Dashboard(kladde::Session *session, const Modules *modules, const kladde::Outbox *outbox, QObject *parent = nullptr);
 
     QVariantList metrics() const;
     bool loading() const { return m_loading; }

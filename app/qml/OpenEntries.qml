@@ -1,0 +1,89 @@
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import Kante
+import Kladde.Core
+
+// What the user entered and HealthLog does not have yet (Lastenheft LF-25): why it is still
+// here, and the way to take it back or, after a no, to send it again.
+ColumnLayout {
+    id: list
+    // The forms of the Log page: the label and unit of a kind.
+    property var forms: []
+    property var moods: []
+
+    visible: entry.open.length > 0 || entry.warning.length > 0
+    spacing: Kirigami.Units.smallSpacing
+
+    function title(item) {
+        const form = forms.find(f => f.kind === item.kind)
+        if (!form) {
+            return item.value
+        }
+        const value = item.kind === EntryKind.Mood ? moods[Number(item.value) - 1]
+                                                   : item.value + " " + form.fields[0].unit
+        return form.label + ": " + value
+    }
+
+    function status(item) {
+        switch (item.state) {
+        case Entry.Sending:
+            return qsTr("Being sent …")
+        case Entry.Refused:
+            return qsTr("Not accepted: %1").arg(item.note)
+        case Entry.Foreign:
+            return qsTr("Entered in another account.")
+        case Entry.Unassigned:
+            return qsTr("Entered before Kladde knew the account. Send it to the one signed in now?")
+        }
+        const why = item.note.length > 0 ? qsTr("Waits: %1").arg(item.note) : qsTr("Waits for the server.")
+        return item.certain ? why : why + " " + qsTr("It may have arrived already; taking it back here does not delete it there.")
+    }
+
+    KanteSectionLabel {
+        visible: entry.open.length > 0
+        text: qsTr("Not in HealthLog yet")
+    }
+    Kirigami.InlineMessage {
+        Layout.fillWidth: true
+        type: Kirigami.MessageType.Warning
+        visible: entry.warning.length > 0
+        text: entry.warning
+        actions: Kirigami.Action {
+            visible: entry.lost
+            text: qsTr("Delete the earlier entries")
+            onTriggered: entry.discardLost()
+        }
+    }
+    Repeater {
+        model: entry.open
+
+        KanteListRow {
+            id: row
+            required property var modelData
+            Layout.fillWidth: true
+            text: list.title(modelData)
+            subtitle: modelData.at.toLocaleString(Qt.locale(), Locale.ShortFormat) + " · " + list.status(modelData)
+            overflow: KanteListRow.Overflow.Wrap
+            minTextWidth: Kirigami.Units.gridUnit * 12
+            focusOnClick: false
+            trailing: Row {
+                KanteToolButton {
+                    icon.name: "view-refresh"
+                    text: row.modelData.state === Entry.Refused ? qsTr("Send again") : qsTr("Send")
+                    display: QQC2.AbstractButton.IconOnly
+                    visible: row.modelData.state === Entry.Refused || row.modelData.state === Entry.Unassigned
+                    onClicked: entry.retry(row.modelData.id)
+                }
+                KanteToolButton {
+                    icon.name: "edit-delete"
+                    text: row.modelData.state === Entry.Waiting ? qsTr("Take back") : qsTr("Discard")
+                    display: QQC2.AbstractButton.IconOnly
+                    enabled: row.modelData.state !== Entry.Sending
+                    onClicked: entry.discard(row.modelData.id)
+                }
+            }
+        }
+    }
+}

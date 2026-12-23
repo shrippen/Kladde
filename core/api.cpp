@@ -326,6 +326,17 @@ QStringList validateEntry(EntryKind kind, const QHash<QString, double> &values)
     return bad;
 }
 
+QString entryText(EntryKind kind, const QHash<QString, double> &values, const QLocale &locale)
+{
+    const auto text = [&](const char *field) {
+        return locale.toString(values.value(QLatin1String(field)), 'f', QLocale::FloatingPointShortest);
+    };
+    if (kind == EntryKind::BloodPressure) {
+        return text("systolic") + QLatin1Char('/') + text("diastolic");
+    }
+    return text("value");
+}
+
 QList<QJsonObject> measurementBodies(EntryKind kind, const QHash<QString, double> &values,
                                      const QDateTime &at, const QString &note)
 {

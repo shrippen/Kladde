@@ -90,7 +90,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | LF-22 | Muss | Warteschlange mit Wiederholung; eine Ablehnung wirft nur die genannten Einträge aus. | ✓ | – |
 | LF-23 | Muss | Der Lesestand rückt erst vor, wenn das Gelesene sicher in der Warteschlange auf dem Telefon liegt; dort bleibt es bis zum bestätigten Upload. | ✓ | – |
 | LF-24 | Muss | Status: letzter Lauf, Wartendes und Fehler je Art, Warnung bei einer verstummten Quelle. Je Art fehlt noch. | ◐ | 1 |
-| LF-25 | Muss | Alles, was der Nutzer erfasst, ändert, löscht oder bestätigt, gilt sofort und geht ohne Netz in eine Warteschlange. Wartendes ist erkennbar und widerrufbar; Abgelehntes geht nicht still verloren, sondern wird mit Grund gezeigt. | ○ | 1 |
+| LF-25 | Muss | Alles, was der Nutzer erfasst, ändert, löscht oder bestätigt, gilt sofort und geht ohne Netz in eine Warteschlange. Wartendes ist erkennbar und widerrufbar; Abgelehntes geht nicht still verloren, sondern wird mit Grund gezeigt. Heute für das Erfassen; ändern, löschen und bestätigen folgen mit LF-60 und Stufe 2. | ◐ | 1 |
 | LF-26 | Muss | Ohne Netz lesbar, mit Zeitpunkt des Standes: Startseite und zuletzt gesehene Verläufe; der Medikamentenplan ab Stufe 2, die Notfallkarte ab Stufe 5. | ○ | 1 |
 | LF-27 | Muss | Änderungen von anderswo (Web, iPhone) erscheinen beim Öffnen und beim Hintergrundlauf. Wurde ein Eintrag zwischenzeitlich anderswo geändert, gilt der Server, und Kladde sagt es. | ○ | 1 |
 
