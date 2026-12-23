@@ -14,18 +14,18 @@
 namespace {
 
 // The point a change or deletion replaces: over a long time HealthLog gives the mean of each
-// day, which stays until its next answer; of the mood and the steps it always does.
+// day, which stays until its next answer. `means`: what of the line are such days.
 enum class Old { None, Taken, InMean };
 
-Old takeOld(QList<kladde::SeriesPoint> &points, const QString &kind, const Entered &e, const QDateTime &from)
+Old takeOld(QList<kladde::SeriesPoint> &points, const QList<kladde::SeriesPoint> &means, const Entered &e, const QDateTime &from)
 {
     if (e.what == Entered::What::New || e.was < from) {
         return Old::None;
     }
-    if (kladde::isDayValue(kind)) {
+    const auto same = [&e](const kladde::SeriesPoint &p) { return p.at == e.was; };
+    if (std::any_of(means.begin(), means.end(), same)) {
         return Old::InMean;
     }
-    const auto same = [&e](const kladde::SeriesPoint &p) { return p.at == e.was; };
     return points.removeIf(same) > 0 ? Old::Taken : Old::InMean;
 }
 
@@ -165,6 +165,7 @@ History::Line History::line() const
 {
     const QDateTime from = QDateTime::currentDateTime().addDays(-m_days);
     Line out{m_answer.points, 0};
+    const QList<kladde::SeriesPoint> means = kladde::isDayValue(m_kind) ? m_answer.points : QList<kladde::SeriesPoint>();
     QSet<QDateTime> changed;
     const QList<Pending::Item> pending = m_pending.items(m_asked);
     for (const Pending::Item &item : pending) {
@@ -173,7 +174,7 @@ History::Line History::line() const
             if (metric.kind != m_kind || e.what == Entered::What::Restoration) {
                 continue;
             }
-            const Old old = takeOld(out.points, metric.kind, e, from);
+            const Old old = takeOld(out.points, means, e, from);
             const double value = kladde::inUnit(m_kind, metric.value, m_answer.unit);
             // Its yes got lost: it waits and is in the answer all the same.
             const bool known = std::any_of(out.points.begin(), out.points.end(), [&](const kladde::SeriesPoint &p) {
