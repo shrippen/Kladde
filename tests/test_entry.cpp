@@ -33,6 +33,25 @@ class TestEntry : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    // What the form asks for is what is checked: a field it left out would keep every entry back.
+    void theFormHasTheFieldsThatAreChecked()
+    {
+        kladde::MemorySecretStore secrets;
+        kladde::Session session(&secrets);
+        session.setTransport([](const QByteArray &, const QString &, const QByteArray &, kladde::Session::Callback) {});
+        kladde::Cache cache(&session, &secrets, {});
+        Modules modules(&session, &cache);
+        AccountUnits units(&session, &cache);
+        kladde::Outbox outbox(&session, &secrets, {});
+        const Entry entry(&outbox, &modules, &units, &cache);
+        using K = kladde::EntryKind;
+        const QString value = QStringLiteral("value");
+        QCOMPARE(entry.typedFields(K::Weight), QStringList(value));
+        QCOMPARE(entry.typedFields(K::Glucose), QStringList(value)); // the context is chosen
+        QCOMPARE(entry.typedFields(K::Mood), QStringList());
+        QCOMPARE(entry.typedFields(K::BloodPressure), QStringList({QStringLiteral("systolic"), QStringLiteral("diastolic"), QStringLiteral("pulse")}));
+    }
+
     void theLastUsedKindComesFirst()
     {
         kladde::MemorySecretStore secrets;

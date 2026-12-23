@@ -251,6 +251,18 @@ QHash<QString, double> Entry::stored(EntryKind kind, const QVariantMap &values) 
     return kladde::storedValues(kind, numbers(values), m_units->current());
 }
 
+QStringList Entry::typedFields(EntryKind kind) const
+{
+    QStringList out;
+    const QList<kladde::EntryField> fields = kladde::entryFields(kind);
+    for (const kladde::EntryField &f : fields) {
+        if (!f.chosen) {
+            out << f.name;
+        }
+    }
+    return out;
+}
+
 QStringList Entry::invalidFields(kladde::EntryKind kind, const QVariantMap &values) const
 {
     return kladde::validateEntry(kind, stored(kind, values));

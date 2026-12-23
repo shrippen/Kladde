@@ -198,6 +198,7 @@ struct EntryField {
     double min = 0;
     double max = 0;
     bool optional = false;
+    bool chosen = false; // one of a few, not typed
 };
 
 QList<EntryField> entryFields(EntryKind kind);
