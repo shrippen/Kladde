@@ -20,9 +20,11 @@ struct Medication {
     QString id;
     QString name;
     QString dose; // "5 mg"
-    bool active = true;
+    bool active = true; // false when paused, or its course has ended
     bool asNeeded = false; // no plan: it has no doses
     bool takesIntake = false; // HealthLog takes a dose of it today
+    // Due some days after the last take: HealthLog's daily plan does not hold its open dose.
+    bool spaced = false;
     QDateTime lastTakenAt;
     QDateTime nextDueAt;
     std::optional<int> dosesLeft;
@@ -47,8 +49,6 @@ struct Dose {
     QDateTime takenAt;
     bool takenLate = false;
     bool waits = false; // said here, not in HealthLog yet
-    // Missed, but the plan goes on from the next take: it can still be taken.
-    bool awaited = false;
     DoseState state = DoseState::Upcoming; // as HealthLog answered; stateAt() for now
 };
 
@@ -63,18 +63,10 @@ struct DosePlan {
 };
 DosePlan parseDoses(const QJsonObject &data);
 
-// GET /api/medications/compliance: of each medication the dose now open, or the next one. The
-// plan leaves out a dose that depends on the last one taken, and one late for more than two days.
-// Paused medications have one too.
-QList<Dose> parseCurrentDoses(const QJsonArray &data);
-
-// Both, by time; a dose in both is the plan's.
-QList<Dose> joined(const QList<Dose> &plan, const QList<Dose> &current);
-
 // An answer of a while ago moves on with the clock; what is taken, skipped or missed stays.
 DoseState stateAt(const Dose &dose, const QDateTime &now);
 
-// A dose of this day, or of another one that is open, awaited or was taken today.
+// A dose of this day, or of another one that is open, waits or was taken today.
 bool standsToday(const Dose &dose, const QDateTime &now);
 
 // Taken or skipped can still be said of it: open or missed, and now belongs to it.
@@ -102,8 +94,12 @@ OutboxCall intakeCall(const Intake &intake, const QString &key);
 // The last time a clock showed this, up to now: "22:10", said at 00:30, was yesterday.
 QDateTime lastTimeAt(const QTime &clock, const QDateTime &now);
 
-// The next dose of a medication: the first still open (it may be late), else the one the list
-// names, unless that has gone by; invalid where neither is known.
+// Whether HealthLog names a dose for today or before that is not among these: one that depends on
+// the last take, or late for longer than the daily plan reaches back.
+bool isOutside(const Medication &medication, const QList<Dose> &doses, const QDateTime &now);
+
+// The next dose of a medication: the one the list names (it may be late), unless `doses` have it
+// as dealt with; then their first still open. Invalid where neither is known.
 QDateTime nextDose(const Medication &medication, const QList<Dose> &doses, const QDateTime &now);
 
 // How much of the plan was taken, in percent; none where nothing was taken or missed (all

@@ -79,27 +79,27 @@
 <context>
     <name>DoseForm</name>
     <message>
-        <location filename="../qml/DoseForm.qml" line="33"/>
+        <location filename="../qml/DoseForm.qml" line="40"/>
         <source>Taken at</source>
         <translation>Genommen um</translation>
     </message>
     <message>
-        <location filename="../qml/DoseForm.qml" line="37"/>
+        <location filename="../qml/DoseForm.qml" line="44"/>
         <source>Taken</source>
         <translation>Genommen</translation>
     </message>
     <message>
-        <location filename="../qml/DoseForm.qml" line="47"/>
+        <location filename="../qml/DoseForm.qml" line="54"/>
         <source>Skip</source>
         <translation>Auslassen</translation>
     </message>
     <message>
-        <location filename="../qml/DoseForm.qml" line="58"/>
+        <location filename="../qml/DoseForm.qml" line="65"/>
         <source>Taken: %1</source>
         <translation>Genommen: %1</translation>
     </message>
     <message>
-        <location filename="../qml/DoseForm.qml" line="58"/>
+        <location filename="../qml/DoseForm.qml" line="65"/>
         <source>This time does not belong to the dose.</source>
         <translation>Diese Uhrzeit passt nicht zur Dosis.</translation>
     </message>
@@ -886,11 +886,6 @@
         <translation>Heute</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="109"/>
-        <source>No dose planned today.</source>
-        <translation>Heute ist keine Dosis geplant.</translation>
-    </message>
-    <message>
         <location filename="../qml/MedicineView.qml" line="138"/>
         <source>Taken now</source>
         <translation>Jetzt genommen</translation>
@@ -901,17 +896,27 @@
         <translation>Kladde kennt nicht alle Dosen von heute.</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="161"/>
+        <location filename="../qml/MedicineView.qml" line="109"/>
+        <source>HealthLog&apos;s daily plan has no dose for today.</source>
+        <translation>HealthLogs Tagesplan hat heute keine Dosis.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="164"/>
+        <source>Outside the daily plan, due by today: %1. See below.</source>
+        <translation>Außerhalb des Tagesplans, bis heute fällig: %1. Siehe unten.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MedicineView.qml" line="170"/>
         <source>Medication</source>
         <translation>Medikamente</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="175"/>
+        <location filename="../qml/MedicineView.qml" line="184"/>
         <source>last: %1</source>
         <translation>letzte: %1</translation>
     </message>
     <message>
-        <location filename="../qml/MedicineView.qml" line="200"/>
+        <location filename="../qml/MedicineView.qml" line="209"/>
         <source>Kladde shows the plan in HealthLog. It is no medical device and gives no advice on doses.</source>
         <translation>Kladde zeigt den Plan aus HealthLog. Es ist kein Medizinprodukt und rät nicht zu Dosen.</translation>
     </message>
