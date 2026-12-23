@@ -1,6 +1,7 @@
 #pragma once
 
 #include "api.h"
+#include "cache.h"
 #include "outbox.h"
 #include "session.h"
 
@@ -24,11 +25,12 @@ class Dashboard : public QObject
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 public:
-    Dashboard(kladde::Session *session, const Modules *modules, const kladde::Outbox *outbox, QObject *parent = nullptr);
+    Dashboard(kladde::Session *session, kladde::Cache *cache, const Modules *modules, const kladde::Outbox *outbox, QObject *parent = nullptr);
 
     QVariantList metrics() const;
     bool loading() const { return m_loading; }
-    QString error() const { return m_error; }
+    // Values of an earlier time stay, and it says of which.
+    QString error() const;
 
     Q_INVOKABLE void reload();
     // The app is opened again: asks for the values unless just loaded; the days are named anew.
@@ -46,10 +48,12 @@ private:
     QString when(const QString &kind, const QDateTime &at) const;
     static QString trendText(const kladde::Metric &metric);
 
-    kladde::Session *m_session;
+    void take(const QJsonObject &data);
+
+    kladde::Cache *m_cache;
     const Modules *m_modules;
     QVariantList m_metrics; // all the server sent
-    QDateTime m_loadedAt; // invalid: nothing loaded
+    QDateTime m_loadedAt; // when the server sent them; invalid: nothing loaded
     std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTime(); };
     int m_request = 0; // the newest call; an answer to an older one is dropped
     bool m_loading = false;

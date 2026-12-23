@@ -8,11 +8,9 @@
 #include <QLocale>
 #include <QUrlQuery>
 
-using kladde::ApiReply;
-
-History::History(kladde::Session *session, const Modules *modules, QObject *parent)
+History::History(kladde::Session *session, kladde::Cache *cache, const Modules *modules, QObject *parent)
     : QObject(parent)
-    , m_session(session)
+    , m_cache(cache)
     , m_modules(modules)
 {
     connect(modules, &Modules::changed, this, [this] {
@@ -27,6 +25,7 @@ History::History(kladde::Session *session, const Modules *modules, QObject *pare
     connect(session, &kladde::Session::generationChanged, this, [this] {
         ++m_request;
         m_loading = false;
+        m_loadedAt = {};
         m_error.clear();
         clear();
     });
@@ -84,51 +83,66 @@ void History::reload()
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("kind"), m_kind);
     query.addQueryItem(QStringLiteral("days"), QString::number(m_days));
-    m_session->get(QStringLiteral("/api/measurements/series?") + query.toString(QUrl::FullyEncoded),
-                   [this, request, kind = m_kind](const ApiReply &r) {
-        if (request != m_request)
+    m_loadedAt = {};
+    m_cache->get(QStringLiteral("/api/measurements/series?") + query.toString(QUrl::FullyEncoded),
+                 [this, request](const kladde::Cache::Answer &a) {
+        if (request != m_request) {
             return;
-        m_loading = false;
-        if (!r.ok()) {
-            m_error = Errors::describe(r);
+        }
+        const bool kept = a.keptAt.isValid();
+        if (!kept) {
+            m_loading = false;
+            m_error = a.reply.ok() ? QString() : Errors::describe(a.reply);
+        }
+        if (a.reply.ok()) {
+            m_loadedAt = kept ? a.keptAt : QDateTime::currentDateTimeUtc();
+            take(kladde::parseSeries(a.reply.data().toObject()));
+        } else if (!m_loadedAt.isValid()) {
+            // What is on screen belongs to another range or metric.
             clear();
-            return;
-        }
-        m_error.clear();
-        const kladde::Series s = kladde::parseSeries(r.data().toObject());
-        const QLocale locale;
-        const QString dateFormat = m_days <= 31 ? QStringLiteral("d.M.") : QStringLiteral("d.M.yy");
-
-        const kladde::SeriesSummary sum = kladde::summarize(kind, s);
-
-        // Blood pressure is drawn as a pair of lines.
-        const bool pairs = kind == QLatin1String("bloodPressure");
-        QVariantList first;
-        QVariantList second;
-        m_labels.clear();
-        for (const kladde::SeriesPoint &p : sum.points) {
-            first << p.value;
-            if (pairs) {
-                second << *p.secondary;
-            }
-            m_labels << locale.toString(p.at.toLocalTime(), dateFormat);
-        }
-        m_series = pairs ? QVariantList{QVariant(first), QVariant(second)} : QVariantList{QVariant(first)};
-        m_unit = s.unit;
-        m_min = sum.scaleMin;
-        m_count = sum.count;
-        m_mean = sum.mean;
-        m_low = sum.low;
-        m_high = sum.high;
-        if (s.change && *s.change != 0) {
-            m_change = (*s.change > 0 ? QStringLiteral("+") : QString()) + kladde::formatValue(kind, *s.change);
-            m_changeTrend = *s.change > 0 ? 1 : -1;
-            m_changeGood = kladde::goodDirection(kind, m_changeTrend, s.changeSentiment);
-        } else {
-            m_change.clear();
-            m_changeTrend = 0;
-            m_changeGood = kladde::goodDirection(kind, 0, {});
         }
         Q_EMIT changed();
     });
+}
+
+QString History::error() const
+{
+    return m_error.isEmpty() || !m_loadedAt.isValid() ? m_error : Errors::describeKept(m_error, m_loadedAt);
+}
+
+void History::take(const kladde::Series &s)
+{
+    const QLocale locale;
+    const QString dateFormat = m_days <= 31 ? QStringLiteral("d.M.") : QStringLiteral("d.M.yy");
+
+    const kladde::SeriesSummary sum = kladde::summarize(m_kind, s);
+
+    // Blood pressure is drawn as a pair of lines.
+    const bool pairs = m_kind == QLatin1String("bloodPressure");
+    QVariantList first;
+    QVariantList second;
+    m_labels.clear();
+    for (const kladde::SeriesPoint &p : sum.points) {
+        first << p.value;
+        if (pairs) {
+            second << *p.secondary;
+        }
+        m_labels << locale.toString(p.at.toLocalTime(), dateFormat);
+    }
+    m_series = pairs ? QVariantList{QVariant(first), QVariant(second)} : QVariantList{QVariant(first)};
+    m_unit = s.unit;
+    m_min = sum.scaleMin;
+    m_count = sum.count;
+    m_mean = sum.mean;
+    m_low = sum.low;
+    m_high = sum.high;
+    if (s.change && *s.change != 0) {
+        m_change = (*s.change > 0 ? QStringLiteral("+") : QString()) + kladde::formatValue(m_kind, *s.change);
+        m_changeTrend = *s.change > 0 ? 1 : -1;
+        m_changeGood = kladde::goodDirection(m_kind, m_changeTrend, s.changeSentiment);
+    } else {
+        m_change.clear();
+        m_changeTrend = 0;
+        m_changeGood = kladde::goodDirection(m_kind, 0, {});
+    }
 }

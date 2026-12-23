@@ -1,6 +1,7 @@
 #pragma once
 
 #include "api.h"
+#include "cache.h"
 #include "session.h"
 
 #include <QObject>
@@ -9,7 +10,8 @@
 // HealthLog's modules (Lastenheft LF-07): what is off on the server is missing here, and the
 // switches for it. The account's setting, so a change counts on the web and on every device.
 //
-// Until the server has answered every module counts as on: nothing vanishes without its word.
+// Until the server has answered, now or in an earlier start, every module counts as on: nothing
+// vanishes without its word.
 class Modules : public QObject
 {
     Q_OBJECT
@@ -18,7 +20,7 @@ class Modules : public QObject
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 public:
-    explicit Modules(kladde::Session *session, QObject *parent = nullptr);
+    Modules(kladde::Session *session, kladde::Cache *cache, QObject *parent = nullptr);
 
     QVariantList list() const;
     bool busy() const { return m_busy; }
@@ -41,9 +43,10 @@ Q_SIGNALS:
 
 private:
     void set(kladde::Module module, kladde::ModuleState state);
-    void take(const kladde::ApiReply &reply);
+    void take(const kladde::Cache::Answer &answer);
 
     kladde::Session *m_session;
+    kladde::Cache *m_cache;
     QSet<kladde::Module> m_off;
     int m_request = 0; // the newest call; an answer to an older one is dropped
     bool m_busy = false;

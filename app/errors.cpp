@@ -1,6 +1,7 @@
 #include "errors.h"
 
 #include <QCoreApplication>
+#include <QLocale>
 
 namespace Errors {
 
@@ -49,6 +50,12 @@ QString describe(int status, const QString &code)
     if (status >= 500)
         return tr("The server has a problem (HTTP %1). Please try again later.").arg(status);
     return tr("Error: %1").arg(code);
+}
+
+QString describeKept(const QString &problem, const QDateTime &keptAt)
+{
+    //: %1: "No connection to the server.", %2: date and time
+    return QCoreApplication::translate("Errors", "%1 As of %2.").arg(problem, QLocale().toString(keptAt.toLocalTime(), QLocale::ShortFormat));
 }
 
 QString describeSignIn(int status, const QString &code, bool secondFactor)

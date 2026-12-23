@@ -37,7 +37,8 @@ private Q_SLOTS:
     {
         kladde::MemorySecretStore secrets;
         kladde::Session session(&secrets);
-        Modules modules(&session);
+        kladde::Cache cache(&session, &secrets, {});
+        Modules modules(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, {});
         Entry entry(&outbox, &modules);
         const QStringList bad{QStringLiteral("value")};
@@ -68,7 +69,8 @@ private Q_SLOTS:
             ShutSecretStore secrets;
             secrets.answer = answer;
             kladde::Session session(&secrets);
-            Modules modules(&session);
+            kladde::Cache cache(&session, &secrets, {});
+            Modules modules(&session, &cache);
             kladde::Outbox outbox(&session, &secrets, file.fileName());
             Entry entry(&outbox, &modules);
             entry.save(kladde::EntryKind::Weight, value("72.5"), QDateTime::currentDateTime(), {});
@@ -84,7 +86,8 @@ private Q_SLOTS:
     {
         kladde::MemorySecretStore secrets;
         kladde::Session session(&secrets);
-        Modules modules(&session);
+        kladde::Cache cache(&session, &secrets, {});
+        Modules modules(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, {});
         Entry entry(&outbox, &modules);
         QSignalSpy saved(&entry, &Entry::saved);
@@ -115,7 +118,8 @@ private Q_SLOTS:
     {
         kladde::MemorySecretStore secrets;
         kladde::Session session(&secrets);
-        Modules modules(&session);
+        kladde::Cache cache(&session, &secrets, {});
+        Modules modules(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, {});
         Entry entry(&outbox, &modules);
         const QLocale locale;

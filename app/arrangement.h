@@ -1,5 +1,6 @@
 #pragma once
 
+#include "cache.h"
 #include "homelayout.h"
 #include "session.h"
 
@@ -27,7 +28,7 @@ class Arrangement : public QObject
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 public:
-    explicit Arrangement(kladde::Session *session, QObject *parent = nullptr);
+    Arrangement(kladde::Session *session, kladde::Cache *cache, QObject *parent = nullptr);
 
     QStringList order() const { return wanted().kinds(); }
     QStringList hidden() const { return wanted().hidden(); }
@@ -49,13 +50,16 @@ Q_SIGNALS:
 
 private:
     enum class Retry { Yes, No };
+    // To show the tiles a kept answer does; to save only HealthLog's own.
+    enum class From { Cache, Server };
     using Tiles = QHash<QString, kladde::HomeLayout::Tile>;
 
     // The layout as the web shows it; unread if anything of it is missing.
     using Read = std::function<void(const kladde::HomeLayout &, const kladde::ApiReply &)>;
 
     kladde::HomeLayout wanted() const;
-    void read(Read done);
+    void ask(From from, const kladde::Cache::Done &done);
+    void read(From from, Read done);
     void forget(const QStringList &order, const Tiles &tiles);
     void setTile(const QString &kind, kladde::HomeLayout::Tile tile);
     void readThenPut();
@@ -63,6 +67,7 @@ private:
     void fail(const kladde::ApiReply &reply);
 
     kladde::Session *m_session;
+    kladde::Cache *m_cache;
     kladde::HomeLayout m_layout; // the server's
     // What the user changed since, laid over it: also over a newer one.
     QStringList m_order;

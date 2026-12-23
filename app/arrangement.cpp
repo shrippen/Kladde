@@ -19,9 +19,10 @@ constexpr int Conflict = 409;
 
 } // namespace
 
-Arrangement::Arrangement(Session *session, QObject *parent)
+Arrangement::Arrangement(Session *session, kladde::Cache *cache, QObject *parent)
     : QObject(parent)
     , m_session(session)
+    , m_cache(cache)
     , m_sizes(QSettings().value(SizesKey).toMap())
 {
     // Another user: the last one's goes, and so does an answer under way.
@@ -36,11 +37,7 @@ Arrangement::Arrangement(Session *session, QObject *parent)
         m_error.clear();
         Q_EMIT changed();
     });
-    connect(session, &Session::stateChanged, this, [this] {
-        if (m_session->state() == Session::State::SignedIn) {
-            reload();
-        }
-    });
+    connect(session, &Session::opened, this, &Arrangement::reload);
 }
 
 HomeLayout Arrangement::wanted() const
@@ -55,15 +52,32 @@ HomeLayout Arrangement::wanted() const
     return out;
 }
 
-void Arrangement::read(Read done)
+void Arrangement::ask(From from, const kladde::Cache::Done &done)
 {
-    m_session->get(Path, [this, done, request = ++m_request](const ApiReply &r) {
+    if (from == From::Cache) {
+        m_cache->get(Path, done);
+        return;
+    }
+    m_session->get(Path, [done](const ApiReply &r) { done({r, {}}); });
+}
+
+void Arrangement::read(From from, Read done)
+{
+    ask(from, [this, done, request = ++m_request](const kladde::Cache::Answer &a) {
         if (request != m_request) {
             return;
         }
-        HomeLayout layout = r.ok() ? HomeLayout::parse(r.data().toObject()) : HomeLayout();
+        HomeLayout layout = a.reply.ok() ? HomeLayout::parse(a.reply.data().toObject()) : HomeLayout();
         if (!layout.mayBeDefault()) {
-            done(layout, r);
+            done(layout, a.reply);
+            return;
+        }
+        // The default set of a kept layout is the kept one.
+        if (a.keptAt.isValid()) {
+            if (const auto snapshot = m_cache->kept(SnapshotPath)) {
+                layout.setDefault(snapshot->reply.data().toObject());
+                done(layout, a.reply);
+            }
             return;
         }
         m_session->get(SnapshotPath, [this, done, layout, request](const ApiReply &r) mutable {
@@ -74,6 +88,7 @@ void Arrangement::read(Read done)
                 done({}, r);
                 return;
             }
+            m_cache->keep(SnapshotPath, r);
             layout.setDefault(r.data().toObject());
             done(layout, r);
         });
@@ -83,10 +98,10 @@ void Arrangement::read(Read done)
 // Without an answer the tiles stand as they did; nothing to tell the user about.
 void Arrangement::reload()
 {
-    if (m_busy || m_session->state() != Session::State::SignedIn) {
+    if (m_busy || !m_session->isOpen()) {
         return;
     }
-    read([this](const HomeLayout &layout, const ApiReply &) {
+    read(From::Cache, [this](const HomeLayout &layout, const ApiReply &) {
         if (layout.isRead()) {
             m_layout = layout;
         }
@@ -145,7 +160,7 @@ void Arrangement::save()
 
 void Arrangement::readThenPut()
 {
-    read([this](const HomeLayout &layout, const ApiReply &r) {
+    read(From::Server, [this](const HomeLayout &layout, const ApiReply &r) {
         if (!layout.isRead()) {
             fail(r);
             return;
@@ -171,6 +186,7 @@ void Arrangement::put(Retry onConflict)
             return;
         }
         m_layout = HomeLayout::parse(r.data().toObject());
+        m_cache->keep(Path, r);
         forget(order, tiles);
         m_busy = false;
         Q_EMIT changed();

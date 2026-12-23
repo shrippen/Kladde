@@ -47,7 +47,7 @@ QQC2.ScrollView {
         }
         Kirigami.InlineMessage {
             Layout.fillWidth: true
-            type: Kirigami.MessageType.Error
+            type: history.count > 0 ? Kirigami.MessageType.Warning : Kirigami.MessageType.Error
             visible: history.error.length > 0
             text: history.error
         }

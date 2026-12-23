@@ -177,8 +177,16 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
        - Abmelden löscht sie, nach Rückfrage (NF-02).
        - Offen: Ging eine Antwort verloren, löscht „Zurücknehmen“ nicht in HealthLog (Schritt 7);
          Wartendes schon in Startseite und Verlauf (Schritt 6).
-6. [ ] **Zwischenspeicher** (LF-26, LF-27), verschlüsselt: Startseite und Verläufe mit Stand;
-       Abgleich über `/api/sync/changes`; Abmelden löscht alles, nach Rückfrage, wenn etwas wartet.
+6. [ ] **Zwischenspeicher** (LF-26, LF-27):
+       - [x] HealthLogs letzte Antworten verschlüsselt (`core/cache`): Startseite, gesehene Verläufe,
+             Module und Anordnung stehen beim Start sofort da, ohne Netz mit Stand. Jeder Wechsel der
+             Anmeldung löscht sie.
+       - [x] Änderungen von anderswo beim Öffnen: Startseite, Anordnung und Verlauf fragen neu.
+             `/api/sync/changes` braucht es dafür nicht; es nennt nur Einzelwerte, die Startseite
+             zeigt Zusammenfassungen.
+       - [ ] Beim Hintergrundlauf (LF-27): `android/sync` liest sie nicht; der Stand ohne Netz ist
+             der vom letzten Öffnen.
+       - [ ] Wartendes schon in Startseite und Verlauf.
 7. [ ] **Einträge ansehen, ändern, löschen, zurückholen** (LF-60) und **alle Arten von Hand** (LF-33).
 8. [ ] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
        Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.

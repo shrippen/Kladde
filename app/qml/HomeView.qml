@@ -57,7 +57,8 @@ ColumnLayout {
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.largeSpacing
-                type: Kirigami.MessageType.Error
+                // With values of an earlier time: it says of which.
+                type: dashboard.metrics.length > 0 ? Kirigami.MessageType.Warning : Kirigami.MessageType.Error
                 visible: dashboard.error.length > 0
                 text: dashboard.error
             }

@@ -82,10 +82,11 @@ class TestViews : public QObject
         Session::Callback summaryAnswer;
         QJsonArray widgets; // what is arranged on the server
         QByteArray sent; // the arrangement saved
-        Modules modules{&session};
+        kladde::Cache cache{&session, &secrets, {}};
+        Modules modules{&session, &cache};
         kladde::Outbox outbox{&session, &secrets, {}};
-        Dashboard dashboard{&session, &modules, &outbox};
-        Arrangement arrangement{&session};
+        Dashboard dashboard{&session, &cache, &modules, &outbox};
+        Arrangement arrangement{&session, &cache};
         Entry entry{&outbox, &modules};
         QQmlEngine engine;
         std::unique_ptr<QQuickItem> view;
@@ -122,10 +123,11 @@ class TestViews : public QObject
         Session session{&secrets};
         Session::Callback modulesAnswer;
         Session::Callback summaryAnswer;
-        Modules modules{&session};
+        kladde::Cache cache{&session, &secrets, {}};
+        Modules modules{&session, &cache};
         kladde::Outbox outbox{&session, &secrets, {}};
         Entry entry{&outbox, &modules};
-        Dashboard dashboard{&session, &modules, &outbox};
+        Dashboard dashboard{&session, &cache, &modules, &outbox};
         QQmlEngine engine;
         std::unique_ptr<QQuickItem> view;
 
@@ -134,10 +136,7 @@ class TestViews : public QObject
             session.setTransport([this](const QByteArray &, const QString &path, const QByteArray &, Session::Callback done) {
                 (path == QLatin1String("/api/dashboard/summary") ? summaryAnswer : modulesAnswer) = done;
             });
-            qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
-            engine.addImportPath(QStringLiteral(KLADDE_QML));
-            engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
-            engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), &dashboard);
+            fillLog(engine, entry, &dashboard);
             view.reset(made(engine, "LogView.qml"));
         }
 
@@ -187,6 +186,16 @@ class TestViews : public QObject
 
     enum class Shown { Visible, Hidden };
 
+    // The C++ objects of the page Log.
+    static void fillLog(QQmlEngine &engine, Entry &entry, Dashboard *dashboard)
+    {
+        qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
+        qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
+        engine.addImportPath(QStringLiteral(KLADDE_QML));
+        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), dashboard);
+    }
+
     // The More page with its C++ objects; Hidden as a tab not shown yet.
     static QQuickItem *more(QQmlEngine &engine, SyncBridge &sync, Account &account, Shown shown = Shown::Visible)
     {
@@ -194,7 +203,9 @@ class TestViews : public QObject
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("sync"), &sync);
         engine.rootContext()->setContextProperty(QStringLiteral("account"), &account);
-        engine.rootContext()->setContextProperty(QStringLiteral("modules"), new Modules(account.session(), &engine));
+        static MemorySecretStore none;
+        auto *cache = new kladde::Cache(account.session(), &none, {}, &engine);
+        engine.rootContext()->setContextProperty(QStringLiteral("modules"), new Modules(account.session(), cache, &engine));
         QQmlComponent component(&engine, page("MoreView.qml"));
         auto *view = qobject_cast<QQuickItem *>(component.beginCreate(engine.rootContext()));
         if (!view) {
@@ -276,8 +287,9 @@ private Q_SLOTS:
         MemorySecretStore secrets;
         Session session(&secrets);
         session.setTransport([](const QByteArray &, const QString &, const QByteArray &, Session::Callback) {});
-        Modules modules(&session);
-        History history(&session, &modules);
+        kladde::Cache cache(&session, &secrets, {});
+        Modules modules(&session, &cache);
+        History history(&session, &cache, &modules);
 
         QQmlEngine engine;
         engine.addImportPath(QStringLiteral(KLADDE_QML));
@@ -588,16 +600,13 @@ private Q_SLOTS:
     {
         MemorySecretStore secrets;
         Session session(&secrets);
-        Modules modules(&session);
+        kladde::Cache cache(&session, &secrets, {});
+        Modules modules(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, {});
         Entry entry(&outbox, &modules);
 
         QQmlEngine engine;
-        qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
-        qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
-        engine.addImportPath(QStringLiteral(KLADDE_QML));
-        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
-        engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), new Dashboard(&session, &modules, &outbox, &engine));
+        fillLog(engine, entry, new Dashboard(&session, &cache, &modules, &outbox, &engine));
         // The app's look: its figures are wider than the system font's.
         QObject *style = engine.singletonInstance<QObject *>("Kante", "KanteStyle");
         QVERIFY(style);
@@ -637,26 +646,14 @@ private Q_SLOTS:
 
     void theLogListsWhatWaits()
     {
-        MemorySecretStore secrets;
-        Session session(&secrets);
-        Modules modules(&session);
-        kladde::Outbox outbox(&session, &secrets, {});
-        Entry entry(&outbox, &modules);
-        entry.save(kladde::EntryKind::Weight, {{QStringLiteral("value"), QStringLiteral("72.5")}}, QDateTime::currentDateTime(), {});
-        entry.save(kladde::EntryKind::Mood, {{QStringLiteral("value"), 4}}, QDateTime::currentDateTime(), {});
-
-        QQmlEngine engine;
-        qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
-        qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
-        engine.addImportPath(QStringLiteral(KLADDE_QML));
-        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
-        engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), new Dashboard(&session, &modules, &outbox, &engine));
-        const std::unique_ptr<QQuickItem> view(made(engine, "LogView.qml"));
-        QVERIFY(view);
+        LogPage log;
+        QVERIFY(log.view);
+        log.entry.save(kladde::EntryKind::Weight, {{QStringLiteral("value"), QStringLiteral("72.5")}}, QDateTime::currentDateTime(), {});
+        log.entry.save(kladde::EntryKind::Mood, {{QStringLiteral("value"), 4}}, QDateTime::currentDateTime(), {});
 
         const auto rows = [&] {
             QStringList out;
-            for (QQuickItem *i : itemsBelow(qobject_cast<QQuickItem *>(view.get()))) {
+            for (QQuickItem *i : itemsBelow(log.view.get())) {
                 if (QByteArray(i->metaObject()->className()).startsWith("KanteListRow"))
                     out << i->property("text").toString();
             }
@@ -665,7 +662,7 @@ private Q_SLOTS:
         QCOMPARE(rows(), QStringList({QStringLiteral("Weight: ") + QLocale().toString(72.5) + QStringLiteral(" kg"), QStringLiteral("Mood: Good")}));
 
         // Taken back with the row's button.
-        for (QQuickItem *i : itemsBelow(qobject_cast<QQuickItem *>(view.get()))) {
+        for (QQuickItem *i : itemsBelow(log.view.get())) {
             if (i->property("text").toString() == QLatin1String("Take back")) {
                 QMetaObject::invokeMethod(i, "clicked");
                 break;
@@ -685,17 +682,14 @@ private Q_SLOTS:
 
         MemorySecretStore secrets;
         Session session(&secrets);
-        Modules modules(&session);
+        kladde::Cache cache(&session, &secrets, {});
+        Modules modules(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, file);
         Entry entry(&outbox, &modules);
         QVERIFY(entry.lost());
 
         QQmlEngine engine;
-        qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
-        qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
-        engine.addImportPath(QStringLiteral(KLADDE_QML));
-        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
-        engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), new Dashboard(&session, &modules, &outbox, &engine));
+        fillLog(engine, entry, new Dashboard(&session, &cache, &modules, &outbox, &engine));
         QQmlComponent component(&engine, page("LogView.qml"));
         QQuickWindow window;
         std::unique_ptr<QObject> view(component.create());
@@ -729,7 +723,8 @@ private Q_SLOTS:
         MemorySecretStore secrets;
         SyncBridge sync;
         Account account(&secrets, &sync);
-        Modules modules(account.session());
+        kladde::Cache cache(account.session(), &secrets, {});
+        Modules modules(account.session(), &cache);
         kladde::Outbox outbox(account.session(), &secrets, file);
         Entry entry(&outbox, &modules);
         QVERIFY(entry.lost());

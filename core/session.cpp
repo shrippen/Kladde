@@ -71,13 +71,22 @@ void Session::setState(State state, const QString &error, int status)
         m_lastError = QStringLiteral("kladde.keychain");
         m_lastErrorStatus = -1;
         m_state = state;
-        Q_EMIT stateChanged();
+        tellState();
         return;
     }
     m_lastError = error;
     m_lastErrorStatus = error.isEmpty() ? -1 : status;
     m_state = state;
+    tellState();
+}
+
+void Session::tellState()
+{
+    const bool wasOpen = std::exchange(m_wasOpen, isOpen());
     Q_EMIT stateChanged();
+    if (!wasOpen && isOpen()) {
+        Q_EMIT opened();
+    }
 }
 
 void Session::raw(const QByteArray &verb, const QString &path, const QByteArray &body, bool withToken,
@@ -167,7 +176,9 @@ void Session::restore()
             return;
         }
         m_refreshToken = value;
+        // First the call that everything else waits for.
         refresh();
+        tellState();
     });
 }
 
