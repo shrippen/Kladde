@@ -20,6 +20,11 @@ QMetaEnum kindNames()
 
 } // namespace
 
+QString Entered::nameOf(EntryKind kind)
+{
+    return QString::fromLatin1(kindNames().valueToKey(int(kind)));
+}
+
 Entered Entered::fromJson(const QJsonObject &about)
 {
     Entered out;
@@ -38,7 +43,7 @@ QJsonObject Entered::toJson() const
     for (auto it = values.begin(); it != values.end(); ++it) {
         shown.insert(it.key(), it.value());
     }
-    return {{KindKey, QString::fromLatin1(kindNames().valueToKey(int(kind)))},
+    return {{KindKey, nameOf(kind)},
             {ValuesKey, shown},
             {AtKey, at.toUTC().toString(Qt::ISODateWithMs)}};
 }

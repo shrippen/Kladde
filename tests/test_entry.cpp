@@ -5,6 +5,7 @@
 
 #include <QCoreApplication>
 #include <QFile>
+#include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -32,7 +33,36 @@ class TestEntry : public QObject
 {
     Q_OBJECT
 
+    QTemporaryDir m_settings;
+
 private Q_SLOTS:
+    // The settings of this test alone.
+    void initTestCase()
+    {
+        QCoreApplication::setOrganizationName(QStringLiteral("kladde-test"));
+        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, m_settings.path());
+    }
+
+    void theLastUsedKindComesFirst()
+    {
+        kladde::MemorySecretStore secrets;
+        kladde::Session session(&secrets);
+        session.setTransport([](const QByteArray &, const QString &, const QByteArray &, kladde::Session::Callback) {});
+        kladde::Cache cache(&session, &secrets, {});
+        Modules modules(&session, &cache);
+        kladde::Outbox outbox(&session, &secrets, {});
+        using K = kladde::EntryKind;
+        {
+            Entry entry(&outbox, &modules);
+            QCOMPARE(entry.kinds().constFirst(), K::Weight);
+            entry.save(K::Pain, {{QStringLiteral("value"), 3}}, QDateTime::currentDateTime(), {});
+            entry.save(K::Pulse, {{QStringLiteral("value"), 60}}, QDateTime::currentDateTime(), {});
+        }
+        const Entry next(&outbox, &modules);
+        QCOMPARE(next.kinds().first(4), (QList<K>{K::Pulse, K::Pain, K::Weight, K::BloodPressure}));
+        QSettings().clear();
+    }
+
     void invalidByKind()
     {
         kladde::MemorySecretStore secrets;

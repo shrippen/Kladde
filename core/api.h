@@ -62,6 +62,8 @@ struct Metric {
 
 // The unit of a metric's values on the dashboard ("kg"); the server names only that of sleep.
 QString unitOf(const QString &metricKind);
+// HealthLog has a card for it; "gripStrength" has none.
+bool isOnHome(const QString &metricKind);
 
 QList<Metric> parseDashboard(const QJsonObject &data);
 
@@ -136,10 +138,25 @@ QStringList seriesKinds();
 
 // A manual entry (Lastenheft LF-33). One form kind can mean several measurements:
 // blood pressure is systolic and diastolic, sent as one list, with the pulse if given.
-enum class EntryKind { Weight, BloodPressure, Pulse, BodyFat, Mood };
+// The queue keeps the names: one is never renamed.
+enum class EntryKind {
+    Weight, BloodPressure, Pulse, BodyFat, Mood,
+    RestingHeartRate, Sleep, Steps, Glucose, Ketones, OxygenSaturation, BodyTemperature,
+    BodyWater, BoneMass, FatMass, FatFreeMass, LeanMass, MuscleMass, VisceralFat,
+    Waist, WaistToHeight, GripStrength, Pain,
+};
 Q_ENUM_NS(EntryKind)
 
 QList<EntryKind> entryKinds();
+
+// The metric an entry is a value of ("weight"), and the unit it is typed in ("kg").
+QString metricOf(EntryKind kind);
+QString unitOf(EntryKind kind);
+
+// When the blood glucose was measured; HealthLog wants it with every value typed. As the field
+// "context" its number.
+enum class GlucoseContext { Fasting, AfterMeal, Random, Bedtime };
+Q_ENUM_NS(GlucoseContext)
 
 // The module an entry belongs to; none for the values HealthLog always takes.
 std::optional<Module> moduleOf(EntryKind kind);
@@ -154,7 +171,7 @@ struct MetricValue {
 QList<MetricValue> metricValues(EntryKind kind, const QHash<QString, double> &values);
 
 struct EntryField {
-    QString name; // value, systolic, diastolic, pulse
+    QString name; // value, systolic, diastolic, pulse, context
     double min = 0;
     double max = 0;
     bool optional = false;

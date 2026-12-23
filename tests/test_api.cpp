@@ -175,6 +175,35 @@ private Q_SLOTS:
                                                           {QStringLiteral("pulse"), 400}}),
                  QStringList{QStringLiteral("pulse")});
         QCOMPARE(validateEntry(EntryKind::Mood, {{QStringLiteral("value"), 0}}), QStringList{QStringLiteral("value")});
+        QCOMPARE(validateEntry(EntryKind::Glucose, {{QStringLiteral("value"), 95}}), QStringList{QStringLiteral("context")});
+    }
+
+    // Every kind has a metric of its own, fields to type and, but the mood, a body.
+    void everyKindGoesOut()
+    {
+        QHash<QString, QString> sent; // type -> value
+        for (EntryKind kind : entryKinds()) {
+            QHash<QString, double> values;
+            for (const EntryField &f : entryFields(kind)) {
+                values.insert(f.name, f.max);
+            }
+            if (kind == EntryKind::BloodPressure) {
+                values.insert(QStringLiteral("diastolic"), 80);
+            }
+            QVERIFY2(validateEntry(kind, values).isEmpty(), qPrintable(metricOf(kind)));
+            QVERIFY(!metricOf(kind).isEmpty());
+            for (const QJsonObject &body : measurementBodies(kind, values, QDateTime::currentDateTime())) {
+                sent.insert(body.value(QStringLiteral("type")).toString(), QString::number(body.value(QStringLiteral("value")).toDouble()));
+            }
+        }
+        QCOMPARE(entryKinds().size(), 23);
+        QCOMPARE(sent.size(), 23); // the mood goes elsewhere, a blood pressure is two
+        // Typed in hours, HealthLog counts minutes.
+        QCOMPARE(sent.value(QStringLiteral("SLEEP_DURATION")), QStringLiteral("1440"));
+
+        const auto glucose = measurementBodies(EntryKind::Glucose, {{QStringLiteral("value"), 95}, {QStringLiteral("context"), 1}},
+                                               QDateTime::currentDateTime());
+        QCOMPARE(glucose.constFirst().value(QStringLiteral("glucoseContext")).toString(), QStringLiteral("POSTPRANDIAL"));
     }
 
     void bloodPressureIsTwoMeasurements()

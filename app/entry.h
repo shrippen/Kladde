@@ -19,7 +19,7 @@ class Modules;
 class Entry : public QObject
 {
     Q_OBJECT
-    // The kinds offered: not those of a module that is off in HealthLog (LF-07).
+    // The kinds offered, last used first: not those of a module that is off in HealthLog (LF-07).
     Q_PROPERTY(QList<kladde::EntryKind> kinds READ kinds NOTIFY kindsChanged)
     // What is not in HealthLog yet, oldest first: id, kind, value ("128/82"), at, state
     // (Entry::State), note (why it is still here), certain (surely not in HealthLog).
@@ -52,6 +52,8 @@ public:
 
     // The field names (value, systolic, diastolic, pulse) that are missing or out of range.
     Q_INVOKABLE QStringList invalidFields(kladde::EntryKind kind, const QVariantMap &values) const;
+    Q_INVOKABLE QString metric(kladde::EntryKind kind) const { return kladde::metricOf(kind); }
+    Q_INVOKABLE QString unit(kladde::EntryKind kind) const { return kladde::unitOf(kind); }
     // "20 – 350", for the field's hint.
     Q_INVOKABLE QString range(kladde::EntryKind kind, const QString &field) const;
     Q_INVOKABLE void save(kladde::EntryKind kind, const QVariantMap &values, const QDateTime &at, const QString &note);
@@ -70,7 +72,11 @@ Q_SIGNALS:
 
 private:
     int count(QList<State> states) const;
+    // Smaller: used later. All never used share the last place.
+    qsizetype rank(kladde::EntryKind kind) const;
+    void remember(kladde::EntryKind kind);
 
     kladde::Outbox *m_outbox;
     const Modules *m_modules;
+    QStringList m_recent; // names of kinds, the last used first
 };

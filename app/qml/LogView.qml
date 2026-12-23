@@ -16,21 +16,27 @@ QQC2.ScrollView {
 
     contentWidth: availableWidth
 
-    readonly property var forms: [
-        { kind: EntryKind.Weight, metric: "weight", label: qsTr("Weight"),
-          fields: [{ name: "value", label: qsTr("Weight"), unit: "kg" }] },
-        { kind: EntryKind.BloodPressure, metric: "bloodPressure", label: qsTr("Blood pressure"),
-          fields: [{ name: "systolic", label: qsTr("Systolic"), unit: "mmHg" },
-                   { name: "diastolic", label: qsTr("Diastolic"), unit: "mmHg" },
-                   { name: "pulse", label: qsTr("Pulse (optional)"), unit: Metrics.unit("bpm") }] },
-        { kind: EntryKind.Pulse, metric: "pulse", label: qsTr("Pulse"),
-          fields: [{ name: "value", label: qsTr("Pulse"), unit: Metrics.unit("bpm") }] },
-        { kind: EntryKind.BodyFat, metric: "bodyFat", label: qsTr("Body fat"),
-          fields: [{ name: "value", label: qsTr("Body fat"), unit: "%" }] },
-        { kind: EntryKind.Mood, metric: "mood", label: qsTr("Mood"), fields: [] }
-    ]
-    // Without the kinds whose module is off in HealthLog.
-    readonly property var kinds: forms.filter(f => entry.kinds.indexOf(f.kind) >= 0)
+    // Without the kinds whose module is off in HealthLog; the last used first.
+    readonly property var kinds: entry.kinds.map(form)
+    // As many tiles as a phone shows at once; the others behind a button.
+    readonly property int firstTiles: 6
+    property bool all: false
+    readonly property var contexts: [qsTr("Fasting"), qsTr("After a meal"), qsTr("At any time"), qsTr("Before sleeping")]
+
+    // What the page says of a kind and asks for: { kind, metric, label, fields: [{ name, label, unit }] }
+    function form(kind) {
+        const metric = entry.metric(kind)
+        const label = Metrics.title(metric)
+        const unit = Metrics.unit(entry.unit(kind))
+        const value = { name: "value", label: label, unit: unit }
+        const fields = kind === EntryKind.Mood ? []
+            : kind === EntryKind.BloodPressure
+            ? [{ name: "systolic", label: qsTr("Systolic"), unit: unit },
+               { name: "diastolic", label: qsTr("Diastolic"), unit: unit },
+               { name: "pulse", label: qsTr("Pulse (optional)"), unit: Metrics.unit("bpm") }]
+            : [value]
+        return { kind: kind, metric: metric, label: label, fields: fields }
+    }
     // A tile was tapped: its form is open.
     property bool picked: false
     // The chosen kind, not its place in the list: what is typed belongs to it.
@@ -49,7 +55,10 @@ QQC2.ScrollView {
     property int mood: usualMood
     // Something was typed or chosen in the form.
     property bool touched: false
-    readonly property var entered: current.kind === EntryKind.Mood ? { value: mood } : values
+    readonly property int usualContext: 2
+    property int context: usualContext
+    readonly property var entered: current.kind === EntryKind.Mood ? { value: mood }
+        : current.kind === EntryKind.Glucose ? Object.assign({ context: context }, values) : values
     readonly property var invalid: entry.invalidFields(current.kind, entered)
 
     // Another kind starts empty; the same one goes on, unless nothing is chosen: then it is now.
@@ -64,6 +73,7 @@ QQC2.ScrollView {
     function back() {
         const was = picked
         picked = false
+        all = false
         return was
     }
     // The latest value of a kind, as Home shows it.
@@ -79,6 +89,7 @@ QQC2.ScrollView {
         values = {}
         noteField.text = ""
         mood = usualMood
+        context = usualContext
         touched = false
     }
     function when() {
@@ -115,7 +126,7 @@ QQC2.ScrollView {
 
         OpenEntries {
             Layout.fillWidth: true
-            forms: view.forms
+            form: view.form
             moods: view.moods
         }
 
@@ -124,7 +135,7 @@ QQC2.ScrollView {
             visible: !view.picked
 
             Repeater {
-                model: view.kinds
+                model: view.all ? view.kinds : view.kinds.slice(0, view.firstTiles)
 
                 KanteBentoTile {
                     required property var modelData
@@ -134,11 +145,17 @@ QQC2.ScrollView {
                     text: modelData.label
                     figure: latest?.value ?? ""
                     unit: latest ? Metrics.under(latest)
-                        : dashboard.loading ? ""
+                        : dashboard.loading || !dashboard.covers(modelData.metric) ? ""
                         : dashboard.error.length > 0 ? qsTr("not loaded") : qsTr("no value yet")
                     onClicked: view.open(modelData.kind)
                 }
             }
+        }
+        KanteButton {
+            Layout.alignment: Qt.AlignHCenter
+            visible: !view.picked && !view.all && view.kinds.length > view.firstTiles
+            text: qsTr("More kinds")
+            onClicked: view.all = true
         }
 
         ColumnLayout {
@@ -218,6 +235,22 @@ QQC2.ScrollView {
                     currentIndex: view.mood - 1
                     onActivated: index => {
                         view.mood = index + 1
+                        view.touched = true
+                    }
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: view.current.kind === EntryKind.Glucose
+                KanteSectionLabel { text: qsTr("Measured") }
+                KanteComboBox {
+                    Layout.fillWidth: true
+                    model: view.contexts
+                    currentIndex: view.context
+                    Accessible.name: qsTr("Measured")
+                    onActivated: index => {
+                        view.context = index
                         view.touched = true
                     }
                 }

@@ -88,7 +88,7 @@ Each layer talks only to its neighbour directly below.
 | A choice about the look that is this device's alone (the size of a tile) | `QSettings` in the object of `app/`; nothing about health |
 | Something new on a page | An object in `app/` that offers it, the page in `app/qml/`; a number it needs is computed in `core/` |
 | Something that belongs to one of HealthLog's modules | `core/api` (`Module`, `moduleOf`); the objects of `app/` leave it out through `Modules` |
-| A new kind of manual entry | `core/` (the kind and its limits), `app/entry`, the page |
+| A new kind of manual entry | The table of kinds in `core/api` (type, unit, limits); its name and icon in `app/qml/Metrics.js` |
 | A new error text | `app/errors`, translations in `app/i18n/` |
 | A new data source besides Health Connect | It delivers the exchange format (`core/hcjson.h`) to `core/` |
 | A design element that is missing | Kante, then `tools/sync-kante.sh`; never `app/qml/Kante/` here |

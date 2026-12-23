@@ -83,6 +83,9 @@ void Dashboard::show(const Pending::Value &entered, QVariantList &tiles) const
         return t.toMap().value(QStringLiteral("kind")).toString() == kind;
     });
     if (it == tiles.end()) {
+        if (!kladde::isOnHome(kind)) {
+            return; // it would be gone again once sent
+        }
         tiles << QVariantMap{{QStringLiteral("kind"), kind},
                              {QStringLiteral("unit"), kladde::unitOf(kind)},
                              {QStringLiteral("trend"), QString()},

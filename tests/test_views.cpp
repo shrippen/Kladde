@@ -7,6 +7,7 @@
 #include "secretstore.h"
 #include "syncbridge.h"
 #include "syncbridge_fake.h"
+#include "viewfixture.h"
 
 #include <QGuiApplication>
 #include <QJSValue>
@@ -18,6 +19,7 @@
 #include <QQuickWindow>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -30,50 +32,6 @@ using kladde::Session;
 class TestViews : public QObject
 {
     Q_OBJECT
-
-    // The QML of a page, straight from the sources (Kante next to it).
-    static QUrl page(const char *name)
-    {
-        return QUrl::fromLocalFile(QStringLiteral(KLADDE_QML "/") + QLatin1String(name));
-    }
-
-    // Every item below `root` in the visual tree (a Repeater's items have no QObject parent).
-    static QList<QQuickItem *> itemsBelow(QQuickItem *root)
-    {
-        QList<QQuickItem *> out;
-        for (QQuickItem *child : root->childItems()) {
-            out << child << itemsBelow(child);
-        }
-        return out;
-    }
-
-    // The first one of a QML type.
-    static QQuickItem *firstBelow(QQuickItem *root, const char *type)
-    {
-        const auto items = itemsBelow(root);
-        const auto it = std::find_if(items.begin(), items.end(), [&](QQuickItem *i) { return QByteArray(i->metaObject()->className()).startsWith(type); });
-        return it == items.end() ? nullptr : *it;
-    }
-
-    static QQuickItem *tileBelow(QQuickItem *root, const char *key)
-    {
-        for (QQuickItem *i : itemsBelow(root)) {
-            if (QByteArray(i->metaObject()->className()).startsWith("KanteBentoTile") && i->property("key").toString() == QLatin1String(key)) {
-                return i;
-            }
-        }
-        return nullptr;
-    }
-
-    static QQuickItem *made(QQmlEngine &engine, const char *name)
-    {
-        QQmlComponent component(&engine, page(name));
-        auto *view = qobject_cast<QQuickItem *>(component.create());
-        if (!view) {
-            qWarning() << component.errorString();
-        }
-        return view;
-    }
 
     // Home signed in, the summary held back until the test answers.
     struct HomePage {
@@ -117,40 +75,6 @@ class TestViews : public QObject
         }
     };
 
-    // The log page signed out, its two kinds of calls held back.
-    struct LogPage {
-        MemorySecretStore secrets;
-        Session session{&secrets};
-        Session::Callback modulesAnswer;
-        Session::Callback summaryAnswer;
-        kladde::Cache cache{&session, &secrets, {}};
-        Modules modules{&session, &cache};
-        kladde::Outbox outbox{&session, &secrets, {}};
-        Entry entry{&outbox, &modules};
-        Dashboard dashboard{&session, &cache, &modules, &outbox};
-        QQmlEngine engine;
-        std::unique_ptr<QQuickItem> view;
-
-        LogPage()
-        {
-            session.setTransport([this](const QByteArray &, const QString &path, const QByteArray &, Session::Callback done) {
-                (path == QLatin1String("/api/dashboard/summary") ? summaryAnswer : modulesAnswer) = done;
-            });
-            fillLog(engine, entry, &dashboard);
-            view.reset(made(engine, "LogView.qml"));
-        }
-
-        QQuickItem *tile(const char *key) const { return tileBelow(view.get(), key); }
-    };
-
-    static ApiReply answered(const QJsonObject &data)
-    {
-        ApiReply r;
-        r.status = 200;
-        r.root = {{QStringLiteral("data"), data}};
-        return r;
-    }
-
     // A card of GET /api/dashboard/summary. Blood pressure stands for one without a previous month.
     static QJsonObject metric(const char *kind, double value, const QDateTime &at)
     {
@@ -186,16 +110,6 @@ class TestViews : public QObject
 
     enum class Shown { Visible, Hidden };
 
-    // The C++ objects of the page Log.
-    static void fillLog(QQmlEngine &engine, Entry &entry, Dashboard *dashboard)
-    {
-        qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
-        qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
-        engine.addImportPath(QStringLiteral(KLADDE_QML));
-        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
-        engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), dashboard);
-    }
-
     // The More page with its C++ objects; Hidden as a tab not shown yet.
     static QQuickItem *more(QQmlEngine &engine, SyncBridge &sync, Account &account, Shown shown = Shown::Visible)
     {
@@ -226,7 +140,16 @@ class TestViews : public QObject
         });
     }
 
+    QTemporaryDir m_settings;
+
 private Q_SLOTS:
+    // The settings of this test alone.
+    void initTestCase()
+    {
+        QCoreApplication::setOrganizationName(QStringLiteral("kladde-test"));
+        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, m_settings.path());
+    }
+
     void homeShowsItIsLoading()
     {
         // Seen on the phone, 1.11.2026: the first load took 30 s (until the time-out) on an
@@ -411,37 +334,6 @@ private Q_SLOTS:
         QTRY_COMPARE(sent, QByteArray(R"({"sleep":false})"));
     }
 
-    void theLogLeavesOutWhatIsOff()
-    {
-        LogPage log;
-        QVERIFY(log.view);
-        QObject *view = log.view.get();
-        const auto forms = [&] { return view->property("kinds").value<QJSValue>().property(QStringLiteral("length")).toInt(); };
-        QCOMPARE(forms(), 5);
-
-        // "Pulse" chosen and 62 typed before the server answers.
-        QVERIFY(log.tile("pulse"));
-        QVERIFY(!view->property("picked").toBool());
-        QMetaObject::invokeMethod(log.tile("pulse"), "clicked");
-        QVERIFY(view->property("picked").toBool());
-        view->setProperty("values", QVariantMap{{QStringLiteral("value"), QStringLiteral("62")}});
-        const auto kind = [&] { return view->property("current").value<QJSValue>().property(QStringLiteral("kind")).toInt(); };
-        QCOMPARE(kind(), int(kladde::EntryKind::Pulse));
-
-        log.modules.reload();
-        QTRY_VERIFY(log.modulesAnswer);
-        ApiReply off;
-        off.status = 200;
-        off.root = {{QStringLiteral("data"),
-                     QJsonObject{{QStringLiteral("modules"), QJsonObject{{QStringLiteral("mood"), false}}}}}};
-        log.modulesAnswer(off);
-        QCOMPARE(forms(), 4);
-        // Still a pulse of 62, not a weight.
-        QCOMPARE(kind(), int(kladde::EntryKind::Pulse));
-        QVERIFY(view->property("picked").toBool());
-        QVERIFY(!log.tile("mood"));
-    }
-
     void homeIsArrangedByTaps()
     {
         QJsonArray widgets;
@@ -507,208 +399,6 @@ private Q_SLOTS:
         QTRY_VERIFY(said());
         page.arrangement.show(QStringLiteral("pulse"));
         QTRY_VERIFY(!said());
-    }
-
-    void theLogKeepsWhatIsTyped()
-    {
-        LogPage log;
-        QVERIFY(log.view);
-        QObject *view = log.view.get();
-        QMetaObject::invokeMethod(log.tile("pulse"), "clicked");
-        view->setProperty("values", QVariantMap{{QStringLiteral("value"), QStringLiteral("62")}});
-        view->setProperty("touched", true);
-
-        // Back to the tiles and in again: the 62 is still there. Another kind starts empty.
-        const auto typed = [&] { return QQmlProperty::read(view, QStringLiteral("values")).value<QVariantMap>().size(); };
-        QVariant was;
-        QMetaObject::invokeMethod(view, "back", Q_RETURN_ARG(QVariant, was));
-        QVERIFY(was.toBool());
-        QMetaObject::invokeMethod(view, "back", Q_RETURN_ARG(QVariant, was));
-        QVERIFY(!was.toBool());
-        QMetaObject::invokeMethod(log.tile("pulse"), "clicked");
-        QCOMPARE(typed(), 1);
-        QQuickItem *note = nullptr;
-        QQuickItem *time = nullptr;
-        for (QQuickItem *i : itemsBelow(log.view.get())) {
-            const QByteArray name = i->metaObject()->className();
-            if (name.startsWith("KanteTimeField")) {
-                time = i;
-            } else if (i->property("placeholderText").toString() == QLatin1String("Optional")) {
-                note = i;
-            }
-        }
-        QVERIFY(note && time);
-        note->setProperty("text", QStringLiteral("after the run"));
-        const int other = (QTime::currentTime().hour() + 12) % 24;
-        time->setProperty("hour", other);
-        QMetaObject::invokeMethod(log.tile("weight"), "clicked");
-        QCOMPARE(typed(), 0);
-        QVERIFY(note->property("text").toString().isEmpty());
-        QVERIFY(time->property("hour").toInt() != other);
-
-        // Left open overnight with nothing typed: the time is now, not that of the evening.
-        time->setProperty("hour", other);
-        QMetaObject::invokeMethod(view, "back", Q_RETURN_ARG(QVariant, was));
-        QMetaObject::invokeMethod(log.tile("weight"), "clicked");
-        QVERIFY(time->property("hour").toInt() != other);
-    }
-
-    // A mood and yesterday chosen, a look at the tiles: both still stand. Another kind lets go of both.
-    void theLogKeepsWhatIsChosen()
-    {
-        LogPage log;
-        QVERIFY(log.view);
-        QQuickItem *view = log.view.get();
-        QQuickItem *moods = firstBelow(view, "KanteSegmented");
-        QQuickItem *date = firstBelow(view, "KanteDateField");
-        QVERIFY(moods && date);
-        const QDate yesterday = QDate::currentDate().addDays(-1);
-        const auto day = [&] { return QQmlProperty::read(date, QStringLiteral("date")).toDateTime().date(); };
-
-        QMetaObject::invokeMethod(log.tile("mood"), "clicked");
-        QMetaObject::invokeMethod(moods, "activated", Q_ARG(int, 0));
-        date->setProperty("date", yesterday.startOfDay());
-        QMetaObject::invokeMethod(date, "dateEdited", Q_ARG(QVariant, yesterday.startOfDay()));
-        view->setProperty("picked", false);
-        QMetaObject::invokeMethod(log.tile("mood"), "clicked");
-        QCOMPARE(day(), yesterday);
-        QCOMPARE(view->property("mood").toInt(), 1);
-
-        QMetaObject::invokeMethod(log.tile("weight"), "clicked");
-        QCOMPARE(day(), QDate::currentDate());
-        QCOMPARE(view->property("mood").toInt(), 3);
-
-        // The date field entered and left again: nothing was typed.
-        QMetaObject::invokeMethod(date, "commit");
-        QVERIFY(!view->property("touched").toBool());
-    }
-
-    void theLogTellsLoadingFromNoValue()
-    {
-        LogPage log;
-        QVERIFY(log.view);
-        const auto unit = [&] { return log.tile("weight")->property("unit").toString(); };
-        QCOMPARE(unit(), QStringLiteral("no value yet"));
-        log.dashboard.reload();
-        QCOMPARE(unit(), QString());
-        QTRY_VERIFY(log.summaryAnswer);
-        log.summaryAnswer({});
-        QCOMPARE(unit(), QStringLiteral("not loaded"));
-    }
-
-    // 0.2.2 cut the first digit: "17:41" read "7:41".
-    void theLogShowsTheWholeTime()
-    {
-        MemorySecretStore secrets;
-        Session session(&secrets);
-        kladde::Cache cache(&session, &secrets, {});
-        Modules modules(&session, &cache);
-        kladde::Outbox outbox(&session, &secrets, {});
-        Entry entry(&outbox, &modules);
-
-        QQmlEngine engine;
-        fillLog(engine, entry, new Dashboard(&session, &cache, &modules, &outbox, &engine));
-        // The app's look: its figures are wider than the system font's.
-        QObject *style = engine.singletonInstance<QObject *>("Kante", "KanteStyle");
-        QVERIFY(style);
-        QVERIFY(style->setProperty("kind", 1));
-
-        const std::unique_ptr<QQuickItem> view(made(engine, "LogView.qml"));
-        QVERIFY(view);
-        auto *log = qobject_cast<QQuickItem *>(view.get());
-        QQuickWindow window;
-        log->setParentItem(window.contentItem());
-        constexpr int PhoneWidth = 400;
-        log->setSize({PhoneWidth, 2 * PhoneWidth});
-        window.show();
-
-        QVERIFY(view->setProperty("picked", true));
-        QQuickItem *time = nullptr;
-        for (QQuickItem *i : itemsBelow(log)) {
-            if (QByteArray(i->metaObject()->className()).startsWith("KanteTimeField")) {
-                time = i;
-            }
-        }
-        QVERIFY(time);
-        // "22:41" and "10:41 PM", the widest of both clocks.
-        QVERIFY(time->setProperty("hour", 22) && time->setProperty("minute", 41));
-        for (QQuickItem *i : itemsBelow(time)) {
-            if (!QByteArray(i->metaObject()->className()).startsWith("KanteTextField")) {
-                continue;
-            }
-            for (const bool twelve : {false, true}) {
-                time->setProperty("twelveHour", twelve);
-                QTRY_COMPARE(i->property("text").toString(), twelve ? QStringLiteral("10:41 PM") : QStringLiteral("22:41"));
-                QTRY_COMPARE_GE(i->width() - i->property("leftPadding").toReal() - i->property("rightPadding").toReal(),
-                                i->property("contentWidth").toReal());
-            }
-        }
-    }
-
-    void theLogListsWhatWaits()
-    {
-        LogPage log;
-        QVERIFY(log.view);
-        log.entry.save(kladde::EntryKind::Weight, {{QStringLiteral("value"), QStringLiteral("72.5")}}, QDateTime::currentDateTime(), {});
-        log.entry.save(kladde::EntryKind::Mood, {{QStringLiteral("value"), 4}}, QDateTime::currentDateTime(), {});
-
-        const auto rows = [&] {
-            QStringList out;
-            for (QQuickItem *i : itemsBelow(log.view.get())) {
-                if (QByteArray(i->metaObject()->className()).startsWith("KanteListRow"))
-                    out << i->property("text").toString();
-            }
-            return out;
-        };
-        QCOMPARE(rows(), QStringList({QStringLiteral("Weight: ") + QLocale().toString(72.5) + QStringLiteral(" kg"), QStringLiteral("Mood: Good")}));
-
-        // Taken back with the row's button.
-        for (QQuickItem *i : itemsBelow(log.view.get())) {
-            if (i->property("text").toString() == QLatin1String("Take back")) {
-                QMetaObject::invokeMethod(i, "clicked");
-                break;
-            }
-        }
-        QTRY_COMPARE(rows(), QStringList{QStringLiteral("Mood: Good")});
-    }
-
-    void aLostQueueIsSaidWithoutEntries()
-    {
-        QTemporaryDir dir;
-        const QString file = dir.filePath(QStringLiteral("outbox"));
-        QFile broken(file);
-        QVERIFY(broken.open(QIODevice::WriteOnly));
-        broken.write("some-key\nnot a queue");
-        broken.close();
-
-        MemorySecretStore secrets;
-        Session session(&secrets);
-        kladde::Cache cache(&session, &secrets, {});
-        Modules modules(&session, &cache);
-        kladde::Outbox outbox(&session, &secrets, file);
-        Entry entry(&outbox, &modules);
-        QVERIFY(entry.lost());
-
-        QQmlEngine engine;
-        fillLog(engine, entry, new Dashboard(&session, &cache, &modules, &outbox, &engine));
-        QQmlComponent component(&engine, page("LogView.qml"));
-        QQuickWindow window;
-        std::unique_ptr<QObject> view(component.create());
-        QVERIFY2(view, qPrintable(component.errorString()));
-        auto *item = qobject_cast<QQuickItem *>(view.get());
-        item->setParentItem(window.contentItem());
-
-        const auto said = [&] {
-            for (QQuickItem *i : itemsBelow(item)) {
-                if (i->isVisible() && i->property("text").toString().startsWith(QLatin1String("Entries of an earlier start cannot")))
-                    return true;
-            }
-            return false;
-        };
-        QTRY_VERIFY(said());
-        entry.discardLost();
-        QTRY_VERIFY(!said());
-        item->setParentItem(nullptr);
     }
 
     void signingOutAsksAboutALostQueue()

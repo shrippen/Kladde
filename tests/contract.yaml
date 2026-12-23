@@ -60,7 +60,7 @@
           data.referenceLines.*.appliesTo, data.referenceLines.*.label]
 
 # Entries by hand (app/entry)
-- {method: post, path: /api/measurements, sends: [type, value, measuredAt, notes]}
+- {method: post, path: /api/measurements, sends: [type, value, measuredAt, notes, glucoseContext]}
 - {method: post, path: /api/mood-entries, sends: [mood, moodLoggedAt, note]}
 
 # The sync (android/sync) and tools/kladde-push (core/healthlogclient)

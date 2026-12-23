@@ -34,6 +34,8 @@ public:
     QString error() const;
 
     Q_INVOKABLE void reload();
+    // Without a card nothing is known of the last value.
+    Q_INVOKABLE bool covers(const QString &kind) const { return kladde::isOnHome(kind); }
     // The app is opened again: asks for the values unless just loaded; the days are named anew.
     enum class Resume { AsIs, Asked };
     Resume resume();

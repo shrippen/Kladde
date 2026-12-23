@@ -98,6 +98,8 @@ std::optional<Module> moduleOf(const QString &metricKind)
 // The unit of each card: HealthLog fills `unit` for sleep only, `unitKey` names a text of its web app.
 static const QHash<QString, QString> DashboardUnits{
     {QStringLiteral("weight"), QStringLiteral("kg")},
+    {QStringLiteral("sleep"), QStringLiteral("h")},
+    {QStringLiteral("steps"), QString()},
     {QStringLiteral("bloodPressure"), QStringLiteral("mmHg")},
     {QStringLiteral("pulse"), QStringLiteral("bpm")},
     {QStringLiteral("bodyFat"), QStringLiteral("%")},
@@ -115,6 +117,11 @@ static constexpr int MonthDays = 30;
 QString unitOf(const QString &metricKind)
 {
     return DashboardUnits.value(metricKind);
+}
+
+bool isOnHome(const QString &metricKind)
+{
+    return DashboardUnits.contains(metricKind);
 }
 
 QList<Metric> parseDashboard(const QJsonObject &data)
@@ -302,63 +309,128 @@ QStringList seriesKinds()
     // What the Pebble brings first, then what is typed in.
     return {QStringLiteral("steps"), QStringLiteral("sleep"), QStringLiteral("pulse"),
             QStringLiteral("restingHeartRate"), QStringLiteral("weight"),
-            QStringLiteral("bloodPressure"), QStringLiteral("bodyFat")};
+            QStringLiteral("bloodPressure"), QStringLiteral("bodyFat"),
+            QStringLiteral("glucose"), QStringLiteral("ketones"), QStringLiteral("oxygenSaturation"),
+            QStringLiteral("totalBodyWater"), QStringLiteral("boneMass")};
 }
+
+namespace {
+
+// A kind with one value and how HealthLog takes it.
+struct SingleValue {
+    EntryKind kind;
+    QString metric;
+    QString type;
+    QString unit;
+    double min;
+    double max;
+    double factor = 1; // from the unit typed to HealthLog's
+};
+
+constexpr double MinutesPerHour = 60;
+
+// The kinds of HealthLog's own form. The limits are wide enough for every adult and narrow
+// enough to catch a slip (72 typed as 720), never wider than HealthLog's.
+const QList<SingleValue> &singleValues()
+{
+    using K = EntryKind;
+    static const QList<SingleValue> all{
+        {K::Weight, QStringLiteral("weight"), QStringLiteral("WEIGHT"), QStringLiteral("kg"), 20, 350},
+        {K::Pulse, QStringLiteral("pulse"), QStringLiteral("PULSE"), QStringLiteral("bpm"), 25, 250},
+        {K::BodyFat, QStringLiteral("bodyFat"), QStringLiteral("BODY_FAT"), QStringLiteral("%"), 2, 70},
+        {K::RestingHeartRate, QStringLiteral("restingHeartRate"), QStringLiteral("RESTING_HEART_RATE"), QStringLiteral("bpm"), 25, 150},
+        {K::Sleep, QStringLiteral("sleep"), QStringLiteral("SLEEP_DURATION"), QStringLiteral("h"), 0.25, 24, MinutesPerHour},
+        {K::Steps, QStringLiteral("steps"), QStringLiteral("ACTIVITY_STEPS"), QStringLiteral("steps"), 1, 200000},
+        {K::Glucose, QStringLiteral("glucose"), QStringLiteral("BLOOD_GLUCOSE"), QStringLiteral("mg/dL"), 20, 800},
+        {K::Ketones, QStringLiteral("ketones"), QStringLiteral("BLOOD_KETONES"), QStringLiteral("mmol/L"), 0, 10},
+        {K::OxygenSaturation, QStringLiteral("oxygenSaturation"), QStringLiteral("OXYGEN_SATURATION"), QStringLiteral("%"), 50, 100},
+        {K::BodyTemperature, QStringLiteral("bodyTemperature"), QStringLiteral("BODY_TEMPERATURE"), QStringLiteral("°C"), 30, 44},
+        {K::BodyWater, QStringLiteral("totalBodyWater"), QStringLiteral("TOTAL_BODY_WATER"), QStringLiteral("kg"), 5, 100},
+        {K::BoneMass, QStringLiteral("boneMass"), QStringLiteral("BONE_MASS"), QStringLiteral("kg"), 0.5, 8},
+        {K::FatMass, QStringLiteral("fatMass"), QStringLiteral("FAT_MASS"), QStringLiteral("kg"), 1, 250},
+        {K::FatFreeMass, QStringLiteral("fatFreeMass"), QStringLiteral("FAT_FREE_MASS"), QStringLiteral("kg"), 10, 250},
+        {K::LeanMass, QStringLiteral("leanBodyMass"), QStringLiteral("LEAN_BODY_MASS"), QStringLiteral("kg"), 10, 250},
+        {K::MuscleMass, QStringLiteral("muscleMass"), QStringLiteral("MUSCLE_MASS"), QStringLiteral("kg"), 5, 200},
+        {K::VisceralFat, QStringLiteral("visceralFat"), QStringLiteral("VISCERAL_FAT"), QString(), 0, 30},
+        {K::Waist, QStringLiteral("waistCircumference"), QStringLiteral("WAIST_CIRCUMFERENCE"), QStringLiteral("cm"), 40, 250},
+        {K::WaistToHeight, QStringLiteral("waistToHeight"), QStringLiteral("WAIST_TO_HEIGHT"), QString(), 0.2, 1.5},
+        {K::GripStrength, QStringLiteral("gripStrength"), QStringLiteral("GRIP_STRENGTH"), QStringLiteral("kg"), 0, 120},
+        {K::Pain, QStringLiteral("pain"), QStringLiteral("PAIN_NRS"), QStringLiteral("/10"), 0, 10},
+    };
+    return all;
+}
+
+const SingleValue *singleValue(EntryKind kind)
+{
+    const QList<SingleValue> &all = singleValues();
+    const auto it = std::find_if(all.begin(), all.end(), [kind](const SingleValue &v) { return v.kind == kind; });
+    return it == all.end() ? nullptr : &*it;
+}
+
+const QStringList GlucoseContexts{QStringLiteral("FASTING"), QStringLiteral("POSTPRANDIAL"), QStringLiteral("RANDOM"), QStringLiteral("BEDTIME")};
+
+} // namespace
 
 QList<EntryKind> entryKinds()
 {
-    return {EntryKind::Weight, EntryKind::BloodPressure, EntryKind::Pulse, EntryKind::BodyFat, EntryKind::Mood};
+    // What most people type first; the rest as HealthLog's form lists it.
+    QList<EntryKind> out{EntryKind::Weight, EntryKind::BloodPressure, EntryKind::Pulse, EntryKind::BodyFat, EntryKind::Mood};
+    for (const SingleValue &v : singleValues()) {
+        if (!out.contains(v.kind)) {
+            out << v.kind;
+        }
+    }
+    return out;
+}
+
+QString metricOf(EntryKind kind)
+{
+    if (kind == EntryKind::BloodPressure) {
+        return QStringLiteral("bloodPressure");
+    }
+    const SingleValue *single = singleValue(kind);
+    return single ? single->metric : QStringLiteral("mood");
+}
+
+QString unitOf(EntryKind kind)
+{
+    const SingleValue *single = singleValue(kind);
+    return single ? single->unit : unitOf(metricOf(kind));
 }
 
 std::optional<Module> moduleOf(EntryKind kind)
 {
-    if (kind == EntryKind::Mood)
-        return Module::Mood;
-    return std::nullopt;
+    return moduleOf(metricOf(kind));
 }
 
 QList<MetricValue> metricValues(EntryKind kind, const QHash<QString, double> &values)
 {
-    const double value = values.value(QStringLiteral("value"));
-    switch (kind) {
-    case EntryKind::Weight:
-        return {{QStringLiteral("weight"), value, {}}};
-    case EntryKind::BloodPressure: {
-        QList<MetricValue> out{{QStringLiteral("bloodPressure"), values.value(QStringLiteral("systolic")),
-                                values.value(QStringLiteral("diastolic"))}};
-        if (values.contains(QStringLiteral("pulse"))) {
-            out << MetricValue{QStringLiteral("pulse"), values.value(QStringLiteral("pulse")), {}};
-        }
-        return out;
+    if (kind != EntryKind::BloodPressure) {
+        return {{metricOf(kind), values.value(QStringLiteral("value")), {}}};
     }
-    case EntryKind::Pulse:
-        return {{QStringLiteral("pulse"), value, {}}};
-    case EntryKind::BodyFat:
-        return {{QStringLiteral("bodyFat"), value, {}}};
-    case EntryKind::Mood:
-        return {{QStringLiteral("mood"), value, {}}};
+    QList<MetricValue> out{{metricOf(kind), values.value(QStringLiteral("systolic")), values.value(QStringLiteral("diastolic"))}};
+    if (values.contains(QStringLiteral("pulse"))) {
+        out << MetricValue{metricOf(EntryKind::Pulse), values.value(QStringLiteral("pulse")), {}};
     }
-    return {};
+    return out;
 }
 
 QList<EntryField> entryFields(EntryKind kind)
 {
-    // Wide enough for every adult, narrow enough to catch a slip (72 typed as 720).
-    switch (kind) {
-    case EntryKind::Weight:
-        return {{QStringLiteral("value"), 20, 350}};
-    case EntryKind::BloodPressure:
+    if (kind == EntryKind::BloodPressure) {
         return {{QStringLiteral("systolic"), 60, 260},
                 {QStringLiteral("diastolic"), 30, 160},
                 {QStringLiteral("pulse"), 25, 250, true}};
-    case EntryKind::Pulse:
-        return {{QStringLiteral("value"), 25, 250}};
-    case EntryKind::BodyFat:
-        return {{QStringLiteral("value"), 2, 70}};
-    case EntryKind::Mood:
-        return {{QStringLiteral("value"), 1, 5}};
     }
-    return {};
+    const SingleValue *single = singleValue(kind);
+    if (!single) {
+        return {{QStringLiteral("value"), 1, 5}}; // the mood
+    }
+    QList<EntryField> out{{QStringLiteral("value"), single->min, single->max}};
+    if (kind == EntryKind::Glucose) {
+        out << EntryField{QStringLiteral("context"), 0, double(GlucoseContexts.size() - 1)};
+    }
+    return out;
 }
 
 QStringList validateEntry(EntryKind kind, const QHash<QString, double> &values)
@@ -403,24 +475,23 @@ QList<QJsonObject> measurementBodies(EntryKind kind, const QHash<QString, double
             o.insert(QStringLiteral("notes"), note);
         return o;
     };
-    switch (kind) {
-    case EntryKind::Weight:
-        return {body(QStringLiteral("WEIGHT"), values.value(QStringLiteral("value")))};
-    case EntryKind::BloodPressure: {
+    if (kind == EntryKind::BloodPressure) {
         QList<QJsonObject> out{body(QStringLiteral("BLOOD_PRESSURE_SYS"), values.value(QStringLiteral("systolic"))),
                                body(QStringLiteral("BLOOD_PRESSURE_DIA"), values.value(QStringLiteral("diastolic")))};
-        if (values.contains(QStringLiteral("pulse")))
+        if (values.contains(QStringLiteral("pulse"))) {
             out << body(QStringLiteral("PULSE"), values.value(QStringLiteral("pulse")));
+        }
         return out;
     }
-    case EntryKind::Pulse:
-        return {body(QStringLiteral("PULSE"), values.value(QStringLiteral("value")))};
-    case EntryKind::BodyFat:
-        return {body(QStringLiteral("BODY_FAT"), values.value(QStringLiteral("value")))};
-    case EntryKind::Mood:
-        return {};
+    const SingleValue *single = singleValue(kind);
+    if (!single) {
+        return {}; // the mood has a call of its own
     }
-    return {};
+    QJsonObject out = body(single->type, values.value(QStringLiteral("value")) * single->factor);
+    if (kind == EntryKind::Glucose) {
+        out.insert(QStringLiteral("glucoseContext"), GlucoseContexts.value(int(values.value(QStringLiteral("context")))));
+    }
+    return {out};
 }
 
 QJsonObject moodBody(int mood, const QDateTime &at, const QString &note)

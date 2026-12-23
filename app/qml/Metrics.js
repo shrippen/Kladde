@@ -18,7 +18,18 @@ function title(kind) {
         oxygenSaturation: qsTr("Oxygen saturation"),
         mood: qsTr("Mood"),
         recovery: qsTr("Recovery (HRV, resting heart rate)"),
-        bmi: qsTr("BMI")
+        bmi: qsTr("BMI"),
+        ketones: qsTr("Ketones"),
+        bodyTemperature: qsTr("Body temperature"),
+        fatMass: qsTr("Fat mass"),
+        fatFreeMass: qsTr("Fat-free mass"),
+        leanBodyMass: qsTr("Lean mass"),
+        muscleMass: qsTr("Muscle mass"),
+        visceralFat: qsTr("Visceral fat"),
+        waistCircumference: qsTr("Waist"),
+        waistToHeight: qsTr("Waist to height"),
+        gripStrength: qsTr("Grip strength"),
+        pain: qsTr("Pain")
     }
     return titles[kind] || kind
 }

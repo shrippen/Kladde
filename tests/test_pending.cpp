@@ -171,6 +171,18 @@ private Q_SLOTS:
         QCOMPARE(f.history.waiting(), 0);
     }
 
+    // HealthLog has no card for it: a tile would vanish once the value is sent.
+    void aKindWithoutACardGetsNoTile()
+    {
+        Fixture f;
+        f.signIn();
+        f.dashboard.reload();
+        f.next("GET", QStringLiteral("/api/dashboard/summary")).done(answer({{QStringLiteral("metrics"), QJsonArray()}}));
+        f.entry.save(EntryKind::GripStrength, {{QStringLiteral("value"), 40}}, QDateTime::currentDateTime(), {});
+        f.entry.save(EntryKind::BoneMass, {{QStringLiteral("value"), 3}}, QDateTime::currentDateTime(), {});
+        QCOMPARE(f.tiles(), QStringList{QStringLiteral("boneMass")});
+    }
+
     // Between HealthLog's yes and its next answer the value does not jump back.
     void whatWasSentStaysUntilTheAnswer()
     {
