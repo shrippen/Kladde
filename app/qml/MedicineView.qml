@@ -12,46 +12,12 @@ QQC2.ScrollView {
     contentWidth: availableWidth
     readonly property DoseChoice choice: DoseChoice {}
 
-    // The dose dealt with meanwhile takes its form along.
-    Connections {
-        target: medications
-        function onChanged() {
-            const key = view.choice.key
-            if (!medications.today.some(d => d.open && d.id + d.slot === key) && !medications.list.some(m => m.takable && m.id === key)) {
-                view.choice.close()
-            }
-        }
-    }
-
     // Android's Back key: the form first; false: nothing was open.
     function back() {
         return choice.close()
     }
-    function mark(state) {
-        switch (state) {
-        case EntryKind.Due: return KantePill.State.Review
-        case EntryKind.Overdue: return KantePill.State.Locked
-        case EntryKind.Taken: return KantePill.State.Done
-        case EntryKind.Missed: return KantePill.State.Failed
-        }
-        return KantePill.State.Off
-    }
-    function word(state) {
-        switch (state) {
-        case EntryKind.Due: return qsTr("due")
-        case EntryKind.Overdue: return qsTr("late")
-        case EntryKind.Taken: return qsTr("taken")
-        case EntryKind.Skipped: return qsTr("skipped")
-        case EntryKind.Missed: return qsTr("missed")
-        }
-        return qsTr("later")
-    }
     function joined(parts) {
         return parts.filter(part => part.length > 0).join(" · ")
-    }
-    function underDose(dose) {
-        const taken = dose.taken.length === 0 ? "" : dose.late ? qsTr("taken late, %1").arg(dose.taken) : qsTr("taken %1").arg(dose.taken)
-        return joined([dose.amount, dose.day, taken, dose.waits ? qsTr("waits") : ""])
     }
     function adherence(m) {
         return joined([m.week < 0 ? "" : qsTr("7 days: %1%").arg(m.week), m.month < 0 ? "" : qsTr("30 days: %1%").arg(m.month)])
@@ -111,47 +77,9 @@ QQC2.ScrollView {
         Repeater {
             model: medications.today
 
-            ColumnLayout {
-                id: dose
-                required property var modelData
-                readonly property string key: modelData.id + modelData.slot
-                readonly property bool now: modelData.state === EntryKind.Due || modelData.state === EntryKind.Overdue
+            DoseRow {
                 Layout.fillWidth: true
-
-                KanteListRow {
-                    Layout.fillWidth: true
-                    leadingText: dose.modelData.time
-                    text: dose.modelData.name
-                    subtitle: view.underDose(dose.modelData)
-                    overflow: KanteListRow.Overflow.Wrap
-                    focusOnClick: false
-                    onClicked: if (dose.modelData.open) { view.choice.toggle(dose.key) }
-                    trailing: Row {
-                        spacing: Kirigami.Units.smallSpacing
-                        KantePill {
-                            anchors.verticalCenter: parent.verticalCenter
-                            status: view.mark(dose.modelData.state)
-                            text: view.word(dose.modelData.state)
-                        }
-                        KanteToolButton {
-                            icon.name: "checkmark"
-                            text: qsTr("Taken now")
-                            display: QQC2.AbstractButton.IconOnly
-                            visible: dose.now
-                            onClicked: medications.take(dose.modelData.id, dose.modelData.slot)
-                        }
-                    }
-                }
-                Loader {
-                    Layout.fillWidth: true
-                    active: dose.modelData.open && view.choice.key === dose.key
-                    visible: active
-                    sourceComponent: DoseForm {
-                        choice: view.choice
-                        medication: dose.modelData.id
-                        slot: dose.modelData.slot
-                    }
-                }
+                choice: view.choice
             }
         }
 

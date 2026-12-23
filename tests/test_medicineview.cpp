@@ -1,14 +1,5 @@
-#include "medications.h"
-#include "modules.h"
-#include "secretstore.h"
-#include "viewfixture.h"
+#include "homepage.h"
 
-#include <QJsonArray>
-#include <QJsonObject>
-#include <QMap>
-#include <QQmlContext>
-#include <QQmlEngine>
-#include <QQuickItem>
 #include <QTest>
 
 #include <memory>
@@ -169,6 +160,85 @@ private Q_SLOTS:
         QVERIFY2(when().startsWith(QStringLiteral("today")), qPrintable(when()));
         QMetaObject::invokeMethod(firstBelow(form, "KanteButton"), "clicked");
         QCOMPARE(page.outbox.items().size(), 1);
+    }
+
+    // LF-40: home lists what is due or was missed, and says when it cannot know.
+    void homeNamesTheDosesDue()
+    {
+        HomePage home;
+        const QDateTime noon(QDate(2001, 3, 5), QTime(12, 0));
+        home.medications.setClock([noon] { return noon; });
+        QVERIFY(home.view);
+        QTRY_COMPARE(home.doses.size(), 3);
+        QQuickItem *due = firstBelow(home.view.get(), "DueList");
+        QVERIFY(!due->property("visible").toBool());
+
+        ApiReply list = answered({});
+        list.root = {{QStringLiteral("data"), QJsonArray{QJsonObject{{QStringLiteral("id"), QStringLiteral("a")}, {QStringLiteral("name"), QStringLiteral("Ramipril")}}}}};
+        home.doses.value(QStringLiteral("/api/medications"))(list);
+        const auto dose = [](const QDateTime &at, const char *state) {
+            return QJsonObject{{QStringLiteral("slotInstant"), kladde::utc(at)}, {QStringLiteral("state"), QLatin1String(state)}};
+        };
+        home.doses.value(QStringLiteral("/api/medications/resolved-slots"))(answered({{QStringLiteral("medications"), QJsonArray{QJsonObject{
+            {QStringLiteral("medicationId"), QStringLiteral("a")},
+            {QStringLiteral("slots"), QJsonArray{dose(noon.addSecs(-5 * 3600), "taken"), dose(noon.addSecs(-4 * 3600), "missed"), dose(noon, "due"),
+                                                  dose(noon.addSecs(3600), "upcoming")}}}}}}));
+        QVERIFY(!due->property("unsure").toBool());
+        home.doses.value(QStringLiteral("/api/medications/compliance"))(ApiReply());
+        QVERIFY(due->property("unsure").toBool());
+        QCOMPARE(home.medications.due().size(), 2);
+        QVERIFY(rowAt(due, "08"));
+
+        QMetaObject::invokeMethod(rowAt(due, "12"), "clicked");
+        QVERIFY(firstBelow(due, "DoseForm"));
+        QVariant handled;
+        QMetaObject::invokeMethod(home.view.get(), "back", Q_RETURN_ARG(QVariant, handled));
+        QVERIFY(handled.toBool());
+        QVERIFY(!firstBelow(due, "DoseForm"));
+    }
+
+    // Done and leaving the page save what is arranged, also with a dose's form open.
+    void anOpenFormDoesNotKeepArranging()
+    {
+        HomePage home({QJsonObject{{QStringLiteral("id"), QStringLiteral("steps")}, {QStringLiteral("tileVisible"), true}}});
+        QVERIFY(home.view);
+        QTRY_COMPARE(home.doses.size(), 3);
+        QQuickItem *bento = firstBelow(home.view.get(), "KanteBento_");
+        QVERIFY(bento);
+        QObject *choice = firstBelow(home.view.get(), "DueList")->property("choice").value<QObject *>();
+        QVERIFY(choice);
+        const auto open = [choice] { QMetaObject::invokeMethod(choice, "toggle", Q_ARG(QVariant, QStringLiteral("a"))); };
+
+        open();
+        bento->setProperty("picking", true);
+        QCOMPARE(choice->property("key").toString(), QString());
+
+        open();
+        home.arrangement.hide(QStringLiteral("steps"));
+        QVERIFY(home.sent.isEmpty());
+        home.view->setVisible(false);
+        QVERIFY(!bento->property("picking").toBool());
+        QTRY_VERIFY(!home.sent.isEmpty());
+    }
+
+    // Due, though the daily plan is empty: Home does not keep quiet about it.
+    void homeNamesADoseOutsideThePlan()
+    {
+        HomePage home;
+        home.medications.setClock([] { return Noon; });
+        QVERIFY(home.view);
+        QTRY_COMPARE(home.doses.size(), 3);
+        home.doses.value(QStringLiteral("/api/medications/resolved-slots"))(answered({{QStringLiteral("from"), kladde::utc(Noon.addDays(-2))}, {QStringLiteral("to"), kladde::utc(Noon.addDays(8))}}));
+        const QQuickItem *due = firstBelow(home.view.get(), "DueList");
+        QVERIFY(!due->isVisible());
+        ApiReply list = answered({});
+        list.root = {{QStringLiteral("data"), QJsonArray{QJsonObject{{QStringLiteral("id"), QStringLiteral("w")}, {QStringLiteral("name"), QStringLiteral("Weekly")},
+                                                                     {QStringLiteral("nextDueAt"), kladde::utc(Noon)}}}}};
+        home.doses.value(QStringLiteral("/api/medications"))(list);
+        QVERIFY(due->isVisible());
+        const auto *outside = due->findChild<QQuickItem *>(QStringLiteral("outside"));
+        QVERIFY(outside && outside->isVisible());
+        QVERIFY(outside->property("text").toString().contains(QLatin1String("Weekly")));
     }
 };
 

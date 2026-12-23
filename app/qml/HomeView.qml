@@ -17,10 +17,20 @@ ColumnLayout {
     spacing: 0
 
     Component.onCompleted: dashboard.reload()
-    onVisibleChanged: if (!visible) back()
+    onArrangingChanged: if (arranging) due.choice.close()
+    onVisibleChanged: {
+        if (!visible) {
+            due.choice.close()
+            settle()
+        }
+    }
 
-    // Ends arranging and saves; false: that was not on.
+    // Closes a dose's form, or ends arranging; false: neither was on.
     function back() {
+        return due.choice.close() || settle()
+    }
+    // Ends arranging and saves; false: that was not on.
+    function settle() {
         const was = grid.picking
         grid.picking = false
         if (was) {
@@ -43,6 +53,7 @@ ColumnLayout {
             busy: dashboard.loading
             onRefreshRequested: {
                 dashboard.reload()
+                medications.reload()
                 modules.reload()
                 arrangement.reload()
             }
@@ -104,6 +115,14 @@ ColumnLayout {
                     text: qsTr("Delete the earlier entries")
                     onTriggered: entry.discardLost()
                 }
+            }
+
+            DueList {
+                id: due
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                enabled: !view.arranging
             }
 
             // The first load: say it is coming (the summary can take seconds on a large account).
@@ -221,6 +240,6 @@ ColumnLayout {
         visible: view.arranging
         text: qsTr("Done")
         emphasis: KanteButton.Emphasis.Primary
-        onClicked: view.back()
+        onClicked: view.settle()
     }
 }

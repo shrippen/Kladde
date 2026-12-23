@@ -30,6 +30,8 @@ class Medications : public QObject
     // amount, state (kladde::DoseState), taken ("today 08:05"), late, waits (not in HealthLog
     // yet), open (can be recorded); id and slot name it for take() and skip().
     Q_PROPERTY(QVariantList today READ today NOTIFY changed)
+    // Of these the ones to deal with: due, late or missed.
+    Q_PROPERTY(QVariantList due READ due NOTIFY changed)
     // The medications with a dose for today or before that `today` does not have (kladde::isOutside).
     Q_PROPERTY(QStringList outside READ outside NOTIFY changed)
     // id, name, amount, active, asNeeded, takable (a dose as needed can be recorded), next,
@@ -45,6 +47,7 @@ public:
     Medications(kladde::Session *session, kladde::Cache *cache, const Modules *modules, kladde::Outbox *outbox, QObject *parent = nullptr);
 
     QVariantList today() const;
+    QVariantList due() const;
     QStringList outside() const;
     QVariantList list() const;
     bool loading() const { return m_open > 0; }

@@ -8,6 +8,16 @@ QtObject {
     property int hour: 0
     property int minute: 0
 
+    // Dealt with meanwhile, it takes its form along.
+    readonly property Connections watch: Connections {
+        target: medications
+        function onChanged() {
+            if (!medications.today.some(d => d.open && d.id + d.slot === key) && !medications.list.some(m => m.takable && m.id === key)) {
+                close()
+            }
+        }
+    }
+
     function toggle(of) {
         const now = new Date()
         hour = now.getHours()

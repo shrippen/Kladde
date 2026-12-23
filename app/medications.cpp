@@ -254,6 +254,16 @@ QVariantList Medications::today() const
     return out;
 }
 
+QVariantList Medications::due() const
+{
+    QVariantList out = today();
+    out.removeIf([](const QVariant &row) {
+        const auto state = DoseState(row.toMap().value(QStringLiteral("state")).toInt());
+        return state != DoseState::Due && state != DoseState::Overdue && state != DoseState::Missed;
+    });
+    return out;
+}
+
 QStringList Medications::outside() const
 {
     const QList<kladde::Dose> all = doses();

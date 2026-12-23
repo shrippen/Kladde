@@ -259,12 +259,12 @@ nach. Je Punkt ein PR.
 
 1. [x] **Lesen** (LF-50, LF-26): Seite „Medikamente“ mit den Dosen von heute und der Liste, auch
        ohne Netz (`core/medication`, `app/medications`). Der Tab fehlt, wenn das Modul aus ist.
-       „Heute“ ist HealthLogs Tagesplan: Medikamente im Abstand zur letzten Einnahme stehen nur in
-       der Liste, eine offene Dosis davon nennt ein Satz (Eigentümer, 23.12.2026).
+       „Heute“ ist HealthLogs Tagesplan: Medikamente im Abstand zur letzten Einnahme und Dosen,
+       die mehr als zwei Tage überfällig sind, stehen nur in der Liste; ein Satz nennt sie (Eigentümer, 23.12.2026).
 2. [ ] **Eintragen** (LF-51), über die Warteschlange (`core/outbox`):
        - [x] genommen, ausgelassen, bei Bedarf, auch zu einer früheren Uhrzeit.
        - [ ] Verschieben; Zeitpunkt und Menge einer Einnahme ändern, die HealthLog schon hat.
-3. [ ] **„Steht an“** auf der Startseite (LF-40), zuerst mit Dosen.
+3. [x] **„Steht an“** auf der Startseite (LF-40), zuerst mit Dosen (`DueList.qml`).
 4. [ ] **Demo-Welt:** Medikamente für Mara (Repo `shrippen.github.io`), dann `sync-demo.py`. Bis
        dahin ist das Modul in der Demo aus.
 5. [ ] **Probe auf dem Telefon:** exakte Wecker im Ruhezustand und nach Neustart.
