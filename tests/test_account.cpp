@@ -278,6 +278,27 @@ private Q_SLOTS:
         QCOMPARE(QJsonDocument::fromJson(revoke->body).object().value(QLatin1String("refreshToken")).toString(), QStringLiteral("r9"));
     }
 
+    // The check waited for the renewal of a session that turned out to be over: asked again.
+    void anEndedSessionDoesNotSpoilTheCheck()
+    {
+        MemorySecretStore secrets;
+        secrets.write(QStringLiteral("refresh-token@") + ServerA, QStringLiteral("old"), [](bool) {});
+        SyncBridge sync;
+        Account account(&secrets, &sync);
+        account.setServer(ServerA);
+        capture(account);
+        account.restore();
+        QTRY_COMPARE(count(QStringLiteral("/api/auth/refresh")), 1);
+        account.checkServer();
+        m_pending.takeFirst().done(refused(Unauthorized, QStringLiteral("auth.refresh.invalid")));
+        QTRY_COMPARE(count(QStringLiteral("/api/version")), 1);
+        ApiReply version;
+        version.status = 200;
+        version.root = QJsonObject{{QStringLiteral("data"), QJsonObject{{QStringLiteral("version"), QStringLiteral("1.50.2")}}}};
+        m_pending.takeLast().done(version);
+        QCOMPARE(account.probe(), Account::Probe::Reachable);
+    }
+
     void aCallbackFromAnotherThreadIsHandledOnOurs()
     {
         // Qt on Android hands healthlog:// to the URL handler on Android's UI thread. The
