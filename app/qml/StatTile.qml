@@ -4,9 +4,10 @@ import Kante
 
 // A figure in a KanteBento. It opens nothing, so it is no button.
 KanteCard {
+    id: tile
     property string key
     property alias label: figure.label
-    property alias value: figure.value
+    property string value
     property alias trend: figure.trend
     property alias good: figure.good
 
@@ -17,6 +18,7 @@ KanteCard {
 
     KanteKpi {
         id: figure
+        value: tile.value.length > 0 ? tile.value : "–"
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter

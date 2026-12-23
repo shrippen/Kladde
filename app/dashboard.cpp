@@ -6,6 +6,8 @@
 
 #include <QJsonObject>
 
+#include <algorithm>
+
 // Coming back within this time asks for nothing new.
 static constexpr int FreshSecs = 5 * 60;
 
@@ -47,17 +49,23 @@ Dashboard::Dashboard(kladde::Session *session, kladde::Cache *cache, const Modul
     : QObject(parent)
     , m_cache(cache)
     , m_modules(modules)
+    , m_pending(outbox)
 {
     connect(modules, &Modules::changed, this, &Dashboard::changed);
     // HealthLog leaves out the tiles of a module that is off. Also while loading: that answer
     // may be from before.
     connect(modules, &Modules::turnedOn, this, &Dashboard::fetch);
-    connect(outbox, &kladde::Outbox::sent, this, &Dashboard::fetch);
+    connect(outbox, &kladde::Outbox::changed, this, &Dashboard::changed);
+    connect(outbox, &kladde::Outbox::sent, this, [this](const kladde::OutboxItem &item) {
+        m_pending.sent(item);
+        fetch();
+    });
 
     // Signed out or in again: nothing of the last user stays on screen, and an answer still
     // under way for them is dropped.
     connect(session, &kladde::Session::generationChanged, this, [this] {
         ++m_request;
+        m_pending.answered();
         m_metrics.clear();
         m_loadedAt = {};
         m_error.clear();
@@ -66,17 +74,56 @@ Dashboard::Dashboard(kladde::Session *session, kladde::Cache *cache, const Modul
     });
 }
 
+// A newer value than HealthLog's takes the place of the figure; the line stays that of
+// HealthLog's days.
+void Dashboard::show(const Pending::Value &entered, QVariantList &tiles) const
+{
+    const auto &[kind, value, secondary] = entered.metric;
+    auto it = std::find_if(tiles.begin(), tiles.end(), [&kind](const QVariant &t) {
+        return t.toMap().value(QStringLiteral("kind")).toString() == kind;
+    });
+    if (it == tiles.end()) {
+        tiles << QVariantMap{{QStringLiteral("kind"), kind},
+                             {QStringLiteral("unit"), kladde::unitOf(kind)},
+                             {QStringLiteral("trend"), QString()},
+                             {QStringLiteral("sparkline"), QVariantList()},
+                             {QStringLiteral("scaleMin"), 0.0}};
+        it = std::prev(tiles.end());
+    }
+
+    QVariantMap tile = it->toMap();
+    const QDateTime shown = tile.value(QStringLiteral("updatedAt")).toDateTime();
+    if (shown.isValid() && entered.at < shown) {
+        return;
+    }
+    tile.insert(QStringLiteral("value"), kladde::formatValue(kind, value, secondary));
+    tile.insert(QStringLiteral("updatedAt"), entered.at);
+    tile.insert(QStringLiteral("waits"), entered.state == Pending::State::Waits);
+    *it = tile;
+}
+
 QVariantList Dashboard::metrics() const
 {
+    QVariantList tiles = m_metrics;
+    // Before HealthLog has said anything, one value alone would pass for all there is.
+    if (m_loadedAt.isValid()) {
+        const QList<Pending::Value> pending = m_pending.values();
+        for (const Pending::Value &entered : pending) {
+            show(entered, tiles);
+        }
+    }
+
     QVariantList out;
-    for (const QVariant &entry : m_metrics) {
+    for (const QVariant &entry : std::as_const(tiles)) {
         QVariantMap tile = entry.toMap();
         const QString kind = tile.value(QStringLiteral("kind")).toString();
         if (!m_modules->shows(kind)) {
             continue;
         }
         // Named when read: "today" ends at midnight.
-        tile.insert(QStringLiteral("when"), when(kind, tile.take(QStringLiteral("updatedAt")).toDateTime()));
+        const QString at = when(kind, tile.take(QStringLiteral("updatedAt")).toDateTime());
+        //: %1: "today 07:30"
+        tile.insert(QStringLiteral("when"), tile.take(QStringLiteral("waits")).toBool() ? tr("%1, waiting").arg(at) : at);
         out << tile;
     }
     return out;
@@ -113,6 +160,9 @@ void Dashboard::fetch()
         if (!kept) {
             m_loading = false;
             m_error = a.reply.ok() ? QString() : Errors::describe(a.reply);
+            if (a.reply.ok()) {
+                m_pending.answered();
+            }
         }
         if (a.reply.ok()) {
             m_loadedAt = kept ? a.keptAt : m_clock();

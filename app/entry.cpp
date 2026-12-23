@@ -3,10 +3,10 @@
 #include "api.h"
 #include "errors.h"
 #include "modules.h"
+#include "pending.h"
 
 #include <QJsonArray>
 #include <QLocale>
-#include <QMetaEnum>
 
 #include <algorithm>
 
@@ -24,25 +24,6 @@ QHash<QString, double> numbers(const QVariantMap &values)
         const double v = it.value().toString().trimmed().replace(QLatin1Char(','), QLatin1Char('.')).toDouble(&ok);
         if (ok)
             out.insert(it.key(), v);
-    }
-    return out;
-}
-
-// What the queue keeps of an entry to show it: {"kind": "Weight", "values": {"value": 72.4}, "at": …}
-const auto KindKey = QStringLiteral("kind");
-const auto ValuesKey = QStringLiteral("values");
-const auto AtKey = QStringLiteral("at");
-
-QMetaEnum kindNames()
-{
-    return QMetaEnum::fromType<EntryKind>();
-}
-
-QHash<QString, double> numbersIn(const QJsonObject &values)
-{
-    QHash<QString, double> out;
-    for (auto it = values.begin(); it != values.end(); ++it) {
-        out.insert(it.key(), it.value().toDouble());
     }
     return out;
 }
@@ -80,13 +61,13 @@ QVariantList Entry::open() const
     QVariantList out;
     const QList<OutboxItem> items = m_outbox->items();
     for (const OutboxItem &item : items) {
-        const auto kind = EntryKind(kindNames().keyToValue(item.about.value(KindKey).toString().toLatin1().constData()));
+        const Entered entered = Entered::fromJson(item.about);
         const State state = shown(item.state);
         out << QVariantMap{
             {QStringLiteral("id"), QString::fromLatin1(item.id)},
-            {QStringLiteral("kind"), int(kind)},
-            {QStringLiteral("value"), kladde::entryText(kind, numbersIn(item.about.value(ValuesKey).toObject()))},
-            {QStringLiteral("at"), QDateTime::fromString(item.about.value(AtKey).toString(), Qt::ISODateWithMs)},
+            {QStringLiteral("kind"), int(entered.kind)},
+            {QStringLiteral("value"), kladde::entryText(entered.kind, entered.values)},
+            {QStringLiteral("at"), entered.at},
             {QStringLiteral("state"), int(state)},
             {QStringLiteral("note"), Errors::describe(item.problemStatus, item.problem)},
             {QStringLiteral("certain"), !item.uncertain},
@@ -160,13 +141,7 @@ void Entry::save(kladde::EntryKind kind, const QVariantMap &values, const QDateT
     if (!kladde::validateEntry(kind, v).isEmpty())
         return;
 
-    QJsonObject shownValues;
-    for (auto it = v.begin(); it != v.end(); ++it) {
-        shownValues.insert(it.key(), it.value());
-    }
-    const QJsonObject about{{KindKey, QString::fromLatin1(kindNames().valueToKey(int(kind)))},
-                            {ValuesKey, shownValues},
-                            {AtKey, at.toUTC().toString(Qt::ISODateWithMs)}};
+    const QJsonObject about = Entered{kind, v, at}.toJson();
 
     if (kind == EntryKind::Mood) {
         m_outbox->add(QStringLiteral("/api/mood-entries"),

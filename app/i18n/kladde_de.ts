@@ -30,70 +30,76 @@
 <context>
     <name>Dashboard</name>
     <message>
-        <location filename="../dashboard.cpp" line="23"/>
+        <location filename="../dashboard.cpp" line="25"/>
         <source>today %1</source>
         <translation>heute %1</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="23"/>
+        <location filename="../dashboard.cpp" line="25"/>
         <source>today</source>
         <translation>heute</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="26"/>
+        <location filename="../dashboard.cpp" line="28"/>
         <source>yesterday %1</source>
         <translation>gestern %1</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="26"/>
+        <location filename="../dashboard.cpp" line="28"/>
         <source>yesterday</source>
         <translation>gestern</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="35"/>
+        <location filename="../dashboard.cpp" line="37"/>
         <source>higher than last month</source>
         <translation>höher als im Vormonat</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="35"/>
+        <location filename="../dashboard.cpp" line="37"/>
         <source>rising</source>
         <translation>steigend</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="38"/>
+        <location filename="../dashboard.cpp" line="40"/>
         <source>lower than last month</source>
         <translation>niedriger als im Vormonat</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="38"/>
+        <location filename="../dashboard.cpp" line="40"/>
         <source>falling</source>
         <translation>fallend</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="41"/>
+        <location filename="../dashboard.cpp" line="43"/>
         <source>as last month</source>
         <translation>wie im Vormonat</translation>
     </message>
     <message>
-        <location filename="../dashboard.cpp" line="41"/>
+        <location filename="../dashboard.cpp" line="43"/>
         <source>steady</source>
         <translation>gleichbleibend</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="126"/>
+        <source>%1, waiting</source>
+        <extracomment>%1: &quot;today 07:30&quot;</extracomment>
+        <translation>%1, wartet</translation>
     </message>
 </context>
 <context>
     <name>Entry</name>
     <message>
-        <location filename="../entry.cpp" line="127"/>
+        <location filename="../entry.cpp" line="108"/>
         <source>Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.</source>
         <translation>Frühere Einträge lassen sich nicht lesen: Der Schlüsselbund des Systems gibt keinen Schlüssel dafür her. Kladde versucht es bei jedem Start wieder.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="130"/>
+        <location filename="../entry.cpp" line="111"/>
         <source>Entries of an earlier start wait here, but the system keychain does not give their key right now. Kladde keeps asking.</source>
         <translation>Hier warten Einträge von einem früheren Start, aber der Schlüsselbund des Systems gibt ihren Schlüssel gerade nicht her. Kladde fragt weiter nach.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="124"/>
+        <location filename="../entry.cpp" line="105"/>
         <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.</source>
         <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht, oder Kladde läuft doppelt.</translation>
     </message>
@@ -181,7 +187,7 @@
 <context>
     <name>History</name>
     <message>
-        <location filename="../history.cpp" line="156"/>
+        <location filename="../history.cpp" line="209"/>
         <source>As of %1</source>
         <translation>Stand: %1</translation>
     </message>
@@ -214,12 +220,22 @@
         <translation>Jahr</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="109"/>
+        <location filename="../qml/HistoryView.qml" line="107"/>
+        <source>With an entry HealthLog does not count in the figures below yet.</source>
+        <translation>Mit einem Eintrag, den HealthLog in den Zahlen darunter noch nicht zählt.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HistoryView.qml" line="108"/>
+        <source>With %1 entries HealthLog does not count in the figures below yet.</source>
+        <translation>Mit %1 Einträgen, die HealthLog in den Zahlen darunter noch nicht zählt.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HistoryView.qml" line="118"/>
         <source>Systolic</source>
         <translation>Systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="109"/>
+        <location filename="../qml/HistoryView.qml" line="118"/>
         <source>Diastolic</source>
         <translation>Diastolisch</translation>
     </message>
@@ -234,27 +250,27 @@
         <translation>Einen längeren Zeitraum oder einen anderen Messwert wählen.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="129"/>
+        <location filename="../qml/HistoryView.qml" line="138"/>
         <source>Average</source>
         <translation>Durchschnitt</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="135"/>
+        <location filename="../qml/HistoryView.qml" line="144"/>
         <source>Change</source>
         <translation>Veränderung</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="135"/>
+        <location filename="../qml/HistoryView.qml" line="144"/>
         <source>Change, systolic</source>
         <translation>Veränderung, systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="142"/>
+        <location filename="../qml/HistoryView.qml" line="151"/>
         <source>Lowest</source>
         <translation>Niedrigster</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="147"/>
+        <location filename="../qml/HistoryView.qml" line="156"/>
         <source>Highest</source>
         <translation>Höchster</translation>
     </message>

@@ -289,7 +289,8 @@ private Q_SLOTS:
         session.setTransport([](const QByteArray &, const QString &, const QByteArray &, Session::Callback) {});
         kladde::Cache cache(&session, &secrets, {});
         Modules modules(&session, &cache);
-        History history(&session, &cache, &modules);
+        kladde::Outbox outbox(&session, &secrets, {});
+        History history(&session, &cache, &modules, &outbox);
 
         QQmlEngine engine;
         engine.addImportPath(QStringLiteral(KLADDE_QML));

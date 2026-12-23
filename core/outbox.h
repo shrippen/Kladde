@@ -99,7 +99,7 @@ public:
 Q_SIGNALS:
     void changed();
     // One more is in HealthLog.
-    void sent();
+    void sent(const kladde::OutboxItem &item);
 
 private:
     enum class Run { GoesOn, Stops };

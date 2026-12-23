@@ -112,6 +112,11 @@ static const QHash<QString, QString> DashboardUnits{
 // HealthLog's `trendWindowDays` where it compared month with month.
 static constexpr int MonthDays = 30;
 
+QString unitOf(const QString &metricKind)
+{
+    return DashboardUnits.value(metricKind);
+}
+
 QList<Metric> parseDashboard(const QJsonObject &data)
 {
     QList<Metric> out;
@@ -123,7 +128,7 @@ QList<Metric> parseDashboard(const QJsonObject &data)
             continue;
         m.latest = number(o.value(QLatin1String("latestValue")));
         m.secondary = number(o.value(QLatin1String("secondaryValue")));
-        m.unit = o.value(QLatin1String("unit")).toString(DashboardUnits.value(m.kind));
+        m.unit = o.value(QLatin1String("unit")).toString(unitOf(m.kind));
         m.trend = o.value(QLatin1String("trend")).toString();
         m.trendOfMonth = o.value(QLatin1String("trendWindowDays")).toInt() == MonthDays;
         for (const QJsonValue &p : o.value(QLatin1String("sparkline")).toArray()) {
@@ -310,6 +315,30 @@ std::optional<Module> moduleOf(EntryKind kind)
     if (kind == EntryKind::Mood)
         return Module::Mood;
     return std::nullopt;
+}
+
+QList<MetricValue> metricValues(EntryKind kind, const QHash<QString, double> &values)
+{
+    const double value = values.value(QStringLiteral("value"));
+    switch (kind) {
+    case EntryKind::Weight:
+        return {{QStringLiteral("weight"), value, {}}};
+    case EntryKind::BloodPressure: {
+        QList<MetricValue> out{{QStringLiteral("bloodPressure"), values.value(QStringLiteral("systolic")),
+                                values.value(QStringLiteral("diastolic"))}};
+        if (values.contains(QStringLiteral("pulse"))) {
+            out << MetricValue{QStringLiteral("pulse"), values.value(QStringLiteral("pulse")), {}};
+        }
+        return out;
+    }
+    case EntryKind::Pulse:
+        return {{QStringLiteral("pulse"), value, {}}};
+    case EntryKind::BodyFat:
+        return {{QStringLiteral("bodyFat"), value, {}}};
+    case EntryKind::Mood:
+        return {{QStringLiteral("mood"), value, {}}};
+    }
+    return {};
 }
 
 QList<EntryField> entryFields(EntryKind kind)

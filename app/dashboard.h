@@ -2,6 +2,7 @@
 
 #include "api.h"
 #include "cache.h"
+#include "pending.h"
 #include "outbox.h"
 #include "session.h"
 
@@ -50,11 +51,14 @@ private:
 
     void take(const QJsonObject &data);
 
+    void show(const Pending::Value &entered, QVariantList &tiles) const;
+
     kladde::Cache *m_cache;
     const Modules *m_modules;
     QVariantList m_metrics; // all the server sent
     QDateTime m_loadedAt; // when the server sent them; invalid: nothing loaded
     std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTime(); };
+    Pending m_pending;
     int m_request = 0; // the newest call; an answer to an older one is dropped
     bool m_loading = false;
     QString m_error;

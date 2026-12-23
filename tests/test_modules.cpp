@@ -81,7 +81,7 @@ class TestModules : public QObject
         kladde::Outbox outbox{&session, &secrets, {}};
         Dashboard dashboard{&session, &cache, &modules, &outbox};
         Arrangement arrangement{&session, &cache};
-        History history{&session, &cache, &modules};
+        History history{&session, &cache, &modules, &outbox};
         Entry entry{&outbox, &modules};
 
         // Waits for the next call of this kind and takes it out.
@@ -479,6 +479,103 @@ private Q_SLOTS:
         f.session.logout();
         QCOMPARE(shown(), QStringLiteral(" |  | 0"));
         QVERIFY(!QFile::exists(file));
+    }
+
+    // What waits stands where it will stand once HealthLog has it.
+    void whatWaitsIsShownAlready()
+    {
+        Fixture f;
+        const QDateTime now = QDateTime::currentDateTime();
+        const auto summary = QStringLiteral("/api/dashboard/summary");
+        const auto series = QStringLiteral("/api/measurements/series");
+        const auto weights = [&](double kilos, int hoursAgo) {
+            return answer({{QStringLiteral("metrics"), QJsonArray{
+                QJsonObject{{QStringLiteral("kind"), QStringLiteral("weight")}, {QStringLiteral("latestValue"), kilos},
+                            {QStringLiteral("updatedAt"), now.addSecs(-3600 * hoursAgo).toUTC().toString(Qt::ISODateWithMs)}}}}});
+        };
+        const auto line = [&](const QList<double> &kilos) {
+            QJsonArray points;
+            for (double k : kilos) {
+                points << QJsonObject{{QStringLiteral("at"), now.addDays(-3).toUTC().toString(Qt::ISODateWithMs)}, {QStringLiteral("value"), k}};
+            }
+            return answer({{QStringLiteral("unit"), QStringLiteral("kg")}, {QStringLiteral("points"), points},
+                           {QStringLiteral("stats"), QJsonObject{{QStringLiteral("count"), points.size()}, {QStringLiteral("mean"), 72},
+                                                                 {QStringLiteral("min"), 72}, {QStringLiteral("max"), 72}}}});
+        };
+        const auto tile = [&](const QString &kind) {
+            for (const QVariant &t : f.dashboard.metrics()) {
+                const QVariantMap m = t.toMap();
+                if (m.value(QStringLiteral("kind")).toString() == kind) {
+                    return m.value(QStringLiteral("value")).toString() + QLatin1Char(' ') + m.value(QStringLiteral("unit")).toString()
+                        + (m.value(QStringLiteral("when")).toString().endsWith(QLatin1String(", waiting")) ? QStringLiteral(" waiting") : QString());
+                }
+            }
+            return QStringLiteral("none");
+        };
+        const auto chart = [&f] {
+            QStringList out;
+            for (const QVariant &v : f.history.series().value(0).toList()) {
+                out << v.toString();
+            }
+            return QStringLiteral("%1 | %2 waiting, mean %3").arg(out.join(QLatin1Char(' '))).arg(f.history.waiting()).arg(f.history.mean());
+        };
+        const auto enter = [&](EntryKind kind, const QVariantMap &values, int hoursAgo) {
+            f.entry.save(kind, values, now.addSecs(-3600 * hoursAgo), {});
+        };
+
+        f.signIn();
+        f.history.setKind(QStringLiteral("weight"));
+        enter(EntryKind::Weight, {{QStringLiteral("value"), 71}}, 2);
+        QCOMPARE(tile(QStringLiteral("weight")), QStringLiteral("none"));
+        f.dashboard.reload();
+        f.next("GET", summary).done(weights(72, 24));
+        f.next("GET", series).done(line({72}));
+        QCOMPARE(tile(QStringLiteral("weight")), QStringLiteral("71 kg waiting"));
+        QCOMPARE(chart(), QStringLiteral("72 71 | 1 waiting, mean 72"));
+
+        // An older one stands in the line alone, one beyond the range nowhere.
+        enter(EntryKind::Weight, {{QStringLiteral("value"), 75}}, 24 * 5);
+        enter(EntryKind::Weight, {{QStringLiteral("value"), 80}}, 24 * 60);
+        QCOMPARE(tile(QStringLiteral("weight")), QStringLiteral("71 kg waiting"));
+        QCOMPARE(chart(), QStringLiteral("75 72 71 | 2 waiting, mean 72"));
+
+        // A metric HealthLog has nothing of yet; the pulse comes with the blood pressure.
+        enter(EntryKind::BloodPressure, {{QStringLiteral("systolic"), 128}, {QStringLiteral("diastolic"), 82}, {QStringLiteral("pulse"), 64}}, 1);
+        QCOMPARE(tile(QStringLiteral("bloodPressure")), QStringLiteral("128/82 mmHg waiting"));
+        QCOMPARE(tile(QStringLiteral("pulse")), QStringLiteral("64 bpm waiting"));
+
+        // Taken back: gone.
+        f.entry.discard(f.entry.open().constFirst().toMap().value(QStringLiteral("id")).toString());
+        QCOMPARE(tile(QStringLiteral("weight")), QStringLiteral("72 kg"));
+        QCOMPARE(chart(), QStringLiteral("75 72 | 1 waiting, mean 72"));
+    }
+
+    // Between HealthLog's yes and its next answer the value does not jump back.
+    void whatWasSentStaysUntilTheAnswer()
+    {
+        Fixture f;
+        const auto summary = QStringLiteral("/api/dashboard/summary");
+        const auto weight = [&f] { return f.dashboard.metrics().value(0).toMap().value(QStringLiteral("value")).toString(); };
+        const auto weights = [](double kilos) {
+            return answer({{QStringLiteral("metrics"), QJsonArray{
+                QJsonObject{{QStringLiteral("kind"), QStringLiteral("weight")}, {QStringLiteral("latestValue"), kilos},
+                            {QStringLiteral("updatedAt"), QStringLiteral("2001-03-05T12:00:00Z")}}}}});
+        };
+        f.signIn();
+        f.dashboard.reload();
+        f.next("GET", summary).done(weights(72));
+        // Nothing is sent before HealthLog has named the user.
+        f.next("GET", ModulesPath);
+        f.next("GET", QStringLiteral("/api/auth/me")).done(answer({{QStringLiteral("id"), QStringLiteral("u1")}, {QStringLiteral("username"), QStringLiteral("weber")}}));
+        f.entry.save(EntryKind::Weight, {{QStringLiteral("value"), 71}}, QDateTime::currentDateTime(), {});
+        const Call post = f.next("POST", QStringLiteral("/api/measurements"));
+        QCOMPARE(post.path, QStringLiteral("/api/measurements"));
+        post.done(answer({}));
+        QCOMPARE(f.entry.waiting(), 0);
+        QCOMPARE(weight(), QStringLiteral("71"));
+
+        f.next("GET", summary).done(weights(71.5));
+        QCOMPARE(weight(), QLocale().toString(71.5));
     }
 
     // A tile hidden without a restart in between: the kept arrangement knows it too.

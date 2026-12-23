@@ -101,6 +101,15 @@ QQC2.ScrollView {
                             color: KanteStyle.mutedTextColor
                         }
                     }
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        visible: history.waiting > 0
+                        text: history.waiting === 1 ? qsTr("With an entry HealthLog does not count in the figures below yet.")
+                            : qsTr("With %1 entries HealthLog does not count in the figures below yet.").arg(history.waiting)
+                        font: KanteStyle.smallFont
+                        color: KanteStyle.mutedTextColor
+                        wrapMode: Text.Wrap
+                    }
                     // Blood pressure has two lines: say which is which.
                     RowLayout {
                         visible: history.kind === "bloodPressure"
@@ -133,7 +142,7 @@ QQC2.ScrollView {
                 key: "change"
                 // HealthLog's change is that of the first value (systolic for blood pressure).
                 label: history.kind === "bloodPressure" ? qsTr("Change, systolic") : qsTr("Change")
-                value: history.change.length > 0 ? history.change : "–"
+                value: history.change
                 trend: history.changeTrend
                 good: history.changeGood
             }

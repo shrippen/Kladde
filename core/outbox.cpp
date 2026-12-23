@@ -546,6 +546,7 @@ void Outbox::settle(const QByteArray &id, const ApiReply &reply, bool wasUncerta
 
     Run run = Run::GoesOn;
     const Verdict verdict = reply.verdict();
+    const OutboxItem tried = *item;
     if (verdict == Verdict::Done) {
         m_items.removeIf([&](const OutboxItem &i) { return i.id == id; });
         m_retry.setInterval(FirstRetryMs);
@@ -562,7 +563,7 @@ void Outbox::settle(const QByteArray &id, const ApiReply &reply, bool wasUncerta
     save();
     Q_EMIT changed();
     if (verdict == Verdict::Done) {
-        Q_EMIT sent();
+        Q_EMIT sent(tried);
     }
 
     if (run == Run::GoesOn) {
