@@ -109,6 +109,11 @@
         <translation>Keine Dosis an diesem Tag.</translation>
     </message>
     <message>
+        <location filename="../qml/DoseCalendarView.qml" line="123"/>
+        <source>open</source>
+        <translation>offen</translation>
+    </message>
+    <message>
         <location filename="../qml/DoseCalendarView.qml" line="124"/>
         <source>beside the plan</source>
         <translation>außer der Reihe</translation>
@@ -2251,22 +2256,22 @@
 <context>
     <name>SideEffects</name>
     <message>
-        <location filename="../sideeffects.cpp" line="155"/>
+        <location filename="../sideeffects.cpp" line="147"/>
         <source>Choose what you noticed.</source>
         <translation>Wähle aus, was du bemerkt hast.</translation>
     </message>
     <message>
-        <location filename="../sideeffects.cpp" line="157"/>
+        <location filename="../sideeffects.cpp" line="149"/>
         <source>Choose how strong it was.</source>
         <translation>Wähle aus, wie stark es war.</translation>
     </message>
     <message>
-        <location filename="../sideeffects.cpp" line="159"/>
+        <location filename="../sideeffects.cpp" line="151"/>
         <source>HealthLog takes at most %1 characters as a note.</source>
         <translation>HealthLog nimmt höchstens %1 Zeichen als Notiz.</translation>
     </message>
     <message>
-        <location filename="../sideeffects.cpp" line="163"/>
+        <location filename="../sideeffects.cpp" line="155"/>
         <source>This time has not come yet.</source>
         <translation>Diese Zeit liegt in der Zukunft.</translation>
     </message>
@@ -2274,37 +2279,37 @@
 <context>
     <name>SideEffectsView</name>
     <message>
-        <location filename="../qml/SideEffectsView.qml" line="44"/>
+        <location filename="../qml/SideEffectsView.qml" line="48"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/SideEffectsView.qml" line="51"/>
+        <location filename="../qml/SideEffectsView.qml" line="55"/>
         <source>Side effects</source>
         <translation>Nebenwirkungen</translation>
     </message>
     <message>
-        <location filename="../qml/SideEffectsView.qml" line="63"/>
+        <location filename="../qml/SideEffectsView.qml" line="67"/>
         <source>No side effects noted</source>
         <translation>Keine Nebenwirkungen festgehalten</translation>
     </message>
     <message>
-        <location filename="../qml/SideEffectsView.qml" line="64"/>
+        <location filename="../qml/SideEffectsView.qml" line="68"/>
         <source>What you note here you can show at your next visit to the doctor.</source>
         <translation>Was du hier festhältst, kannst du beim nächsten Arztbesuch zeigen.</translation>
     </message>
     <message>
-        <location filename="../qml/SideEffectsView.qml" line="70"/>
+        <location filename="../qml/SideEffectsView.qml" line="74"/>
         <source>Note a side effect</source>
         <translation>Nebenwirkung festhalten</translation>
     </message>
     <message>
-        <location filename="../qml/SideEffectsView.qml" line="78"/>
+        <location filename="../qml/SideEffectsView.qml" line="82"/>
         <source>waits</source>
         <translation>wartet</translation>
     </message>
     <message>
-        <location filename="../qml/SideEffectsView.qml" line="98"/>
+        <location filename="../qml/SideEffectsView.qml" line="102"/>
         <source>The latest %1 are shown.</source>
         <translation>Gezeigt sind die neuesten %1.</translation>
     </message>

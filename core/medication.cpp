@@ -72,7 +72,7 @@ std::optional<Dose> doseOf(const QJsonObject &o, const QString &medication)
     d.overdueSince = moment(o.value(QLatin1String("overdueSince")));
     d.missedAfter = moment(o.value(QLatin1String("missedAfter")));
     d.takenAt = moment(o.value(QLatin1String("takenAt")));
-    d.takenLate = o.value(QLatin1String("takenLate")).toBool();
+    d.takenLate = o.value(QLatin1String("takenLate")).toBool() && d.takenAt > d.at;
     d.state = *state;
     return d;
 }
@@ -451,6 +451,16 @@ QHash<QString, Adherence> parseAdherence(const QJsonArray &data)
     return out;
 }
 
+// Beside the plan HealthLog names no state. Most were taken; skipped or missed is one whose dose
+// left the plan.
+static DoseState stateBeside(const QJsonValue &intake)
+{
+    if (intake[QLatin1String("skipped")].toBool()) {
+        return DoseState::Skipped;
+    }
+    return intake[QLatin1String("autoMissed")].toBool() ? DoseState::Missed : DoseState::Taken;
+}
+
 QString doseHistoryPath(const QString &medication, const QDate &day)
 {
     const QDate first(day.year(), day.month(), 1);
@@ -468,10 +478,9 @@ QList<PastDose> parseDoseHistory(const QJsonObject &data)
         d.id = intake[QLatin1String("id")].toString();
         d.at = moment(row[QLatin1String("at")]);
         d.planned = row[QLatin1String("kind")] == QLatin1String("slot");
-        // Beside the plan there is only what was taken.
-        d.state = d.planned ? stateOf(row[QLatin1String("state")].toString()).value_or(DoseState::Upcoming) : DoseState::Taken;
+        d.state = d.planned ? stateOf(row[QLatin1String("state")].toString()).value_or(DoseState::Upcoming) : stateBeside(intake);
         d.takenAt = moment(intake[QLatin1String("takenAt")]);
-        d.late = row[QLatin1String("takenLate")].toBool();
+        d.late = row[QLatin1String("takenLate")].toBool() && d.takenAt > d.at;
         out << d;
     }
     return out;

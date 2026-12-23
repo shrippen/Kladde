@@ -135,6 +135,31 @@ private Q_SLOTS:
         QCOMPARE(marks(f, 13), QList<int>{int(DoseState::Unsure)});
     }
 
+    // LF-51: every dose the new time can belong to, also when the old one is of another month.
+    void aCorrectionLeavesOthersUnsure()
+    {
+        Fixture f;
+        start(f, {planned(at(1, 8), QStringLiteral("missed")), planned(at(13, 8), QStringLiteral("missed")), planned(at(14, 8), QStringLiteral("taken"), QStringLiteral("i1")),
+                  planned(at(15, 8), QStringLiteral("overdue"))});
+        queue(f, {{QStringLiteral("a"), at(14, 8), {}, at(13, 8)}, {}, Entered::What::Change, QStringLiteral("i1")});
+        QCOMPARE(marks(f, 13), QList<int>{int(DoseState::Unsure)});
+        QCOMPARE(marks(f, 14), QList<int>{int(DoseState::Unsure)});
+        QVERIFY(marks(f, 15).isEmpty());
+        QCOMPARE(marks(f, 1), QList<int>{int(DoseState::Missed)});
+
+        queue(f, {{QStringLiteral("a"), at(28, 8, 2), {}, at(1, 5)}, {}, Entered::What::Change, QStringLiteral("i0")});
+        QCOMPARE(marks(f, 1), QList<int>{int(DoseState::Unsure)});
+    }
+
+    // HealthLog calls a dose upcoming until it is missed; an answer kept longer says so still.
+    void anOpenDoseOfThePastIsNotLater()
+    {
+        Fixture f;
+        start(f, {planned(at(15, 8), QStringLiteral("upcoming")), planned(at(15, 20), QStringLiteral("upcoming"))});
+        QVERIFY(row(f).value(QStringLiteral("open")).toBool());
+        QVERIFY(!row(f, 1).value(QStringLiteral("open")).toBool());
+    }
+
     void anAnsweredDoseIsAskedForAnew()
     {
         Fixture f;

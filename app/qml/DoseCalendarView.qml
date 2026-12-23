@@ -120,7 +120,7 @@ QQC2.ScrollView {
                     required property var modelData
                     Layout.fillWidth: true
                     leadingText: modelData.time
-                    text: view.words.word(modelData.state)
+                    text: modelData.open ? qsTr("open") : view.words.word(modelData.state)
                     subtitle: [modelData.planned ? "" : qsTr("beside the plan"), view.words.taken(modelData.taken, modelData.late),
                                modelData.waits ? qsTr("waits") : ""].filter(part => part.length > 0).join(" · ")
                     overflow: KanteListRow.Overflow.Wrap

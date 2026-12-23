@@ -12,6 +12,12 @@ using kladde::PastDose;
 
 namespace {
 
+// How it stands only HealthLog knows.
+PastDose unsure(const PastDose &dose, bool waits)
+{
+    return {dose.id, dose.at, dose.planned, DoseState::Unsure, {}, false, waits};
+}
+
 // A dose of its own from what the user said: planned, or as needed.
 PastDose said(const EnteredDose &entered)
 {
@@ -24,6 +30,29 @@ PastDose said(const EnteredDose &entered)
     d.state = taken ? DoseState::Taken : DoseState::Skipped;
     d.takenAt = taken ? intake.at : QDateTime();
     return d;
+}
+
+// The furthest before a dose that counts as it here; HealthLog names no window in the month.
+constexpr qint64 AheadSeconds = 6 * 3600;
+
+// Corrected to this time it can belong to the planned dose before it or the next one soon: which
+// one, only HealthLog knows (LF-51). `loadedTo`: past it other doses may lie between.
+void leaveUnsure(QList<PastDose> &doses, const QDateTime &time, const QDateTime &loadedTo, bool waits)
+{
+    PastDose *before = nullptr;
+    for (PastDose &d : doses) {
+        if (!d.planned) {
+            continue;
+        }
+        if (d.at > time && time.secsTo(d.at) <= AheadSeconds) {
+            d = unsure(d, waits);
+        } else if (d.at <= time && (!before || d.at > before->at)) {
+            before = &d;
+        }
+    }
+    if (before && time < loadedTo) {
+        *before = unsure(*before, waits);
+    }
 }
 
 // What is said of a dose and HealthLog has not answered yet.
@@ -48,7 +77,7 @@ void apply(QList<PastDose> &doses, const EnteredDose &entered, bool waits)
         return;
     }
     if (entered.what == Entered::What::Deletion || entered.unsure()) {
-        *dose = {dose->id, dose->at, dose->planned, DoseState::Unsure, {}, false, waits};
+        *dose = unsure(*dose, waits);
         return;
     }
     *dose = now;
@@ -201,7 +230,11 @@ QList<PastDose> DoseCalendar::current() const
     const QList<Pending::Dose> pending = m_pending.doses(m_asked);
     for (const Pending::Dose &p : pending) {
         if (p.entered.intake.medication == m_medication) {
-            apply(out, p.entered, p.state == Pending::State::Waits);
+            const bool waits = p.state == Pending::State::Waits;
+            apply(out, p.entered, waits);
+            if (p.entered.unsure()) {
+                leaveUnsure(out, p.entered.intake.at, m_first.addMonths(1).startOfDay(), waits);
+            }
         }
     }
     out.removeIf([this](const PastDose &d) { return d.day().year() != m_first.year() || d.day().month() != m_first.month(); });
@@ -245,6 +278,7 @@ QVariantList DoseCalendar::rows() const
             {QStringLiteral("state"), int(d.state)},
             {QStringLiteral("taken"), Moments::full(d.takenAt, now)},
             {QStringLiteral("late"), d.late},
+            {QStringLiteral("open"), d.state == DoseState::Upcoming && d.at <= now},
             {QStringLiteral("waits"), d.waits},
         };
     }

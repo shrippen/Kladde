@@ -176,14 +176,14 @@ struct Adherence {
 QHash<QString, Adherence> parseAdherence(const QJsonArray &data);
 
 // One dose of a month as HealthLog accounts for it (Lastenheft LF-56): planned, whatever became of
-// it, or taken beside the plan.
+// it, or beside the plan.
 struct PastDose {
     QString id; // of what is recorded; empty: nothing is
     QDateTime at; // the time planned, else when taken
     bool planned = true;
     DoseState state = DoseState::Upcoming;
     QDateTime takenAt; // invalid: not taken
-    bool late = false; // taken after its time
+    bool late = false; // taken after its time; HealthLog says so of one long before it too
     bool waits = false; // said here, not in HealthLog yet
 
     QDate day() const { return at.toLocalTime().date(); }
