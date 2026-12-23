@@ -315,14 +315,19 @@ QString Medications::replanFault(const kladde::Medication &medication, const QVa
     if (QJsonValue::fromVariant(edits.value(QStringLiteral("planWas"))) != QJsonValue::fromVariant(shown(medication.plan))) {
         return tr("The plan was changed elsewhere in the meantime. Go back and open this form again.");
     }
-    if (medication.spaced || planOf(plan->toMap()).rhythm != kladde::Rhythm::Spaced) {
+    // With these today's doses are without the medication, also without one of the plan before:
+    // HealthLog leaves them out as needed, and of a spaced one does not say which they are.
+    const auto hasDoses = [](kladde::Rhythm rhythm) { return rhythm != kladde::Rhythm::Spaced && rhythm != kladde::Rhythm::AsNeeded; };
+    if (!medication.plan || !hasDoses(medication.plan->rhythm) || hasDoses(planOf(plan->toMap()).rhythm)) {
         return {};
     }
-    // Doses of such a plan are not among today's, and HealthLog does not say which are of the one before.
     const QDateTime now = m_clock();
+    if (!m_plan.covers(now.date())) {
+        return tr("Kladde does not have today's doses, one may be open. Try again once they are there.");
+    }
     const QList<kladde::Dose> all = doses();
     const auto open = std::find_if(all.begin(), all.end(), [&](const kladde::Dose &d) {
-        return d.medication == medication.id && d.at <= now && kladde::standsToday(d, now) && kladde::canRecord(d, now);
+        return d.medication == medication.id && kladde::stateAt(d, now) != DoseState::Upcoming && kladde::standsToday(d, now) && kladde::canRecord(d, now);
     });
     return open == all.end() ? QString() : tr("The dose of %1 is still open. Record or skip it first: with this plan Kladde no longer shows it.").arg(Moments::near(open->at, now));
 }

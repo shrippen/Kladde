@@ -990,54 +990,59 @@
 <context>
     <name>Medications</name>
     <message>
-        <location filename="../medications.cpp" line="342"/>
-        <location filename="../medications.cpp" line="377"/>
+        <location filename="../medications.cpp" line="349"/>
+        <location filename="../medications.cpp" line="384"/>
         <source>The name is missing.</source>
         <translation>Der Name fehlt.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="344"/>
-        <location filename="../medications.cpp" line="379"/>
+        <location filename="../medications.cpp" line="351"/>
+        <location filename="../medications.cpp" line="386"/>
         <source>The dose is missing.</source>
         <translation>Die Dosis fehlt.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="348"/>
+        <location filename="../medications.cpp" line="355"/>
         <source>The last day lies before the first one, %1.</source>
         <translation>Der letzte Tag liegt vor dem ersten, dem %1.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="262"/>
+        <location filename="../medications.cpp" line="263"/>
         <source>Choose at least one weekday.</source>
         <translation>Wähle mindestens einen Wochentag.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="264"/>
+        <location filename="../medications.cpp" line="265"/>
         <source>A time is missing.</source>
         <translation>Eine Uhrzeit fehlt.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="266"/>
+        <location filename="../medications.cpp" line="267"/>
         <source>A time is there twice.</source>
         <translation>Eine Uhrzeit steht zweimal da.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="314"/>
+        <location filename="../medications.cpp" line="316"/>
         <source>The plan was changed elsewhere in the meantime. Go back and open this form again.</source>
         <translation>Der Zeitplan wurde inzwischen anderswo geändert. Geh zurück und öffne das Formular neu.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="325"/>
+        <location filename="../medications.cpp" line="326"/>
+        <source>Kladde does not have today&apos;s doses, one may be open. Try again once they are there.</source>
+        <translation>Kladde kennt die Dosen von heute nicht, eine könnte offen sein. Versuche es noch einmal, sobald sie da sind.</translation>
+    </message>
+    <message>
+        <location filename="../medications.cpp" line="332"/>
         <source>The dose of %1 is still open. Record or skip it first: with this plan Kladde no longer shows it.</source>
         <translation>Die Dosis von %1 ist noch offen. Trage sie zuerst ein oder lass sie aus: Mit diesem Zeitplan zeigt Kladde sie nicht mehr.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="383"/>
+        <location filename="../medications.cpp" line="390"/>
         <source>The first day is missing.</source>
         <translation>Der erste Tag fehlt.</translation>
     </message>
     <message>
-        <location filename="../medications.cpp" line="385"/>
+        <location filename="../medications.cpp" line="392"/>
         <source>The last day lies before the first one.</source>
         <translation>Der letzte Tag liegt vor dem ersten.</translation>
     </message>
