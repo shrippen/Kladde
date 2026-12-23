@@ -461,6 +461,63 @@ private Q_SLOTS:
         QCOMPARE(limits, QStringList({QStringLiteral("20..200 by 20"), QStringLiteral("2..90 by 1")}));
     }
 
+    void signingOutAsksAboutTheSyncQueue_data()
+    {
+        QTest::addColumn<QByteArray>("status");
+        QTest::addColumn<QString>("said");
+        QTest::newRow("waiting") << QByteArray(R"({"pending": 12})")
+            << QStringLiteral("Changes from Health Connect that are not in HealthLog yet: 12. Signing out drops them from this device.");
+        // KladdeSync threw, e.g. the queue is locked by a run: no answer is not an empty queue.
+        QTest::newRow("unreadable") << QByteArray()
+            << QStringLiteral("Changes from Health Connect may still wait here, but the queue cannot be read right now. Signing out drops them from this device.");
+    }
+
+    // What the sync still has to send is dropped too: the question comes for it alone, with the
+    // number of now, not of when the page was shown (a run in the background may have added it).
+    void signingOutAsksAboutTheSyncQueue()
+    {
+        QFETCH(QByteArray, status);
+        QFETCH(QString, said);
+        FakeSync::apps = Apps;
+        FakeSync::status = R"({"pending": 0})";
+        const auto reset = qScopeGuard([] { FakeSync::status.clear(); });
+        QTemporaryDir dir;
+        MemorySecretStore secrets;
+        SyncBridge sync;
+        Account account(&secrets, &sync);
+        kladde::Cache cache(account.session(), &secrets, {});
+        Modules modules(account.session(), &cache);
+        kladde::Outbox outbox(account.session(), &secrets, dir.filePath(QStringLiteral("outbox")));
+        Entry entry(&outbox, &modules, &cache);
+        QVERIFY(entry.open().isEmpty());
+
+        QQmlEngine engine;
+        engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        QQuickWindow window;
+        std::unique_ptr<QQuickItem> view(more(engine, sync, account));
+        QVERIFY(view);
+        view->setParentItem(window.contentItem());
+        QCOMPARE(sync.pending(), 0);
+        FakeSync::status = status;
+        const int forgets = FakeSync::forgets;
+        for (QQuickItem *i : itemsBelow(view.get())) {
+            if (i->property("text").toString() == QLatin1String("Sign out")) {
+                QMetaObject::invokeMethod(i, "clicked");
+                break;
+            }
+        }
+
+        QCOMPARE(FakeSync::forgets, forgets);
+        const auto dialogs = view->findChildren<QObject *>();
+        const auto asked = std::find_if(dialogs.begin(), dialogs.end(), [](QObject *o) {
+            return o->property("title").toString() == QLatin1String("Sign out?") && o->property("visible").toBool();
+        });
+        QVERIFY(asked != dialogs.end());
+        const auto below = (*asked)->findChildren<QObject *>();
+        QVERIFY(std::any_of(below.begin(), below.end(), [&said](QObject *o) { return o->property("text").toString() == said; }));
+        view->setParentItem(nullptr);
+    }
+
     void moreReadsTheAppsOnlyWhenShown()
     {
         // The tabs create every page at the start; a hidden More reads nothing.
