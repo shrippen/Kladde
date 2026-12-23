@@ -7,6 +7,7 @@
 #include "entry.h"
 #include "history.h"
 #include "medications.h"
+#include "takes.h"
 #include "modules.h"
 #include "outbox.h"
 #include "syncbridge.h"
@@ -65,7 +66,7 @@ static void setupIdentity()
 
 // Makes the C++ objects QML's only way to the core.
 static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules &modules, Dashboard &dashboard,
-                        Arrangement &arrangement, History &history, Entry &entry, Entries &entries, Medications &medications, SyncBridge &sync)
+                        Arrangement &arrangement, History &history, Entry &entry, Entries &entries, Medications &medications, Takes &takes, SyncBridge &sync)
 {
     registerTypes();
 
@@ -77,6 +78,7 @@ static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules
     engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
     engine.rootContext()->setContextProperty(QStringLiteral("entries"), &entries);
     engine.rootContext()->setContextProperty(QStringLiteral("medications"), &medications);
+    engine.rootContext()->setContextProperty(QStringLiteral("takes"), &takes);
     engine.rootContext()->setContextProperty(QStringLiteral("sync"), &sync);
 }
 
@@ -199,15 +201,16 @@ int main(int argc, char **argv)
     refreshWhenOpened(app, outbox, dashboard, arrangement, history, modules, units, medications);
     Entry entry(&outbox, &modules, &units, &cache);
     Entries entries(account.session(), &cache, &units, &outbox);
+    Takes takes(account.session(), &cache, &outbox);
 
     QQmlApplicationEngine engine;
-    exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, entries, medications, sync);
+    exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, entries, medications, takes, sync);
 #ifdef Q_OS_ANDROID
     // Kirigami's style modules sit in the resources there.
     engine.addImportPath(QStringLiteral("qrc:/qt/qml"));
 #endif
 #ifdef KLADDE_DEMO
-    startDemo(app, engine, account, dashboard, history, medications, sync);
+    startDemo(app, engine, account, dashboard, history, medications, takes, sync);
 #endif
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);

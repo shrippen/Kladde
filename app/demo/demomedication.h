@@ -24,6 +24,7 @@ public:
 private:
     QJsonArray list() const;
     QJsonObject doses() const;
+    QJsonObject takes(const QString &id) const;
     QJsonArray compliance() const;
     QJsonObject slot(const QString &id, const QJsonObject &dose) const;
     QString moment(const QJsonValue &text) const; // empty: none

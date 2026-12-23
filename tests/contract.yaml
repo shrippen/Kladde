@@ -57,6 +57,12 @@
           data.medications.*.slots.*.takenAt, data.medications.*.slots.*.takenLate]
 - {method: post, path: "/api/medications/{id}/intake", sends: [takenAt, scheduledFor, forceSlotInstant, skipped, idempotencyKey]}
 - method: get
+  path: "/api/medications/{id}/intake"
+  reads: [data.events.*.id, data.events.*.scheduledFor, data.events.*.takenAt, data.events.*.skipped, data.events.*.doseTaken,
+          data.events.*.autoRecorded, data.meta.total]
+- {method: put, path: "/api/medications/{id}/intake/{eventId}", sends: [takenAt, skipped]}
+- {method: delete, path: "/api/medications/{id}/intake/{eventId}"}
+- method: get
   path: /api/medications/compliance
   reads: [data.*.medicationId, data.*.applicable, data.*.compliance7.taken, data.*.compliance7.missed, data.*.compliance7.rate,
           data.*.compliance30.taken, data.*.compliance30.missed, data.*.compliance30.rate]

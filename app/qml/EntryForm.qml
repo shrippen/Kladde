@@ -36,7 +36,7 @@ ColumnLayout {
     property string entryId: ""
     readonly property var invalid: (entryId.length > 0 ? entries.invalidFields(entryId, entered) : entry.invalidFields(kind, entered))
         .filter(field => field !== "context" || context !== noContext)
-    readonly property bool complete: (valuesLocked || invalid.length === 0) && dateField.date !== null
+    readonly property bool complete: (valuesLocked || invalid.length === 0) && time.complete
 
     spacing: Kirigami.Units.largeSpacing
 
@@ -51,10 +51,7 @@ ColumnLayout {
         show(fields, at, text)
     }
     function show(fields, at, text) {
-        // The day alone: the field takes a time of day in it for a change on leaving.
-        dateField.date = new Date(at.getFullYear(), at.getMonth(), at.getDate())
-        timeField.hour = at.getHours()
-        timeField.minute = at.getMinutes()
+        time.show(at)
         values = fields
         noteField.text = text
         mood = kind === EntryKind.Mood && fields.value ? Number(fields.value) : usualMood
@@ -69,14 +66,8 @@ ColumnLayout {
         delete v.value
         form.values = v
     }
-    function touchTime() {
-        touched = true
-        timeTouched = true
-    }
     function when() {
-        const d = dateField.date || new Date()
-        return new Date(d.getFullYear(), d.getMonth(), d.getDate(),
-                        Math.max(0, timeField.hour), Math.max(0, timeField.minute))
+        return time.when()
     }
 
     ColumnLayout {
@@ -165,21 +156,13 @@ ColumnLayout {
     }
 
     KanteSectionLabel { text: qsTr("When") }
-    RowLayout {
+    WhenFields {
+        id: time
         Layout.fillWidth: true
         enabled: !form.timeLocked
-        KanteDateField {
-            id: dateField
-            Layout.fillWidth: true
-            Accessible.name: qsTr("Date")
-            onDateEdited: form.touchTime()
-        }
-        KanteTimeField {
-            id: timeField
-            // Material pads more than Kante counts on.
-            Layout.preferredWidth: implicitWidth + Kirigami.Units.gridUnit
-            Accessible.name: qsTr("Time")
-            onTimeEdited: form.touchTime()
+        onEdited: {
+            form.touched = true
+            form.timeTouched = true
         }
     }
 

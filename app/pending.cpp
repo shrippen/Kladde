@@ -92,6 +92,9 @@ std::optional<EnteredDose> EnteredDose::fromJson(const QJsonObject &about)
     out.intake.slot = moment(about.value(SlotKey));
     out.intake.at = moment(about.value(AtKey));
     out.intake.what = about.value(SkippedKey).toBool() ? kladde::Intake::What::Skipped : kladde::Intake::What::Taken;
+    out.what = whatNames().key(about.value(WhatKey).toString(), Entered::What::New);
+    out.id = about.value(IdKey).toString();
+    out.was = moment(about.value(WasKey));
     return out;
 }
 
@@ -103,6 +106,11 @@ QJsonObject EnteredDose::toJson() const
     }
     if (intake.what == kladde::Intake::What::Skipped) {
         out.insert(SkippedKey, true);
+    }
+    if (what != Entered::What::New) {
+        out.insert(WhatKey, whatNames().value(what));
+        out.insert(IdKey, id);
+        out.insert(WasKey, kladde::utc(was));
     }
     return out;
 }

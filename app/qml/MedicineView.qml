@@ -10,6 +10,7 @@ import Kladde.Core
 QQC2.ScrollView {
     id: view
     contentWidth: availableWidth
+    signal openTakes(string id, string name)
     readonly property DoseChoice choice: DoseChoice {}
 
     // Android's Back key: the form first; false: nothing was open.
@@ -114,6 +115,12 @@ QQC2.ScrollView {
                     overflow: KanteListRow.Overflow.Wrap
                     focusOnClick: false
                     onClicked: if (about.takable) { view.choice.toggle(about.id) }
+                    trailing: KanteToolButton {
+                        icon.name: "view-calendar-list"
+                        text: qsTr("Recorded doses")
+                        display: QQC2.AbstractButton.IconOnly
+                        onClicked: view.openTakes(listed.modelData.id, [listed.modelData.name, listed.modelData.amount].filter(part => part.length > 0).join(" "))
+                    }
                 }
                 Loader {
                     Layout.fillWidth: true

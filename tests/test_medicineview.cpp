@@ -1,4 +1,5 @@
 #include "homepage.h"
+#include "takes.h"
 
 #include <QTest>
 
@@ -195,6 +196,44 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(home.view.get(), "back", Q_RETURN_ARG(QVariant, handled));
         QVERIFY(handled.toBool());
         QVERIFY(!firstBelow(due, "DoseForm"));
+    }
+
+    // LF-51: a tap opens the form, only a time that has come is saved.
+    void aDoseIsCorrectedInItsForm()
+    {
+        Page page(Noon);
+        Takes takes(&page.session, &page.cache, &page.outbox);
+        takes.setClock([] { return Noon; });
+        page.engine.rootContext()->setContextProperty(QStringLiteral("takes"), &takes);
+        const std::unique_ptr<QQuickItem> list(made(page.engine, "TakesPage.qml"));
+        QVERIFY(list);
+        takes.open(QStringLiteral("a"), QStringLiteral("Ramipril 5 mg"));
+        const QString path = kladde::takesPath(QStringLiteral("a"), 50);
+        QTRY_VERIFY(page.asked.contains(path));
+        page.asked.value(path)(answered({{QStringLiteral("events"), QJsonArray{QJsonObject{
+            {QStringLiteral("id"), QStringLiteral("e1")}, {QStringLiteral("scheduledFor"), kladde::utc(Noon.addSecs(-4 * 3600))}, {QStringLiteral("takenAt"), kladde::utc(Noon.addSecs(-3600))}}}}}));
+        QCOMPARE(list->property("title").toString(), QStringLiteral("Ramipril 5 mg"));
+
+        const auto edit = [&](const QDateTime &at) {
+            QVariantMap row = takes.rows().value(0).toMap();
+            row.insert(QStringLiteral("at"), at);
+            QMetaObject::invokeMethod(list.get(), "edit", Q_ARG(QVariant, row));
+        };
+        auto *save = list->findChild<QQuickItem *>(QStringLiteral("save"));
+        QVERIFY(save);
+        QQuickItem *fields = firstBelow(list.get(), "WhenFields");
+        QVERIFY(fields);
+        edit(Noon.addSecs(3600));
+        QMetaObject::invokeMethod(fields, "edited");
+        QVERIFY(!save->isEnabled());
+        edit(Noon.addSecs(-1800));
+        QVERIFY(!save->isEnabled()); // nothing was changed
+        QMetaObject::invokeMethod(fields, "edited");
+        QVERIFY(save->isEnabled());
+        QMetaObject::invokeMethod(save, "clicked");
+        QVERIFY(list->property("edited").isNull());
+        QCOMPARE(takes.rows().value(0).toMap().value(QStringLiteral("at")).toDateTime(), Noon.addSecs(-1800));
+        QCOMPARE(page.outbox.items().size(), 1);
     }
 
     // Done and leaving the page save what is arranged, also with a dose's form open.

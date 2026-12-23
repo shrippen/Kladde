@@ -36,10 +36,14 @@ struct Entered {
 
 // What the queue keeps of a dose (Lastenheft LF-51):
 //   {"medication": "clx…", "name": "Ramipril 5 mg", "slot": "2001-03-05T07:00:00.000Z", "at": …}
-// without "slot" when taken as needed, with "skipped" when left out.
+// without "slot" when taken as needed, with "skipped" when left out. A correction or removal of
+// one HealthLog has: "what", its "id" there and "was" (when it was taken before), as Entered.
 struct EnteredDose {
     kladde::Intake intake;
     QString name;
+    Entered::What what = Entered::What::New;
+    QString id = {};
+    QDateTime was = {};
 
     static std::optional<EnteredDose> fromJson(const QJsonObject &about);
     QJsonObject toJson() const;

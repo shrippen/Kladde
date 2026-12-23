@@ -109,6 +109,7 @@ private Q_SLOTS:
         QCOMPARE(slot()[QLatin1String("state")].toString(), QStringLiteral("taken"));
         QCOMPARE(ask("GET", "")[0][QLatin1String("lastTakenAt")].toString(), at);
         QVERIFY(ask("GET", "")[0][QLatin1String("nextDueAt")].isNull());
+        QCOMPARE(ask("GET", "/m/intake?limit=50")[QLatin1String("events")][0][QLatin1String("takenAt")].toString(), at);
 
         // As needed, the earlier one said last: the later one stays the last.
         const QString later = QDateTime::fromString(at, Qt::ISODateWithMs).addSecs(3600).toString(Qt::ISODateWithMs);

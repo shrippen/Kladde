@@ -91,6 +91,24 @@ struct Intake {
 // even days later, counts once.
 OutboxCall intakeCall(const Intake &intake, const QString &key);
 
+// A dose HealthLog has as taken or skipped.
+struct Take {
+    QString id;
+    QDateTime slot; // the time planned; of one as needed the time taken
+    QDateTime takenAt; // invalid: skipped
+    QString amount = {}; // if another than the medication's
+    bool automatic = false; // recorded by HealthLog itself, the medication is set so
+};
+
+// GET /api/medications/{id}/intake: these alone, the newest first, and how many there are.
+QString takesPath(const QString &medication, int limit);
+QList<Take> parseTakes(const QJsonObject &data);
+int takesTotal(const QJsonObject &data);
+
+// Taken at this time. HealthLog looks again which dose of the plan it is, and may give it a new id.
+OutboxCall changeTakeCall(const QString &medication, const QString &id, const QDateTime &at);
+OutboxCall removeTakeCall(const QString &medication, const QString &id);
+
 // The last time a clock showed this, up to now: "22:10", said at 00:30, was yesterday.
 QDateTime lastTimeAt(const QTime &clock, const QDateTime &now);
 

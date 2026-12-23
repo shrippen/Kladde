@@ -199,6 +199,14 @@ QList<kladde::Dose> Medications::withPending() const
             if (intake.medication != d.medication || intake.slot != d.at) {
                 continue;
             }
+            if (p.entered.what == Entered::What::Deletion) {
+                // Open again; the clock says how it stands.
+                d.state = DoseState::Upcoming;
+                d.takenAt = {};
+                d.takenLate = false;
+                d.waits = false;
+                continue;
+            }
             const bool taken = intake.what == Intake::What::Taken;
             d.state = taken ? DoseState::Taken : DoseState::Skipped;
             d.takenAt = taken ? intake.at : QDateTime();
@@ -216,7 +224,17 @@ QDateTime Medications::lastOf(const kladde::Medication &medication) const
     const QList<Pending::Dose> pending = m_pending.doses(m_listAsked);
     for (const Pending::Dose &p : pending) {
         const Intake &intake = p.entered.intake;
-        if (intake.medication == medication.id && intake.what == Intake::What::Taken && (!last.isValid() || intake.at > last)) {
+        if (intake.medication != medication.id) {
+            continue;
+        }
+        // Corrected or removed: not taken then. The one before it only HealthLog knows.
+        if (p.entered.was.isValid() && p.entered.was == last) {
+            last = {};
+        }
+        if (p.entered.what == Entered::What::Deletion) {
+            continue;
+        }
+        if (intake.what == Intake::What::Taken && (!last.isValid() || intake.at > last)) {
             last = intake.at;
         }
     }

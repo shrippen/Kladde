@@ -1,0 +1,180 @@
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import Kante
+
+// What HealthLog has recorded of one medication (Lastenheft LF-51): tapping a dose opens its
+// form to correct the time or to remove it.
+Kirigami.Page {
+    id: page
+    title: takes.name
+    padding: 0
+
+    // The row whose form is open.
+    property var edited: null
+    // Saving or removing found it changed meanwhile.
+    property bool gone: false
+    // The time in the form can be saved; asked anew with every edit.
+    property bool past: false
+    property bool touched: false
+
+    // Another medication chosen beside this page (a wide window): its form goes.
+    Connections {
+        target: takes
+        function onOpened() { page.edited = null }
+    }
+
+    // Android's Back key: the form first; false: the list is what is shown.
+    function back() {
+        const was = edited !== null
+        edited = null
+        return was
+    }
+    function edit(row) {
+        time.show(row.at)
+        past = takes.isPast(row.at)
+        gone = false
+        touched = false
+        edited = row
+    }
+    // Closes the form if it was `done`; else it stays, with what was typed.
+    function settle(done) {
+        gone = !done
+        if (done) {
+            back()
+        }
+    }
+    function under(row) {
+        return [row.skipped ? qsTr("skipped") : qsTr("taken"), row.amount,
+                row.planned.length > 0 ? qsTr("planned: %1").arg(row.planned) : "",
+                row.automatic ? qsTr("recorded automatically") : "", row.waits ? qsTr("waits") : ""]
+            .filter(part => part.length > 0).join(" · ")
+    }
+
+    ListView {
+        id: list
+        anchors.fill: parent
+        visible: page.edited === null
+        clip: true
+        model: takes.rows
+        // A new answer must not throw the reader back to the top.
+        property real kept: 0
+        onMovementEnded: kept = contentY
+        onModelChanged: Qt.callLater(() => contentY = Math.min(kept, Math.max(0, contentHeight - height)))
+
+        header: ColumnLayout {
+            width: list.width
+            spacing: Kirigami.Units.smallSpacing
+
+            Kirigami.InlineMessage {
+                Layout.fillWidth: true
+                type: takes.rows.length > 0 ? Kirigami.MessageType.Warning : Kirigami.MessageType.Error
+                visible: takes.error.length > 0
+                text: takes.error
+            }
+            KanteEmptyState {
+                Layout.fillWidth: true
+                visible: !takes.loading && takes.rows.length === 0 && takes.error.length === 0
+                title: qsTr("No doses recorded yet")
+            }
+        }
+        delegate: KanteListRow {
+            required property var modelData
+            width: list.width
+            text: modelData.when
+            subtitle: page.under(modelData)
+            overflow: KanteListRow.Overflow.Wrap
+            focusOnClick: false
+            // On its way to HealthLog: it is taken back on the Log page.
+            enabled: modelData.id.length > 0
+            onClicked: page.edit(modelData)
+        }
+        footer: ColumnLayout {
+            width: list.width
+            KanteLoader {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.margins: Kirigami.Units.largeSpacing
+                visible: takes.loading
+            }
+            KanteButton {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.margins: Kirigami.Units.largeSpacing
+                visible: takes.more && !takes.loading
+                text: qsTr("Older doses")
+                onClicked: takes.loadMore()
+            }
+        }
+    }
+
+    QQC2.ScrollView {
+        id: formView
+        anchors.fill: parent
+        visible: page.edited !== null
+        contentWidth: availableWidth
+
+        ColumnLayout {
+            width: formView.availableWidth - 2 * Kirigami.Units.largeSpacing
+            x: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.largeSpacing
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                KanteToolButton {
+                    icon.name: "go-previous"
+                    text: qsTr("Back")
+                    display: QQC2.AbstractButton.IconOnly
+                    onClicked: page.back()
+                }
+                KanteHeading {
+                    Layout.fillWidth: true
+                    level: 4
+                    text: qsTr("Correct the dose")
+                }
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                font: KanteStyle.smallFont
+                color: KanteStyle.mutedTextColor
+                text: page.edited ? page.under(page.edited) : ""
+            }
+            Kirigami.InlineMessage {
+                Layout.fillWidth: true
+                type: Kirigami.MessageType.Error
+                visible: page.gone
+                text: qsTr("This dose has changed meanwhile. Nothing was saved; open it again.")
+            }
+            KanteSectionLabel { text: qsTr("Taken at") }
+            WhenFields {
+                id: time
+                Layout.fillWidth: true
+                onEdited: {
+                    page.touched = true
+                    page.past = takes.isPast(when())
+                }
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: KanteStyle.mutedTextColor
+                text: page.past ? qsTr("HealthLog looks which planned dose this time belongs to.") : qsTr("This time has not come yet.")
+            }
+            KanteButton {
+                objectName: "save"
+                Layout.fillWidth: true
+                text: page.edited !== null && page.edited.skipped ? qsTr("Save as taken") : qsTr("Save")
+                emphasis: KanteButton.Emphasis.Primary
+                enabled: time.complete && page.past && (page.touched || page.edited !== null && page.edited.skipped)
+                onClicked: page.settle(takes.change(page.edited.id, time.when()))
+            }
+            KanteButton {
+                objectName: "remove"
+                Layout.fillWidth: true
+                text: qsTr("Delete")
+                onClicked: page.settle(takes.remove(page.edited.id))
+            }
+        }
+    }
+}

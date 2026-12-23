@@ -44,6 +44,9 @@ QJsonValue DemoMedication::answer(const QByteArray &verb, const QString &route, 
     if (route.endsWith(QLatin1String("/resolved-slots"))) {
         return doses();
     }
+    if (route.endsWith(QLatin1String("/intake"))) {
+        return takes(route.section(QLatin1Char('/'), 3, 3));
+    }
     return route.endsWith(QLatin1String("/compliance")) ? compliance() : list();
 }
 
@@ -126,6 +129,25 @@ QJsonObject DemoMedication::doses() const
     }
     const QDate day = m_when(QStringLiteral("@date+0 12:00")).date();
     return {{QStringLiteral("from"), iso(day.startOfDay())}, {QStringLiteral("to"), iso(day.addDays(1).startOfDay())}, {QStringLiteral("medications"), medications}};
+}
+
+// Today's alone: the world has no doses of the days before.
+QJsonObject DemoMedication::takes(const QString &id) const
+{
+    QJsonArray events;
+    for (const QJsonValue &m : m_list) {
+        const QJsonArray today = m[QLatin1String("id")] == id ? m[QLatin1String("today")].toArray() : QJsonArray();
+        for (const QJsonValue &dose : today) {
+            const QJsonObject s = slot(id, dose.toObject());
+            const QJsonValue at = s.value(QLatin1String("slotInstant"));
+            const bool skipped = s.value(QLatin1String("state")) == QLatin1String("skipped");
+            if (skipped || s.value(QLatin1String("takenAt")).isString()) {
+                events << QJsonObject{{QStringLiteral("id"), id + at.toString()}, {QStringLiteral("scheduledFor"), at},
+                                      {QStringLiteral("takenAt"), s.value(QLatin1String("takenAt"))}, {QStringLiteral("skipped"), skipped}};
+            }
+        }
+    }
+    return {{QStringLiteral("events"), events}, {QStringLiteral("meta"), QJsonObject{{QStringLiteral("total"), events.size()}}}};
 }
 
 QJsonArray DemoMedication::compliance() const

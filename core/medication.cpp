@@ -169,6 +169,47 @@ OutboxCall intakeCall(const Intake &intake, const QString &key)
     return {OutboxCall::Verb::Post, QStringLiteral("/api/medications/%1/intake").arg(intake.medication), body};
 }
 
+QString takesPath(const QString &medication, int limit)
+{
+    return QStringLiteral("/api/medications/%1/intake?status=completed&limit=%2").arg(medication).arg(limit);
+}
+
+QList<Take> parseTakes(const QJsonObject &data)
+{
+    QList<Take> out;
+    for (const QJsonValue &v : data.value(QLatin1String("events")).toArray()) {
+        const QJsonObject o = v.toObject();
+        Take t;
+        t.id = o.value(QLatin1String("id")).toString();
+        t.slot = moment(o.value(QLatin1String("scheduledFor")));
+        if (!o.value(QLatin1String("skipped")).toBool()) {
+            t.takenAt = moment(o.value(QLatin1String("takenAt")));
+        }
+        t.amount = o.value(QLatin1String("doseTaken")).toString();
+        t.automatic = o.value(QLatin1String("autoRecorded")).toBool();
+        if (!t.id.isEmpty() && t.slot.isValid()) {
+            out << t;
+        }
+    }
+    return out;
+}
+
+int takesTotal(const QJsonObject &data)
+{
+    return data.value(QLatin1String("meta")).toObject().value(QLatin1String("total")).toInt();
+}
+
+OutboxCall changeTakeCall(const QString &medication, const QString &id, const QDateTime &at)
+{
+    const QJsonObject body{{QStringLiteral("takenAt"), utc(at)}, {QStringLiteral("skipped"), false}};
+    return {OutboxCall::Verb::Put, QStringLiteral("/api/medications/%1/intake/%2").arg(medication, id), body};
+}
+
+OutboxCall removeTakeCall(const QString &medication, const QString &id)
+{
+    return {OutboxCall::Verb::Delete, QStringLiteral("/api/medications/%1/intake/%2").arg(medication, id), {}};
+}
+
 QDateTime lastTimeAt(const QTime &clock, const QDateTime &now)
 {
     const QDateTime today(now.date(), clock);

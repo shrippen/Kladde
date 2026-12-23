@@ -45,8 +45,11 @@ QString problem(const Entered &entered, const OutboxItem &item)
     return Errors::describe(item.problemStatus, item.problem);
 }
 
-QString problem(const EnteredDose &, const OutboxItem &item)
+QString problem(const EnteredDose &dose, const OutboxItem &item)
 {
+    if (dose.what != Entered::What::New && item.problemStatus == HttpNotFound) {
+        return Entry::tr("The entry is no longer in HealthLog.");
+    }
     if (item.problemStatus == HttpNotFound) {
         return Entry::tr("The medication is no longer in HealthLog.");
     }
@@ -97,6 +100,7 @@ QVariantList Entry::open() const
         };
         if (const auto dose = EnteredDose::fromJson(item.about)) {
             row.insert(QStringLiteral("dose"), dose->name);
+            row.insert(QStringLiteral("what"), int(dose->what));
             row.insert(QStringLiteral("skipped"), dose->intake.what == kladde::Intake::What::Skipped);
             row.insert(QStringLiteral("at"), dose->intake.at);
             row.insert(QStringLiteral("note"), problem(*dose, item));

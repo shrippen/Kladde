@@ -5,6 +5,8 @@
 #include <QCoreApplication>
 #include <QLocale>
 
+#include <cstdlib>
+
 QString Moments::near(const QDateTime &at, const QDateTime &now)
 {
     if (!at.isValid()) {
@@ -21,4 +23,10 @@ QString Moments::near(const QDateTime &at, const QDateTime &now)
         return QCoreApplication::translate("Moments", "tomorrow %1").arg(time);
     }
     return locale.toString(at.toLocalTime().date(), QLocale::ShortFormat);
+}
+
+QString Moments::full(const QDateTime &at, const QDateTime &now)
+{
+    const bool named = !at.isValid() || std::abs(kladde::daysAgo(at, now)) <= 1;
+    return named ? near(at, now) : QLocale().toString(at.toLocalTime(), QLocale::ShortFormat);
 }

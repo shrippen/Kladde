@@ -27,7 +27,7 @@ class Entry : public QObject
     Q_PROPERTY(QVariantMap units READ units NOTIFY unitsChanged)
     // What is not in HealthLog yet, oldest first: id, kind, value ("128/82"), at, state
     // (Entry::State), what (Entry::What), note (why it is still here), certain (surely not in HealthLog).
-    // A dose has its name in `dose` ("Ramipril 5 mg") and `skipped`, instead of kind, what and value.
+    // A dose has its name in `dose` ("Ramipril 5 mg") and `skipped`, instead of kind and value.
     Q_PROPERTY(QVariantList open READ open NOTIFY openChanged)
     // Of these: held up and going by itself; and those the user has to decide about.
     Q_PROPERTY(int waiting READ waiting NOTIFY openChanged)
