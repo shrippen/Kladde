@@ -280,8 +280,15 @@ private Q_SLOTS:
     }
 
     // The check waited for the renewal of a session that turned out to be over: asked again.
+    void anEndedSessionDoesNotSpoilTheCheck_data()
+    {
+        QTest::addColumn<bool>("byHand");
+        QTest::newRow("refused by the server") << false;
+        QTest::newRow("signed out by hand") << true;
+    }
     void anEndedSessionDoesNotSpoilTheCheck()
     {
+        QFETCH(bool, byHand);
         MemorySecretStore secrets;
         secrets.write(QStringLiteral("refresh-token@") + ServerA, QStringLiteral("old"), [](bool) {});
         SyncBridge sync;
@@ -291,12 +298,16 @@ private Q_SLOTS:
         account.restore();
         QTRY_COMPARE(count(QStringLiteral("/api/auth/refresh")), 1);
         account.checkServer();
-        m_pending.takeFirst().done(refused(Unauthorized, QStringLiteral("auth.refresh.invalid")));
+        if (byHand) {
+            account.logout();
+        } else {
+            m_pending.takeFirst().done(refused(Unauthorized, QStringLiteral("auth.refresh.invalid")));
+        }
         QTRY_COMPARE(count(QStringLiteral("/api/version")), 1);
         ApiReply version;
         version.status = 200;
         version.root = QJsonObject{{QStringLiteral("data"), QJsonObject{{QStringLiteral("version"), QStringLiteral("1.50.2")}}}};
-        m_pending.takeLast().done(version);
+        std::find_if(m_pending.begin(), m_pending.end(), [](const Pending &p) { return p.path == QLatin1String("/api/version"); })->done(version);
         QCOMPARE(account.probe(), Account::Probe::Reachable);
     }
 
