@@ -160,7 +160,7 @@ private Q_SLOTS:
         QVERIFY(s.referenceLines[0].upper);
     }
 
-    // GET /api/mood/analytics: every day ever; the range and its figures are Kladde's.
+    // GET /api/mood/analytics: every day of five years; the range and its figures are Kladde's.
     void moodDaysOfARange()
     {
         const auto data = json(R"({"entries": [

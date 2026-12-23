@@ -16,6 +16,7 @@ Was Kladde davon nutzt:
 | `GET /api/version` | Vor dem Upload: Server ab 1.50 |
 | `GET /api/auth/me` | Feature-Flags (`features.*`), Zeitzone des Kontos |
 | `GET /api/measurements/series`, `/series-batch` | Verläufe für die Anzeige |
+| `GET /api/mood/analytics` | Verlauf der Stimmung, Tagesmittel aus höchstens fünf Jahren |
 | `GET /api/sync/changes` | Delta-Feed (Anzeige-Cache, später) |
 
 Der Batch-Endpunkt spricht HealthKit-Bezeichner (`hkIdentifier`, Werte in Apples Einheiten).

@@ -93,7 +93,7 @@ void History::reload()
     m_loading = true;
     Q_EMIT changed();
 
-    // The mood has a path of its own with every day ever: the range is cut here.
+    // The mood has a path of its own with every day of five years: the range is cut here.
     const bool mood = m_kind == QLatin1String("mood");
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("kind"), m_kind);

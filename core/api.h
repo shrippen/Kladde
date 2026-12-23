@@ -100,7 +100,7 @@ struct Series {
 
 Series parseSeries(const QJsonObject &data);
 
-// GET /api/mood/analytics: the mood's mean of every day ever, 1 … 5, as a series of the days
+// GET /api/mood/analytics: the mood's mean of every day of five years, 1 … 5, as a series of the days
 // from `from` on. The server's figures are over all days, so mean, min, max and count are
 // those of the points kept; there is no change.
 Series parseMoodDays(const QJsonObject &data, const QDate &from);
