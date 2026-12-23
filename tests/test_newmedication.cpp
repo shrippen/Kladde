@@ -16,7 +16,7 @@ class TestNewMedication : public QObject
         NewMedication m;
         m.name = QStringLiteral("Metformin");
         m.dose = QStringLiteral("500 mg");
-        m.times = {QTime(20, 0), QTime(8, 0), QTime(20, 0)};
+        m.times = {QTime(20, 0), QTime(8, 0)};
         m.firstDay = QDate(2001, 3, 5);
         return m;
     }
@@ -85,6 +85,13 @@ private Q_SLOTS:
         QCOMPARE(m.fault(), Fault::NoTime);
         m.times.clear();
         QCOMPARE(m.fault(), Fault::NoTime);
+        m = plain();
+        m.times << QTime(8, 0);
+        QCOMPARE(m.fault(), Fault::TimeTwice);
+        // Spaced, only the first is there to see.
+        m.times << QTime();
+        m.rhythm = Rhythm::Spaced;
+        QCOMPARE(m.fault(), Fault::None);
         m = plain();
         m.lastDay = m.firstDay;
         QCOMPARE(m.fault(), Fault::None);

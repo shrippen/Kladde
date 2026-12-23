@@ -32,6 +32,7 @@ QQC2.ScrollView {
     property bool tried: false
     // As of the last look at the fields.
     property bool readable: true
+    onRhythmChanged: readable = true
     readonly property var entered: ({
         name: nameField.text, amount: doseField.text, rhythm: rhythm, days: days, times: times,
         everyWeeks: everyWeeks.value, spacing: gap.value, weeksOn: weeksOn.value, weeksOff: weeksOff.value,
@@ -60,13 +61,14 @@ QQC2.ScrollView {
             field.commit()
             all = all && !field.invalid
         }
-        readable = all
+        // As needed there are none to see.
+        readable = all || rhythm === EntryKind.AsNeeded
     }
     // The fields are made anew with their number: one that cannot be read stays until it can.
     function resize(to) {
         commitTimes()
         if (readable) {
-            times = to > times.length ? times.concat(["20:00"]) : times.slice(0, to)
+            times = to > times.length ? times.concat([""]) : times.slice(0, to)
         }
     }
     function save() {

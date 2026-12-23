@@ -448,6 +448,37 @@ private Q_SLOTS:
         QVERIFY(f.medications.added().isEmpty());
     }
 
+    // HealthLog forgets the key after a day: from then on a second try would add it twice.
+    void aLostAnswerOfYesterdayIsAskedAbout()
+    {
+        Fixture f;
+        QDateTime now = m_dose;
+        f.outbox.setClock([&now] { return now; });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        load(f);
+        const QString path = QStringLiteral("/api/medications");
+        QVERIFY(f.medications.add({{QStringLiteral("name"), QStringLiteral("Metformin")}, {QStringLiteral("amount"), QStringLiteral("500 mg")},
+                                   {QStringLiteral("rhythm"), int(kladde::Rhythm::AsNeeded)}, {QStringLiteral("firstDay"), QDate(2001, 3, 5).startOfDay()}}));
+        const auto state = [&f] { return f.outbox.items().value(0).state; };
+        f.next("POST", path).done(answer({}, 504));
+        now = now.addSecs(22 * 3600);
+        f.outbox.flush();
+        f.next("POST", path).done(answer({}, 504));
+        QCOMPARE(state(), kladde::OutboxItem::State::Waiting);
+
+        now = now.addSecs(2 * 3600); // since the first try
+        f.outbox.flush();
+        QVERIFY(std::none_of(f.calls.begin(), f.calls.end(), [](const Call &c) { return c.verb == "POST"; }));
+        QCOMPARE(state(), kladde::OutboxItem::State::Unsure);
+        QVERIFY(f.medications.added().isEmpty());
+
+        // The user looked: it is not there.
+        f.outbox.retry(f.outbox.items().constFirst().id);
+        f.next("POST", path).done(answer({}, 201));
+        QVERIFY(f.outbox.items().isEmpty());
+    }
+
     // What the form holds goes in one call; a form without a change saves nothing.
     void aMedicationIsEdited()
     {

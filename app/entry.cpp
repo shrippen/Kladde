@@ -31,6 +31,8 @@ Entry::State shown(OutboxItem::State state)
         return Entry::Foreign;
     case OutboxItem::State::Unassigned:
         return Entry::Unassigned;
+    case OutboxItem::State::Unsure:
+        return Entry::Unsure;
     case OutboxItem::State::Waiting:
         break;
     }
@@ -167,7 +169,7 @@ int Entry::refused() const
 
 int Entry::undecided() const
 {
-    return count({Foreign, Unassigned});
+    return count({Foreign, Unassigned, Unsure});
 }
 
 QString Entry::warning() const

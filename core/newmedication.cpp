@@ -17,10 +17,14 @@ QString clock(QTime t)
     return t.toString(QStringLiteral("HH:mm"));
 }
 
-QList<QTime> sorted(QList<QTime> times)
+// Those its rhythm uses, by time of day.
+QList<QTime> timesOf(const NewMedication &m)
 {
+    if (m.rhythm == Rhythm::AsNeeded) {
+        return {};
+    }
+    QList<QTime> times = m.rhythm == Rhythm::Spaced ? m.times.mid(0, 1) : m.times;
     std::sort(times.begin(), times.end());
-    times.erase(std::unique(times.begin(), times.end()), times.end());
     return times;
 }
 
@@ -40,7 +44,7 @@ QString weeklyRule(const QList<int> &days, int everyWeeks)
 // The one plan of it, as HealthLog's own form sends it.
 QJsonObject scheduleOf(const NewMedication &m)
 {
-    const QList<QTime> times = m.rhythm == Rhythm::Spaced ? m.times.mid(0, 1) : sorted(m.times);
+    const QList<QTime> times = timesOf(m);
     QJsonArray clocks;
     for (const QTime &t : times) {
         clocks << clock(t);
@@ -93,9 +97,13 @@ NewMedication::Fault NewMedication::fault() const
     if (rhythm == Rhythm::Weekly && days.isEmpty()) {
         return Fault::NoDay;
     }
-    const bool timed = !times.isEmpty() && std::all_of(times.begin(), times.end(), [](const QTime &t) { return t.isValid(); });
+    const QList<QTime> used = timesOf(*this);
+    const bool timed = !used.isEmpty() && std::all_of(used.begin(), used.end(), [](const QTime &t) { return t.isValid(); });
     if (rhythm != Rhythm::AsNeeded && !timed) {
         return Fault::NoTime;
+    }
+    if (std::adjacent_find(used.begin(), used.end()) != used.end()) {
+        return Fault::TimeTwice;
     }
     if (!firstDay.isValid()) {
         return Fault::FirstDayMissing;
@@ -122,7 +130,7 @@ QJsonObject NewMedication::body() const
 
 OutboxCall addMedicationCall(const NewMedication &medication)
 {
-    return {OutboxCall::Verb::Post, QStringLiteral("/api/medications"), medication.body()};
+    return {OutboxCall::Verb::Post, QStringLiteral("/api/medications"), medication.body(), OutboxCall::Known::ForADay};
 }
 
 } // namespace kladde

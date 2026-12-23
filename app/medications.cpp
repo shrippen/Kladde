@@ -308,6 +308,8 @@ QString Medications::addFault(const QVariantMap &entered) const
         return tr("Choose at least one weekday.");
     case Fault::NoTime:
         return tr("A time is missing.");
+    case Fault::TimeTwice:
+        return tr("A time is there twice.");
     case Fault::FirstDayMissing:
         return tr("The first day is missing.");
     case Fault::EndsBeforeStart:

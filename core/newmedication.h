@@ -14,7 +14,7 @@ namespace kladde {
 // A medication the user adds (Lastenheft LF-54), with one plan. When a dose is due HealthLog
 // works out from it, in the time zone of its profile.
 struct NewMedication {
-    enum class Fault { None, NameMissing, DoseMissing, NoDay, NoTime, FirstDayMissing, EndsBeforeStart };
+    enum class Fault { None, NameMissing, DoseMissing, NoDay, NoTime, TimeTwice, FirstDayMissing, EndsBeforeStart };
 
     QString name;
     QString dose; // "5 mg"
@@ -33,7 +33,7 @@ struct NewMedication {
     QJsonObject body() const;
 };
 
-// The queue's key makes a second try safe: HealthLog adds it once.
+// HealthLog knows it again only by the queue's key, for a day.
 OutboxCall addMedicationCall(const NewMedication &medication);
 
 } // namespace kladde

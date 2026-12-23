@@ -283,8 +283,20 @@ private Q_SLOTS:
         QVERIFY(tap("save"));
         QVERIFY(form());
         QVERIFY(fault()->isVisible());
+        // As needed there is no time to put right.
+        form()->setProperty("rhythm", int(kladde::Rhythm::AsNeeded));
+        QMetaObject::invokeMethod(form(), "commitTimes");
+        QVERIFY(!fault()->isVisible());
+        form()->setProperty("rhythm", int(kladde::Rhythm::Weekly));
         firstBelow(time, "KanteTextField")->setProperty("text", QStringLiteral("07:30"));
         QVERIFY(tap("more"));
+        QVERIFY(tap("save"));
+        QVERIFY(form()); // the new one is empty
+        QMetaObject::invokeMethod(form(), "putTime", Q_ARG(QVariant, 1), Q_ARG(QVariant, QStringLiteral("20:00")));
+        const QList<QQuickItem *> below = itemsBelow(form());
+        const auto second = std::find_if(below.rbegin(), below.rend(), [](QQuickItem *i) { return QByteArray(i->metaObject()->className()).startsWith("KanteTimeField"); });
+        (*second)->setProperty("hour", 20);
+        (*second)->setProperty("minute", 0);
         QVERIFY(tap("save"));
         QVERIFY(!form());
         QCOMPARE(page.outbox.items().size(), 1);

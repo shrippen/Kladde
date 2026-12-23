@@ -41,6 +41,8 @@ ColumnLayout {
             return qsTr("Entered in another account.")
         case Entry.Unassigned:
             return qsTr("Entered before Kladde knew the account. Send it to the one signed in now?")
+        case Entry.Unsure:
+            return qsTr("HealthLog may have it already, its answer got lost. Look there: send it again only if it is missing.")
         }
         const why = item.note.length > 0 ? qsTr("Waits: %1").arg(item.note) : qsTr("Waits for the server.")
         return item.certain ? why : why + " " + qsTr("It may have arrived already; taking it back here does not undo it there.")
@@ -61,6 +63,11 @@ ColumnLayout {
             onTriggered: entry.discardLost()
         }
     }
+    // The user says whether it goes.
+    function decides(state) {
+        return state === Entry.Refused || state === Entry.Unassigned || state === Entry.Unsure
+    }
+
     Repeater {
         model: entry.open
 
@@ -76,9 +83,9 @@ ColumnLayout {
             trailing: Row {
                 KanteToolButton {
                     icon.name: "view-refresh"
-                    text: row.modelData.state === Entry.Refused ? qsTr("Send again") : qsTr("Send")
+                    text: row.modelData.state === Entry.Unassigned ? qsTr("Send") : qsTr("Send again")
                     display: QQC2.AbstractButton.IconOnly
-                    visible: row.modelData.state === Entry.Refused || row.modelData.state === Entry.Unassigned
+                    visible: list.decides(row.modelData.state)
                     onClicked: entry.retry(row.modelData.id)
                 }
                 KanteToolButton {
