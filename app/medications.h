@@ -10,7 +10,6 @@
 #include <QVariantList>
 
 #include <functional>
-#include <optional>
 
 class Modules;
 
@@ -28,10 +27,12 @@ class Medications : public QObject
     // Today's doses by time: time ("08:00"), day ("yesterday 21:00", empty for today), name,
     // amount, state (kladde::DoseState), taken ("today 08:05"), late.
     Q_PROPERTY(QVariantList today READ today NOTIFY changed)
+    // The medications with a dose for today or before that `today` does not have (kladde::isOutside).
+    Q_PROPERTY(QStringList outside READ outside NOTIFY changed)
     // name, amount, active, asNeeded, next, last, week, month (percent, -1: none),
     // days, doses (left, -1: not counted), low.
     Q_PROPERTY(QVariantList list READ list NOTIFY changed)
-    // Whether `today` is all of today: an old answer ends some days ahead, a failed one says nothing.
+    // Whether `today` is all of HealthLog's plan for today: an old answer ends some days ahead, a failed one says nothing.
     Q_PROPERTY(bool known READ known NOTIFY changed)
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
@@ -41,6 +42,7 @@ public:
     Medications(kladde::Session *session, kladde::Cache *cache, const Modules *modules, QObject *parent = nullptr);
 
     QVariantList today() const;
+    QStringList outside() const;
     QVariantList list() const;
     bool loading() const { return m_open > 0; }
     QString error() const;
@@ -57,6 +59,7 @@ Q_SIGNALS:
 private:
     using Take = std::function<void(const QJsonValue &)>;
     void ask(const QString &path, const Take &take);
+    // Those of the daily plan that ask to be taken.
     QList<kladde::Dose> doses() const;
     const kladde::Medication *find(const QString &id) const;
 
@@ -65,7 +68,6 @@ private:
     std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTime(); };
     QList<kladde::Medication> m_list;
     kladde::DosePlan m_plan;
-    std::optional<QList<kladde::Dose>> m_current; // none: not answered yet
     QHash<QString, kladde::Adherence> m_adherence;
     QDateTime m_loadedAt; // of the oldest answer shown
     QString m_error;

@@ -26,7 +26,6 @@ Medications::Medications(kladde::Session *session, kladde::Cache *cache, const M
         ++m_request;
         m_list.clear();
         m_plan = {};
-        m_current.reset();
         m_adherence.clear();
         m_loadedAt = {};
         m_error.clear();
@@ -47,16 +46,16 @@ bool Medications::known() const
     const QDateTime now = m_clock();
     const QList<kladde::Dose> today = kladde::dosesOfToday(doses(), now);
     const bool named = std::all_of(today.begin(), today.end(), [this](const kladde::Dose &d) { return find(d.medication) != nullptr; });
-    return m_current && m_plan.covers(now.date()) && named;
+    return m_plan.covers(now.date()) && named;
 }
 
 QList<kladde::Dose> Medications::doses() const
 {
-    QList<kladde::Dose> out = kladde::joined(m_plan.doses, m_current.value_or(QList<kladde::Dose>()));
-    // A paused medication must not ask to be taken.
+    QList<kladde::Dose> out = m_plan.doses;
+    // What is paused or over must not ask to be taken; of a spaced one the plan has only some.
     out.removeIf([this](const kladde::Dose &d) {
         const kladde::Medication *m = find(d.medication);
-        return m && !m->active;
+        return m && (!m->active || m->spaced);
     });
     return out;
 }
@@ -78,10 +77,7 @@ void Medications::reload()
     m_loadedAt = {};
     ask(QStringLiteral("/api/medications"), [this](const QJsonValue &data) { m_list = kladde::parseMedications(data.toArray()); });
     ask(QStringLiteral("/api/medications/resolved-slots"), [this](const QJsonValue &data) { m_plan = kladde::parseDoses(data.toObject()); });
-    ask(QStringLiteral("/api/medications/compliance"), [this](const QJsonValue &data) {
-        m_adherence = kladde::parseAdherence(data.toArray());
-        m_current = kladde::parseCurrentDoses(data.toArray());
-    });
+    ask(QStringLiteral("/api/medications/compliance"), [this](const QJsonValue &data) { m_adherence = kladde::parseAdherence(data.toArray()); });
     m_minute.start();
     Q_EMIT changed();
 }
@@ -133,6 +129,18 @@ QVariantList Medications::today() const
             {QStringLiteral("taken"), Moments::near(d.takenAt, now)},
             {QStringLiteral("late"), d.takenLate},
         };
+    }
+    return out;
+}
+
+QStringList Medications::outside() const
+{
+    const QList<kladde::Dose> all = doses();
+    QStringList out;
+    for (const kladde::Medication &m : m_list) {
+        if (kladde::isOutside(m, all, m_clock())) {
+            out << m.name;
+        }
     }
     return out;
 }

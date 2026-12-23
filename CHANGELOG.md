@@ -11,7 +11,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 
 #### New
 - A notification when no sync has fully succeeded for more than three days, or when HealthLog ended your session. Once per stall, without values on the lock screen, and it can be switched off in Android. It needs the permission for notifications; without it Kladde stays quiet.
-- A page for medication: today's doses and how they stand, every medication with its next and last dose, how much of the plan was taken over 7 and 30 days, and the supply. It works without a connection and is there while the module is on in HealthLog. Taking a dose is still done in HealthLog.
+- A page for medication: today's doses and how they stand, every medication with its next and last dose, how much of the plan was taken over 7 and 30 days, and the supply. A medication taken some days after the last dose is in the list only, with a line when it is due. It works without a connection and is there while the module is on in HealthLog. Taking a dose is still done in HealthLog.
 - Mood has a history: tapping its tile on Home opens it.
 - The history draws the target ranges and limits HealthLog gives for a value as dashed lines.
 - Values stand in the units you chose in HealthLog: kg or lb, cm or in, °C or °F, mg/dL or mmol/L. You type them in these units too.
