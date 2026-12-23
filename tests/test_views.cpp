@@ -367,9 +367,17 @@ private Q_SLOTS:
         FakeSync::status.clear();
     }
 
-    // Left with Back, the setup is gone: under it no other page would open any more.
+    // Left with Back, the setup is gone: under it no other page would open any more. Also when
+    // Back comes before the page has slid into sight.
+    void backLeavesTheSetupForGood_data()
+    {
+        QTest::addColumn<bool>("there");
+        QTest::newRow("at once") << false;
+        QTest::newRow("once it is there") << true;
+    }
     void backLeavesTheSetupForGood()
     {
+        QFETCH(bool, there);
         FakeSync::status = "{}";
         FakeSync::permissions = R"({"available": true, "missing": ["READ_STEPS"]})";
         SyncBridge sync;
@@ -399,9 +407,10 @@ private Q_SLOTS:
 
         auto *pages = window->property("pageStack").value<QObject *>();
         QTRY_COMPARE(pages->property("currentIndex").toInt(), 1);
-        // The page slides in; going back before it is there pops nothing.
         const auto *columns = pages->property("columnView").value<QObject *>();
-        QTRY_VERIFY(columns->property("contentX").toReal() > 0 && columns->property("contentX") == columns->property("width"));
+        if (there) {
+            QTRY_VERIFY(columns->property("contentX").toReal() > 0 && columns->property("contentX") == columns->property("width"));
+        }
         QMetaObject::invokeMethod(pages, "goBack", Q_ARG(QVariant, {}));
         QTRY_COMPARE(pages->property("depth").toInt(), 1);
         FakeSync::status.clear();
