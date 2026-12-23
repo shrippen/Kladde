@@ -21,6 +21,8 @@ class Account : public QObject
     Q_PROPERTY(kladde::Session::State state READ state NOTIFY stateChanged)
     // The four tabs: signed in, or as at the last start until the server says otherwise.
     Q_PROPERTY(bool open READ isOpen NOTIFY stateChanged)
+    // Signed in by hand in this run of the app, not kept from the last: the setup goes on.
+    Q_PROPERTY(bool fresh READ fresh NOTIFY stateChanged)
     Q_PROPERTY(QString username READ username NOTIFY stateChanged)
     Q_PROPERTY(QString error READ error NOTIFY stateChanged)
     Q_PROPERTY(bool recoveryAllowed READ recoveryAllowed NOTIFY stateChanged)
@@ -47,6 +49,7 @@ public:
     void setServer(const QString &server);
     kladde::Session::State state() const { return m_session.state(); }
     bool isOpen() const { return m_session.isOpen(); }
+    bool fresh() const { return m_fresh; }
     QString username() const { return m_session.username(); }
     QString error() const;
     bool recoveryAllowed() const { return m_session.mfaMethods().contains(QLatin1String("recovery")); }
@@ -93,4 +96,5 @@ private:
     bool m_ssoOnly = false;
     // A sign-in with password or code is under way: a 401 means wrong input, not an ended session.
     bool m_signingIn = false;
+    bool m_fresh = false;
 };

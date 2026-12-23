@@ -37,6 +37,10 @@ Kirigami.ScrollablePage {
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
+        SetupSteps {
+            Layout.fillWidth: true
+            current: page.needsMfa || account.probe === Account.Reachable ? 1 : 0
+        }
         KanteHeading {
             level: 4
             text: qsTr("Server")

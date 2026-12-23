@@ -113,7 +113,7 @@ Mapper ─▶ /api/measurements/batch   |   Training ─▶ /api/workouts/batch 
 - [x] App-Reihenfolge für Schlaf und Training unter „Mehr“ änderbar (`AppOrder`; gezeigt nur
       Apps, die die Art im Rücklesefenster geschrieben haben; gilt für Sitzungen, die danach
       beginnen, frühere behalten ihren Gewinner: `Ranking`).
-- [ ] Status je Art.
+- [x] Status je Art.
 - [ ] Umstellung der Tagessummen mit 0.4 entfernen, wenn kein Nutzer mehr 0.1/0.2 hat
       (`MIGRATION_FIRST`, MAPPING-Abfrage in `read`, `migrate`).
 - [ ] C++-Abbildung (`core/mapper.cpp`) und Fixture nachziehen; Lastenheft LF-14/LF-15.
@@ -203,7 +203,7 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
              Blutdruck vom Telefon steht ohne Puls da und behält seine Zeit: HealthLog trennt den
              Puls des Messgeräts dort nicht von der übrigen Herzfrequenz.
        - [ ] Schlaf: HealthLog listet nur ganze Nächte, keine einzelnen Einträge.
-8. [ ] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
+8. [x] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
        Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.
 9. [ ] **Abnahme** 1 bis 4 auf dem Telefon, Demo-Welt, Screenshots, Release; README und
        Landing Page nennen HealthLog 1.50 statt 1.46.

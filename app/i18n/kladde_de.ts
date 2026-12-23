@@ -4,17 +4,17 @@
 <context>
     <name>Account</name>
     <message>
-        <location filename="../account.cpp" line="103"/>
+        <location filename="../account.cpp" line="106"/>
         <source>Kladde needs HealthLog %1 or newer. Please update the server.</source>
         <translation>Kladde braucht HealthLog %1 oder neuer. Bitte aktualisiere den Server.</translation>
     </message>
     <message>
-        <location filename="../account.cpp" line="110"/>
+        <location filename="../account.cpp" line="113"/>
         <source>The address must start with https://</source>
         <translation>Die Adresse muss mit https:// beginnen</translation>
     </message>
     <message>
-        <location filename="../account.cpp" line="123"/>
+        <location filename="../account.cpp" line="126"/>
         <source>No HealthLog at this address</source>
         <translation>Unter dieser Adresse antwortet kein HealthLog</translation>
     </message>
@@ -812,7 +812,37 @@
         <translation>Schmerz</translation>
     </message>
     <message>
-        <location filename="../qml/Metrics.js" line="40"/>
+        <location filename="../qml/Metrics.js" line="33"/>
+        <source>Distance</source>
+        <translation>Strecke</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="34"/>
+        <source>Active energy</source>
+        <translation>Aktive Energie</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="35"/>
+        <source>Floors climbed</source>
+        <translation>Stockwerke</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="36"/>
+        <source>Trainings</source>
+        <translation>Training</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="37"/>
+        <source>Breathing rate</source>
+        <translation>Atemfrequenz</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="38"/>
+        <source>VO₂max</source>
+        <translation>VO₂max</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="46"/>
         <source>bpm</source>
         <translation>S/min</translation>
     </message>
@@ -833,167 +863,192 @@
         <translation>nie</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="70"/>
+        <location filename="../qml/MoreView.qml" line="76"/>
         <source>Up</source>
         <translation>Hoch</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="77"/>
+        <location filename="../qml/MoreView.qml" line="83"/>
         <source>Down</source>
         <translation>Runter</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="96"/>
+        <location filename="../qml/MoreView.qml" line="102"/>
         <source>Watch sync</source>
         <translation>Uhr-Abgleich</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="102"/>
+        <location filename="../qml/MoreView.qml" line="108"/>
         <source>Health Connect</source>
         <translation>Health Connect</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="116"/>
+        <location filename="../qml/MoreView.qml" line="122"/>
         <source>No access to the watch&apos;s data</source>
         <translation>Kein Zugriff auf die Daten der Uhr</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="128"/>
+        <location filename="../qml/MoreView.qml" line="134"/>
         <source>values in the last run</source>
         <translation>Werte im letzten Lauf</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="131"/>
+        <location filename="../qml/MoreView.qml" line="137"/>
         <source>Last upload %1</source>
         <translation>Zuletzt hochgeladen %1</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="144"/>
+        <location filename="../qml/MoreView.qml" line="150"/>
         <source>Allow access</source>
         <translation>Zugriff erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="144"/>
+        <location filename="../qml/MoreView.qml" line="150"/>
         <source>Allow more kinds</source>
         <translation>Weitere Arten erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="152"/>
+        <location filename="../qml/MoreView.qml" line="158"/>
         <source>Silent for two days</source>
         <translation>Seit zwei Tagen still</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="125"/>
+        <location filename="../qml/MoreView.qml" line="131"/>
         <source>Sync now</source>
         <translation>Jetzt abgleichen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="131"/>
+        <location filename="../qml/MoreView.qml" line="21"/>
+        <source>Last value %1</source>
+        <translation>Letzter Wert %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="21"/>
+        <source>%1 waiting</source>
+        <translation>%1 warten</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="22"/>
+        <source>silent for two days</source>
+        <translation>seit zwei Tagen still</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="137"/>
         <source>Running …</source>
         <translation>Läuft …</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="140"/>
+        <location filename="../qml/MoreView.qml" line="146"/>
         <source>Last run %1 · waiting: %2</source>
         <translation>Letzter Lauf %1 · wartend: %2</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="157"/>
+        <location filename="../qml/MoreView.qml" line="163"/>
+        <source>Allow notifications</source>
+        <translation>Benachrichtigungen erlauben</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="168"/>
+        <source>By kind</source>
+        <translation>Je Art</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="183"/>
         <source>Every</source>
         <translation>Alle</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="158"/>
+        <location filename="../qml/MoreView.qml" line="184"/>
         <source>Minutes between background runs; Android allows 15 at the least.</source>
         <translation>Minuten zwischen zwei Läufen im Hintergrund; Android erlaubt mindestens 15.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="169"/>
+        <location filename="../qml/MoreView.qml" line="195"/>
         <source>Days to read back</source>
         <translation>Tage zurück lesen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="170"/>
+        <location filename="../qml/MoreView.qml" line="196"/>
         <source>On the first run and after reading again.</source>
         <translation>Beim ersten Lauf und nach „Alles neu lesen“.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="179"/>
+        <location filename="../qml/MoreView.qml" line="205"/>
         <source>Read everything again</source>
         <translation>Alles neu lesen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="186"/>
+        <location filename="../qml/MoreView.qml" line="212"/>
         <source>App order</source>
         <translation>App-Reihenfolge</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="193"/>
+        <location filename="../qml/MoreView.qml" line="219"/>
         <source>Where two apps wrote the same night, training or reading, the upper one&apos;s goes to HealthLog. Applies to what begins from now on; what was before keeps the order it was sent by.</source>
         <translation>Haben zwei Apps dieselbe Nacht, dasselbe Training oder denselben Wert geschrieben, geht der Eintrag der oberen an HealthLog. Gilt für alles, was ab jetzt beginnt; Früheres behält die Reihenfolge, in der es gesendet wurde.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="212"/>
-        <source>Weight and other single readings</source>
-        <translation>Gewicht und andere Einzelwerte</translation>
-    </message>
-    <message>
-        <location filename="../qml/MoreView.qml" line="198"/>
+        <location filename="../qml/MoreView.qml" line="224"/>
         <source>Sleep</source>
         <translation>Schlaf</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="205"/>
+        <location filename="../qml/MoreView.qml" line="231"/>
         <source>Trainings</source>
         <translation>Training</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="220"/>
+        <location filename="../qml/MoreView.qml" line="238"/>
+        <source>Weight and other single readings</source>
+        <translation>Gewicht und andere Einzelwerte</translation>
+    </message>
+    <message>
+        <location filename="../qml/MoreView.qml" line="246"/>
         <source>Modules</source>
         <translation>Module</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="226"/>
+        <location filename="../qml/MoreView.qml" line="252"/>
         <source>What you switch off disappears here and in HealthLog, on every device. Your values stay.</source>
         <translation>Was du ausschaltest, verschwindet hier und in HealthLog, auf jedem Gerät. Deine Werte bleiben.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="253"/>
+        <location filename="../qml/MoreView.qml" line="279"/>
         <source>Account</source>
         <translation>Konto</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="259"/>
+        <location filename="../qml/MoreView.qml" line="285"/>
         <source>%1 · HealthLog %2</source>
         <translation>%1 · HealthLog %2</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="269"/>
+        <location filename="../qml/MoreView.qml" line="295"/>
         <source>Sign out</source>
         <translation>Abmelden</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="289"/>
+        <location filename="../qml/MoreView.qml" line="315"/>
         <source>Sign out?</source>
         <translation>Abmelden?</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="291"/>
+        <location filename="../qml/MoreView.qml" line="317"/>
         <source>Sign out and delete</source>
         <translation>Abmelden und löschen</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="298"/>
+        <location filename="../qml/MoreView.qml" line="324"/>
         <source>Entries that are not in HealthLog yet may lie here, but cannot be read right now. Signing out deletes them from this device.</source>
         <translation>Hier liegen vielleicht Einträge, die noch nicht in HealthLog sind, sich aber gerade nicht lesen lassen. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="300"/>
+        <location filename="../qml/MoreView.qml" line="326"/>
         <source>An entry is not in HealthLog yet. Signing out deletes it from this device.</source>
         <translation>Ein Eintrag ist noch nicht in HealthLog. Beim Abmelden wird er von diesem Gerät gelöscht.</translation>
     </message>
     <message>
-        <location filename="../qml/MoreView.qml" line="301"/>
+        <location filename="../qml/MoreView.qml" line="327"/>
         <source>%1 entries are not in HealthLog yet. Signing out deletes them from this device.</source>
         <translation>%1 Einträge sind noch nicht in HealthLog. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
     </message>
@@ -1089,104 +1144,162 @@
         <translation>HealthLog verbinden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="42"/>
+        <location filename="../qml/SetupPage.qml" line="46"/>
         <source>Server</source>
         <translation>Server</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="56"/>
+        <location filename="../qml/SetupPage.qml" line="60"/>
         <source>Server address</source>
         <translation>Serveradresse</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="61"/>
+        <location filename="../qml/SetupPage.qml" line="65"/>
         <source>Check</source>
         <translation>Prüfen</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="75"/>
+        <location filename="../qml/SetupPage.qml" line="79"/>
         <source>HealthLog</source>
         <translation>HealthLog</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="76"/>
+        <location filename="../qml/SetupPage.qml" line="80"/>
         <source>Version %1</source>
         <translation>Version %1</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="77"/>
+        <location filename="../qml/SetupPage.qml" line="81"/>
         <source>Checking …</source>
         <translation>Prüfe …</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="91"/>
+        <location filename="../qml/SetupPage.qml" line="95"/>
         <source>Second factor</source>
         <translation>Zweiter Faktor</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="91"/>
+        <location filename="../qml/SetupPage.qml" line="95"/>
         <source>Account</source>
         <translation>Konto</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="96"/>
+        <location filename="../qml/SetupPage.qml" line="100"/>
         <source>Sign in on the server&apos;s page</source>
         <translation>Auf der Seite des Servers anmelden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="107"/>
+        <location filename="../qml/SetupPage.qml" line="111"/>
         <source>Opens the browser: with password or passkey, then back to Kladde.</source>
         <translation>Öffnet den Browser: mit Passwort oder Passkey, dann zurück zu Kladde.</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="120"/>
+        <location filename="../qml/SetupPage.qml" line="124"/>
         <source>Or here with the password</source>
         <translation>Oder hier mit dem Passwort</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="126"/>
+        <location filename="../qml/SetupPage.qml" line="130"/>
         <source>E-mail or user name</source>
         <translation>E-Mail oder Benutzername</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="134"/>
+        <location filename="../qml/SetupPage.qml" line="138"/>
         <source>Password</source>
         <translation>Passwort</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="143"/>
+        <location filename="../qml/SetupPage.qml" line="147"/>
         <source>Recovery code</source>
         <translation>Wiederherstellungscode</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="143"/>
+        <location filename="../qml/SetupPage.qml" line="147"/>
         <source>Code from the authenticator app</source>
         <translation>Code aus der Authenticator-App</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="151"/>
+        <location filename="../qml/SetupPage.qml" line="155"/>
         <source>Use a recovery code</source>
         <translation>Wiederherstellungscode verwenden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="157"/>
+        <location filename="../qml/SetupPage.qml" line="161"/>
         <source>Confirm</source>
         <translation>Bestätigen</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="157"/>
+        <location filename="../qml/SetupPage.qml" line="161"/>
         <source>Sign in</source>
         <translation>Anmelden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="112"/>
+        <location filename="../qml/SetupPage.qml" line="116"/>
         <source>Sign in with %1</source>
         <translation>Mit %1 anmelden</translation>
     </message>
     <message>
-        <location filename="../qml/SetupPage.qml" line="185"/>
+        <location filename="../qml/SetupPage.qml" line="189"/>
         <source>Kladde keeps only a renewable sign-in in the system keychain, never the password. On Android the upload in the background uses this sign-in too.</source>
         <translation>Kladde behält nur eine erneuerbare Anmeldung im Schlüsselbund des Systems, nie das Passwort. Unter Android lädt der Abgleich im Hintergrund mit derselben Anmeldung hoch.</translation>
+    </message>
+</context>
+<context>
+    <name>SetupSteps</name>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="7"/>
+        <source>Server</source>
+        <translation>Server</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="7"/>
+        <source>Sign-in</source>
+        <translation>Anmeldung</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="8"/>
+        <source>Health Connect</source>
+        <translation>Health Connect</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="8"/>
+        <source>Notifications</source>
+        <translation>Benachrichtigungen</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="8"/>
+        <source>Look back</source>
+        <translation>Rückblick</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="9"/>
+        <source>Step %1 of %2</source>
+        <translation>Schritt %1 von %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="11"/>
+        <source>done</source>
+        <translation>erledigt</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="12"/>
+        <source>current</source>
+        <translation>aktuell</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="13"/>
+        <source>still to come</source>
+        <translation>offen</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="14"/>
+        <source>skipped</source>
+        <translation>übersprungen</translation>
+    </message>
+    <message>
+        <location filename="../qml/SetupSteps.qml" line="15"/>
+        <source>error</source>
+        <translation>Fehler</translation>
     </message>
 </context>
 <context>
@@ -1200,6 +1313,84 @@
         <location filename="../syncbridge_android.cpp" line="50"/>
         <source>Health Connect is not installed or not up to date on this phone.</source>
         <translation>Health Connect ist auf diesem Telefon nicht installiert oder nicht aktuell.</translation>
+    </message>
+</context>
+<context>
+    <name>WatchSetupPage</name>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="12"/>
+        <source>Set up the phone</source>
+        <translation>Telefon einrichten</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="32"/>
+        <source>Health Connect</source>
+        <translation>Health Connect</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="37"/>
+        <source>Kladde reads what the watch and other apps wrote there and sends it to your HealthLog. It writes nothing.</source>
+        <translation>Kladde liest, was die Uhr und andere Apps dort ablegen, und schickt es an dein HealthLog. Es schreibt nichts hinein.</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="45"/>
+        <source>Access allowed</source>
+        <translation>Zugriff erlaubt</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="45"/>
+        <source>Allow more kinds</source>
+        <translation>Weitere Arten erlauben</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="45"/>
+        <source>Allow access</source>
+        <translation>Zugriff erlauben</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="51"/>
+        <source>Notifications</source>
+        <translation>Benachrichtigungen</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="56"/>
+        <source>For what will be due: doses, measurements, a sync that stopped. This version sends none yet.</source>
+        <translation>Für das, was ansteht: Dosen, Messungen, ein stockender Abgleich. Diese Version schickt noch keine.</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="61"/>
+        <source>Notifications allowed</source>
+        <translation>Benachrichtigungen erlaubt</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="61"/>
+        <source>Allow notifications</source>
+        <translation>Benachrichtigungen erlauben</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="68"/>
+        <source>Look back</source>
+        <translation>Rückblick</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="73"/>
+        <source>Days to read back</source>
+        <translation>Tage zurück lesen</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="74"/>
+        <source>How much of what is there already goes to HealthLog.</source>
+        <translation>Wie viel vom schon Vorhandenen an HealthLog geht.</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="87"/>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
+        <location filename="../qml/WatchSetupPage.qml" line="87"/>
+        <source>Skip</source>
+        <translation>Überspringen</translation>
     </message>
 </context>
 </TS>

@@ -209,6 +209,7 @@ private Q_SLOTS:
         QVERIFY(QTest::qWaitFor([&] { return m_pending.size() == 1; }, 5000));
         m_pending[0].done(tokens());
         QCOMPARE(account.state(), Session::State::SignedIn);
+        QVERIFY(account.fresh());
         QVERIFY(sync.configured());
         QCOMPARE(FakeSync::server, ServerB);
         QVERIFY(!FakeSync::device.isEmpty());
