@@ -18,7 +18,7 @@ using kladde::Module;
 // It changes what stands on this page.
 static bool concerns(const kladde::OutboxItem &item)
 {
-    return EnteredDose::fromJson(item.about) || EnteredMedication::fromJson(item.about);
+    return EnteredDose::fromJson(item.about) || EnteredMedication::fromJson(item.about) || EnteredPack::fromJson(item.about);
 }
 
 Medications::Medications(kladde::Session *session, kladde::Cache *cache, const Modules *modules, kladde::Outbox *outbox, QObject *parent)
@@ -612,6 +612,7 @@ QVariantList Medications::list() const
             {QStringLiteral("days"), m.daysLeft.value_or(None)},
             {QStringLiteral("doses"), m.dosesLeft.value_or(None)},
             {QStringLiteral("low"), m.runsLow},
+            {QStringLiteral("perDose"), m.perDose ? kladde::unitsText(*m.perDose) : QString()},
         };
     }
     return out;

@@ -19,6 +19,7 @@ const auto Active = QStringLiteral("active");
 const auto StartsOn = QStringLiteral("startsOn");
 const auto EndsOn = QStringLiteral("endsOn");
 const auto Schedules = QStringLiteral("schedules");
+const auto UnitsPerDose = QStringLiteral("unitsPerDose");
 
 // "2001-03-05", or a moment on it.
 QDate day(const QJsonValue &v)
@@ -113,6 +114,10 @@ QList<Medication> parseMedications(const QJsonArray &data)
         const QJsonArray schedules = o.value(Schedules).toArray();
         m.spaced = std::any_of(schedules.begin(), schedules.end(), [](const QJsonValue &s) { return s[QLatin1String("rollingIntervalDays")].isDouble(); });
         m.hasOwnDoses = std::any_of(schedules.begin(), schedules.end(), [](const QJsonValue &s) { return !s[DoseText].toString().isEmpty(); });
+        const bool sameUnits = std::none_of(schedules.begin(), schedules.end(), [](const QJsonValue &s) { return s[UnitsPerDose].isDouble(); });
+        if (sameUnits && o.value(UnitsPerDose).isDouble()) {
+            m.perDose = o.value(UnitsPerDose).toDouble();
+        }
         // A record keeps its plan, a single dose has its day alone.
         m.plan = m.tracked && !m.once ? Plan::of(o) : std::nullopt;
         m.lastTakenAt = moment(o.value(QLatin1String("lastTakenAt")));

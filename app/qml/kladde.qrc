@@ -21,6 +21,8 @@
   <file alias="EntriesPage.qml">EntriesPage.qml</file>
   <file alias="EntryForm.qml">EntryForm.qml</file>
   <file alias="MedicationForm.qml">MedicationForm.qml</file>
+  <file alias="SupplyView.qml">SupplyView.qml</file>
+  <file alias="PackForm.qml">PackForm.qml</file>
   <file alias="TakesPage.qml">TakesPage.qml</file>
   <file alias="WhenFields.qml">WhenFields.qml</file>
   <file alias="KindWords.qml">KindWords.qml</file>

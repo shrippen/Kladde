@@ -48,7 +48,7 @@
 - method: get
   path: /api/medications
   reads: [data.*.id, data.*.name, data.*.dose, data.*.active, data.*.asNeeded, data.*.intakeActionable, data.*.lastTakenAt, data.*.nextDueAt,
-          data.*.stockDosesRemaining, data.*.runwayDays, data.*.lowStockTriggerDays, data.*.courseStatus,
+          data.*.stockDosesRemaining, data.*.runwayDays, data.*.lowStockTriggerDays, data.*.unitsPerDose, data.*.courseStatus,
           data.*.startsOn, data.*.endsOn, data.*.oneShot, data.*.trackIntake,
           data.*.schedules.*.dose, data.*.schedules.*.rollingIntervalDays, data.*.schedules.*.windowStart, data.*.schedules.*.windowEnd,
           data.*.schedules.*.timesOfDay, data.*.schedules.*.rrule, data.*.schedules.*.daysOfWeek, data.*.schedules.*.scheduleType,
@@ -81,6 +81,14 @@
   path: /api/medications/compliance
   reads: [data.*.medicationId, data.*.applicable, data.*.compliance7.taken, data.*.compliance7.missed, data.*.compliance7.rate,
           data.*.compliance30.taken, data.*.compliance30.missed, data.*.compliance30.rate]
+# Supply (core/pack)
+- method: get
+  path: "/api/medications/{id}/inventory"
+  reads: [data.items.*.id, data.items.*.containerType, data.items.*.state, data.items.*.unitsRemaining, data.items.*.unitsTotal,
+          data.items.*.expiresAt]
+- {method: post, path: "/api/medications/{id}/inventory", sends: [unitsTotal, containerType, printedExpiry]}
+- {method: patch, path: "/api/medications/{id}/inventory/{itemId}", sends: [unitsRemaining]}
+- {method: delete, path: "/api/medications/{id}/inventory/{itemId}"}
 
 # Units (app/accountunits)
 - {method: get, path: /api/auth/me/unit-preference, reads: [data.unitPreference]}

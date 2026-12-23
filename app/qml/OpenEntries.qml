@@ -43,6 +43,8 @@ ColumnLayout {
             return qsTr("Entered before Kladde knew the account. Send it to the one signed in now?")
         case Entry.Unsure:
             return qsTr("HealthLog may have it already, its answer got lost. Look there: send it again only if it is missing.")
+        case Entry.Old:
+            return qsTr("Counted a while ago. Send it only if no dose was taken since, else count again.")
         }
         const why = item.note.length > 0 ? qsTr("Waits: %1").arg(item.note) : qsTr("Waits for the server.")
         return item.certain ? why : why + " " + qsTr("It may have arrived already; taking it back here does not undo it there.")
@@ -65,7 +67,7 @@ ColumnLayout {
     }
     // The user says whether it goes.
     function decides(state) {
-        return state === Entry.Refused || state === Entry.Unassigned || state === Entry.Unsure
+        return state === Entry.Refused || state === Entry.Unassigned || state === Entry.Unsure || state === Entry.Old
     }
 
     Repeater {

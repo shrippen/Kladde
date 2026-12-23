@@ -23,12 +23,22 @@ const auto SlotKey = QStringLiteral("slot");
 const auto SkippedKey = QStringLiteral("skipped");
 const auto ChangedKey = QStringLiteral("changed");
 const auto BodyKey = QStringLiteral("body");
+const auto SupplyKey = QStringLiteral("supply");
+const auto UnitsKey = QStringLiteral("units");
+const auto UntilKey = QStringLiteral("until");
 
 const QHash<Entered::What, QString> &whatNames()
 {
     static const QHash<Entered::What, QString> names{{Entered::What::Change, QStringLiteral("change")},
                                                      {Entered::What::Deletion, QStringLiteral("delete")},
                                                      {Entered::What::Restoration, QStringLiteral("restore")}};
+    return names;
+}
+
+const QHash<kladde::PackChange::What, QString> &packNames()
+{
+    using What = kladde::PackChange::What;
+    static const QHash<What, QString> names{{What::Count, QStringLiteral("count")}, {What::Deletion, QStringLiteral("delete")}};
     return names;
 }
 
@@ -51,7 +61,7 @@ QString Entered::nameOf(EntryKind kind)
 
 std::optional<Entered> Entered::fromJson(const QJsonObject &about)
 {
-    if (about.contains(MedicationKey) || about.contains(ChangedKey)) {
+    if (about.contains(MedicationKey) || about.contains(ChangedKey) || about.contains(SupplyKey)) {
         return {};
     }
     Entered out;
@@ -136,6 +146,34 @@ QJsonObject EnteredMedication::toJson() const
     return {{ChangedKey, change.medication}, {NameKey, name}, {BodyKey, change.body()}, {AtKey, kladde::utc(at)}};
 }
 
+std::optional<EnteredPack> EnteredPack::fromJson(const QJsonObject &about)
+{
+    if (!about.contains(SupplyKey)) {
+        return {};
+    }
+    kladde::PackChange change;
+    change.medication = about.value(SupplyKey).toString();
+    change.what = packNames().key(about.value(WhatKey).toString(), kladde::PackChange::What::New);
+    change.pack = about.value(IdKey).toString();
+    change.kind = kladde::packKind(about.value(KindKey).toString());
+    change.units = about.value(UnitsKey).toDouble();
+    change.until = QDate::fromString(about.value(UntilKey).toString(), Qt::ISODate);
+    return EnteredPack{change, about.value(NameKey).toString(), moment(about.value(AtKey))};
+}
+
+QJsonObject EnteredPack::toJson() const
+{
+    QJsonObject out{{SupplyKey, change.medication}, {NameKey, name}, {KindKey, kladde::nameOf(change.kind)}, {UnitsKey, change.units}, {AtKey, kladde::utc(at)}};
+    if (change.until.isValid()) {
+        out.insert(UntilKey, change.until.toString(Qt::ISODate));
+    }
+    if (change.what != kladde::PackChange::What::New) {
+        out.insert(WhatKey, packNames().value(change.what));
+        out.insert(IdKey, change.pack);
+    }
+    return out;
+}
+
 QList<Pending::About> Pending::abouts(quint64 asked) const
 {
     QList<About> out;
@@ -185,6 +223,18 @@ QList<Pending::Medication> Pending::medications(quint64 asked) const
     for (const About &a : all) {
         if (const auto entered = EnteredMedication::fromJson(a.about)) {
             out << Medication{*entered, a.state};
+        }
+    }
+    return out;
+}
+
+QList<Pending::Pack> Pending::packs(quint64 asked) const
+{
+    QList<Pack> out;
+    const QList<About> all = abouts(asked);
+    for (const About &a : all) {
+        if (const auto entered = EnteredPack::fromJson(a.about)) {
+            out << Pack{*entered, a.state};
         }
     }
     return out;

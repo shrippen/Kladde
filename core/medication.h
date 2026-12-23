@@ -29,6 +29,7 @@ struct Medication {
     bool once = false; // a single dose: its day is HealthLog's
     bool tracked = true; // HealthLog keeps its doses; else it is a record only
     bool hasOwnDoses = false; // a time of its plan has a dose of its own
+    std::optional<double> perDose; // units one dose takes from the supply; none: not the same at all times
     bool asNeeded = false; // no plan: it has no doses
     bool takesIntake = false; // HealthLog takes a dose of it today
     // Due some days after the last take: HealthLog's daily plan does not hold its open dose.

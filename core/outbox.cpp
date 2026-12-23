@@ -22,7 +22,7 @@ namespace {
 
 using State = OutboxItem::State;
 
-const auto ForADayKey = QStringLiteral("knownForADay");
+const auto KnownKey = QStringLiteral("known");
 const auto KeyEntry = QStringLiteral("outbox-key-");
 
 constexpr QLatin1StringView UnreadableSuffix(".unreadable");
@@ -31,6 +31,7 @@ constexpr QLatin1StringView LockSuffix(".lock");
 
 constexpr int HttpNotFound = 404;
 constexpr qint64 KeyKnownSeconds = 23 * 3600; // HealthLog's 24 hours, with a margin for its clock
+constexpr qint64 ShortlySeconds = 10 * 60;
 constexpr int FirstRetryMs = 30 * 1000;
 constexpr int LongestRetryMs = 15 * 60 * 1000;
 
@@ -38,7 +39,16 @@ const QHash<OutboxCall::Verb, QString> &verbNames()
 {
     static const QHash<OutboxCall::Verb, QString> names{{OutboxCall::Verb::Post, QStringLiteral("POST")},
                                                         {OutboxCall::Verb::Put, QStringLiteral("PUT")},
+                                                        {OutboxCall::Verb::Patch, QStringLiteral("PATCH")},
                                                         {OutboxCall::Verb::Delete, QStringLiteral("DELETE")}};
+    return names;
+}
+
+const QHash<OutboxCall::Known, QString> &knownNames()
+{
+    static const QHash<OutboxCall::Known, QString> names{{OutboxCall::Known::Always, QStringLiteral("always")},
+                                                         {OutboxCall::Known::ForADay, QStringLiteral("forADay")},
+                                                         {OutboxCall::Known::Shortly, QStringLiteral("shortly")}};
     return names;
 }
 
@@ -65,13 +75,14 @@ OutboxItem OutboxItem::fromJson(const QJsonObject &o)
     for (const QJsonValue &v : o.value(QLatin1String("calls")).toArray()) {
         const QString verb = v[QLatin1String("verb")].toString();
         item.calls << OutboxCall{verbNames().key(verb), v[QLatin1String("path")].toString(), v[QLatin1String("body")],
-                                  v[ForADayKey].toBool() ? OutboxCall::Known::ForADay : OutboxCall::Known::Always};
+                                  knownNames().key(v[KnownKey].toString(), OutboxCall::Known::Always)};
     }
     item.about = o.value(QLatin1String("about")).toObject();
     item.account = o.value(QLatin1String("account")).toString();
     item.signIn = o.value(QLatin1String("signIn")).toString().toLatin1();
     item.uncertain = o.value(QLatin1String("uncertain")).toBool();
     item.triedAt = QDateTime::fromString(o.value(QLatin1String("triedAt")).toString(), Qt::ISODateWithMs);
+    item.addedAt = QDateTime::fromString(o.value(QLatin1String("addedAt")).toString(), Qt::ISODateWithMs);
     item.state = o.value(QLatin1String("refused")).toBool() ? State::Refused : State::Waiting;
     item.problemStatus = o.value(QLatin1String("problemStatus")).toInt();
     item.problem = o.value(QLatin1String("problem")).toString();
@@ -85,7 +96,7 @@ QJsonObject OutboxItem::toJson() const
         sent << QJsonObject{{QStringLiteral("verb"), verbNames().value(call.verb)},
                             {QStringLiteral("path"), call.path},
                             {QStringLiteral("body"), call.body},
-                            {ForADayKey, call.known == OutboxCall::Known::ForADay}};
+                            {KnownKey, knownNames().value(call.known)}};
     }
     return {
         {QStringLiteral("id"), QString::fromLatin1(id)},
@@ -95,6 +106,7 @@ QJsonObject OutboxItem::toJson() const
         {QStringLiteral("signIn"), QString::fromLatin1(signIn)},
         {QStringLiteral("uncertain"), uncertain},
         {QStringLiteral("triedAt"), triedAt.toUTC().toString(Qt::ISODateWithMs)},
+        {QStringLiteral("addedAt"), addedAt.toUTC().toString(Qt::ISODateWithMs)},
         {QStringLiteral("refused"), state == State::Refused},
         {QStringLiteral("problemStatus"), problemStatus},
         {QStringLiteral("problem"), problem},
@@ -449,8 +461,8 @@ QList<OutboxItem> Outbox::items() const
             item.state = State::Unassigned;
         } else if (!mine.isEmpty() && !item.account.isEmpty() && item.account != mine) {
             item.state = State::Foreign;
-        } else if (isUnsure(item)) {
-            item.state = State::Unsure;
+        } else if (hasAged(item)) {
+            item.state = isOld(item) ? State::Old : State::Unsure;
         }
     }
     return out;
@@ -470,6 +482,7 @@ void Outbox::add(const QList<OutboxCall> &calls, const QJsonObject &about)
     item.about = about;
     item.account = account();
     item.signIn = m_signIn;
+    item.addedAt = m_clock();
     m_items << item;
     save();
     Q_EMIT changed();
@@ -494,7 +507,7 @@ void Outbox::retry(const QByteArray &id)
 {
     OutboxItem *item = find(id);
     const bool unassigned = item && item->account.isEmpty() && item->signIn != m_signIn;
-    if (!item || (item->state != State::Refused && !unassigned && !isUnsure(*item))) {
+    if (!item || (item->state != State::Refused && !unassigned && !hasAged(*item))) {
         return;
     }
     if (unassigned) {
@@ -503,6 +516,7 @@ void Outbox::retry(const QByteArray &id)
     }
     item->id = newId();
     item->triedAt = {};
+    item->addedAt = m_clock();
     item->state = State::Waiting;
     save();
     Q_EMIT changed();
@@ -525,22 +539,22 @@ void Outbox::flush()
     send();
 }
 
-void Outbox::tellUnsure()
+void Outbox::tellAged()
 {
-    QSet<QByteArray> unsure;
+    QSet<QByteArray> aged;
     for (const OutboxItem &item : std::as_const(m_items)) {
-        if (isUnsure(item)) {
-            unsure << item.id;
+        if (hasAged(item)) {
+            aged << item.id;
         }
     }
-    if (std::exchange(m_unsure, unsure) != unsure) {
+    if (std::exchange(m_aged, aged) != aged) {
         Q_EMIT changed();
     }
 }
 
 void Outbox::send()
 {
-    tellUnsure();
+    tellAged();
     if (m_sending || m_session->state() != Session::State::SignedIn) {
         return;
     }
@@ -557,7 +571,7 @@ void Outbox::sendNext()
 {
     const QString mine = account();
     const auto next = std::find_if(m_items.begin(), m_items.end(), [&](const OutboxItem &i) {
-        return i.state == State::Waiting && i.account == mine && !mine.isEmpty() && !m_passed.contains(i.id) && !isHeld(i) && !isUnsure(i);
+        return i.state == State::Waiting && i.account == mine && !mine.isEmpty() && !m_passed.contains(i.id) && !isHeld(i) && !hasAged(i);
     });
     if (next == m_items.end()) {
         later();
@@ -594,7 +608,7 @@ bool Outbox::isHeld(const OutboxItem &item) const
             break;
         }
         const bool same = std::any_of(earlier.calls.begin(), earlier.calls.end(), [&places](const OutboxCall &c) { return places.contains(c.path); });
-        if (same && earlier.state == State::Waiting && earlier.account == item.account) {
+        if (same && earlier.state == State::Waiting && earlier.account == item.account && !isOld(earlier)) {
             return true;
         }
     }
@@ -603,12 +617,21 @@ bool Outbox::isHeld(const OutboxItem &item) const
 
 bool Outbox::isUnsure(const OutboxItem &item) const
 {
-    if (item.state != State::Waiting || !item.uncertain || !item.triedAt.isValid() || item.calls.value(0).known == OutboxCall::Known::Always) {
+    if (item.state != State::Waiting || !item.uncertain || !item.triedAt.isValid() || item.calls.value(0).known != OutboxCall::Known::ForADay) {
         return false;
     }
     // A clock set back tells nothing either.
     const qint64 ago = item.triedAt.secsTo(m_clock());
     return ago < 0 || ago > KeyKnownSeconds;
+}
+
+bool Outbox::isOld(const OutboxItem &item) const
+{
+    if (item.state != State::Waiting || item.calls.value(0).known != OutboxCall::Known::Shortly) {
+        return false;
+    }
+    const qint64 ago = item.addedAt.secsTo(m_clock());
+    return !item.addedAt.isValid() || ago < 0 || ago > ShortlySeconds;
 }
 
 void Outbox::transmit(const OutboxCall &call, const QByteArray &id, const Session::Callback &done)
@@ -619,6 +642,9 @@ void Outbox::transmit(const OutboxCall &call, const QByteArray &id, const Sessio
         return;
     case OutboxCall::Verb::Put:
         m_session->put(call.path, call.body.toObject(), done);
+        return;
+    case OutboxCall::Verb::Patch:
+        m_session->patch(call.path, call.body.toObject(), done);
         return;
     case OutboxCall::Verb::Delete:
         m_session->remove(call.path, done);
@@ -686,7 +712,7 @@ Outbox::Run Outbox::postpone(OutboxItem &item, const ApiReply &reply, bool wasUn
 
 void Outbox::later()
 {
-    const bool waits = std::any_of(m_items.begin(), m_items.end(), [this](const OutboxItem &i) { return i.state == State::Waiting && !isUnsure(i); });
+    const bool waits = std::any_of(m_items.begin(), m_items.end(), [this](const OutboxItem &i) { return i.state == State::Waiting && !hasAged(i); });
     if (waits) {
         m_retry.start();
     }

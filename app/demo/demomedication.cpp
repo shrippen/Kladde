@@ -33,6 +33,9 @@ DemoMedication::DemoMedication(const QJsonArray &list, const When &when)
 
 QJsonValue DemoMedication::answer(const QByteArray &verb, const QString &route, const QJsonObject &request)
 {
+    if (route.contains(QLatin1String("/inventory"))) {
+        return supply(verb, route, request);
+    }
     if (verb == "POST" && route.count(QLatin1Char('/')) == 2) { // /api/medications
         const QJsonObject added{{QStringLiteral("id"), QStringLiteral("added-%1").arg(m_list.size())}, {QStringLiteral("name"), request.value(QLatin1String("name"))},
                                 {QStringLiteral("amount"), request.value(QLatin1String("dose"))}, {QStringLiteral("as_needed"), request.value(QLatin1String("asNeeded"))}};
@@ -59,6 +62,11 @@ QJsonValue DemoMedication::answer(const QByteArray &verb, const QString &route, 
         m_recorded.insert(route.section(QLatin1Char('/'), 5), verb == "PUT" ? request : QJsonObject{{Removed, true}});
         return request;
     }
+    return look(route);
+}
+
+QJsonValue DemoMedication::look(const QString &route) const
+{
     if (route.endsWith(QLatin1String("/resolved-slots"))) {
         return doses();
     }
@@ -183,6 +191,43 @@ QJsonObject DemoMedication::takes(const QString &id) const
         }
     }
     return {{QStringLiteral("events"), events}, {QStringLiteral("meta"), QJsonObject{{QStringLiteral("total"), events.size()}}}};
+}
+
+// One open pack with what the world says is left, and what is done to the packs in the demo.
+QJsonValue DemoMedication::supply(const QByteArray &verb, const QString &route, const QJsonObject &request)
+{
+    const QString id = route.section(QLatin1Char('/'), 3, 3);
+    const QString pack = route.section(QLatin1Char('/'), 5);
+    if (!m_packs.contains(id)) {
+        QJsonArray &packs = m_packs[id];
+        for (const QJsonValue &m : m_list) {
+            const QJsonValue left = m[QLatin1String("doses_left")].isDouble() ? m[QLatin1String("doses_left")] : m[QLatin1String("days_left")];
+            if (m[QLatin1String("id")] == id && left.isDouble()) {
+                packs << QJsonObject{{QStringLiteral("id"), QStringLiteral("pack-0")}, {QStringLiteral("containerType"), QStringLiteral("BLISTER")},
+                                     {QStringLiteral("state"), QStringLiteral("IN_USE")}, {QStringLiteral("unitsRemaining"), left}};
+            }
+        }
+    }
+
+    QJsonArray &packs = m_packs[id];
+    if (verb == "POST") {
+        packs << QJsonObject{{QStringLiteral("id"), QStringLiteral("pack-%1").arg(packs.size())}, {QStringLiteral("containerType"), request.value(QLatin1String("containerType"))},
+                             {QStringLiteral("state"), QStringLiteral("ACTIVE")}, {QStringLiteral("unitsTotal"), request.value(QLatin1String("unitsTotal"))},
+                             {QStringLiteral("unitsRemaining"), request.value(QLatin1String("unitsTotal"))}, {QStringLiteral("expiresAt"), request.value(QLatin1String("printedExpiry"))}};
+    }
+    for (qsizetype i = packs.size() - 1; i >= 0 && !pack.isEmpty(); --i) {
+        QJsonObject changed = packs.at(i).toObject();
+        if (changed.value(QLatin1String("id")) != pack) {
+            continue;
+        }
+        if (verb == "DELETE") {
+            packs.removeAt(i);
+            continue;
+        }
+        changed.insert(QStringLiteral("unitsRemaining"), request.value(QLatin1String("unitsRemaining")));
+        packs.replace(i, changed);
+    }
+    return QJsonObject{{QStringLiteral("items"), packs}};
 }
 
 QJsonArray DemoMedication::compliance() const
