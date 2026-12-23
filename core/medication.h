@@ -1,6 +1,7 @@
 #pragma once
 
 #include "api.h"
+#include "outbox.h"
 
 #include <QDateTime>
 #include <QHash>
@@ -21,6 +22,7 @@ struct Medication {
     QString dose; // "5 mg"
     bool active = true;
     bool asNeeded = false; // no plan: it has no doses
+    bool takesIntake = false; // HealthLog takes a dose of it today
     QDateTime lastTakenAt;
     QDateTime nextDueAt;
     std::optional<int> dosesLeft;
@@ -44,6 +46,7 @@ struct Dose {
     QDateTime missedAfter;
     QDateTime takenAt;
     bool takenLate = false;
+    bool waits = false; // said here, not in HealthLog yet
     DoseState state = DoseState::Upcoming; // as HealthLog answered; stateAt() for now
 };
 
@@ -61,11 +64,33 @@ DosePlan parseDoses(const QJsonObject &data);
 // An answer of a while ago moves on with the clock; what is taken, skipped or missed stays.
 DoseState stateAt(const Dose &dose, const QDateTime &now);
 
-// The doses of this day, and those of earlier ones that can still be taken.
-QList<Dose> dosesOfToday(const QList<Dose> &doses, const QDateTime &now);
+// A dose of this day, or of an earlier one that can still be taken.
+bool standsToday(const Dose &dose, const QDateTime &now);
 
-// The next dose of a medication: the one HealthLog named, or once that has gone by the first
-// still open; invalid where neither is known.
+// Taken or skipped can still be said of it: open or missed, and not further ahead than the six
+// hours within which HealthLog counts an early take for a dose.
+bool canRecord(const Dose &dose, const QDateTime &now);
+
+// One dose the user says something about (Lastenheft LF-51).
+struct Intake {
+    enum class What { Taken, Skipped };
+
+    QString medication; // its id
+    QDateTime slot; // the dose of the plan; invalid: taken as needed
+    QDateTime dueAt; // of that dose
+    QDateTime at; // when it was taken
+    What what = What::Taken;
+};
+
+// Its request. `key` is one of its own: HealthLog keeps it with the dose, so one sent twice,
+// even days later, counts once.
+OutboxCall intakeCall(const Intake &intake, const QString &key);
+
+// The last time a clock showed this, up to now: "22:10", said at 00:30, was yesterday.
+QDateTime lastTimeAt(const QTime &clock, const QDateTime &now);
+
+// The next dose of a medication: the one HealthLog named, or once that is dealt with or has
+// gone by the first still open; invalid where neither is known.
 QDateTime nextDose(const Medication &medication, const QList<Dose> &doses, const QDateTime &now);
 
 // How much of the plan was taken, in percent; none where nothing was taken or missed (all

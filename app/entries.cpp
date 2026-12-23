@@ -431,8 +431,8 @@ void Entries::restore()
     // Not gone out: as if it had never been.
     const QList<kladde::OutboxItem> items = m_outbox->items();
     for (const kladde::OutboxItem &item : items) {
-        const Entered e = Entered::fromJson(item.about);
-        const bool deletion = e.what == Entered::What::Deletion && e.id == reading.id();
+        const std::optional<Entered> e = Entered::fromJson(item.about);
+        const bool deletion = e && e->what == Entered::What::Deletion && e->id == reading.id();
         if (deletion && item.state == kladde::OutboxItem::State::Waiting && !item.uncertain) {
             m_outbox->discard(item.id);
             Q_EMIT changed();
@@ -453,7 +453,8 @@ void Entries::queue(Entered::What what, const Reading &reading, const QDateTime 
 void Entries::sent(const kladde::OutboxItem &item)
 {
     m_pending.sent(item);
-    if (m_isOpen && Entered::fromJson(item.about).kind == m_kind) {
+    const std::optional<Entered> entered = Entered::fromJson(item.about);
+    if (m_isOpen && entered && entered->kind == m_kind) {
         reload();
     }
 }

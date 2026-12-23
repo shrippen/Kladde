@@ -10,6 +10,7 @@
   <file alias="StatTile.qml">StatTile.qml</file>
   <file alias="LogView.qml">LogView.qml</file>
   <file alias="HistoryView.qml">HistoryView.qml</file>
+  <file alias="DoseForm.qml">DoseForm.qml</file>
   <file alias="MedicineView.qml">MedicineView.qml</file>
   <file alias="MoreView.qml">MoreView.qml</file>
   <file alias="EntriesPage.qml">EntriesPage.qml</file>

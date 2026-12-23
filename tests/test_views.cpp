@@ -253,7 +253,7 @@ private Q_SLOTS:
         Entry entry(&outbox, &modules, &units, &cache);
         History history(&session, &cache, &modules, &units, &outbox);
 
-        Medications medications(&session, &cache, &modules);
+        Medications medications(&session, &cache, &modules, &outbox);
 
         qmlRegisterUncreatableType<SyncBridge>("Kladde.Core", 1, 0, "SyncBridge", QStringLiteral("test"));
         QQmlEngine engine;
@@ -304,7 +304,8 @@ private Q_SLOTS:
         session.setTransport([&asked](const QByteArray &, const QString &path, const QByteArray &, Session::Callback done) { asked[path] = done; });
         kladde::Cache cache(&session, &secrets, {});
         Modules modules(&session, &cache);
-        Medications medications(&session, &cache, &modules);
+        kladde::Outbox outbox(&session, &secrets, {});
+        Medications medications(&session, &cache, &modules, &outbox);
         const QDateTime noon(QDate(2001, 3, 5), QTime(12, 0));
         medications.setClock([noon] { return noon; });
 
@@ -342,6 +343,20 @@ private Q_SLOTS:
         rows.sort();
         QCOMPARE(rows, QStringList({QStringLiteral("Ramipril | 5 mg"), QStringLiteral("Ramipril | 5 mg"),
                                     QStringLiteral("Ramipril · 5 mg | Supply for 4 days, running low"), QStringLiteral("due"), QStringLiteral("missed")}));
+
+        // Tapped, the missed one asks when it was taken; the Back key closes that first.
+        QMetaObject::invokeMethod(firstBelow(view.get(), "KanteListRow"), "clicked");
+        QVERIFY(firstBelow(view.get(), "DoseForm"));
+        QVariant handled;
+        QMetaObject::invokeMethod(view.get(), "back", Q_RETURN_ARG(QVariant, handled));
+        QVERIFY(handled.toBool());
+        QMetaObject::invokeMethod(firstBelow(view.get(), "KanteListRow"), "clicked");
+        QQuickItem *button = firstBelow(firstBelow(view.get(), "DoseForm"), "KanteButton");
+        QVERIFY(button);
+        QMetaObject::invokeMethod(button, "clicked");
+        QCOMPARE(outbox.items().size(), 1);
+        QVERIFY(!firstBelow(view.get(), "DoseForm"));
+        QCOMPARE(medications.today().value(0).toMap().value(QStringLiteral("state")).toInt(), int(kladde::DoseState::Taken));
     }
 
     void moreShowsTheAppOrder()

@@ -10,7 +10,18 @@ import Kladde.Core
 QQC2.ScrollView {
     id: view
     contentWidth: availableWidth
+    // The row whose form is open, by its id and slot; empty: none.
+    property string opened: ""
 
+    // Android's Back key: the form first; false: nothing was open.
+    function back() {
+        const was = opened.length > 0
+        opened = ""
+        return was
+    }
+    function toggle(key) {
+        opened = opened === key ? "" : key
+    }
     function mark(state) {
         switch (state) {
         case EntryKind.Due: return KantePill.State.Review
@@ -35,7 +46,7 @@ QQC2.ScrollView {
     }
     function underDose(dose) {
         const taken = dose.taken.length === 0 ? "" : dose.late ? qsTr("taken late, %1").arg(dose.taken) : qsTr("taken %1").arg(dose.taken)
-        return joined([dose.amount, dose.day, taken])
+        return joined([dose.amount, dose.day, taken, dose.waits ? qsTr("waits") : ""])
     }
     function adherence(m) {
         return joined([m.week < 0 ? "" : qsTr("7 days: %1%").arg(m.week), m.month < 0 ? "" : qsTr("30 days: %1%").arg(m.month)])
@@ -95,17 +106,46 @@ QQC2.ScrollView {
         Repeater {
             model: medications.today
 
-            KanteListRow {
+            ColumnLayout {
+                id: dose
                 required property var modelData
+                readonly property string key: modelData.id + modelData.slot
+                readonly property bool now: modelData.state === EntryKind.Due || modelData.state === EntryKind.Overdue
                 Layout.fillWidth: true
-                leadingText: modelData.time
-                text: modelData.name
-                subtitle: view.underDose(modelData)
-                overflow: KanteListRow.Overflow.Wrap
-                focusOnClick: false
-                trailing: KantePill {
-                    status: view.mark(modelData.state)
-                    text: view.word(modelData.state)
+
+                KanteListRow {
+                    Layout.fillWidth: true
+                    leadingText: dose.modelData.time
+                    text: dose.modelData.name
+                    subtitle: view.underDose(dose.modelData)
+                    overflow: KanteListRow.Overflow.Wrap
+                    focusOnClick: false
+                    onClicked: if (dose.modelData.open) { view.toggle(dose.key) }
+                    trailing: Row {
+                        spacing: Kirigami.Units.smallSpacing
+                        KantePill {
+                            anchors.verticalCenter: parent.verticalCenter
+                            status: view.mark(dose.modelData.state)
+                            text: view.word(dose.modelData.state)
+                        }
+                        KanteToolButton {
+                            icon.name: "checkmark"
+                            text: qsTr("Taken now")
+                            display: QQC2.AbstractButton.IconOnly
+                            visible: dose.now
+                            onClicked: medications.take(dose.modelData.id, dose.modelData.slot)
+                        }
+                    }
+                }
+                Loader {
+                    Layout.fillWidth: true
+                    active: dose.modelData.open && view.opened === dose.key
+                    visible: active
+                    sourceComponent: DoseForm {
+                        medication: dose.modelData.id
+                        slot: dose.modelData.slot
+                        onDone: view.opened = ""
+                    }
                 }
             }
         }
@@ -118,14 +158,30 @@ QQC2.ScrollView {
         Repeater {
             model: medications.list
 
-            KanteListRow {
+            ColumnLayout {
+                id: medication
                 required property var modelData
                 Layout.fillWidth: true
-                text: view.joined([modelData.name, modelData.amount])
-                subtitle: view.joined([view.plan(modelData), modelData.last.length > 0 ? qsTr("last: %1").arg(modelData.last) : "",
-                                       view.adherence(modelData), view.supply(modelData)])
-                overflow: KanteListRow.Overflow.Wrap
-                focusOnClick: false
+
+                KanteListRow {
+                    readonly property var about: medication.modelData
+                    Layout.fillWidth: true
+                    text: view.joined([about.name, about.amount])
+                    subtitle: view.joined([view.plan(about), about.last.length > 0 ? qsTr("last: %1").arg(about.last) : "",
+                                           view.adherence(about), view.supply(about)])
+                    overflow: KanteListRow.Overflow.Wrap
+                    focusOnClick: false
+                    onClicked: if (about.takable) { view.toggle(about.id) }
+                }
+                Loader {
+                    Layout.fillWidth: true
+                    active: medication.modelData.takable && view.opened === medication.modelData.id
+                    visible: active
+                    sourceComponent: DoseForm {
+                        medication: medication.modelData.id
+                        onDone: view.opened = ""
+                    }
+                }
             }
         }
         QQC2.Label {

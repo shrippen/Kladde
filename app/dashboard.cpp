@@ -58,7 +58,9 @@ Dashboard::Dashboard(kladde::Session *session, kladde::Cache *cache, const Modul
     connect(outbox, &kladde::Outbox::changed, this, &Dashboard::changed);
     connect(outbox, &kladde::Outbox::sent, this, [this](const kladde::OutboxItem &item) {
         m_pending.sent(item);
-        fetch();
+        if (Entered::fromJson(item.about)) {
+            fetch();
+        }
     });
 
     // Signed out or in again: nothing of the last user stays on screen, and an answer still

@@ -2,6 +2,7 @@
 
 #include "api.h"
 #include "cache.h"
+#include "medication.h"
 #include "outbox.h"
 
 #include <QDateTime>
@@ -28,7 +29,19 @@ struct Entered {
 
     // "Weight", as the queue and the settings write it.
     static QString nameOf(kladde::EntryKind kind);
-    static Entered fromJson(const QJsonObject &about);
+    // None: the queue holds something else, a dose.
+    static std::optional<Entered> fromJson(const QJsonObject &about);
+    QJsonObject toJson() const;
+};
+
+// What the queue keeps of a dose (Lastenheft LF-51):
+//   {"medication": "clx…", "name": "Ramipril 5 mg", "slot": "2001-03-05T07:00:00.000Z", "at": …}
+// without "slot" when taken as needed, with "skipped" when left out.
+struct EnteredDose {
+    kladde::Intake intake;
+    QString name;
+
+    static std::optional<EnteredDose> fromJson(const QJsonObject &about);
     QJsonObject toJson() const;
 };
 
@@ -53,6 +66,11 @@ public:
         QString id; // as Entered has it
     };
 
+    struct Dose {
+        EnteredDose entered;
+        State state = State::Waits;
+    };
+
     explicit Pending(const kladde::Outbox *outbox)
         : m_outbox(outbox)
     {
@@ -63,6 +81,8 @@ public:
     QList<Item> items(quint64 asked) const;
     // The values of these, new or changed, oldest first.
     QList<Value> values(quint64 asked) const;
+    // The doses among them.
+    QList<Dose> doses(quint64 asked) const;
     void sent(const kladde::OutboxItem &item) { m_sent << Sent{item, kladde::Cache::moment()}; }
     // Another user.
     void clear() { m_sent.clear(); }
@@ -72,6 +92,13 @@ private:
         kladde::OutboxItem item;
         quint64 at;
     };
+
+    struct About {
+        QJsonObject about;
+        State state;
+    };
+
+    QList<About> abouts(quint64 asked) const;
 
     const kladde::Outbox *m_outbox;
     QList<Sent> m_sent;

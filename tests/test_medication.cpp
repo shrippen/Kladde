@@ -98,10 +98,51 @@ private Q_SLOTS:
             d.state = state;
             return d;
         };
-        const QList<Dose> today = dosesOfToday({of(5, DoseState::Overdue), of(3, DoseState::Taken), of(2, DoseState::Overdue), of(-8, DoseState::Upcoming), of(-24, DoseState::Upcoming)}, now);
-        QCOMPARE(today.size(), 2);
-        QCOMPARE(today[0].at, now.addSecs(-2 * 3600));
-        QCOMPARE(today[1].at, now.addSecs(8 * 3600));
+        QVERIFY(!standsToday(of(5, DoseState::Overdue), now)); // missed by now
+        QVERIFY(!standsToday(of(3, DoseState::Taken), now));
+        QVERIFY(standsToday(of(2, DoseState::Overdue), now));
+        QVERIFY(standsToday(of(-8, DoseState::Upcoming), now));
+        QVERIFY(!standsToday(of(-24, DoseState::Upcoming), now));
+    }
+
+    void whatCanStillBeRecorded()
+    {
+        QVERIFY(canRecord(dose(DoseState::Upcoming), at(QStringLiteral("02:00"))));
+        QVERIFY(!canRecord(dose(DoseState::Upcoming), at(QStringLiteral("01:59"))));
+        QVERIFY(canRecord(dose(DoseState::Missed), at(QStringLiteral("20:00"))));
+        QVERIFY(!canRecord(dose(DoseState::Taken), at(QStringLiteral("08:00"))));
+        QVERIFY(!canRecord(dose(DoseState::Skipped), at(QStringLiteral("08:00"))));
+    }
+
+    void anIntakeNamesItsDose_data()
+    {
+        QTest::addColumn<bool>("planned");
+        QTest::addColumn<bool>("skipped");
+        QTest::addColumn<QString>("time");
+        QTest::addColumn<QString>("body");
+        const auto row = [](const char *name) -> QTestData & { return QTest::newRow(name); };
+        row("late") << true << false << "10:00" << R"({"idempotencyKey":"k","scheduledFor":"2001-03-05T08:00:00.000Z","takenAt":"2001-03-05T10:00:00.000Z"})";
+        row("in its window") << true << false << "07:00" << R"({"idempotencyKey":"k","scheduledFor":"2001-03-05T08:00:00.000Z","takenAt":"2001-03-05T07:00:00.000Z"})";
+        row("before its window") << true << false << "06:59" << R"({"forceSlotInstant":"2001-03-05T08:00:00.000Z","idempotencyKey":"k","takenAt":"2001-03-05T06:59:00.000Z"})";
+        row("skipped") << true << true << "06:00" << R"({"idempotencyKey":"k","scheduledFor":"2001-03-05T08:00:00.000Z","skipped":true})";
+        row("as needed") << false << false << "10:00" << R"({"idempotencyKey":"k","takenAt":"2001-03-05T10:00:00.000Z"})";
+    }
+    void anIntakeNamesItsDose()
+    {
+        QFETCH(bool, planned);
+        QFETCH(bool, skipped);
+        QFETCH(QString, time);
+        const Dose d = planned ? dose(DoseState::Due) : Dose();
+        const OutboxCall call = intakeCall({QStringLiteral("a"), d.at, d.dueAt, at(time), skipped ? Intake::What::Skipped : Intake::What::Taken}, QStringLiteral("k"));
+        QCOMPARE(call.path, QStringLiteral("/api/medications/a/intake"));
+        QTEST(QString::fromUtf8(QJsonDocument(call.body.toObject()).toJson(QJsonDocument::Compact)), "body");
+    }
+
+    void aTimeNotYetReachedWasYesterday()
+    {
+        const QDateTime now(QDate(2001, 3, 6), QTime(0, 30));
+        QCOMPARE(lastTimeAt(QTime(0, 30), now), now);
+        QCOMPARE(lastTimeAt(QTime(22, 10), now), QDateTime(QDate(2001, 3, 5), QTime(22, 10)));
     }
 
     void adherenceNeedsAPlan()

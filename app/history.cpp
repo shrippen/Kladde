@@ -158,8 +158,11 @@ QString History::error() const
 void History::sent(const kladde::OutboxItem &item)
 {
     m_pending.sent(item);
-    const Entered entered = Entered::fromJson(item.about);
-    const QList<kladde::MetricValue> metrics = kladde::metricValues(entered.kind, entered.values);
+    const std::optional<Entered> entered = Entered::fromJson(item.about);
+    if (!entered) {
+        return;
+    }
+    const QList<kladde::MetricValue> metrics = kladde::metricValues(entered->kind, entered->values);
     if (std::any_of(metrics.begin(), metrics.end(), [this](const kladde::MetricValue &m) { return m.kind == m_kind; })) {
         reload();
     }

@@ -84,7 +84,7 @@ struct Fixture {
     History history{&session, &cache, &modules, &units, &outbox};
     Entry entry{&outbox, &modules, &units, &cache};
     Entries entries{&session, &cache, &units, &outbox};
-    Medications medications{&session, &cache, &modules};
+    Medications medications{&session, &cache, &modules, &outbox};
 
     // Waits for the next call of this kind and takes it out.
     Call next(const QByteArray &verb, const QString &path)
