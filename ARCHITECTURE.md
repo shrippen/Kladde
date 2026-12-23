@@ -78,7 +78,7 @@ Each layer talks only to its neighbour directly below.
 | Change | Touch |
 |---|---|
 | A new kind of health data in a source that is there | The source's `TYPES` in `android/sync/`, its record translation in `RecordSamples.kt`, its permission in `app/android/AndroidManifest.xml`, `Sample.kt`, `Mapper.kt`, with tests; the C++ side stays frozen |
-| A new source of health data from Health Connect | The same for its kinds, and its `TYPES` in `KladdeSync` (`REQUIRED` or `OPTIONAL`), its run in `SyncRunner.kt` and `SyncWorker.kt`, with tests |
+| A new source of health data from Health Connect | The same for its kinds, and its `TYPES` in `KladdeSync` (`REQUIRED` or `OPTIONAL`), its `Stream` in `QueueStore.kt`, its run in `SyncRunner.kt` and `SyncWorker.kt`, with tests |
 | A change to how a value is mapped (unit, day, id) | `Mapper.kt`, with a test; the C++ side stays frozen |
 | Something about how every source asks Health Connect (changes, a range, the cursor) | `HealthReader.kt` (`HealthReader`, `Cursor`), a test; a cursor's format is stored on phones and stays |
 | Something about queueing or uploading on the phone | `android/sync/` (`QueueStore`, `Uploader`, `SyncRunner`), a test |
