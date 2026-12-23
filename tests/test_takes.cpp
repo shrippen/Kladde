@@ -115,6 +115,17 @@ private Q_SLOTS:
         QCOMPARE(row(f).value(QStringLiteral("planned")).toString(), QString());
     }
 
+    // Before its window HealthLog still counts it: taken, not open to be taken again.
+    void aCorrectionToEarlierKeepsTheDose()
+    {
+        Fixture f;
+        start(f, {event(QStringLiteral("e1"), m_dose, m_taken)});
+        loadPlan(f); // the window opens an hour before the dose
+        QVERIFY(f.takes.change(QStringLiteral("e1"), m_dose.addSecs(-90 * 60)));
+        QCOMPARE(dose(f).value(QStringLiteral("state")).toInt(), int(DoseState::Taken));
+        QVERIFY(!dose(f).value(QStringLiteral("open")).toBool());
+    }
+
     // It arrived, its answer did not: under the new id HealthLog has it, the old one is gone.
     void aCorrectionWhoseAnswerWasLostIsLookedUp()
     {
@@ -213,6 +224,14 @@ private Q_SLOTS:
         f.takes.loadMore();
         f.next("GET", m_path).done(ApiReply());
         QVERIFY(f.takes.more());
+
+        // Nor does the answer to a correction take the wish away.
+        QVERIFY(f.takes.change(QStringLiteral("e1"), m_dose));
+        f.takes.loadMore();
+        f.next("GET", m_path);
+        f.next("PUT", m_event).done(answer({}));
+        f.next("GET", m_path).done(events({event(QStringLiteral("e1"), m_dose, m_dose)}, 60));
+        QVERIFY(!f.takes.more());
     }
 
     void signingOutLeavesNothing()

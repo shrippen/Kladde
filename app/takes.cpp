@@ -36,7 +36,7 @@ Takes::Takes(kladde::Session *session, kladde::Cache *cache, kladde::Outbox *out
     const auto reload = [this](const kladde::OutboxItem &item) {
         const std::optional<EnteredDose> entered = EnteredDose::fromJson(item.about);
         if (entered && entered->intake.medication == m_medication) {
-            fetch(m_limit);
+            fetch(m_loading ? m_wanted : m_limit);
         }
     };
     connect(outbox, &kladde::Outbox::sent, this, [this, reload](const kladde::OutboxItem &item) {
@@ -78,6 +78,7 @@ void Takes::loadMore()
 void Takes::fetch(int limit)
 {
     m_loading = true;
+    m_wanted = limit;
     Q_EMIT changed();
     const auto done = [this, limit, request = ++m_request](const kladde::Cache::Answer &answer) {
         if (request == m_request) {

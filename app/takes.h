@@ -75,6 +75,7 @@ private:
     QString m_name;
     QList<kladde::Take> m_takes;
     int m_limit = PageSize;
+    int m_wanted = 0; // the limit asked for, while loading
     int m_total = 0;
     quint64 m_asked = 0;
     QDateTime m_keptAt; // valid: what is shown is an earlier answer
