@@ -87,6 +87,7 @@ public:
               const QByteArray &idempotencyKey = {});
     void patch(const QString &path, const QJsonObject &body, Callback done);
     void put(const QString &path, const QJsonObject &body, Callback done);
+    void remove(const QString &path, Callback done);
 
 Q_SIGNALS:
     void stateChanged();

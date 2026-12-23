@@ -2,6 +2,7 @@
 
 #include "arrangement.h"
 #include "dashboard.h"
+#include "entries.h"
 #include "entry.h"
 #include "history.h"
 #include "modules.h"
@@ -78,6 +79,7 @@ struct Fixture {
     Arrangement arrangement{&session, &cache};
     History history{&session, &cache, &modules, &outbox};
     Entry entry{&outbox, &modules, &cache};
+    Entries entries{&session, &cache, &outbox};
 
     // Waits for the next call of this kind and takes it out.
     Call next(const QByteArray &verb, const QString &path)

@@ -1,4 +1,5 @@
 #include "dashboard.h"
+#include "entries.h"
 #include "entry.h"
 #include "modules.h"
 #include "secretstore.h"
@@ -29,12 +30,13 @@ class TestLogView : public QObject
     Q_OBJECT
 
     // The C++ objects of the page Log.
-    static void fillLog(QQmlEngine &engine, Entry &entry, Dashboard *dashboard)
+    static void fillLog(QQmlEngine &engine, Entry &entry, Entries &entries, Dashboard *dashboard)
     {
         qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
         qmlRegisterUncreatableType<Entry>("Kladde.Core", 1, 0, "Entry", QStringLiteral("test"));
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
+        engine.rootContext()->setContextProperty(QStringLiteral("entries"), &entries);
         engine.rootContext()->setContextProperty(QStringLiteral("dashboard"), dashboard);
     }
 
@@ -48,6 +50,7 @@ class TestLogView : public QObject
         Modules modules{&session, &cache};
         kladde::Outbox outbox{&session, &secrets, {}};
         Entry entry{&outbox, &modules, &cache};
+        Entries entries{&session, &cache, &outbox};
         Dashboard dashboard{&session, &cache, &modules, &outbox};
         QQmlEngine engine;
         std::unique_ptr<QQuickItem> view;
@@ -57,7 +60,7 @@ class TestLogView : public QObject
             session.setTransport([this](const QByteArray &, const QString &path, const QByteArray &, Session::Callback done) {
                 (path == QLatin1String("/api/dashboard/summary") ? summaryAnswer : modulesAnswer) = done;
             });
-            fillLog(engine, entry, &dashboard);
+            fillLog(engine, entry, entries, &dashboard);
             view.reset(made(engine, "LogView.qml"));
         }
 
@@ -110,6 +113,56 @@ private Q_SLOTS:
         QCOMPARE(kind(), int(kladde::EntryKind::Pulse));
         QVERIFY(view->property("picked").toBool());
         QVERIFY(!log.tile("mood"));
+    }
+
+    // Tapped, an entry opens in the form with its values; the Back key closes the form first.
+    void anEntryOpensInItsForm()
+    {
+        LogPage log;
+        const std::unique_ptr<QQuickItem> list(made(log.engine, "EntriesPage.qml"));
+        QVERIFY(list);
+        log.entries.open(kladde::EntryKind::Steps);
+        QTRY_VERIFY(log.modulesAnswer);
+        log.modulesAnswer(answered({{QStringLiteral("measurements"), QJsonArray{QJsonObject{
+            {QStringLiteral("id"), QStringLiteral("kladde-test-1")}, {QStringLiteral("value"), 8412},
+            {QStringLiteral("measuredAt"), QStringLiteral("2001-03-05T06:30:00.000Z")}, {QStringLiteral("source"), QStringLiteral("WITHINGS")}}}}}));
+        QMetaObject::invokeMethod(list.get(), "edit", Q_ARG(QVariant, log.entries.rows().value(0)));
+        QQuickItem *form = firstBelow(list.get(), "EntryForm");
+        QVERIFY(form);
+        // Without a thousands mark, which would read as 8.412.
+        const QVariantMap values = QQmlProperty::read(form, QStringLiteral("values")).value<QVariantMap>();
+        QCOMPARE(values.value(QStringLiteral("value")).toString(), QStringLiteral("8412"));
+        QVERIFY(form->property("valuesLocked").toBool());
+        QVERIFY(!form->property("touched").toBool());
+
+        QVariant handled;
+        QMetaObject::invokeMethod(list.get(), "back", Q_RETURN_ARG(QVariant, handled));
+        QVERIFY(handled.toBool());
+        QMetaObject::invokeMethod(list.get(), "back", Q_RETURN_ARG(QVariant, handled));
+        QVERIFY(!handled.toBool());
+    }
+
+    // Another kind chosen beside an open form (a wide window), and a glucose without a context.
+    void theFormGoesWithItsKind()
+    {
+        LogPage log;
+        const std::unique_ptr<QQuickItem> list(made(log.engine, "EntriesPage.qml"));
+        QVERIFY(list);
+        log.entries.open(kladde::EntryKind::Glucose);
+        QTRY_VERIFY(log.modulesAnswer);
+        log.modulesAnswer(answered({{QStringLiteral("measurements"), QJsonArray{QJsonObject{
+            {QStringLiteral("id"), QStringLiteral("kladde-test-1")}, {QStringLiteral("value"), 95},
+            {QStringLiteral("measuredAt"), QStringLiteral("2001-03-05T06:30:00.000Z")}, {QStringLiteral("source"), QStringLiteral("MANUAL")}}}}}));
+        QMetaObject::invokeMethod(list.get(), "edit", Q_ARG(QVariant, log.entries.rows().value(0)));
+        QQuickItem *form = firstBelow(list.get(), "EntryForm");
+        const QVariantMap entered = QQmlProperty::read(form, QStringLiteral("entered")).value<QVariantMap>();
+        QVERIFY(!entered.contains(QStringLiteral("context")));
+        QVERIFY(form->property("complete").toBool());
+
+        log.entries.open(kladde::EntryKind::Weight);
+        QVariant handled;
+        QMetaObject::invokeMethod(list.get(), "back", Q_RETURN_ARG(QVariant, handled));
+        QVERIFY(!handled.toBool());
     }
 
     void theLogKeepsWhatIsTyped()
@@ -210,7 +263,7 @@ private Q_SLOTS:
         Entry entry(&outbox, &modules, &cache);
 
         QQmlEngine engine;
-        fillLog(engine, entry, new Dashboard(&session, &cache, &modules, &outbox, &engine));
+        fillLog(engine, entry, *new Entries(&session, &cache, &outbox, &engine), new Dashboard(&session, &cache, &modules, &outbox, &engine));
         // The app's look: its figures are wider than the system font's.
         QObject *style = engine.singletonInstance<QObject *>("Kante", "KanteStyle");
         QVERIFY(style);
@@ -293,7 +346,7 @@ private Q_SLOTS:
         QVERIFY(entry.lost());
 
         QQmlEngine engine;
-        fillLog(engine, entry, new Dashboard(&session, &cache, &modules, &outbox, &engine));
+        fillLog(engine, entry, *new Entries(&session, &cache, &outbox, &engine), new Dashboard(&session, &cache, &modules, &outbox, &engine));
         QQmlComponent component(&engine, page("LogView.qml"));
         QQuickWindow window;
         std::unique_ptr<QObject> view(component.create());

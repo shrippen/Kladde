@@ -28,8 +28,17 @@ constexpr QLatin1StringView UnreadableSuffix(".unreadable");
 constexpr QLatin1StringView SignInSuffix(".signin");
 constexpr QLatin1StringView LockSuffix(".lock");
 
+constexpr int HttpNotFound = 404;
 constexpr int FirstRetryMs = 30 * 1000;
 constexpr int LongestRetryMs = 15 * 60 * 1000;
+
+const QHash<OutboxCall::Verb, QString> &verbNames()
+{
+    static const QHash<OutboxCall::Verb, QString> names{{OutboxCall::Verb::Post, QStringLiteral("POST")},
+                                                        {OutboxCall::Verb::Put, QStringLiteral("PUT")},
+                                                        {OutboxCall::Verb::Delete, QStringLiteral("DELETE")}};
+    return names;
+}
 
 QByteArray newId()
 {
@@ -51,8 +60,10 @@ OutboxItem OutboxItem::fromJson(const QJsonObject &o)
 {
     OutboxItem item;
     item.id = o.value(QLatin1String("id")).toString().toLatin1();
-    item.path = o.value(QLatin1String("path")).toString();
-    item.body = o.value(QLatin1String("body"));
+    for (const QJsonValue &v : o.value(QLatin1String("calls")).toArray()) {
+        const QString verb = v[QLatin1String("verb")].toString();
+        item.calls << OutboxCall{verbNames().key(verb), v[QLatin1String("path")].toString(), v[QLatin1String("body")]};
+    }
     item.about = o.value(QLatin1String("about")).toObject();
     item.account = o.value(QLatin1String("account")).toString();
     item.signIn = o.value(QLatin1String("signIn")).toString().toLatin1();
@@ -65,10 +76,15 @@ OutboxItem OutboxItem::fromJson(const QJsonObject &o)
 
 QJsonObject OutboxItem::toJson() const
 {
+    QJsonArray sent;
+    for (const OutboxCall &call : calls) {
+        sent << QJsonObject{{QStringLiteral("verb"), verbNames().value(call.verb)},
+                            {QStringLiteral("path"), call.path},
+                            {QStringLiteral("body"), call.body}};
+    }
     return {
         {QStringLiteral("id"), QString::fromLatin1(id)},
-        {QStringLiteral("path"), path},
-        {QStringLiteral("body"), body},
+        {QStringLiteral("calls"), sent},
         {QStringLiteral("about"), about},
         {QStringLiteral("account"), account},
         {QStringLiteral("signIn"), QString::fromLatin1(signIn)},
@@ -438,12 +454,11 @@ OutboxItem *Outbox::find(const QByteArray &id)
     return it == m_items.end() ? nullptr : &*it;
 }
 
-void Outbox::add(const QString &path, const QJsonValue &body, const QJsonObject &about)
+void Outbox::add(const QList<OutboxCall> &calls, const QJsonObject &about)
 {
     OutboxItem item;
     item.id = newId();
-    item.path = path;
-    item.body = body;
+    item.calls = calls;
     item.about = about;
     item.account = account();
     item.signIn = m_signIn;
@@ -528,13 +543,26 @@ void Outbox::sendNext()
     m_sending = true;
     save();
     Q_EMIT changed();
-    m_session->post(next->path, next->body,
-                    [this, self = QPointer(this), id = next->id, wasUncertain, g = m_session->generation()](const ApiReply &r) {
-                        if (self && g == m_session->generation()) {
-                            settle(id, r, wasUncertain);
-                        }
-                    },
-                    next->id);
+    transmit(next->calls.value(0), next->id, [this, self = QPointer(this), id = next->id, wasUncertain, g = m_session->generation()](const ApiReply &r) {
+        if (self && g == m_session->generation()) {
+            settle(id, r, wasUncertain);
+        }
+    });
+}
+
+void Outbox::transmit(const OutboxCall &call, const QByteArray &id, const Session::Callback &done)
+{
+    switch (call.verb) {
+    case OutboxCall::Verb::Post:
+        m_session->post(call.path, call.body, done, id);
+        return;
+    case OutboxCall::Verb::Put:
+        m_session->put(call.path, call.body.toObject(), done);
+        return;
+    case OutboxCall::Verb::Delete:
+        m_session->remove(call.path, done);
+        return;
+    }
 }
 
 void Outbox::settle(const QByteArray &id, const ApiReply &reply, bool wasUncertain)
@@ -546,9 +574,15 @@ void Outbox::settle(const QByteArray &id, const ApiReply &reply, bool wasUncerta
     }
 
     Run run = Run::GoesOn;
-    const Verdict verdict = reply.verdict();
+    const bool gone = reply.status == HttpNotFound && item->calls.value(0).verb == OutboxCall::Verb::Delete;
+    const Verdict verdict = reply.verdict() == Verdict::Refused && gone ? Verdict::Done : reply.verdict();
     const OutboxItem tried = *item;
-    if (verdict == Verdict::Done) {
+    const bool more = item->calls.size() > 1;
+    if (verdict == Verdict::Done && more) {
+        item->calls.removeFirst();
+        item->state = State::Waiting;
+        item->uncertain = true; // a part of it is there
+    } else if (verdict == Verdict::Done) {
         m_items.removeIf([&](const OutboxItem &i) { return i.id == id; });
         m_retry.setInterval(FirstRetryMs);
     } else {
@@ -563,7 +597,7 @@ void Outbox::settle(const QByteArray &id, const ApiReply &reply, bool wasUncerta
     }
     save();
     Q_EMIT changed();
-    if (verdict == Verdict::Done) {
+    if (verdict == Verdict::Done && !more) {
         Q_EMIT sent(tried);
     }
 

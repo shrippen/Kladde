@@ -12,24 +12,12 @@
 
 using kladde::EntryKind;
 using kladde::OutboxItem;
+using Verb = kladde::OutboxCall::Verb;
 
 namespace {
 
 const auto RecentKey = QStringLiteral("entry/recent");
 const auto KindsKey = QStringLiteral("kinds");
-
-QHash<QString, double> numbers(const QVariantMap &values)
-{
-    QHash<QString, double> out;
-    for (auto it = values.begin(); it != values.end(); ++it) {
-        bool ok = false;
-        // Typed text with either decimal mark (72,4 or 72.4).
-        const double v = it.value().toString().trimmed().replace(QLatin1Char(','), QLatin1Char('.')).toDouble(&ok);
-        if (ok)
-            out.insert(it.key(), v);
-    }
-    return out;
-}
 
 Entry::State shown(OutboxItem::State state)
 {
@@ -48,7 +36,29 @@ Entry::State shown(OutboxItem::State state)
     return Entry::Waiting;
 }
 
+QString problem(const Entered &entered, const OutboxItem &item)
+{
+    constexpr int HttpNotFound = 404;
+    if (entered.what != Entered::What::New && item.problemStatus == HttpNotFound) {
+        return Entry::tr("The entry is no longer in HealthLog.");
+    }
+    return Errors::describe(item.problemStatus, item.problem);
+}
+
 } // namespace
+
+QHash<QString, double> Entry::numbers(const QVariantMap &values)
+{
+    QHash<QString, double> out;
+    for (auto it = values.begin(); it != values.end(); ++it) {
+        bool ok = false;
+        // Typed text with either decimal mark (72,4 or 72.4).
+        const double v = it.value().toString().trimmed().replace(QLatin1Char(','), QLatin1Char('.')).toDouble(&ok);
+        if (ok)
+            out.insert(it.key(), v);
+    }
+    return out;
+}
 
 Entry::Entry(kladde::Outbox *outbox, const Modules *modules, kladde::Cache *cache, QObject *parent)
     : QObject(parent)
@@ -72,10 +82,11 @@ QVariantList Entry::open() const
         out << QVariantMap{
             {QStringLiteral("id"), QString::fromLatin1(item.id)},
             {QStringLiteral("kind"), int(entered.kind)},
+            {QStringLiteral("what"), int(entered.what)},
             {QStringLiteral("value"), kladde::entryText(entered.kind, entered.values)},
             {QStringLiteral("at"), entered.at},
             {QStringLiteral("state"), int(state)},
-            {QStringLiteral("note"), Errors::describe(item.problemStatus, item.problem)},
+            {QStringLiteral("note"), problem(entered, item)},
             {QStringLiteral("certain"), !item.uncertain},
         };
     }
@@ -151,14 +162,14 @@ void Entry::save(kladde::EntryKind kind, const QVariantMap &values, const QDateT
     const QJsonObject about = Entered{kind, v, at}.toJson();
 
     if (kind == EntryKind::Mood) {
-        m_outbox->add(QStringLiteral("/api/mood-entries"),
-                      kladde::moodBody(qRound(v.value(QStringLiteral("value"))), at, note.trimmed()), about);
+        m_outbox->add({{Verb::Post, QStringLiteral("/api/mood-entries"),
+                        kladde::moodBody(qRound(v.value(QStringLiteral("value"))), at, note.trimmed())}}, about);
     } else {
         const QList<QJsonObject> bodies = kladde::measurementBodies(kind, v, at, note.trimmed());
         QJsonArray array;
         for (const QJsonObject &b : bodies)
             array << b;
-        m_outbox->add(QStringLiteral("/api/measurements"), bodies.size() == 1 ? QJsonValue(bodies.first()) : QJsonValue(array), about);
+        m_outbox->add({{Verb::Post, QStringLiteral("/api/measurements"), bodies.size() == 1 ? QJsonValue(bodies.first()) : QJsonValue(array)}}, about);
     }
     remember(kind);
     Q_EMIT saved();

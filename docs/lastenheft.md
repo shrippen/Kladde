@@ -90,7 +90,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | LF-22 | Muss | Warteschlange mit Wiederholung; eine Ablehnung wirft nur die genannten Einträge aus. | ✓ | – |
 | LF-23 | Muss | Der Lesestand rückt erst vor, wenn das Gelesene sicher in der Warteschlange auf dem Telefon liegt; dort bleibt es bis zum bestätigten Upload. | ✓ | – |
 | LF-24 | Muss | Status: letzter Lauf, Wartendes und Fehler je Art, Warnung bei einer verstummten Quelle. Je Art fehlt noch. | ◐ | 1 |
-| LF-25 | Muss | Alles, was der Nutzer erfasst, ändert, löscht oder bestätigt, gilt sofort und geht ohne Netz in eine Warteschlange. Wartendes ist erkennbar und widerrufbar; Abgelehntes geht nicht still verloren, sondern wird mit Grund gezeigt. Heute für das Erfassen; ändern, löschen und bestätigen folgen mit LF-60 und Stufe 2. | ◐ | 1 |
+| LF-25 | Muss | Alles, was der Nutzer erfasst, ändert, löscht oder bestätigt, gilt sofort und geht ohne Netz in eine Warteschlange. Wartendes ist erkennbar und widerrufbar; Abgelehntes geht nicht still verloren, sondern wird mit Grund gezeigt. Heute für das Erfassen, Ändern und Löschen; bestätigen folgt mit Stufe 2. | ◐ | 1 |
 | LF-26 | Muss | Ohne Netz lesbar, mit Zeitpunkt des Standes: Startseite und zuletzt gesehene Verläufe; der Medikamentenplan ab Stufe 2, die Notfallkarte ab Stufe 5. | ◐ | 1 |
 | LF-27 | Muss | Änderungen von anderswo (Web, iPhone) erscheinen beim Öffnen und beim Hintergrundlauf. Wurde ein Eintrag zwischenzeitlich anderswo geändert, gilt der Server, und Kladde sagt es. | ◐ | 1 |
 
@@ -120,7 +120,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | Id | Prio | Anforderung | Stand | Stufe |
 |---|---|---|---|---|
 | LF-33 | Muss | Messwerte von Hand *(geändert)*: alle Arten, die der Server von Hand annimmt, zuletzt genutzte zuerst, in der Einheit des Kontos; Grenzen geprüft, bevor gesendet wird. Offen: die Einheit des Kontos. | ◐ | 1 |
-| LF-60 | Muss | Eigene Einträge ansehen, ändern, löschen und das Löschen zurücknehmen. Bei Werten aus anderen Quellen steht, woher sie kommen. | ○ | 1 |
+| LF-60 | Muss | Eigene Einträge ansehen, ändern, löschen und das Löschen zurücknehmen. Auch Werte aus anderen Quellen, mit ihrer Herkunft (E9). Blutdruck vom Telefon ohne Puls, seine Zeit bleibt. Einzelne Schlafeinträge fehlen. | ◐ | 1 |
 | LF-61 | Muss | Stimmung mit Stufe, Schlagworten und Notiz. Heute ohne Schlagworte. | ◐ | 4 |
 | LF-62 | Muss | Symptome mit Stärke und Zeitpunkt, mehrere auf einmal; eigene Symptome anlegen. | ○ | 4 |
 | LF-63 | Soll | Krankheiten: Beginn, Tageseinträge, Ende. | ○ | 4 |
@@ -266,6 +266,9 @@ Eigentümer, 22.12.2026.
 | E6 | Vertrieb | Vorerst APK über GitHub |
 | E7 | Plasma Mobile | Oberfläche als letzte Stufe vor 1.0, Pebble-Daemon danach: 1.0 zeigt dort Daten, liest aber keine Uhr |
 | E8 | Design | Bento aus Kante (`KanteBento`) auf allen Seiten außer den Formularen, nach dem [Entwurf](https://claude.ai/artifact/Y89B4H4HbVXrqMS35KnxJ2), Seite „Kante-Bento“ |
+| E9 | Welche Einträge lassen sich ändern und löschen? | Alle, auch die von Uhr und Waage; die Herkunft steht dabei (LF-60). Blutdruck vom Telefon: Wert, Notiz und Löschen, nicht die Zeit; aus einem Dateiimport auch nicht den Wert (23.12.2026) |
+| E10 | Anmeldung | Über die Seite des Servers als Hauptweg, das Formular mit Passwort darunter (LF-05) |
+| E11 | Frage nach Benachrichtigungen | Schon im Assistenten von 0.3 (LF-04) |
 
 ## 10. Risiken
 
