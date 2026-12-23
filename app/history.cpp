@@ -142,14 +142,15 @@ QList<kladde::SeriesPoint> History::waitingPoints() const
     QList<kladde::SeriesPoint> out;
     const QList<Pending::Value> pending = m_pending.values(m_asked);
     for (const Pending::Value &v : pending) {
+        const double value = kladde::inUnit(m_kind, v.metric.value, m_answer.unit);
         // Its yes got lost: it waits and is in the answer all the same.
-        const bool known = std::any_of(m_answer.points.begin(), m_answer.points.end(), [&v](const kladde::SeriesPoint &p) {
-            return p.at == v.at && p.value == v.metric.value;
+        const bool known = std::any_of(m_answer.points.begin(), m_answer.points.end(), [&](const kladde::SeriesPoint &p) {
+            return p.at == v.at && p.value == value;
         });
         if (v.metric.kind == m_kind && v.at >= from && !known) {
             kladde::SeriesPoint p;
             p.at = v.at;
-            p.value = v.metric.value;
+            p.value = value;
             p.secondary = v.metric.secondary;
             out << p;
         }

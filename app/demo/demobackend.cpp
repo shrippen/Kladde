@@ -33,12 +33,22 @@ const QHash<QString, QString> Units{
     {QStringLiteral("weight"), QStringLiteral("kg")},
     {QStringLiteral("bloodPressure"), QStringLiteral("mmHg")},
     {QStringLiteral("bodyFat"), QStringLiteral("%")},
+    {QStringLiteral("glucose"), QStringLiteral("mg/dL")},
+    {QStringLiteral("ketones"), QStringLiteral("mmol/L")},
+    {QStringLiteral("oxygenSaturation"), QStringLiteral("%")},
+    {QStringLiteral("totalBodyWater"), QStringLiteral("kg")},
+    {QStringLiteral("boneMass"), QStringLiteral("kg")},
     {QStringLiteral("mood"), QString()},
 };
 const QHash<QString, QString> TypeKind{
     {QStringLiteral("WEIGHT"), QStringLiteral("weight")},
     {QStringLiteral("PULSE"), QStringLiteral("pulse")},
     {QStringLiteral("BODY_FAT"), QStringLiteral("bodyFat")},
+    {QStringLiteral("BLOOD_GLUCOSE"), QStringLiteral("glucose")},
+    {QStringLiteral("BLOOD_KETONES"), QStringLiteral("ketones")},
+    {QStringLiteral("OXYGEN_SATURATION"), QStringLiteral("oxygenSaturation")},
+    {QStringLiteral("TOTAL_BODY_WATER"), QStringLiteral("totalBodyWater")},
+    {QStringLiteral("BONE_MASS"), QStringLiteral("boneMass")},
 };
 const QStringList MoodScale{QStringLiteral("LAUSIG"), QStringLiteral("SCHLECHT"), QStringLiteral("OKAY"),
                             QStringLiteral("GUT"), QStringLiteral("SUPER_GUT")};
@@ -229,7 +239,8 @@ QJsonObject DemoBackend::dashboard() const
     QJsonArray metrics;
     const QStringList kinds{QStringLiteral("steps"), QStringLiteral("sleep"), QStringLiteral("pulse"),
                             QStringLiteral("weight"), QStringLiteral("bloodPressure"), QStringLiteral("bodyFat"),
-                            QStringLiteral("mood")};
+                            QStringLiteral("mood"), QStringLiteral("glucose"), QStringLiteral("oxygenSaturation"),
+                            QStringLiteral("totalBodyWater"), QStringLiteral("boneMass")};
     for (const QString &kind : kinds) {
         // The last seven values (days for daily kinds, readings otherwise).
         QList<Point> pts = points(kind, DailyKey.contains(kind) ? 7 : 60);

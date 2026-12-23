@@ -9,21 +9,18 @@ import Kladde.Core
 // here, and the way to take it back or, after a no, to send it again.
 ColumnLayout {
     id: list
-    // The forms of the Log page: the label and unit of a kind.
-    property var forms: []
+    // The Log page's words for a kind: its label and unit.
+    required property var form
     property var moods: []
 
     visible: entry.open.length > 0 || entry.warning.length > 0
     spacing: Kirigami.Units.smallSpacing
 
     function title(item) {
-        const form = forms.find(f => f.kind === item.kind)
-        if (!form) {
-            return item.value
-        }
+        const words = form(item.kind)
         const value = item.kind === EntryKind.Mood ? moods[Number(item.value) - 1]
-                                                   : item.value + " " + form.fields[0].unit
-        return form.label + ": " + value
+                                                   : (item.value + " " + words.fields[0].unit).trim()
+        return words.label + ": " + value
     }
 
     function status(item) {

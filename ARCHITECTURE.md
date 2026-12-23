@@ -84,11 +84,11 @@ Each layer talks only to its neighbour directly below.
 | A new call to HealthLog for the app | The object of `app/` that sends it through `core/session`; the shape of its answer or body in `core/api`; a line in `tests/contract.yaml`; a test with the fake server |
 | An answer that should be there without a connection | Its object of `app/` asks through `core/cache` instead of the session; what the cache holds belongs to the sign-in |
 | Something the user enters, changes or deletes | It goes to HealthLog through `core/outbox`, never straight through the session; `app/` says what a list shows of it and `app/pending` puts it into Home and History; its call in `tests/contract.yaml` |
-| Something else kept on disk | Encrypted with `core/seal`, its key in the keychain; gone after signing out |
+| Something else kept on disk | A few words: `Cache::put`. Else encrypted with `core/seal`, its key in the keychain; gone after signing out |
 | A choice about the look that is this device's alone (the size of a tile) | `QSettings` in the object of `app/`; nothing about health |
 | Something new on a page | An object in `app/` that offers it, the page in `app/qml/`; a number it needs is computed in `core/` |
 | Something that belongs to one of HealthLog's modules | `core/api` (`Module`, `moduleOf`); the objects of `app/` leave it out through `Modules` |
-| A new kind of manual entry | `core/` (the kind and its limits), `app/entry`, the page |
+| A new kind of manual entry | The table of kinds in `core/api` (type, unit, limits); its name and icon in `app/qml/Metrics.js` |
 | A new error text | `app/errors`, translations in `app/i18n/` |
 | A new data source besides Health Connect | It delivers the exchange format (`core/hcjson.h`) to `core/` |
 | A design element that is missing | Kante, then `tools/sync-kante.sh`; never `app/qml/Kante/` here |

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "api.h"
+#include "cache.h"
 #include "outbox.h"
 
 #include <QDateTime>
@@ -19,7 +20,7 @@ class Modules;
 class Entry : public QObject
 {
     Q_OBJECT
-    // The kinds offered: not those of a module that is off in HealthLog (LF-07).
+    // The kinds offered, last used first: not those of a module that is off in HealthLog (LF-07).
     Q_PROPERTY(QList<kladde::EntryKind> kinds READ kinds NOTIFY kindsChanged)
     // What is not in HealthLog yet, oldest first: id, kind, value ("128/82"), at, state
     // (Entry::State), note (why it is still here), certain (surely not in HealthLog).
@@ -39,7 +40,7 @@ public:
     enum State { Sending, Waiting, Refused, Foreign, Unassigned };
     Q_ENUM(State)
 
-    Entry(kladde::Outbox *outbox, const Modules *modules, QObject *parent = nullptr);
+    Entry(kladde::Outbox *outbox, const Modules *modules, kladde::Cache *cache, QObject *parent = nullptr);
 
     QList<kladde::EntryKind> kinds() const;
     QVariantList open() const;
@@ -52,6 +53,8 @@ public:
 
     // The field names (value, systolic, diastolic, pulse) that are missing or out of range.
     Q_INVOKABLE QStringList invalidFields(kladde::EntryKind kind, const QVariantMap &values) const;
+    Q_INVOKABLE QString metric(kladde::EntryKind kind) const { return kladde::metricOf(kind); }
+    Q_INVOKABLE QString unit(kladde::EntryKind kind) const { return kladde::unitOf(kind); }
     // "20 – 350", for the field's hint.
     Q_INVOKABLE QString range(kladde::EntryKind kind, const QString &field) const;
     Q_INVOKABLE void save(kladde::EntryKind kind, const QVariantMap &values, const QDateTime &at, const QString &note);
@@ -70,7 +73,14 @@ Q_SIGNALS:
 
 private:
     int count(QList<State> states) const;
+    // Smaller: used later. All never used share the last place.
+    qsizetype rank(kladde::EntryKind kind) const;
+    void recall();
+    void remember(kladde::EntryKind kind);
 
     kladde::Outbox *m_outbox;
     const Modules *m_modules;
+    // What someone logs is about their health: sealed, gone with the sign-in.
+    kladde::Cache *m_cache;
+    QStringList m_recent; // names of kinds, the last used first
 };

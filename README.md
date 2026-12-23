@@ -35,7 +35,7 @@ app; where two saw the same night, the first in Kladde's order wins (Pebble app,
 - **Queue:** what could not be sent waits and goes out later, strictly in order and without duplicates.
 - **Status:** last run, entries waiting, errors, a warning when a kind of data has been silent for two days.
 - **Home** (latest value and last seven days per metric), **History** (a week to a year, with scale, legend and figures),
-  **Log** (weight, blood pressure, pulse, body fat, mood). English and German.
+  **Log** (every kind HealthLog takes by hand, the last used first). English and German.
 
 ## How it works (short)
 

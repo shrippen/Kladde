@@ -192,7 +192,13 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
              der vom letzten Öffnen.
        - [x] Wartendes steht schon in Startseite („wartet“) und Verlauf (Linie; Mittel und Spanne
              zählen es erst mit HealthLogs Antwort) und bleibt bis dahin auch nach dem Senden stehen.
-7. [ ] **Einträge ansehen, ändern, löschen, zurückholen** (LF-60) und **alle Arten von Hand** (LF-33).
+7. [ ] **Von Hand** (LF-33, LF-60):
+       - [x] Alle Arten, die HealthLogs Formular annimmt (`core/api`, eine Tabelle), zuletzt genutzte
+             zuerst. Blutzucker mit Kontext.
+       - [ ] In der Einheit des Kontos (`glucoseUnit`, `unitPreference`): betrifft Erfassen und
+             Startseite, heute mg/dL und metrisch. Den Blutzucker im Verlauf liefert HealthLog schon
+             in der Einheit des Kontos.
+       - [ ] Einträge ansehen, ändern, löschen, zurückholen.
 8. [ ] **Einrichtung und Status** (LF-04, LF-05, LF-24): Assistent, Anmeldung über die Seite des
        Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.
 9. [ ] **Abnahme** 1 bis 4 auf dem Telefon, Demo-Welt, Screenshots, Release; README und

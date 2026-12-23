@@ -18,6 +18,8 @@ struct Entered {
     QHash<QString, double> values;
     QDateTime at;
 
+    // "Weight", as the queue and the settings write it.
+    static QString nameOf(kladde::EntryKind kind);
     static Entered fromJson(const QJsonObject &about);
     QJsonObject toJson() const;
 };

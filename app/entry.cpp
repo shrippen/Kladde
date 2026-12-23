@@ -15,6 +15,9 @@ using kladde::OutboxItem;
 
 namespace {
 
+const auto RecentKey = QStringLiteral("entry/recent");
+const auto KindsKey = QStringLiteral("kinds");
+
 QHash<QString, double> numbers(const QVariantMap &values)
 {
     QHash<QString, double> out;
@@ -47,12 +50,15 @@ Entry::State shown(OutboxItem::State state)
 
 } // namespace
 
-Entry::Entry(kladde::Outbox *outbox, const Modules *modules, QObject *parent)
+Entry::Entry(kladde::Outbox *outbox, const Modules *modules, kladde::Cache *cache, QObject *parent)
     : QObject(parent)
     , m_outbox(outbox)
     , m_modules(modules)
+    , m_cache(cache)
 {
     connect(modules, &Modules::changed, this, &Entry::kindsChanged);
+    connect(cache, &kladde::Cache::replaced, this, &Entry::recall);
+    recall();
     connect(outbox, &kladde::Outbox::changed, this, &Entry::openChanged);
 }
 
@@ -117,6 +123,7 @@ QList<kladde::EntryKind> Entry::kinds() const
 {
     QList<kladde::EntryKind> out = kladde::entryKinds();
     out.removeIf([this](kladde::EntryKind kind) { return !m_modules->shows(kind); });
+    std::stable_sort(out.begin(), out.end(), [this](kladde::EntryKind a, kladde::EntryKind b) { return rank(a) < rank(b); });
     return out;
 }
 
@@ -153,7 +160,37 @@ void Entry::save(kladde::EntryKind kind, const QVariantMap &values, const QDateT
             array << b;
         m_outbox->add(QStringLiteral("/api/measurements"), bodies.size() == 1 ? QJsonValue(bodies.first()) : QJsonValue(array), about);
     }
+    remember(kind);
     Q_EMIT saved();
+}
+
+qsizetype Entry::rank(kladde::EntryKind kind) const
+{
+    const qsizetype place = m_recent.indexOf(Entered::nameOf(kind));
+    return place < 0 ? m_recent.size() : place;
+}
+
+void Entry::recall()
+{
+    m_recent.clear();
+    if (const auto kept = m_cache->kept(RecentKey)) {
+        for (const QJsonValue &name : kept->reply.data()[KindsKey].toArray()) {
+            m_recent << name.toString();
+        }
+    }
+    Q_EMIT kindsChanged();
+}
+
+void Entry::remember(kladde::EntryKind kind)
+{
+    const QString name = Entered::nameOf(kind);
+    if (m_recent.value(0) == name) {
+        return;
+    }
+    m_recent.removeAll(name);
+    m_recent.prepend(name);
+    m_cache->put(RecentKey, {{KindsKey, QJsonArray::fromStringList(m_recent)}});
+    Q_EMIT kindsChanged();
 }
 
 void Entry::discard(const QString &id)

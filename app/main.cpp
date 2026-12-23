@@ -192,7 +192,7 @@ int main(int argc, char **argv)
     Arrangement arrangement(account.session(), &cache);
     History history(account.session(), &cache, &modules, &outbox);
     refreshWhenOpened(app, outbox, dashboard, arrangement, history, modules);
-    Entry entry(&outbox, &modules);
+    Entry entry(&outbox, &modules, &cache);
 
     QQmlApplicationEngine engine;
     exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, sync);

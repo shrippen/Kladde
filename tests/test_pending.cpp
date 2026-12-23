@@ -171,6 +171,32 @@ private Q_SLOTS:
         QCOMPARE(f.history.waiting(), 0);
     }
 
+    // HealthLog gives the series in the account's unit; what waits was typed in mg/dL.
+    void whatWaitsTakesTheUnitOfTheLine()
+    {
+        Fixture f;
+        f.signIn();
+        f.history.setKind(QStringLiteral("glucose"));
+        f.next("GET", QStringLiteral("/api/measurements/series")).done(answer({
+            {QStringLiteral("unit"), QStringLiteral("mmol/L")},
+            {QStringLiteral("points"), QJsonArray{QJsonObject{
+                {QStringLiteral("at"), QDateTime::currentDateTimeUtc().addDays(-1).toString(Qt::ISODateWithMs)}, {QStringLiteral("value"), 5.5}}}}}));
+        f.entry.save(EntryKind::Glucose, {{QStringLiteral("value"), 95}, {QStringLiteral("context"), 2}}, QDateTime::currentDateTime(), {});
+        QCOMPARE(f.history.series().value(0).toList(), QVariantList({5.5, 5.3}));
+    }
+
+    // HealthLog has no card for it: a tile would vanish once the value is sent.
+    void aKindWithoutACardGetsNoTile()
+    {
+        Fixture f;
+        f.signIn();
+        f.dashboard.reload();
+        f.next("GET", QStringLiteral("/api/dashboard/summary")).done(answer({{QStringLiteral("metrics"), QJsonArray()}}));
+        f.entry.save(EntryKind::GripStrength, {{QStringLiteral("value"), 40}}, QDateTime::currentDateTime(), {});
+        f.entry.save(EntryKind::BoneMass, {{QStringLiteral("value"), 3}}, QDateTime::currentDateTime(), {});
+        QCOMPARE(f.tiles(), QStringList{QStringLiteral("boneMass")});
+    }
+
     // Between HealthLog's yes and its next answer the value does not jump back.
     void whatWasSentStaysUntilTheAnswer()
     {
