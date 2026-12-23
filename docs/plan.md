@@ -259,6 +259,8 @@ nach. Je Punkt ein PR.
 
 1. [x] **Lesen** (LF-50, LF-26): Seite „Medikamente“ mit den Dosen von heute und der Liste, auch
        ohne Netz (`core/medication`, `app/medications`). Der Tab fehlt, wenn das Modul aus ist.
+       „Heute“ ist HealthLogs Tagesplan: Medikamente im Abstand zur letzten Einnahme stehen nur in
+       der Liste, eine offene Dosis davon nennt ein Satz (Eigentümer, 23.12.2026).
 2. [ ] **Eintragen** (LF-51), über die Warteschlange (`core/outbox`):
        - [x] genommen, ausgelassen, bei Bedarf, auch zu einer früheren Uhrzeit.
        - [ ] Verschieben; Zeitpunkt und Menge einer Einnahme ändern, die HealthLog schon hat.

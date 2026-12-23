@@ -11,7 +11,6 @@
 #include <QVariantList>
 
 #include <functional>
-#include <optional>
 
 class Modules;
 
@@ -33,10 +32,12 @@ class Medications : public QObject
     Q_PROPERTY(QVariantList today READ today NOTIFY changed)
     // Of these the ones to deal with: due, late or missed.
     Q_PROPERTY(QVariantList due READ due NOTIFY changed)
+    // The medications with a dose for today or before that `today` does not have (kladde::isOutside).
+    Q_PROPERTY(QStringList outside READ outside NOTIFY changed)
     // id, name, amount, active, asNeeded, takable (a dose as needed can be recorded), next,
     // last, week, month (percent, -1: none), days, doses (left, -1: not counted), low.
     Q_PROPERTY(QVariantList list READ list NOTIFY changed)
-    // Whether `today` is all of today: an old answer ends some days ahead, a failed one says nothing.
+    // Whether `today` is all of HealthLog's plan for today: an old answer ends some days ahead, a failed one says nothing.
     Q_PROPERTY(bool known READ known NOTIFY changed)
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
@@ -47,6 +48,7 @@ public:
 
     QVariantList today() const;
     QVariantList due() const;
+    QStringList outside() const;
     QVariantList list() const;
     bool loading() const { return m_open > 0; }
     QString error() const;
@@ -72,9 +74,9 @@ private:
     void ask(const QString &path, const Take &take);
     void tick();
     void record(const std::optional<kladde::Intake> &intake);
-    // The doses as HealthLog has them, with what it does not know yet.
+    // Those of the daily plan that ask to be taken, with what HealthLog does not know yet.
     QList<kladde::Dose> doses() const;
-    QList<kladde::Dose> withPending(const QList<kladde::Dose> &answered, quint64 asked) const;
+    QList<kladde::Dose> withPending() const;
     QDateTime lastOf(const kladde::Medication &medication) const;
     const kladde::Medication *find(const QString &id) const;
     // none: not to be said (no such dose, dealt with, or a time that does not belong to it)
@@ -87,11 +89,9 @@ private:
     std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTime(); };
     QList<kladde::Medication> m_list;
     kladde::DosePlan m_plan;
-    std::optional<QList<kladde::Dose>> m_current; // none: not answered yet
     // Which moment they know (Cache::moment).
     quint64 m_listAsked = 0;
     quint64 m_dosesAsked = 0;
-    quint64 m_currentAsked = 0;
     QHash<QString, kladde::Adherence> m_adherence;
     QDateTime m_loadedAt; // of the oldest answer shown
     QString m_error;
