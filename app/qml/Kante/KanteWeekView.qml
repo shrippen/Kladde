@@ -119,7 +119,8 @@ Item {
                 y: KanteStyle.unit(2)
                 width: parent.width - KanteStyle.unit(12)
                 elide: Text.ElideRight
-                text: block.ev.title
+                text: KanteStyle.caps(block.ev.title, font)
+                Accessible.name: block.ev.title
                 color: KanteStyle.textColor
                 font: KanteStyle.labelFont()
             }

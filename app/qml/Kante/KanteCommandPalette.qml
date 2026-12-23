@@ -8,20 +8,27 @@ import "."
  * the window with a search field over the list of matching commands. Presentational: the app
  * owns the commands and does the work on `triggered`.
  *
- *   commands   [{ id, text, group, keys, enabled }]
+ *   commands   [{ id, text, group, also, keys, enabled }]
  *     id       given back by `triggered`
  *     text     the name shown and searched
  *     group    heading over its commands (also searched); "" for none, listed first
+ *     also     extra words the search finds, never shown (the name in another language,
+ *              synonyms): a string or a list of strings
  *     keys     the shortcut as shown, a string ("Ctrl+S") or a list of strings (one cap each)
  *     enabled  false (default true): shown dimmed, skipped by the arrows, does not fire
  *   open(), close()   open clears the search and puts the cursor in the field
  *   triggered(id)     Enter or a click on an enabled command; the palette closes first
+ *   fallback   null (default) or { id, text, icon }: the only entry when the search is not
+ *              empty and nothing matches (instead of `emptyText`). Enter or a click fires
+ *              `triggered(fallback.id)`; `query` still holds the typed text after the close.
+ *              The app binds `text` to it ("Search for “" + query + "”"); `spoken` names it.
+ *              `icon` is ignored: the palette has no icon column.
  *   placeholderText, emptyText, accessibleName   the app's words (German defaults)
  *   query      the text in the field; entries the matches in order, current the index of the
  *              highlighted one in `entries` (-1 for none)
  *
- * Filter: every word of the search is a part of the text or the group of a command, in any
- * case. An empty search lists everything. Matches stand under their group in the order the
+ * Filter: every word of the search is a part of the text, the group or the `also` of a command,
+ * in any case. An empty search lists everything. Matches stand under their group in the order the
  * groups first appear in `commands`, and within a group in the order of `commands`.
  * Keyboard: Up and Down move over the enabled entries (round at the ends), Enter fires,
  * Esc closes. The pointer highlights the entry under it and a click fires it.
@@ -35,10 +42,11 @@ QQC2.Popup {
     property string placeholderText: "Befehl suchen …"
     property string emptyText: "Keine Treffer"
     property string accessibleName: "Befehle"
+    property var fallback: null
 
     readonly property string query: field.text
     /** The commands that match the search, in the order shown. */
-    readonly property var entries: _filter(commands, query)
+    readonly property var entries: _filter(commands, query, fallback)
     /** Headings and entries as one list: { header, text } or { header: false, entry, command }. */
     readonly property var rows: _rowsOf(entries)
     property int current: -1
@@ -54,13 +62,26 @@ QQC2.Popup {
 
     signal triggered(string id)
 
-    /** Words of a search that all occur in the text or group of a command (any case). */
-    function _filter(list, text) {
+    /** The extra search words of a command (`also`): a string or a list of strings. */
+    function _alsoOf(c) {
+        if (!c.also) {
+            return ""
+        }
+        return typeof c.also === "string" ? c.also : Array.from(c.also).join(" ")
+    }
+
+    /** Words of a search that all occur in the text, group or `also` of a command (any case). */
+    function _filter(list, text, fallback) {
         const words = text.toLowerCase().split(/\s+/).filter(w => w.length > 0)
         const hits = (list || []).filter(function (c) {
-            const hay = ((c.text || "") + " " + (c.group || "")).toLowerCase()
+            const hay = ((c.text || "") + " " + (c.group || "") + " " + _alsoOf(c)).toLowerCase()
             return words.every(w => hay.indexOf(w) >= 0)
         })
+
+        // Nothing found for a real search: the fallback is the one entry.
+        if (hits.length === 0 && words.length > 0 && fallback) {
+            return [{ id: fallback.id, text: fallback.text }]
+        }
 
         // Grouped: the commands without a group first, then the groups as they first appear;
         // stable within a group.

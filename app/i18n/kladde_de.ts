@@ -20,6 +20,59 @@
     </message>
 </context>
 <context>
+    <name>Dashboard</name>
+    <message>
+        <location filename="../dashboard.cpp" line="25"/>
+        <source>today %1</source>
+        <translation>heute %1</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="25"/>
+        <source>today</source>
+        <translation>heute</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="28"/>
+        <source>yesterday %1</source>
+        <translation>gestern %1</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="28"/>
+        <source>yesterday</source>
+        <translation>gestern</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="37"/>
+        <source>higher than last month</source>
+        <translation>höher als im Vormonat</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="37"/>
+        <source>rising</source>
+        <translation>steigend</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="40"/>
+        <source>lower than last month</source>
+        <translation>niedriger als im Vormonat</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="40"/>
+        <source>falling</source>
+        <translation>fallend</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="43"/>
+        <source>as last month</source>
+        <translation>wie im Vormonat</translation>
+    </message>
+    <message>
+        <location filename="../dashboard.cpp" line="43"/>
+        <source>steady</source>
+        <translation>gleichbleibend</translation>
+    </message>
+</context>
+<context>
     <name>Entry</name>
     <message>
         <location filename="../entry.cpp" line="127"/>
@@ -237,9 +290,9 @@
         <translation>Werte kommen von der Uhr und aus „Erfassen“ hierher.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="138"/>
-        <source>Last 7 days · %1</source>
-        <translation>Letzte 7 Tage · %1</translation>
+        <location filename="../qml/HomeView.qml" line="119"/>
+        <source>%1 days</source>
+        <translation>%1 Tage</translation>
     </message>
 </context>
 <context>
@@ -349,23 +402,23 @@
         <translation>Datum</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="165"/>
+        <location filename="../qml/LogView.qml" line="166"/>
         <source>Time</source>
         <translation>Uhrzeit</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="169"/>
-        <location filename="../qml/LogView.qml" line="174"/>
+        <location filename="../qml/LogView.qml" line="170"/>
+        <location filename="../qml/LogView.qml" line="175"/>
         <source>Note</source>
         <translation>Notiz</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="173"/>
+        <location filename="../qml/LogView.qml" line="174"/>
         <source>Optional</source>
         <translation>Optional</translation>
     </message>
     <message>
-        <location filename="../qml/LogView.qml" line="179"/>
+        <location filename="../qml/LogView.qml" line="180"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>

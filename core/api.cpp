@@ -1,5 +1,6 @@
 #include "api.h"
 
+#include <QHash>
 #include <QJsonArray>
 #include <QVersionNumber>
 
@@ -94,6 +95,23 @@ std::optional<Module> moduleOf(const QString &metricKind)
     return *it;
 }
 
+// The unit of each card: HealthLog fills `unit` for sleep only, `unitKey` names a text of its web app.
+static const QHash<QString, QString> DashboardUnits{
+    {QStringLiteral("weight"), QStringLiteral("kg")},
+    {QStringLiteral("bloodPressure"), QStringLiteral("mmHg")},
+    {QStringLiteral("pulse"), QStringLiteral("bpm")},
+    {QStringLiteral("bodyFat"), QStringLiteral("%")},
+    {QStringLiteral("glucose"), QStringLiteral("mg/dL")},
+    {QStringLiteral("totalBodyWater"), QStringLiteral("kg")},
+    {QStringLiteral("boneMass"), QStringLiteral("kg")},
+    {QStringLiteral("oxygenSaturation"), QStringLiteral("%")},
+    {QStringLiteral("mood"), QStringLiteral("/5")},
+    {QStringLiteral("bmi"), QStringLiteral("kg/m²")},
+};
+
+// HealthLog's `trendWindowDays` where it compared month with month.
+static constexpr int MonthDays = 30;
+
 QList<Metric> parseDashboard(const QJsonObject &data)
 {
     QList<Metric> out;
@@ -105,8 +123,9 @@ QList<Metric> parseDashboard(const QJsonObject &data)
             continue;
         m.latest = number(o.value(QLatin1String("latestValue")));
         m.secondary = number(o.value(QLatin1String("secondaryValue")));
-        m.unit = o.value(QLatin1String("unit")).toString();
+        m.unit = o.value(QLatin1String("unit")).toString(DashboardUnits.value(m.kind));
         m.trend = o.value(QLatin1String("trend")).toString();
+        m.trendOfMonth = o.value(QLatin1String("trendWindowDays")).toInt() == MonthDays;
         m.sentiment = o.value(QLatin1String("trendSentiment")).toString();
         for (const QJsonValue &p : o.value(QLatin1String("sparkline")).toArray()) {
             // Points are numbers or {value}; gaps (null) are left out.
@@ -188,21 +207,25 @@ bool isTotal(const QString &kind)
     return kind == QLatin1String("steps") || kind == QLatin1String("sleep");
 }
 
-// Lowest mark of the history scale: 90 % of the lowest value, diastolic ones included.
-double scaleMin(const QString &kind, const QList<SeriesPoint> &points)
+} // namespace
+
+double scaleMin(const QString &kind, const QList<double> &values)
 {
-    if (isTotal(kind) || points.isEmpty()) {
+    if (isTotal(kind) || values.isEmpty()) {
         return 0;
     }
-
-    double low = points.first().value;
-    for (const SeriesPoint &p : points) {
-        low = std::min({low, p.value, p.secondary.value_or(p.value)});
-    }
-    return std::floor(low * 0.9);
+    return std::floor(*std::min_element(values.begin(), values.end()) * 0.9);
 }
 
-} // namespace
+bool isDayValue(const QString &kind)
+{
+    return kind == QLatin1String("steps") || kind == QLatin1String("mood");
+}
+
+qint64 daysAgo(const QDateTime &at, const QDateTime &now)
+{
+    return at.toLocalTime().date().daysTo(now.toLocalTime().date());
+}
 
 int goodDirection(const QString &kind, int trend, const QString &sentiment)
 {
@@ -248,7 +271,11 @@ SeriesSummary summarize(const QString &kind, const Series &series)
         }
     }
 
-    out.scaleMin = scaleMin(kind, out.points);
+    QList<double> values;
+    for (const SeriesPoint &p : out.points) {
+        values << p.value << p.secondary.value_or(p.value);
+    }
+    out.scaleMin = scaleMin(kind, values);
 
     out.count = pairs ? int(out.points.size()) : series.count;
     if (pairs && lowest) {

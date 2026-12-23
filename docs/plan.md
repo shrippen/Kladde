@@ -184,6 +184,17 @@ Kladde dort über `by-external-ids` löscht, darf wiederkommen, auch zur selben 
        Servers, Status je Art. LF-Nummern in Code-Kommentaren berichtigen.
 9. [ ] **Abnahme** 1 bis 4 auf dem Telefon, Demo-Welt, Screenshots, Release.
 
+### Bento (E8)
+
+Gebaut wird, wofür es Daten gibt; der Rest kommt mit seiner Funktion.
+
+- [x] Startseite: eine Kachel je Messgröße, vier Spalten auf dem Tablet.
+- [ ] Kante: Größe wählen und ausblenden beim Anordnen; Blutdruck als Spannen mit Zielband.
+- [ ] Startseite anordnen (LF-41): Reihenfolge, Größe, Ausblenden.
+- [ ] Verlauf, Mehr und die Auswahl unter „Erfassen“; die Formulare bleiben.
+- Mit der Funktion: „Steht an“ und Medizin (0.4); Schlaf mit Hypnogramm (0.5, zuerst in Kante);
+  Wasser mit einem Tipp (0.6); „Kein Netz, Stand …“ (Schritt 6).
+
 Reihenfolge: 1 zuerst; 2 → 3 → 4 und 5 → 6 → 7 sind unabhängige Stränge.
 `ARCHITECTURE.md` ändert der PR, der den Baustein bringt (5).
 

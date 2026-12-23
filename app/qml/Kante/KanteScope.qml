@@ -40,8 +40,15 @@ Item {
      * connection). Only when the target is disabled they are swept: a disabled item has a colour
      * table of its own, so the whole subtree needs the roles then. For a target that is made
      * often and is disabled rarely (a Kirigami bar on each page).
+     * The sweep waits for `disabledDelay`: Kirigami disables a page while it slides in, and
+     * sweeping all of it then (480 items, 0.9 s on a phone) held back the first frame.
      */
     property bool shallow: false
+    /**
+     * Shallow: the time in ms the target must stay disabled before it is swept; 0 = at once.
+     * Longer than Kirigami's page slide; enabled again before that, nothing is swept.
+     */
+    property int disabledDelay: 400
     readonly property var theme: target ? target.Kirigami.Theme : null
     readonly property Item ground: popup && popup.background ? popup.background : null
     readonly property var groundTheme: ground ? ground.Kirigami.Theme : null
@@ -216,10 +223,32 @@ Item {
             return
         }
         if (!target.enabled) {
-            sweep(target)
+            if (disabledDelay <= 0) {
+                sweep(target)
+                return
+            }
+            disabledLater.restart()
             return
         }
+        disabledLater.stop()
         unwatchAll()
+    }
+
+    // Still disabled after the delay: not a page on its way in.
+    function sweepDisabled() {
+        if (applied && target && !target.enabled) {
+            sweep(target)
+        }
+    }
+    Timer {
+        id: disabledLater
+        interval: scope.disabledDelay
+        // The garbage collector takes the scope's functions before the scope and this Timer.
+        onTriggered: {
+            if (typeof scope.sweepDisabled === "function") {
+                scope.sweepDisabled()
+            }
+        }
     }
 
     // Enabled again: the items are let go (the ones dressed keep their roles and keep their
@@ -374,7 +403,7 @@ Item {
         }
     }
     // A popup's content gets its window on opening: then its disabled items are looked at.
-    // Looked up through the target (1.82): a scope held as a property (a skin's) has no window of its
+    // Looked up through the target (1.81): a scope held as a property (a skin's) has no window of its
     // own; the scope's is the fallback for a target without one.
     readonly property Item windowRoot: target && target.Window.contentItem ? target.Window.contentItem
                                                                            : scope.Window.contentItem
@@ -397,9 +426,14 @@ Item {
     }
     // After the event: the themes below take the window's colours first.
     function resweep() {
-        if (applied && windowRoot && (!shallow || !target.enabled)) {
-            sweep(target)
+        if (!applied || !windowRoot) {
+            return
         }
+        if (shallow) {
+            targetEnabled()
+            return
+        }
+        sweep(target)
     }
     Component.onDestruction: {
         if (probe) {

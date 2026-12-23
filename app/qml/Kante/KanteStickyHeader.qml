@@ -86,8 +86,8 @@ Item {
         NumberAnimation { duration: KanteStyle.animate ? KanteStyle.duration : 0; easing.type: Easing.OutCubic }
     }
 
-    TextMetrics { id: bigText; font: KanteStyle.titleFont(header.pointExpanded); text: header.title }
-    TextMetrics { id: smallText; font: KanteStyle.titleFont(header.pointCompact); text: header.title }
+    TextMetrics { id: bigText; font: KanteStyle.titleFont(header.pointExpanded); text: KanteStyle.caps(header.title, font) }
+    TextMetrics { id: smallText; font: KanteStyle.titleFont(header.pointCompact); text: KanteStyle.caps(header.title, font) }
 
     // ── Scrollspy ────────────────────────────────────────────────────────
     // The tab of the last section whose top has passed the line under the header; at the very
@@ -212,7 +212,7 @@ Item {
             x: header.sideMargin
             y: header.mix(header.topExpanded, header.topCompact)
             width: parent.width - 2 * header.sideMargin
-            text: header.title
+            text: KanteStyle.caps(header.title, font)
             font: KanteStyle.titleFont(header.mix(header.pointExpanded, header.pointCompact))
             color: KanteStyle.strongTextColor
             elide: Text.ElideRight

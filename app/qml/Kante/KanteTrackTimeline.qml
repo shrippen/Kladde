@@ -10,9 +10,10 @@ import "."
  *   duration    length of the time axis in seconds
  *   position    the playhead in seconds
  *   tracks      [{ name, label, shown, segments: [{ from, to, text, selected }],
- *               markers: [{ at, text }] }]; seconds. label: a colour name of
- *               KanteStyle.labels, or "text", "muted", "accent", "focus", "warning";
- *               "" or an unknown name gives the text colour. shown false: the row is dimmed
+ *               markers: [{ at, text, selected }] }]; seconds. label: a colour name of
+ *               KanteStyle.labels, or "text", "muted", "accent", "focus", "warning",
+ *               "ground" (the app's background: a sign on a filled bar reads in every label
+ *               colour); "" or an unknown name gives the text colour. shown false: the row is dimmed
  *   trackHeight height of a row, labelWidth width of the name column (KanteStyle units)
  *   hideText, showText   the app's words for the toggle: "<hideText>: <name>" while shown,
  *               "<showText>: <name>" while hidden (tooltip and name for screen readers)
@@ -37,6 +38,13 @@ import "."
  *               release (with the last shown `dragSeconds`); shift: Shift is held
  *   Per track, marker or segment `locked: true` takes it out of the dragging (a hidden row
  *   is never dragged); a locked one still seeks and selects.
+ *
+ * Picking a marker (for the keyboard): a click on a marker, or Enter on the marker under the
+ * playhead (again: the next one there), says `markerPicked(track, marker)`; a click beside
+ * every marker and Escape say `markerPicked(-1, -1)`. The app marks its choice with
+ * `selected: true`; it is drawn larger, in a frame of the focus colour. While one is picked
+ * and could be dragged, Left / Right say `markerStepped(track, marker, direction, shift)`
+ * (direction -1 or 1, shift: Shift is held) instead of seeking; the app moves it.
  *
  * Information never by colour alone: a segment carries its text, a selected one is framed
  * wider and in bold, a marker is a diamond with its text as a tooltip, a hidden row shows
@@ -64,6 +72,8 @@ FocusScope {
     signal segmentClicked(int track, int segment)
     signal markDragged(int track, int marker, real seconds, bool done, bool shift)
     signal edgeDragged(int track, int segment, string edge, real seconds, bool done, bool shift)
+    signal markerPicked(int track, int marker)
+    signal markerStepped(int track, int marker, int direction, bool shift)
 
     property bool draggable: false
     property var formatTime: null
@@ -77,8 +87,8 @@ FocusScope {
     readonly property real edgeReach: KanteStyle.unit(5)
     readonly property string edgeFrom: "from"
     readonly property string edgeTo: "to"
-    readonly property int tenthsPerSecond: 10
-    readonly property int tenthsPerMinute: 600
+    readonly property int tenthsPerSecond: KanteStyle.tenthsPerSecond
+    readonly property int tenthsPerMinute: 60 * tenthsPerSecond
 
     readonly property real rulerHeight: KanteStyle.unit(24)
     readonly property real laneWidth: Math.max(1, width - labelWidth)
@@ -106,7 +116,11 @@ FocusScope {
 
     Accessible.role: Accessible.Slider
     Accessible.name: accessibleName
-    Accessible.description: Math.round(position) + " / " + Math.round(duration) + " s"
+    Accessible.description: {
+        const p = pickedMarker()
+        const text = p ? tracks[p.track].markers[p.index].text || "" : ""
+        return Math.round(position) + " / " + Math.round(duration) + " s" + (text ? ", " + text : "")
+    }
 
     function _clampTime(t) {
         return Math.max(0, Math.min(duration, t))
@@ -162,6 +176,63 @@ FocusScope {
         return null
     }
 
+    /** The marker with `selected: true`: {track, index}, or null. */
+    function pickedMarker() {
+        for (let t = 0; t < tracks.length; t++) {
+            const marks = tracks[t].markers || []
+            for (let i = 0; i < marks.length; i++) {
+                if (marks[i].selected === true) {
+                    return { track: t, index: i }
+                }
+            }
+        }
+        return null
+    }
+
+    // Whether the keys may move marker p: as a drag may (draggable, row shown, nothing locked).
+    function _canStep(p) {
+        if (!draggable || p === null) {
+            return false
+        }
+
+        const track = tracks[p.track]
+        return track.shown !== false && track.locked !== true && track.markers[p.index].locked !== true
+    }
+
+    // Left / Right: step the picked marker, else seek one second.
+    function _arrow(event, direction) {
+        const p = pickedMarker()
+        if (_canStep(p)) {
+            markerStepped(p.track, p.index, direction, (event.modifiers & Qt.ShiftModifier) !== 0)
+            return
+        }
+        seek(_clampTime(position + direction))
+    }
+
+    // Enter: pick the marker under the playhead; with several there, the one after the picked
+    // one (rows top to bottom). False when none is there.
+    function _pickAtPlayhead() {
+        const here = []
+        const reach = markerSize / 2
+        for (let t = 0; t < tracks.length; t++) {
+            const marks = tracks[t].markers || []
+            for (let i = 0; i < marks.length; i++) {
+                if (Math.abs(xAt(marks[i].at) - xAt(position)) <= reach) {
+                    here.push({ track: t, index: i })
+                }
+            }
+        }
+        if (here.length === 0) {
+            return false
+        }
+
+        const p = pickedMarker()
+        const at = p ? here.findIndex(h => h.track === p.track && h.index === p.index) : -1
+        const next = here[(at + 1) % here.length]
+        markerPicked(next.track, next.index)
+        return true
+    }
+
     /** What a press at (x, y) of this item would hold: {track, index, edge, seconds}, or null. */
     function grabAt(x, y) {
         const t = _trackAt(y)
@@ -212,21 +283,9 @@ FocusScope {
 
     // "m:ss.d", cut off like a timecode (59.96 -> 0:59.9).
     function _stamp(s) {
-        const tenths = Math.floor(Math.max(0, s) * tenthsPerSecond + 1e-6)
+        const tenths = KanteStyle.wholeTenths(s)
         const sec = (tenths % tenthsPerMinute) / tenthsPerSecond
         return Math.floor(tenths / tenthsPerMinute) + ":" + (sec < 10 ? "0" : "") + sec.toFixed(1)
-    }
-
-    // Colour of a label name; the same names as KanteShapeCanvas.
-    function _labelColor(name) {
-        switch (name) {
-        case "muted": return KanteStyle.mutedTextColor
-        case "accent": return KanteStyle.accentColor
-        case "focus": return KanteStyle.focusColor
-        case "warning": return KanteStyle.warningColor
-        }
-        const c = KanteStyle.labelColor(name)
-        return c.a > 0 ? c : KanteStyle.textColor
     }
 
     function _clock(s) {
@@ -235,14 +294,19 @@ FocusScope {
         return m > 0 ? m + ":" + (r < 10 ? "0" : "") + r : String(r)
     }
 
-    Keys.onLeftPressed: root.seek(_clampTime(position - 1))
-    Keys.onRightPressed: root.seek(_clampTime(position + 1))
+    Keys.onLeftPressed: function (event) { root._arrow(event, -1) }
+    Keys.onRightPressed: function (event) { root._arrow(event, 1) }
     Keys.onPressed: function (event) {
         if (event.key === Qt.Key_Home) {
             root.seek(0)
             event.accepted = true
         } else if (event.key === Qt.Key_End) {
             root.seek(duration)
+            event.accepted = true
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            event.accepted = root._pickAtPlayhead()
+        } else if (event.key === Qt.Key_Escape && root.pickedMarker() !== null) {
+            root.markerPicked(-1, -1)
             event.accepted = true
         }
     }
@@ -350,7 +414,7 @@ FocusScope {
                     delegate: Rectangle {
                         id: seg
                         required property var modelData
-                        readonly property color fill: root._labelColor(row.modelData.label)
+                        readonly property color fill: KanteStyle.namedColor(row.modelData.label)
                         readonly property bool picked: modelData.selected === true
 
                         x: modelData.from * root.pixelsPerSecond
@@ -381,8 +445,12 @@ FocusScope {
                     delegate: Rectangle {
                         id: mark
                         required property var modelData
-                        // A diamond: a square turned by 45 degrees, its diagonal as wide as markerSize.
-                        readonly property real side: root.markerSize / Math.SQRT2
+                        required property int index
+                        objectName: "marker" + row.index + "_" + index
+                        readonly property bool picked: modelData.selected === true
+                        // A diamond: a square turned by 45 degrees, its diagonal as wide as
+                        // markerSize; a picked one half as large again.
+                        readonly property real side: (picked ? 1.5 : 1) * root.markerSize / Math.SQRT2
 
                         x: modelData.at * root.pixelsPerSecond - width / 2
                         y: (row.height - height) / 2
@@ -390,8 +458,8 @@ FocusScope {
                         height: side
                         rotation: 45
                         color: KanteStyle.backgroundColor
-                        border.width: KanteStyle.unit(2)
-                        border.color: root._labelColor(row.modelData.label)
+                        border.width: picked ? KanteStyle.unit(3) : KanteStyle.unit(2)
+                        border.color: picked ? KanteStyle.focusColor : KanteStyle.namedColor(row.modelData.label)
                     }
                 }
             }
@@ -486,6 +554,8 @@ FocusScope {
             if (onGrab) {
                 _seekTo(mouse.x)
             }
+            const mark = root.markerAt(mouse.x + root.labelWidth, mouse.y)
+            root.markerPicked(mark ? mark.track : -1, mark ? mark.index : -1)
             const hit = root.segmentAt(mouse.x + root.labelWidth, mouse.y)
             if (hit) {
                 root.segmentClicked(hit.track, hit.index)

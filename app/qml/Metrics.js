@@ -22,3 +22,22 @@ function title(kind) {
     }
     return titles[kind] || kind
 }
+
+// The Breeze icon of a kind. Android has no icon theme: a new one also goes to app/icons/.
+function icon(kind) {
+    const icons = {
+        steps: "office-chart-bar",
+        sleep: "system-suspend",
+        pulse: "waveform",
+        restingHeartRate: "waveform",
+        heartRateVariability: "waveform",
+        weight: "speedometer",
+        bloodPressure: "love",
+        bodyFat: "format-number-percent",
+        glucose: "raindrop",
+        totalBodyWater: "raindrop",
+        oxygenSaturation: "format-number-percent",
+        mood: "smiley"
+    }
+    return icons[kind] || "office-chart-line"
+}

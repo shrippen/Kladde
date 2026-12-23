@@ -195,7 +195,8 @@ QJsonObject DemoBackend::dashboard() const
                                {QStringLiteral("titleKey"), QStringLiteral("dashboard.metric.title.") + kind},
                                {QStringLiteral("latestValue"), last.value},
                                {QStringLiteral("secondaryValue"), last.secondary ? QJsonValue(*last.secondary) : QJsonValue()},
-                               {QStringLiteral("unit"), Units.value(kind)},
+                               // As HealthLog: null for all but sleep.
+                               {QStringLiteral("unit"), kind == QLatin1String("sleep") ? QJsonValue(Units.value(kind)) : QJsonValue()},
                                {QStringLiteral("trend"), trend},
                                {QStringLiteral("sparkline"), spark},
                                {QStringLiteral("updatedAt"), iso(last.at)},

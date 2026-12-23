@@ -46,7 +46,8 @@ if(KLADDE_APP)
     target_link_libraries(test_views PRIVATE kladde-core Qt6::Quick Qt6::Test)
     target_compile_definitions(test_views PRIVATE KLADDE_QML="${app}/qml")
     add_test(NAME test_views COMMAND test_views)
-    set_tests_properties(test_views PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # The app's style (main.cpp): its paddings decide what fits.
+    set_tests_properties(test_views PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_CONTROLS_STYLE=Material")
 endif()
 
 if(KLADDE_APP AND NOT KLADDE_DEMO)

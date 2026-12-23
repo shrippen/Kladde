@@ -104,6 +104,39 @@ class TestModules : public QObject
     };
 
 private Q_SLOTS:
+    // Loaded in the evening, opened again the next morning: "today" is yesterday then.
+    void homeNamesTheDayAnew()
+    {
+        Fixture f;
+        QDateTime now(QDate(2001, 3, 5), QTime(21, 0));
+        f.dashboard.setClock([&now] { return now; });
+        f.signIn();
+        const auto load = [&] {
+            f.next("GET", QStringLiteral("/api/dashboard/summary"))
+                .done(answer({{QStringLiteral("metrics"),
+                               QJsonArray{QJsonObject{{QStringLiteral("kind"), QStringLiteral("weight")},
+                                                      {QStringLiteral("latestValue"), 72.5},
+                                                      {QStringLiteral("updatedAt"),
+                                                       QDateTime(QDate(2001, 3, 5), QTime(7, 30)).toUTC().toString(Qt::ISODate)}}}}}));
+        };
+        const auto when = [&] { return f.dashboard.metrics().constFirst().toMap().value(QStringLiteral("when")).toString(); };
+        f.dashboard.reload();
+        load();
+        const QString time = QLocale().toString(QTime(7, 30), QLocale::ShortFormat);
+        QCOMPARE(when(), QStringLiteral("today ") + time);
+
+        // Only another window for a moment: nothing is asked again.
+        f.dashboard.resume();
+        QVERIFY(!f.dashboard.loading());
+
+        now = now.addSecs(11 * 60 * 60);
+        QSignalSpy changed(&f.dashboard, &Dashboard::changed);
+        f.dashboard.resume();
+        QVERIFY(changed.size() > 0);
+        QCOMPARE(when(), QStringLiteral("yesterday ") + time);
+        QVERIFY(f.dashboard.loading());
+    }
+
     void everythingIsOnUntilTheServerAnswers()
     {
         Fixture f;

@@ -9,7 +9,7 @@ import "."
  * `model` is a JS list of strings or objects (`textRole`, and `colorRole` for an entity
  * square; entities without a colour get `KanteStyle.entityFallbackColor`). Typing filters
  * (any part, case-insensitive); ↑ ↓ move, Enter picks, Esc closes; the button shows the
- * whole list. `activated(index)` gives the index in `model`.
+ * whole list and opens on the current entry (not with `keepText: false`, where a pick is no current entry). `activated(index)` gives the index in `model`.
  * `allowNew` adds an "add" row when nothing matches exactly: Enter or a tap emits
  * `newEntered(text)`. `keepText: false` clears the field after a pick (see KanteTagPicker);
  * `exclude` hides entries by text. `sectionRole` groups the rows under headings (entries of
@@ -127,8 +127,9 @@ FocusScope {
     readonly property bool offersNew: allowNew && query !== "" && !exactMatch
     readonly property int rowCount: matches.length + (offersNew ? 1 : 0)
 
+    /** Opens the list on the current entry (row 0 when filtering, without one or with `keepText: false`), so Enter keeps it. */
     function openList() {
-        highlighted = 0
+        highlighted = filtering || !keepText ? 0 : Math.max(0, matches.indexOf(currentIndex))
         listPopup.open()
     }
     /** The list's place: x from the field, the side from `popupAnchor` (in the field's coordinates). */
@@ -315,6 +316,9 @@ FocusScope {
         y: place.above ? place.top - height - KanteStyle.unit(2) : place.y
         height: Math.max(minHeight, Math.min(implicitHeight, place.room))
 
+        // The size is settled once open: bring the highlighted row into view.
+        onOpened: list.positionViewAtIndex(root.highlighted, ListView.Contain)
+
         KantePopupSkin { popup: listPopup }
 
         contentItem: ListView {
@@ -344,7 +348,8 @@ FocusScope {
                     verticalAlignment: Text.AlignBottom
                     bottomPadding: KanteStyle.unit(3)
                     elide: Text.ElideRight
-                    text: visible ? root.sectionAt(row.modelIndex) : ""
+                    text: KanteStyle.caps(visible ? root.sectionAt(row.modelIndex) : "", font)
+                    Accessible.name: visible ? root.sectionAt(row.modelIndex) : ""
                     color: KanteStyle.mutedTextColor
                     font: KanteStyle.labelFont()
                 }
