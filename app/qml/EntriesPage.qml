@@ -15,6 +15,8 @@ Kirigami.Page {
     readonly property KindWords words: KindWords {}
     // The row whose form is open.
     property var edited: null
+    // Saving or deleting found it no longer in the list.
+    property bool gone: false
 
     // Another kind chosen beside this page (a wide window): its form goes.
     Connections {
@@ -31,6 +33,7 @@ Kirigami.Page {
     function edit(row) {
         editor.kind = entries.kind
         editor.load(row.fields, row.at, row.note)
+        gone = false
         edited = row
     }
     function under(row) {
@@ -139,8 +142,8 @@ Kirigami.Page {
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
                 type: Kirigami.MessageType.Error
-                visible: entries.error.length > 0
-                text: entries.error
+                visible: page.gone
+                text: qsTr("This entry is no longer in the list. Nothing was changed; open it again.")
             }
             EntryForm {
                 id: editor
@@ -154,7 +157,8 @@ Kirigami.Page {
                 enabled: editor.complete && editor.touched
                 onClicked: {
                     // Not taken: the form stays, with what was typed.
-                    if (entries.change(page.edited.id, editor.entered, editor.timeTouched ? editor.when() : page.edited.at, editor.note)) {
+                    page.gone = !entries.change(page.edited.id, editor.entered, editor.timeTouched ? editor.when() : page.edited.at, editor.note)
+                    if (!page.gone) {
                         page.back()
                     }
                 }
@@ -163,7 +167,8 @@ Kirigami.Page {
                 Layout.fillWidth: true
                 text: qsTr("Delete")
                 onClicked: {
-                    if (entries.remove(page.edited.id)) {
+                    page.gone = !entries.remove(page.edited.id)
+                    if (!page.gone) {
                         page.back()
                     }
                 }

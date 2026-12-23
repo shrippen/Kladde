@@ -213,12 +213,15 @@ private Q_SLOTS:
         first << row(QStringLiteral("b"), 73, Earlier);
         again.done(list(first, 51));
         QCOMPARE(shown(f).size(), 51);
+        // Kept for a start without a connection: this list, not the one before the change.
+        Entries later(&f.session, &f.cache, &f.outbox);
+        later.open(EntryKind::Weight);
+        QCOMPARE(later.rows().size(), 51);
         f.entries.remove(QStringLiteral("b"));
         QCOMPARE(f.outbox.items().size(), 1);
 
         // Gone meanwhile: said, not swallowed.
-        f.entries.remove(QStringLiteral("nobody"));
-        QVERIFY(!f.entries.error().isEmpty());
+        QVERIFY(!f.entries.remove(QStringLiteral("nobody")));
     }
 
     // Deleted twice (the first answer got lost), HealthLog keeps its rows apart: all are named.
@@ -229,6 +232,25 @@ private Q_SLOTS:
             {QStringLiteral("pulse"), {row(QStringLiteral("p"), 64, Morning)}}});
         QCOMPARE(kladde::restoreCalls(readings[0]).value(0).body.toObject(),
                  (QJsonObject{{QStringLiteral("ids"), QJsonArray{QStringLiteral("s"), QStringLiteral("d"), QStringLiteral("p")}}}));
+    }
+
+    // The pulse taken out before stays out.
+    void whatWasTakenOutStaysOut()
+    {
+        Fixture f;
+        f.signIn();
+        f.name(QStringLiteral("weber"));
+        f.entries.open(EntryKind::BloodPressure);
+        const auto part = [](const char *type) { return QStringLiteral("/api/measurements?type=") + QLatin1String(type) + QLatin1Char('&'); };
+        f.next("GET", part("BLOOD_PRESSURE_SYS")).done(list({row(QStringLiteral("s"), 128, Morning)}));
+        f.next("GET", part("BLOOD_PRESSURE_DIA")).done(list({row(QStringLiteral("d"), 82, Morning)}));
+        f.next("GET", part("PULSE")).done(list({row(QStringLiteral("p"), 64, Morning)}));
+        f.entries.change(QStringLiteral("s"), {{QStringLiteral("systolic"), 128}, {QStringLiteral("diastolic"), 82}}, QDateTime::fromString(Morning, Qt::ISODateWithMs), {});
+        f.entries.remove(QStringLiteral("s"));
+        f.next("DELETE", QStringLiteral("/api/measurements/p")).done(answer({}));
+        f.next("DELETE", QStringLiteral("/api/measurements/s")).done(answer({}));
+        f.entries.restore();
+        QCOMPARE(bodyOf(f.next("POST", QStringLiteral("/api/measurements/restore"))), (QJsonObject{{QStringLiteral("ids"), QJsonArray{QStringLiteral("s"), QStringLiteral("d")}}}));
     }
 
     // HealthLog keeps glucose without a context apart: a note does not give it one.

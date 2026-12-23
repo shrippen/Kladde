@@ -45,7 +45,7 @@ public:
     Q_INVOKABLE void open(kladde::EntryKind kind);
     Q_INVOKABLE void reload();
     Q_INVOKABLE void loadMore();
-    // Both false: it is no longer among the rows, and `error` says so.
+    // Both false: it is no longer among the rows; the page says so.
     Q_INVOKABLE bool change(const QString &id, const QVariantMap &values, const QDateTime &at, const QString &note);
     Q_INVOKABLE bool remove(const QString &id);
     Q_INVOKABLE void restore();
@@ -74,7 +74,6 @@ private:
 
     void clear();
     void fetch(int offset, int limit = PageSize);
-    bool isThere(const std::optional<kladde::Reading> &reading);
     void take(Page page, const kladde::Cache::Answer &answer);
     void askRest(const Page &page);
     void finish(const Page &page);
@@ -98,6 +97,5 @@ private:
     bool m_loading = false;
     int m_request = 0;
     QString m_error;
-    bool m_gone = false; // what was to be changed is no longer among the rows
     std::optional<kladde::Reading> m_deleted;
 };
