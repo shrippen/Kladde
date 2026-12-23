@@ -31,10 +31,11 @@ Old takeOld(QList<kladde::SeriesPoint> &points, const QList<kladde::SeriesPoint>
 
 } // namespace
 
-History::History(kladde::Session *session, kladde::Cache *cache, const Modules *modules, const kladde::Outbox *outbox, QObject *parent)
+History::History(kladde::Session *session, kladde::Cache *cache, const Modules *modules, const AccountUnits *units, const kladde::Outbox *outbox, QObject *parent)
     : QObject(parent)
     , m_cache(cache)
     , m_modules(modules)
+    , m_units(units)
     , m_pending(outbox)
 {
     connect(modules, &Modules::changed, this, [this] {
@@ -45,12 +46,14 @@ History::History(kladde::Session *session, kladde::Cache *cache, const Modules *
     });
 
     connect(outbox, &kladde::Outbox::sent, this, &History::sent);
-    connect(outbox, &kladde::Outbox::changed, this, [this] {
+    const auto showAgain = [this] {
         if (m_loadedAt.isValid()) {
             show();
             Q_EMIT changed();
         }
-    });
+    };
+    connect(outbox, &kladde::Outbox::changed, this, showAgain);
+    connect(units, &AccountUnits::changed, this, showAgain);
 
     // Signed out or in again: the last user's series goes, an answer under way for them
     // is dropped (a new request number).
@@ -205,15 +208,15 @@ History::Line History::line() const
 // The line with what waits, the figures as HealthLog's answer gives them.
 void History::show()
 {
-    const kladde::Series &s = m_answer;
+    const kladde::Series s = kladde::shownSeries(m_answer, m_units->current());
     const QLocale locale;
     const QString dateFormat = m_days <= 31 ? QStringLiteral("d.M.") : QStringLiteral("d.M.yy");
 
     const kladde::SeriesSummary sum = kladde::summarize(m_kind, s);
     const Line shown = this->line();
-    kladde::Series all = s;
+    kladde::Series all = m_answer;
     all.points = shown.points;
-    const kladde::SeriesSummary line = kladde::summarize(m_kind, all);
+    const kladde::SeriesSummary line = kladde::summarize(m_kind, kladde::shownSeries(all, m_units->current()));
 
     // Blood pressure is drawn as a pair of lines.
     const bool pairs = m_kind == QLatin1String("bloodPressure");
@@ -228,7 +231,7 @@ void History::show()
         m_labels << locale.toString(p.at.toLocalTime(), dateFormat);
     }
     m_series = pairs ? QVariantList{QVariant(first), QVariant(second)} : QVariantList{QVariant(first)};
-    m_unit = s.unit.isEmpty() ? kladde::unitOf(m_kind) : s.unit;
+    m_unit = s.unit;
     m_min = line.scaleMin;
     m_waiting = shown.waiting;
     m_count = int(line.points.size());

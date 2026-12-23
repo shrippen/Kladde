@@ -9,6 +9,7 @@ add_library(kladde-core STATIC
     session.h session.cpp
     pkce.h pkce.cpp
     api.h api.cpp
+    units.h units.cpp
     readings.h readings.cpp
     homelayout.h homelayout.cpp
     seal.h seal.cpp

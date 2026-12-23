@@ -119,7 +119,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 
 | Id | Prio | Anforderung | Stand | Stufe |
 |---|---|---|---|---|
-| LF-33 | Muss | Messwerte von Hand *(geändert)*: alle Arten, die der Server von Hand annimmt, zuletzt genutzte zuerst, in der Einheit des Kontos; Grenzen geprüft, bevor gesendet wird. Offen: die Einheit des Kontos. | ◐ | 1 |
+| LF-33 | Muss | Messwerte von Hand *(geändert)*: alle Arten, die der Server von Hand annimmt, zuletzt genutzte zuerst, in der Einheit des Kontos; Grenzen geprüft, bevor gesendet wird. | ✓ | 1 |
 | LF-60 | Muss | Eigene Einträge ansehen, ändern, löschen und das Löschen zurücknehmen. Auch Werte aus anderen Quellen, mit ihrer Herkunft (E9). Blutdruck vom Telefon ohne Puls, seine Zeit bleibt. Einzelne Schlafeinträge fehlen. | ◐ | 1 |
 | LF-61 | Muss | Stimmung mit Stufe, Schlagworten und Notiz. Heute ohne Schlagworte. | ◐ | 4 |
 | LF-62 | Muss | Symptome mit Stärke und Zeitpunkt, mehrere auf einmal; eigene Symptome anlegen. | ○ | 4 |

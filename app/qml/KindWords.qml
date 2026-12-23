@@ -16,7 +16,7 @@ QtObject {
     function of(kind) {
         const metric = entry.metric(kind)
         const label = Metrics.title(metric)
-        const unit = Metrics.unit(entry.unit(kind))
+        const unit = Metrics.unit(entry.units[kind])
         const value = { name: "value", label: label, unit: unit }
         const fields = kind === EntryKind.Mood ? []
             : kind === EntryKind.BloodPressure

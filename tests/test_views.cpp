@@ -44,10 +44,11 @@ class TestViews : public QObject
         QByteArray sent; // the arrangement saved
         kladde::Cache cache{&session, &secrets, {}};
         Modules modules{&session, &cache};
+        AccountUnits units{&session, &cache};
         kladde::Outbox outbox{&session, &secrets, {}};
-        Dashboard dashboard{&session, &cache, &modules, &outbox};
+        Dashboard dashboard{&session, &cache, &modules, &units, &outbox};
         Arrangement arrangement{&session, &cache};
-        Entry entry{&outbox, &modules, &cache};
+        Entry entry{&outbox, &modules, &units, &cache};
         QQmlEngine engine;
         std::unique_ptr<QQuickItem> view;
 
@@ -214,13 +215,14 @@ private Q_SLOTS:
         session.setTransport([](const QByteArray &, const QString &, const QByteArray &, Session::Callback) {});
         kladde::Cache cache(&session, &secrets, {});
         Modules modules(&session, &cache);
+        AccountUnits units(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, {});
-        History history(&session, &cache, &modules, &outbox);
+        History history(&session, &cache, &modules, &units, &outbox);
 
         QQmlEngine engine;
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("history"), &history);
-        engine.rootContext()->setContextProperty(QStringLiteral("entries"), new Entries(&session, &cache, &outbox, &engine));
+        engine.rootContext()->setContextProperty(QStringLiteral("entries"), new Entries(&session, &cache, &units, &outbox, &engine));
         const std::unique_ptr<QQuickItem> view(made(engine, "HistoryView.qml"));
         QVERIFY(view);
 
@@ -238,11 +240,12 @@ private Q_SLOTS:
         session.setTransport([](const QByteArray &, const QString &, const QByteArray &, Session::Callback) {});
         kladde::Cache cache(&session, &secrets, {});
         Modules modules(&session, &cache);
+        AccountUnits units(&session, &cache);
         kladde::Outbox outbox(&session, &secrets, {});
-        Dashboard dashboard(&session, &cache, &modules, &outbox);
+        Dashboard dashboard(&session, &cache, &modules, &units, &outbox);
         Arrangement arrangement(&session, &cache);
-        Entry entry(&outbox, &modules, &cache);
-        History history(&session, &cache, &modules, &outbox);
+        Entry entry(&outbox, &modules, &units, &cache);
+        History history(&session, &cache, &modules, &units, &outbox);
 
         qmlRegisterUncreatableType<SyncBridge>("Kladde.Core", 1, 0, "SyncBridge", QStringLiteral("test"));
         QQmlEngine engine;
@@ -407,8 +410,8 @@ private Q_SLOTS:
         context->setContextProperty(QStringLiteral("sync"), &sync);
         context->setContextProperty(QStringLiteral("account"), &account);
         context->setContextProperty(QStringLiteral("modules"), &home.modules);
-        context->setContextProperty(QStringLiteral("history"), new History(&home.session, &home.cache, &home.modules, &home.outbox, &home.engine));
-        context->setContextProperty(QStringLiteral("entries"), new Entries(&home.session, &home.cache, &home.outbox, &home.engine));
+        context->setContextProperty(QStringLiteral("history"), new History(&home.session, &home.cache, &home.modules, &home.units, &home.outbox, &home.engine));
+        context->setContextProperty(QStringLiteral("entries"), new Entries(&home.session, &home.cache, &home.units, &home.outbox, &home.engine));
         QQmlComponent component(&home.engine, page("Main.qml"));
         const std::unique_ptr<QObject> window(component.create());
         QVERIFY2(window, qPrintable(component.errorString()));
@@ -531,8 +534,9 @@ private Q_SLOTS:
         Account account(&secrets, &sync);
         kladde::Cache cache(account.session(), &secrets, {});
         Modules modules(account.session(), &cache);
+        AccountUnits units(account.session(), &cache);
         kladde::Outbox outbox(account.session(), &secrets, file);
-        Entry entry(&outbox, &modules, &cache);
+        Entry entry(&outbox, &modules, &units, &cache);
         QVERIFY(entry.lost());
 
         QQmlEngine engine;
@@ -602,8 +606,9 @@ private Q_SLOTS:
         Account account(&secrets, &sync);
         kladde::Cache cache(account.session(), &secrets, {});
         Modules modules(account.session(), &cache);
+        AccountUnits units(account.session(), &cache);
         kladde::Outbox outbox(account.session(), &secrets, dir.filePath(QStringLiteral("outbox")));
-        Entry entry(&outbox, &modules, &cache);
+        Entry entry(&outbox, &modules, &units, &cache);
         QVERIFY(entry.open().isEmpty());
 
         QQmlEngine engine;

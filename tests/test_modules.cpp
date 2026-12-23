@@ -75,6 +75,58 @@ private Q_SLOTS:
         QVERIFY(!f.arrangement.busy());
     }
 
+    // What HealthLog keeps in kg and mg/dL is shown and typed in the account's units.
+    void valuesStandInTheAccountsUnits()
+    {
+        const auto imperial = answer({{QStringLiteral("unitPreference"), QStringLiteral("imperial")}});
+        const auto tile = [](const Fixture &f, int i) {
+            const QVariantMap m = f.dashboard.metrics().value(i).toMap();
+            return m.value(QStringLiteral("value")).toString() + QLatin1Char(' ') + m.value(QStringLiteral("unit")).toString();
+        };
+        const QString weight = QString::number(int(EntryKind::Weight));
+        QLocale::setDefault(QLocale::c());
+
+        Fixture f;
+        f.signIn();
+        f.dashboard.reload();
+        f.next("GET", QStringLiteral("/api/dashboard/summary")).done(answer({{QStringLiteral("metrics"), QJsonArray{
+            QJsonObject{{QStringLiteral("kind"), QStringLiteral("weight")}, {QStringLiteral("latestValue"), 80},
+                        {QStringLiteral("sparkline"), QJsonArray{81, 80}}, {QStringLiteral("updatedAt"), QStringLiteral("2001-03-05T12:00:00Z")}},
+            QJsonObject{{QStringLiteral("kind"), QStringLiteral("glucose")}, {QStringLiteral("latestValue"), 100}}}}}));
+        f.history.setKind(QStringLiteral("weight"));
+        f.next("GET", QStringLiteral("/api/measurements/series")).done(answer({{QStringLiteral("unit"), QStringLiteral("kg")},
+            {QStringLiteral("points"), QJsonArray{QJsonObject{
+                {QStringLiteral("at"), QDateTime::currentDateTimeUtc().addDays(-1).toString(Qt::ISODateWithMs)}, {QStringLiteral("value"), 80}}}},
+            {QStringLiteral("stats"), QJsonObject{{QStringLiteral("count"), 1}, {QStringLiteral("mean"), 80}}}}));
+        QCOMPARE(tile(f, 0), QStringLiteral("80 kg"));
+
+        // The answer may come last: what is on screen follows.
+        f.next("GET", SystemPath).done(imperial);
+        QCOMPARE(tile(f, 0), QStringLiteral("176.4 lb"));
+        QCOMPARE(f.dashboard.metrics().value(0).toMap().value(QStringLiteral("sparkline")).toList(), QVariantList({178.6, 176.4}));
+        QCOMPARE(tile(f, 1), QStringLiteral("100 mg/dL"));
+        QCOMPARE(f.history.unit(), QStringLiteral("lb"));
+        QCOMPARE(f.history.mean(), QStringLiteral("176.4"));
+        QCOMPARE(f.entry.units().value(weight).toString(), QStringLiteral("lb"));
+        QCOMPARE(f.entry.range(EntryKind::Weight, QStringLiteral("value")), QStringLiteral("44.1 – 771.6"));
+        f.next("GET", GlucosePath).done(answer({{QStringLiteral("glucoseUnit"), QStringLiteral("mmol/L")}}));
+        QCOMPARE(tile(f, 1), QStringLiteral("5.5 mmol/L"));
+
+        // 210 lb: sent in kg, shown as typed.
+        QVERIFY(f.entry.invalidFields(EntryKind::Weight, {{QStringLiteral("value"), 400}}).isEmpty());
+        f.name(QStringLiteral("weber"));
+        f.entry.save(EntryKind::Weight, {{QStringLiteral("value"), QStringLiteral("210")}}, QDateTime::currentDateTime(), {});
+        const Call post = f.next("POST", QStringLiteral("/api/measurements"));
+        QCOMPARE(QJsonDocument::fromJson(post.body).object().value(QLatin1String("value")).toDouble(), 95.25);
+        QCOMPARE(f.entry.open().constFirst().toMap().value(QStringLiteral("value")).toString(), QStringLiteral("210"));
+        QCOMPARE(tile(f, 0), QStringLiteral("210 lb"));
+        QCOMPARE(f.history.series().value(0).toList(), QVariantList({176.4, 210.0}));
+
+        // The next user has units of their own.
+        f.session.logout();
+        QCOMPARE(f.entry.units().value(weight).toString(), QStringLiteral("kg"));
+    }
+
     // Never read: a save of the few known tiles would hide all others on the web.
     void theArrangementIsReadBeforeItIsSaved()
     {

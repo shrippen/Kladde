@@ -1,4 +1,5 @@
 #include "account.h"
+#include "accountunits.h"
 #include "arrangement.h"
 #include "cache.h"
 #include "dashboard.h"
@@ -100,7 +101,7 @@ static QString dataFile(const QString &name)
 // Coming back to the app sends what waits (Android stops its timers in the background) and
 // brings Home and History up to date.
 static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dashboard &dashboard, Arrangement &arrangement,
-                              History &history, Modules &modules)
+                              History &history, Modules &modules, AccountUnits &units)
 {
     QObject::connect(&app, &QGuiApplication::applicationStateChanged, &dashboard, [&](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive) {
@@ -109,6 +110,7 @@ static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dash
                 arrangement.reload();
                 history.reload();
                 modules.reload();
+                units.reload();
                 return;
             }
             // Home is fresh; what failed beside it is asked again.
@@ -130,6 +132,14 @@ static void chooseStyle()
     qputenv("QT_QUICK_CONTROLS_STYLE", "Material");
     qputenv("QT_QUICK_CONTROLS_MATERIAL_THEME", "Dark");
 #endif
+}
+
+static void takeShot(QQmlApplicationEngine &engine, const QString &path)
+{
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+    QTimer::singleShot(1500, &engine, [window, path] {
+        QCoreApplication::exit(window && window->grabWindow().save(path) ? 0 : 1);
+    });
 }
 
 int main(int argc, char **argv)
@@ -172,14 +182,15 @@ int main(int argc, char **argv)
     // What HealthLog said last, for a start without a connection.
     kladde::Cache cache(account.session(), &keys, dataFile(QStringLiteral("cache")));
     Modules modules(account.session(), &cache);
+    AccountUnits units(account.session(), &cache);
     // What the user enters: kept encrypted, its key in the keychain, sent when it can be.
     kladde::Outbox outbox(account.session(), &keys, dataFile(QStringLiteral("outbox")));
-    Dashboard dashboard(account.session(), &cache, &modules, &outbox);
+    Dashboard dashboard(account.session(), &cache, &modules, &units, &outbox);
     Arrangement arrangement(account.session(), &cache);
-    History history(account.session(), &cache, &modules, &outbox);
-    refreshWhenOpened(app, outbox, dashboard, arrangement, history, modules);
-    Entry entry(&outbox, &modules, &cache);
-    Entries entries(account.session(), &cache, &outbox);
+    History history(account.session(), &cache, &modules, &units, &outbox);
+    refreshWhenOpened(app, outbox, dashboard, arrangement, history, modules, units);
+    Entry entry(&outbox, &modules, &units, &cache);
+    Entries entries(account.session(), &cache, &units, &outbox);
 
     QQmlApplicationEngine engine;
     exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, entries, sync);
@@ -200,11 +211,7 @@ int main(int argc, char **argv)
 #endif
 
     if (cli.isSet(shotOpt)) {
-        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
-        const QString path = cli.value(shotOpt);
-        QTimer::singleShot(1500, &app, [window, path] {
-            QCoreApplication::exit(window && window->grabWindow().save(path) ? 0 : 1);
-        });
+        takeShot(engine, cli.value(shotOpt));
     } else {
 #ifndef KLADDE_DEMO
         account.restore();

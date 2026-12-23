@@ -42,6 +42,10 @@
   sends: [sleep, recovery, glucose, mood]
   reads: [data.modules.sleep, data.modules.recovery, data.modules.glucose, data.modules.mood]
 
+# Units (app/accountunits)
+- {method: get, path: /api/auth/me/unit-preference, reads: [data.unitPreference]}
+- {method: get, path: /api/auth/me/glucose-unit, reads: [data.glucoseUnit]}
+
 # Home and history (core/api)
 - method: get
   path: /api/dashboard/summary

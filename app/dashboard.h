@@ -1,5 +1,6 @@
 #pragma once
 
+#include "accountunits.h"
 #include "api.h"
 #include "cache.h"
 #include "pending.h"
@@ -26,7 +27,7 @@ class Dashboard : public QObject
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 public:
-    Dashboard(kladde::Session *session, kladde::Cache *cache, const Modules *modules, const kladde::Outbox *outbox, QObject *parent = nullptr);
+    Dashboard(kladde::Session *session, kladde::Cache *cache, const Modules *modules, const AccountUnits *units, const kladde::Outbox *outbox, QObject *parent = nullptr);
 
     QVariantList metrics() const;
     bool loading() const { return m_loading; }
@@ -51,13 +52,15 @@ private:
     QString when(const QString &kind, const QDateTime &at) const;
     static QString trendText(const kladde::Metric &metric);
 
-    void take(const QJsonObject &data);
+    void take();
 
     void show(const Pending::Value &entered, QVariantList &tiles) const;
 
     kladde::Cache *m_cache;
     const Modules *m_modules;
-    QVariantList m_metrics; // all the server sent
+    const AccountUnits *m_units;
+    QList<kladde::Metric> m_answer; // all the server sent
+    QVariantList m_metrics; // of it, what is shown
     quint64 m_asked = 0; // for them
     QDateTime m_loadedAt; // when the server sent them; invalid: nothing loaded
     std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTime(); };

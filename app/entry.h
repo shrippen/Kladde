@@ -1,5 +1,6 @@
 #pragma once
 
+#include "accountunits.h"
 #include "api.h"
 #include "cache.h"
 #include "outbox.h"
@@ -22,6 +23,8 @@ class Entry : public QObject
     Q_OBJECT
     // The kinds offered, last used first: not those of a module that is off in HealthLog (LF-07).
     Q_PROPERTY(QList<kladde::EntryKind> kinds READ kinds NOTIFY kindsChanged)
+    // The unit each kind is typed and shown in, by its number: that of the account ("lb").
+    Q_PROPERTY(QVariantMap units READ units NOTIFY unitsChanged)
     // What is not in HealthLog yet, oldest first: id, kind, value ("128/82"), at, state
     // (Entry::State), what (Entry::What), note (why it is still here), certain (surely not in HealthLog).
     Q_PROPERTY(QVariantList open READ open NOTIFY openChanged)
@@ -43,9 +46,10 @@ public:
     enum What { New, Change, Deletion, Restoration };
     Q_ENUM(What)
 
-    Entry(kladde::Outbox *outbox, const Modules *modules, kladde::Cache *cache, QObject *parent = nullptr);
+    Entry(kladde::Outbox *outbox, const Modules *modules, const AccountUnits *units, kladde::Cache *cache, QObject *parent = nullptr);
 
     QList<kladde::EntryKind> kinds() const;
+    QVariantMap units() const;
     QVariantList open() const;
     int waiting() const;
     int refused() const;
@@ -57,7 +61,6 @@ public:
     // The field names (value, systolic, diastolic, pulse) that are missing or out of range.
     Q_INVOKABLE QStringList invalidFields(kladde::EntryKind kind, const QVariantMap &values) const;
     Q_INVOKABLE QString metric(kladde::EntryKind kind) const { return kladde::metricOf(kind); }
-    Q_INVOKABLE QString unit(kladde::EntryKind kind) const { return kladde::unitOf(kind); }
     // "20 – 350", for the field's hint.
     Q_INVOKABLE QString range(kladde::EntryKind kind, const QString &field) const;
     Q_INVOKABLE void save(kladde::EntryKind kind, const QVariantMap &values, const QDateTime &at, const QString &note);
@@ -74,11 +77,14 @@ public:
 Q_SIGNALS:
     void kindsChanged();
     void openChanged();
+    void unitsChanged();
     // Taken over: the form can be emptied.
     void saved();
 
 private:
     int count(QList<State> states) const;
+    // What was typed, as HealthLog keeps it.
+    QHash<QString, double> stored(kladde::EntryKind kind, const QVariantMap &values) const;
     // Smaller: used later. All never used share the last place.
     qsizetype rank(kladde::EntryKind kind) const;
     void recall();
@@ -86,6 +92,7 @@ private:
 
     kladde::Outbox *m_outbox;
     const Modules *m_modules;
+    const AccountUnits *m_units;
     // What someone logs is about their health: sealed, gone with the sign-in.
     kladde::Cache *m_cache;
     QStringList m_recent; // names of kinds, the last used first

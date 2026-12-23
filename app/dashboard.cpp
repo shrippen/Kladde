@@ -45,16 +45,21 @@ QString Dashboard::trendText(const kladde::Metric &metric)
     return {};
 }
 
-Dashboard::Dashboard(kladde::Session *session, kladde::Cache *cache, const Modules *modules, const kladde::Outbox *outbox, QObject *parent)
+Dashboard::Dashboard(kladde::Session *session, kladde::Cache *cache, const Modules *modules, const AccountUnits *units, const kladde::Outbox *outbox, QObject *parent)
     : QObject(parent)
     , m_cache(cache)
     , m_modules(modules)
+    , m_units(units)
     , m_pending(outbox)
 {
     connect(modules, &Modules::changed, this, &Dashboard::changed);
     // HealthLog leaves out the tiles of a module that is off. Also while loading: that answer
     // may be from before.
     connect(modules, &Modules::turnedOn, this, &Dashboard::fetch);
+    connect(units, &AccountUnits::changed, this, [this] {
+        take();
+        Q_EMIT changed();
+    });
     connect(outbox, &kladde::Outbox::changed, this, &Dashboard::changed);
     connect(outbox, &kladde::Outbox::sent, this, [this](const kladde::OutboxItem &item) {
         m_pending.sent(item);
@@ -66,6 +71,7 @@ Dashboard::Dashboard(kladde::Session *session, kladde::Cache *cache, const Modul
     connect(session, &kladde::Session::generationChanged, this, [this] {
         ++m_request;
         m_pending.clear();
+        m_answer = {};
         m_metrics.clear();
         m_loadedAt = {};
         m_error.clear();
@@ -79,6 +85,7 @@ Dashboard::Dashboard(kladde::Session *session, kladde::Cache *cache, const Modul
 void Dashboard::show(const Pending::Value &entered, QVariantList &tiles) const
 {
     const auto &[kind, value, secondary] = entered.metric;
+    const kladde::Scale scale = kladde::scaleOf(kladde::unitOf(kind), m_units->current());
     auto it = std::find_if(tiles.begin(), tiles.end(), [&kind](const QVariant &t) {
         return t.toMap().value(QStringLiteral("kind")).toString() == kind;
     });
@@ -87,7 +94,7 @@ void Dashboard::show(const Pending::Value &entered, QVariantList &tiles) const
             return; // it would be gone again once sent
         }
         tiles << QVariantMap{{QStringLiteral("kind"), kind},
-                             {QStringLiteral("unit"), kladde::unitOf(kind)},
+                             {QStringLiteral("unit"), scale.unit},
                              {QStringLiteral("trend"), QString()},
                              {QStringLiteral("sparkline"), QVariantList()},
                              {QStringLiteral("scaleMin"), 0.0}};
@@ -99,7 +106,7 @@ void Dashboard::show(const Pending::Value &entered, QVariantList &tiles) const
     if (shown.isValid() && entered.at < shown) {
         return;
     }
-    tile.insert(QStringLiteral("value"), kladde::formatValue(kind, value, secondary));
+    tile.insert(QStringLiteral("value"), kladde::formatValue(kind, scale.shown(value), secondary));
     tile.insert(QStringLiteral("updatedAt"), entered.at);
     tile.insert(QStringLiteral("waits"), entered.state == Pending::State::Waits);
     *it = tile;
@@ -167,7 +174,8 @@ void Dashboard::fetch()
         if (a.reply.ok()) {
             m_asked = a.asked;
             m_loadedAt = kept ? a.keptAt : m_clock();
-            take(a.reply.data().toObject());
+            m_answer = kladde::parseDashboard(a.reply.data().toObject());
+            take();
         }
         Q_EMIT changed();
     });
@@ -178,22 +186,26 @@ QString Dashboard::error() const
     return m_error.isEmpty() || !m_loadedAt.isValid() ? m_error : Errors::describeKept(m_error, m_loadedAt);
 }
 
-void Dashboard::take(const QJsonObject &data)
+void Dashboard::take()
 {
     m_metrics.clear();
-    for (const kladde::Metric &m : kladde::parseDashboard(data)) {
+    for (const kladde::Metric &m : std::as_const(m_answer)) {
         if (!m.latest)
             continue; // never measured: no empty tiles
+        const kladde::Scale scale = kladde::scaleOf(m.unit, m_units->current());
+        QList<double> line;
         QVariantList spark;
-        for (double v : m.sparkline)
-            spark << v;
+        for (double v : m.sparkline) {
+            line << scale.shown(v);
+            spark << line.constLast();
+        }
         m_metrics << QVariantMap{
             {QStringLiteral("kind"), m.kind},
-            {QStringLiteral("value"), kladde::formatValue(m.kind, *m.latest, m.secondary)},
-            {QStringLiteral("unit"), m.unit},
+            {QStringLiteral("value"), kladde::formatValue(m.kind, scale.shown(*m.latest), m.secondary)},
+            {QStringLiteral("unit"), scale.unit},
             {QStringLiteral("trend"), trendText(m)},
             {QStringLiteral("sparkline"), spark},
-            {QStringLiteral("scaleMin"), kladde::scaleMin(m.kind, m.sparkline)},
+            {QStringLiteral("scaleMin"), kladde::scaleMin(m.kind, line)},
             {QStringLiteral("updatedAt"), m.updatedAt},
         };
     }

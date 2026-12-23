@@ -156,7 +156,7 @@ Q_ENUM_NS(EntryKind)
 
 QList<EntryKind> entryKinds();
 
-// The metric an entry is a value of ("weight"), and the unit it is typed in ("kg").
+// The metric an entry is a value of ("weight"), and the unit its value is kept in ("kg").
 QString metricOf(EntryKind kind);
 QString unitOf(EntryKind kind);
 

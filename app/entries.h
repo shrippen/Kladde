@@ -1,5 +1,6 @@
 #pragma once
 
+#include "accountunits.h"
 #include "cache.h"
 #include "pending.h"
 #include "readings.h"
@@ -30,7 +31,7 @@ class Entries : public QObject
     // The last one deleted here, as text; empty: nothing to bring back.
     Q_PROPERTY(QString deleted READ deleted NOTIFY changed)
 public:
-    Entries(kladde::Session *session, kladde::Cache *cache, kladde::Outbox *outbox, QObject *parent = nullptr);
+    Entries(kladde::Session *session, kladde::Cache *cache, const AccountUnits *units, kladde::Outbox *outbox, QObject *parent = nullptr);
 
     kladde::EntryKind kind() const { return m_kind; }
     QVariantList rows() const;
@@ -85,10 +86,13 @@ private:
     void sent(const kladde::OutboxItem &item);
     QList<Row> current() const;
     std::optional<kladde::Reading> find(const QString &id) const;
+    // The fields of the form as HealthLog keeps them.
+    QHash<QString, double> typedValues(const kladde::Reading &before, const QVariantMap &values) const;
     void queue(Entered::What what, const kladde::Reading &reading, const QDateTime &was, const QList<kladde::OutboxCall> &calls);
 
     kladde::Session *m_session;
     kladde::Cache *m_cache;
+    const AccountUnits *m_units;
     kladde::Outbox *m_outbox;
     Pending m_pending;
     kladde::EntryKind m_kind = kladde::EntryKind::Weight;
