@@ -97,6 +97,19 @@ private Q_SLOTS:
         QVERIFY(!list[2].active);
     }
 
+    // How much a dose takes off is named only where it is the same at all times.
+    void whatADoseTakesOff()
+    {
+        const QList<Medication> list = parseMedications(json(R"([
+            {"id": "a", "name": "A", "unitsPerDose": 1.5, "schedules": [{"unitsPerDose": null}]},
+            {"id": "b", "name": "B", "unitsPerDose": 1, "schedules": [{"unitsPerDose": null}, {"unitsPerDose": 2}]},
+            {"id": "c", "name": "C"}])").array());
+        QCOMPARE(list.size(), 3);
+        QCOMPARE(list[0].perDose, std::optional(1.5));
+        QVERIFY(!list[1].perDose);
+        QVERIFY(!list[2].perDose);
+    }
+
     void dosesStandByTime()
     {
         const QList<Dose> doses = parseDoses(json(R"({"medications": [

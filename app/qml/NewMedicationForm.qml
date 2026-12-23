@@ -97,7 +97,7 @@ QQC2.ScrollView {
             wrapMode: Text.Wrap
             font: KanteStyle.smallFont
             color: KanteStyle.mutedTextColor
-            text: qsTr("Empty: no end. Supply, category and a dose of its own for a time are set in HealthLog.")
+            text: qsTr("Empty: no end. Its supply is added once it is in HealthLog; category and a dose of its own for a time are set there.")
         }
         Kirigami.InlineMessage {
             objectName: "fault"
