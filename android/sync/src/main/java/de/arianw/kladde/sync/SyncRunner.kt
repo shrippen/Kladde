@@ -1,8 +1,6 @@
 package de.arianw.kladde.sync
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import java.time.Duration
 import java.time.Instant
@@ -44,24 +42,12 @@ class SyncRunner(
     suspend fun run(
         reader: Reader,
         trigger: Trigger,
-        now: Instant? = null,
+        now: Instant = Instant.now(),
         readings: ReadingReader? = null,
         sleep: SleepReader? = null,
         workouts: WorkoutReader? = null,
-    ): SyncStatus = TURN.withLock {
-        store.startAgain()
-        // Not before its turn: totals read up to an earlier time would overwrite newer ones.
-        read(reader, trigger, now ?: Instant.now(), readings, sleep, workouts)
-    }
-
-    private suspend fun read(
-        reader: Reader,
-        trigger: Trigger,
-        now: Instant,
-        readings: ReadingReader?,
-        sleep: SleepReader?,
-        workouts: WorkoutReader?,
     ): SyncStatus {
+        store.startAgain()
         val before = store.status()
         val failed = linkedMapOf<Topic, String>()
 
@@ -164,9 +150,6 @@ class SyncRunner(
     }
 
     companion object {
-        /** One run at a time: two would save their places over each other's. */
-        private val TURN = Mutex()
-
         /** A kind that brought nothing for this long while others did is worth a warning (LF-24). */
         val SILENT_AFTER: Duration = Duration.ofHours(48)
 

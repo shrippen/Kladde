@@ -341,8 +341,8 @@ object KladdeSync {
     }
 
     /**
-     * Read the backfill window again (the server dedups). The job itself marks the cursors, after
-     * a run under way: that one would store its own over the marks.
+     * Read the backfill window again at once, after a run under way (the server dedups). The job
+     * itself asks for it: the queue's database stays off the UI thread.
      */
     @JvmStatic
     fun resync(context: Context) {

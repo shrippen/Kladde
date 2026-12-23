@@ -71,7 +71,7 @@ interface QueueStore {
      */
     fun resetCursor()
 
-    /** The start of a run: drops every cursor if [resetCursor] was asked since the last. */
+    /** The start of a run: marks every cursor (Cursor.again) if [resetCursor] was asked since the last. */
     fun startAgain()
 
     /** The days a record went into, for re-reading them when it is deleted. */

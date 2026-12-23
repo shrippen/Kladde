@@ -1,8 +1,6 @@
 package de.arianw.kladde.sync
 
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.yield
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -377,7 +375,7 @@ abstract class UploaderTest {
         val store = newStore()
         val cursors = mutableListOf<String?>()
         val stood = listOf("days", "readings", "sleep", "workouts")
-        suspend fun run(during: suspend () -> Unit) = SyncRunner(store, { _, _, _ -> ok(0) }, ZoneId.of("UTC")).run({ cursor, _, _ ->
+        suspend fun run(during: () -> Unit) = SyncRunner(store, { _, _, _ -> ok(0) }, ZoneId.of("UTC")).run({ cursor, _, _ ->
             cursors += cursor
             during()
             DayTotalSource.Read(emptyList(), "days", emptyMap())
@@ -385,15 +383,8 @@ abstract class UploaderTest {
             sleep = { cursor, _, _, _ -> cursors += cursor; SleepSource.Read(emptyList(), "sleep") },
             workouts = { cursor, _, _, _ -> cursors += cursor; WorkoutSource.Read(emptyMap(), "workouts") })
 
-        run {
-            store.resetCursor()
-            launch { run { repeat(5) { yield() } } }
-            yield()
-        }
-        yield()
-        while (cursors.size < 8) {
-            yield()
-        }
+        run { store.resetCursor() }
+        run { }
         assertEquals(List<String?>(4) { null } + stood.map(Cursor::again), cursors)
         run { }
         assertEquals(stood, cursors.drop(8))

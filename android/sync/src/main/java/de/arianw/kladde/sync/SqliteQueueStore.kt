@@ -340,8 +340,6 @@ class SqliteQueueStore(context: Context, private val seal: Seal = Seal.keystore(
     // {"STEPS": 12, "HEART_RATE": 144}
     private fun kindsOf(batch: Batch) = JSONObject(Topic.countOf(batch).mapKeys { it.key.name }).toString()
 
-    private fun targetOf(name: String) = Target.entries.firstOrNull { it.name == name } ?: Target.MEASUREMENTS
-
     override fun lastSeen(): Map<Kind, Instant> =
         readableDatabase.rawQuery("SELECT kind, at FROM seen", null).use { c ->
             val out = mutableMapOf<Kind, Instant>()

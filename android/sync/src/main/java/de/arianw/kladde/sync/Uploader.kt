@@ -81,7 +81,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
             val pending = try {
                 store.next(now)
             } catch (e: Exception) {
-                return Result(Outcome.STOPPED, uploaded, inserted, unreadable(e))
+                return Result(Outcome.STOPPED, uploaded, inserted, unreadable(e), refused, sent)
             }
             if (pending == null) {
                 return if (store.pendingCount() == 0) {
