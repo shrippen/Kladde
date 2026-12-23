@@ -164,12 +164,12 @@ QQC2.ScrollView {
             model: medications.list
 
             ColumnLayout {
-                id: medication
+                id: listed
                 required property var modelData
                 Layout.fillWidth: true
 
                 KanteListRow {
-                    readonly property var about: medication.modelData
+                    readonly property var about: listed.modelData
                     Layout.fillWidth: true
                     text: view.joined([about.name, about.amount])
                     subtitle: view.joined([view.plan(about), about.last.length > 0 ? qsTr("last: %1").arg(about.last) : "",
@@ -180,11 +180,11 @@ QQC2.ScrollView {
                 }
                 Loader {
                     Layout.fillWidth: true
-                    active: medication.modelData.takable && view.choice.key === medication.modelData.id
+                    active: listed.modelData.takable && view.choice.key === listed.modelData.id
                     visible: active
                     sourceComponent: DoseForm {
                         choice: view.choice
-                        medication: medication.modelData.id
+                        medication: listed.modelData.id
                     }
                 }
             }

@@ -49,6 +49,21 @@ class TestMedications : public QObject
 
     static int stateOf(const Fixture &f) { return f.medications.today().value(0).toMap().value(QStringLiteral("state")).toInt(); }
 
+    // The answers to a medication taken every seven days, last at 20:00 instead of 08:00.
+    void loadWeekly(Fixture &f, bool active, const char *state, const QDateTime &next) const
+    {
+        const QDateTime at = m_dose.addSecs(12 * 3600);
+        f.next("GET", m_slots).done(answer({{QStringLiteral("from"), kladde::utc(m_dose.addDays(-2))}, {QStringLiteral("to"), kladde::utc(m_dose.addDays(8))}}));
+        f.next("GET", m_list).done(list({QJsonObject{{QStringLiteral("id"), QStringLiteral("a")}, {QStringLiteral("name"), QStringLiteral("Weekly")},
+                                                     {QStringLiteral("active"), active}, {QStringLiteral("nextDueAt"), next.isValid() ? QJsonValue(kladde::utc(next)) : QJsonValue()}}}));
+        f.next("GET", m_compliance).done(list({QJsonObject{{QStringLiteral("medicationId"), QStringLiteral("a")}, {QStringLiteral("applicable"), true},
+            {QStringLiteral("complianceDisplay"), QJsonObject{{QStringLiteral("currentDose"), QJsonObject{
+                {QStringLiteral("targetAt"), kladde::utc(at)}, {QStringLiteral("state"), QLatin1String(state)}, {QStringLiteral("dueAt"), kladde::utc(at)},
+                {QStringLiteral("overdueSince"), kladde::utc(at.addSecs(3600))}, {QStringLiteral("missedAfter"), kladde::utc(at.addDays(4))},
+                {QStringLiteral("lateTakeCounts"), true}}}}}}}));
+    }
+    static QString nextOf(const Fixture &f) { return f.medications.list().value(0).toMap().value(QStringLiteral("next")).toString(); }
+
 private Q_SLOTS:
     void aDoseFallsDueWithoutANewAnswer()
     {
@@ -145,6 +160,41 @@ private Q_SLOTS:
         QCOMPARE(f.medications.today().size(), 1);
         QCOMPARE(stateOf(f), int(DoseState::Overdue));
         QCOMPARE(f.medications.list().value(0).toMap().value(QStringLiteral("next")).toString(), Moments::near(at, now));
+    }
+
+    // The compliance answer names a dose for a paused medication too.
+    void aPausedMedicationHasNoDoses()
+    {
+        Fixture f;
+        f.medications.setClock([this] { return m_dose.addSecs(14 * 3600); });
+        f.signIn();
+        loadWeekly(f, false, "overdue", {});
+        QVERIFY(f.medications.today().isEmpty());
+        QCOMPARE(nextOf(f), QString());
+    }
+
+    // The list names the time planned, the dose stands at the last take's: one time is shown.
+    void theNextDoseIsTheOneOpen()
+    {
+        Fixture f;
+        QDateTime now = m_dose.addSecs(14 * 3600);
+        f.medications.setClock([&now] { return now; });
+        f.signIn();
+        loadWeekly(f, true, "overdue", m_dose);
+        QCOMPARE(nextOf(f), Moments::near(m_dose.addSecs(12 * 3600), now));
+        now = m_dose.addDays(10);
+        QCOMPARE(nextOf(f), QString());
+    }
+
+    // Its plan waits for the next take: HealthLog takes it still, days later.
+    void aMissedDoseThePlanWaitsForStays()
+    {
+        Fixture f;
+        f.medications.setClock([this] { return m_dose.addDays(6); });
+        f.signIn();
+        loadWeekly(f, true, "missed", {});
+        QCOMPARE(f.medications.today().size(), 1);
+        QCOMPARE(stateOf(f), int(DoseState::Missed));
     }
 
     // A dose of a medication the list does not have yet.
@@ -253,6 +303,30 @@ private Q_SLOTS:
         now = QDateTime(m_dose.date(), QTime(0, 30));
         const QDateTime evening(m_dose.date().addDays(-1), QTime(22, 10));
         QCOMPARE(f.medications.takenAs(QStringLiteral("a"), {}, 22, 10), Moments::near(evening, now));
+    }
+
+    // A weekly dose is due a day ahead: from then on a take is its own.
+    void aDoseDueTheDayBeforeIsRecorded()
+    {
+        Fixture f;
+        QDateTime now = m_dose.addSecs(-20 * 3600);
+        f.medications.setClock([&now] { return now; });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        f.next("GET", m_list).done(ramipril());
+        f.next("GET", m_slots).done(answer({{QStringLiteral("medications"), QJsonArray{QJsonObject{{QStringLiteral("medicationId"), QStringLiteral("a")},
+            {QStringLiteral("slots"), QJsonArray{QJsonObject{{QStringLiteral("slotInstant"), kladde::utc(m_dose)}, {QStringLiteral("state"), QStringLiteral("due")},
+                {QStringLiteral("dueAt"), kladde::utc(m_dose.addDays(-1))}, {QStringLiteral("overdueSince"), kladde::utc(m_dose.addDays(1))},
+                {QStringLiteral("missedAfter"), kladde::utc(m_dose.addDays(3))}}}}}}}}));
+        QVERIFY(f.medications.today().value(0).toMap().value(QStringLiteral("open")).toBool());
+        const QString slot = kladde::utc(m_dose);
+        now = m_dose.addSecs(3600);
+        QVERIFY(!f.medications.takenAs(QStringLiteral("a"), slot, 20, 0).isEmpty());
+        now = m_dose.addSecs(-20 * 3600);
+        f.medications.take(QStringLiteral("a"), slot);
+        QCOMPARE(stateOf(f), int(DoseState::Taken));
+        const QJsonObject body = QJsonDocument::fromJson(f.next("POST", QStringLiteral("/api/medications/a/intake")).body).object();
+        QCOMPARE(body.value(QStringLiteral("scheduledFor")).toString(), slot);
     }
 
     void aDoseAsNeededIsTheLastOne()

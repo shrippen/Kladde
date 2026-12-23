@@ -53,6 +53,7 @@ Medications::Medications(kladde::Session *session, kladde::Cache *cache, const M
 // Only what reads differently now is told: a page redraws its rows with every change.
 void Medications::tick()
 {
+    Q_EMIT ticked();
     const QVariantList now{today(), list(), known()};
     if (now != m_lastTick) {
         m_lastTick = now;
@@ -182,7 +183,13 @@ void Medications::record(const std::optional<Intake> &intake)
 
 QList<kladde::Dose> Medications::doses() const
 {
-    return kladde::joined(withPending(m_plan.doses, m_dosesAsked), withPending(m_current.value_or(QList<kladde::Dose>()), m_currentAsked));
+    QList<kladde::Dose> out = kladde::joined(withPending(m_plan.doses, m_dosesAsked), withPending(m_current.value_or(QList<kladde::Dose>()), m_currentAsked));
+    // A paused medication must not ask to be taken.
+    out.removeIf([this](const kladde::Dose &d) {
+        const kladde::Medication *m = find(d.medication);
+        return m && !m->active;
+    });
+    return out;
 }
 
 QList<kladde::Dose> Medications::withPending(const QList<kladde::Dose> &answered, quint64 asked) const

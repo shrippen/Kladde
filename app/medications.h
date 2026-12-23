@@ -62,6 +62,7 @@ public:
 
 Q_SIGNALS:
     void changed();
+    void ticked(); // every minute, also when nothing changed
 
 private:
     using Take = std::function<void(const kladde::Cache::Answer &)>;

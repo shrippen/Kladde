@@ -13,9 +13,16 @@ ColumnLayout {
     // The dose of the plan as medications.today names it; empty: taken as needed.
     property string slot: ""
     // "yesterday 22:10"; empty: not this dose's.
-    readonly property string when: medications.takenAs(medication, slot, choice.hour, choice.minute)
+    readonly property string when: minutes >= 0 ? medications.takenAs(medication, slot, choice.hour, choice.minute) : ""
+    // Counts on, for `when` to be asked anew: "yesterday 10:00" is today's once it is ten.
+    property int minutes: 0
 
     spacing: Kirigami.Units.smallSpacing
+
+    Connections {
+        target: medications
+        function onTicked() { form.minutes++ }
+    }
 
     RowLayout {
         spacing: Kirigami.Units.smallSpacing
