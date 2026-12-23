@@ -159,6 +159,11 @@ Q_ENUM_NS(EntryKind)
 enum class DoseState { Upcoming, Due, Overdue, Taken, Skipped, Missed, Unsure };
 Q_ENUM_NS(DoseState)
 
+// How often a new medication is taken (core/newmedication). Spaced: some days after the last
+// take; Cyclic: some weeks with doses, then some without.
+enum class Rhythm { Daily, Weekly, Spaced, Cyclic, AsNeeded };
+Q_ENUM_NS(Rhythm)
+
 QList<EntryKind> entryKinds();
 
 // The metric an entry is a value of ("weight"), and the unit its value is kept in ("kg").

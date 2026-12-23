@@ -13,15 +13,23 @@
 #include <QSet>
 #include <QTimer>
 
+#include <functional>
+
 namespace kladde {
 
 // One request of an entry.
 struct OutboxCall {
     enum class Verb { Post, Put, Delete };
+    // How long HealthLog knows it again when it is sent twice.
+    enum class Known {
+        Always, // by the entry itself
+        ForADay, // only by the Idempotency-Key, which HealthLog forgets after 24 hours
+    };
 
     Verb verb = Verb::Post;
     QString path;
     QJsonValue body;
+    Known known = Known::Always;
 };
 
 // One thing the user entered, changed or deleted that is not in HealthLog yet.
@@ -32,9 +40,10 @@ struct OutboxItem {
         Refused, // HealthLog said no: the user decides
         Foreign, // entered in another account, never sent to this one
         Unassigned, // entered in an earlier sign-in that never got a name: the user decides
+        Unsure, // HealthLog may have it, and would add it twice by now: the user decides
     };
 
-    QByteArray id; // also its Idempotency-Key: sent twice, HealthLog keeps it once
+    QByteArray id; // also its Idempotency-Key: sent twice, HealthLog keeps it once (OutboxCall::Known)
     // Sent one after the other, the first one goes from here when it is through. Only a single
     // POST: HealthLog knows it by the key again, the others may be sent twice. A dose corrected
     // twice can come back as "not found": it has moved to another entry (Outbox::refused).
@@ -58,6 +67,7 @@ private:
     // it was entered in counts.
     QString account;
     QByteArray signIn;
+    QDateTime triedAt; // the first try under this id
 };
 
 // What the user enters goes here first and counts at once (Lastenheft LF-25). It is kept
@@ -67,6 +77,10 @@ private:
 //             ▲          │ no answer, 5xx, 429: later (30 s, 1 min … 15 min, app opened)
 //             └──────────┤
 //          retry ◄── Refused (e.g. 422) ──► discard
+//
+// A new medication without an answer for 23 hours (OutboxCall::Known::ForADay):
+//
+//          retry ◄── Unsure ──► discard
 //
 // Nothing is sent before the server has said in this start who is signed in: an entry goes
 // only to the account it was entered in.
@@ -101,13 +115,15 @@ public:
     // Takes it back; not while it is being sent.
     void discard(const QByteArray &id);
     // A refused one once more, as a new request: HealthLog remembers its no for the old id.
-    // An unassigned one becomes the signed-in user's.
+    // An unassigned one becomes the signed-in user's, an unsure one goes although it may be there.
     void retry(const QByteArray &id);
     // Sends what waits, now.
     void flush();
     // The app is in front again: as flush, but a silent keychain keeps its pause (it may
     // have been its own prompt that was closed).
     void resume();
+
+    void setClock(const std::function<QDateTime()> &clock) { m_clock = clock; }
 
 Q_SIGNALS:
     void changed();
@@ -142,9 +158,13 @@ private:
     void assign();
     QString account() const;
     void send();
+    // The clock alone makes an entry unsure: the pages hear of it here.
+    void tellUnsure();
     void sendNext();
     // An earlier write to the same place still waits: this one must not overtake it.
     bool isHeld(const OutboxItem &item) const;
+    // It may be in HealthLog, which no longer knows it again (OutboxCall::Known).
+    bool isUnsure(const OutboxItem &item) const;
     void transmit(const OutboxCall &call, const QByteArray &id, const Session::Callback &done);
     void settle(const QByteArray &id, const ApiReply &reply, bool wasUncertain);
     Run postpone(OutboxItem &item, const ApiReply &reply, bool wasUncertain);
@@ -161,10 +181,12 @@ private:
     bool m_writeFailed = false;
     QFile m_lock; // open while this Kladde holds the queue
 
+    std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTimeUtc(); };
     QList<OutboxItem> m_items;
     QByteArray m_signIn;
     QSet<QByteArray> m_passed; // tried in this run, wait for the next
     bool m_sending = false;
+    QSet<QByteArray> m_unsure; // as last told
     QTimer m_retry{this};
     // The pause of a keychain that did not answer; apart from the server's.
     QTimer m_askAgain{this};

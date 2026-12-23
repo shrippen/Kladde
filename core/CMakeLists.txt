@@ -10,6 +10,7 @@ add_library(kladde-core STATIC
     pkce.h pkce.cpp
     api.h api.cpp
     medication.h medication.cpp
+    newmedication.h newmedication.cpp
     units.h units.cpp
     readings.h readings.cpp
     homelayout.h homelayout.cpp

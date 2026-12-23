@@ -31,6 +31,8 @@ Entry::State shown(OutboxItem::State state)
         return Entry::Foreign;
     case OutboxItem::State::Unassigned:
         return Entry::Unassigned;
+    case OutboxItem::State::Unsure:
+        return Entry::Unsure;
     case OutboxItem::State::Waiting:
         break;
     }
@@ -134,7 +136,7 @@ QVariantList Entry::open() const
             row.insert(QStringLiteral("note"), problem(*dose, item));
         } else if (const auto medication = EnteredMedication::fromJson(item.about)) {
             row.insert(QStringLiteral("medication"), medication->name);
-            row.insert(QStringLiteral("change"), wordsOf(medication->change));
+            row.insert(QStringLiteral("change"), medication->isNew() ? tr("new, %1").arg(medication->change.dose.value_or(QString())) : wordsOf(medication->change));
             row.insert(QStringLiteral("at"), medication->at);
             row.insert(QStringLiteral("note"), problem(item));
         } else if (const auto entered = Entered::fromJson(item.about)) {
@@ -167,7 +169,7 @@ int Entry::refused() const
 
 int Entry::undecided() const
 {
-    return count({Foreign, Unassigned});
+    return count({Foreign, Unassigned, Unsure});
 }
 
 QString Entry::warning() const

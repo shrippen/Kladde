@@ -262,6 +262,64 @@ QString Medications::editFault(const QString &id, const QVariantMap &edits) cons
     return {};
 }
 
+kladde::NewMedication Medications::newOf(const QVariantMap &entered)
+{
+    const auto number = [&entered](const char *key) { return entered.value(QLatin1String(key)).toInt(); };
+    kladde::NewMedication out;
+    out.name = entered.value(QStringLiteral("name")).toString().trimmed();
+    out.dose = entered.value(QStringLiteral("amount")).toString().trimmed();
+    out.rhythm = kladde::Rhythm(number("rhythm"));
+    const QVariantList days = entered.value(QStringLiteral("days")).toList();
+    for (const QVariant &day : days) {
+        out.days << day.toInt();
+    }
+    out.everyWeeks = number("everyWeeks");
+    out.spacing = number("spacing");
+    out.weeksOn = number("weeksOn");
+    out.weeksOff = number("weeksOff");
+    const QStringList times = entered.value(QStringLiteral("times")).toStringList();
+    for (const QString &time : times) {
+        out.times << QTime::fromString(time, QStringLiteral("HH:mm"));
+    }
+    out.firstDay = entered.value(QStringLiteral("firstDay")).toDateTime().date();
+    out.lastDay = entered.value(QStringLiteral("lastDay")).toDateTime().date();
+    return out;
+}
+
+bool Medications::add(const QVariantMap &entered)
+{
+    const kladde::NewMedication medication = newOf(entered);
+    if (medication.fault() != kladde::NewMedication::Fault::None) {
+        return false;
+    }
+    m_outbox->add({kladde::addMedicationCall(medication)}, EnteredMedication{{{}, {}, medication.dose, {}, {}}, medication.name, m_clock()}.toJson());
+    return true;
+}
+
+QString Medications::addFault(const QVariantMap &entered) const
+{
+    using Fault = kladde::NewMedication::Fault;
+    switch (newOf(entered).fault()) {
+    case Fault::NameMissing:
+        return tr("The name is missing.");
+    case Fault::DoseMissing:
+        return tr("The dose is missing.");
+    case Fault::NoDay:
+        return tr("Choose at least one weekday.");
+    case Fault::NoTime:
+        return tr("A time is missing.");
+    case Fault::TimeTwice:
+        return tr("A time is there twice.");
+    case Fault::FirstDayMissing:
+        return tr("The first day is missing.");
+    case Fault::EndsBeforeStart:
+        return tr("The last day lies before the first one.");
+    case Fault::None:
+        break;
+    }
+    return {};
+}
+
 void Medications::pause(const QString &id)
 {
     change({id, {}, {}, kladde::MedicationChange::Run::Paused, {}});
@@ -405,6 +463,18 @@ QStringList Medications::outside() const
     for (const kladde::Medication &m : m_list) {
         if (kladde::isOutside(m, all, m_clock())) {
             out << m.name;
+        }
+    }
+    return out;
+}
+
+QStringList Medications::added() const
+{
+    QStringList out;
+    const QList<Pending::Medication> pending = m_pending.medications(m_listAsked);
+    for (const Pending::Medication &p : pending) {
+        if (p.entered.isNew()) {
+            out << p.entered.name;
         }
     }
     return out;

@@ -416,6 +416,103 @@ private Q_SLOTS:
         QCOMPARE(f.medications.list().value(0).toMap().value(QStringLiteral("takable")).toBool(), tracked);
     }
 
+    // A new one waits under its name until HealthLog lists it; sent twice, it is there once.
+    void aNewOneIsAddedOnce()
+    {
+        Fixture f;
+        f.medications.setClock([this] { return m_dose; });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        load(f);
+        QVariantMap form{{QStringLiteral("name"), QStringLiteral(" Metformin ")}, {QStringLiteral("rhythm"), int(kladde::Rhythm::Daily)},
+                         {QStringLiteral("times"), QStringList{QStringLiteral("08:00")}}, {QStringLiteral("firstDay"), QDate(2001, 3, 5).startOfDay()}};
+        QVERIFY(!f.medications.add(form));
+        QCOMPARE(f.medications.addFault(form), QStringLiteral("The dose is missing."));
+        QVERIFY(f.outbox.items().isEmpty());
+
+        form.insert(QStringLiteral("amount"), QStringLiteral("500 mg"));
+        const qsizetype known = f.medications.list().size();
+        QVERIFY(f.medications.add(form));
+        QCOMPARE(f.medications.added(), QStringList{QStringLiteral("Metformin")});
+        QCOMPARE(f.medications.list().size(), known);
+        const Call first = f.next("POST", QStringLiteral("/api/medications"));
+        QCOMPARE(QJsonDocument::fromJson(first.body).object().value(QLatin1String("name")).toString(), QStringLiteral("Metformin"));
+        const QByteArray key = f.outbox.items().constFirst().id;
+        first.done(answer({}, 503));
+        f.outbox.flush();
+        QCOMPARE(f.outbox.items().constFirst().id, key);
+        f.next("POST", QStringLiteral("/api/medications")).done(answer({}, 201));
+        QVERIFY(f.outbox.items().isEmpty());
+        QCOMPARE(f.medications.added(), QStringList{QStringLiteral("Metformin")});
+        f.next("GET", QStringLiteral("/api/medications")).done(answer({}));
+        QVERIFY(f.medications.added().isEmpty());
+    }
+
+    // HealthLog forgets the key after a day: from then on a second try would add it twice.
+    void aLostAnswerOfYesterdayIsAskedAbout()
+    {
+        Fixture f;
+        QDateTime now = m_dose;
+        f.outbox.setClock([&now] { return now; });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        load(f);
+        const QString path = QStringLiteral("/api/medications");
+        QVERIFY(f.medications.add({{QStringLiteral("name"), QStringLiteral("Metformin")}, {QStringLiteral("amount"), QStringLiteral("500 mg")},
+                                   {QStringLiteral("rhythm"), int(kladde::Rhythm::AsNeeded)}, {QStringLiteral("firstDay"), QDate(2001, 3, 5).startOfDay()}}));
+        const auto state = [&f] { return f.outbox.items().value(0).state; };
+        f.next("POST", path).done(answer({}, 504));
+        now = now.addSecs(22 * 3600);
+        f.outbox.flush();
+        f.next("POST", path).done(answer({}, 504));
+        QCOMPARE(state(), kladde::OutboxItem::State::Waiting);
+
+        now = now.addSecs(2 * 3600); // since the first try
+        QSignalSpy told(&f.outbox, &kladde::Outbox::changed);
+        f.outbox.resume();
+        QCOMPARE(told.size(), 1);
+        QVERIFY(std::none_of(f.calls.begin(), f.calls.end(), [](const Call &c) { return c.verb == "POST"; }));
+        QCOMPARE(state(), kladde::OutboxItem::State::Unsure);
+        QVERIFY(f.medications.added().isEmpty());
+
+        // The user looked: it is not there.
+        f.outbox.retry(f.outbox.items().constFirst().id);
+        f.next("POST", path).done(answer({}, 201));
+        QVERIFY(f.outbox.items().isEmpty());
+    }
+
+    // One discarded and the next one unsure: as many as before, and still to be told.
+    void theNextLostAnswerIsAskedAboutToo()
+    {
+        Fixture f;
+        QDateTime now = m_dose;
+        f.outbox.setClock([&now] { return now; });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        load(f);
+        const QString path = QStringLiteral("/api/medications");
+        const auto add = [&f](const char *name) {
+            return f.medications.add({{QStringLiteral("name"), QLatin1String(name)}, {QStringLiteral("amount"), QStringLiteral("5 mg")},
+                                      {QStringLiteral("rhythm"), int(kladde::Rhythm::AsNeeded)}, {QStringLiteral("firstDay"), QDate(2001, 3, 5).startOfDay()}});
+        };
+        QVERIFY(add("A"));
+        f.next("POST", path).done(answer({}, 504));
+        now = now.addSecs(12 * 3600);
+        QVERIFY(add("B"));
+        f.next("POST", path).done(answer({}, 504)); // A once more
+        f.next("POST", path).done(answer({}, 504));
+        now = now.addSecs(12 * 3600);
+        f.outbox.resume();
+        f.next("POST", path).done(answer({}, 504));
+        f.outbox.discard(f.outbox.items().constFirst().id);
+
+        now = now.addSecs(12 * 3600);
+        QSignalSpy told(&f.outbox, &kladde::Outbox::changed);
+        f.outbox.resume();
+        QCOMPARE(f.outbox.items().constFirst().state, kladde::OutboxItem::State::Unsure);
+        QCOMPARE(told.size(), 1);
+    }
+
     // What the form holds goes in one call; a form without a change saves nothing.
     void aMedicationIsEdited()
     {

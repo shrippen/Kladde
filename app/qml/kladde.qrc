@@ -15,6 +15,7 @@
   <file alias="DueList.qml">DueList.qml</file>
   <file alias="DoseForm.qml">DoseForm.qml</file>
   <file alias="MedicineView.qml">MedicineView.qml</file>
+  <file alias="NewMedicationForm.qml">NewMedicationForm.qml</file>
   <file alias="MoreView.qml">MoreView.qml</file>
   <file alias="EntriesPage.qml">EntriesPage.qml</file>
   <file alias="EntryForm.qml">EntryForm.qml</file>

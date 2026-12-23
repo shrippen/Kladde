@@ -55,10 +55,13 @@ struct EnteredDose {
 
 // What the queue keeps of a change to a medication (Lastenheft LF-54):
 //   {"changed": "clx…", "name": "Ramipril", "body": {"dose": "10 mg"}, "at": …}
+// and of a new one: "changed" is empty, HealthLog has yet to give it an id.
 struct EnteredMedication {
     kladde::MedicationChange change;
     QString name; // before it
     QDateTime at;
+
+    bool isNew() const { return change.medication.isEmpty(); }
 
     static std::optional<EnteredMedication> fromJson(const QJsonObject &about);
     QJsonObject toJson() const;

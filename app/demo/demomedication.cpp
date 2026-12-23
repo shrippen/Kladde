@@ -33,6 +33,12 @@ DemoMedication::DemoMedication(const QJsonArray &list, const When &when)
 
 QJsonValue DemoMedication::answer(const QByteArray &verb, const QString &route, const QJsonObject &request)
 {
+    if (verb == "POST" && route.count(QLatin1Char('/')) == 2) { // /api/medications
+        const QJsonObject added{{QStringLiteral("id"), QStringLiteral("added-%1").arg(m_list.size())}, {QStringLiteral("name"), request.value(QLatin1String("name"))},
+                                {QStringLiteral("amount"), request.value(QLatin1String("dose"))}, {QStringLiteral("as_needed"), request.value(QLatin1String("asNeeded"))}};
+        m_list << added;
+        return added;
+    }
     if (verb == "POST") { // /api/medications/{id}/intake
         const QString slot = request.value(QLatin1String("scheduledFor")).toString(request.value(QLatin1String("forceSlotInstant")).toString());
         QJsonObject &kept = m_recorded[route.section(QLatin1Char('/'), 3, 3) + slot];

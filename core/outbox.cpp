@@ -22,6 +22,7 @@ namespace {
 
 using State = OutboxItem::State;
 
+const auto ForADayKey = QStringLiteral("knownForADay");
 const auto KeyEntry = QStringLiteral("outbox-key-");
 
 constexpr QLatin1StringView UnreadableSuffix(".unreadable");
@@ -29,6 +30,7 @@ constexpr QLatin1StringView SignInSuffix(".signin");
 constexpr QLatin1StringView LockSuffix(".lock");
 
 constexpr int HttpNotFound = 404;
+constexpr qint64 KeyKnownSeconds = 23 * 3600; // HealthLog's 24 hours, with a margin for its clock
 constexpr int FirstRetryMs = 30 * 1000;
 constexpr int LongestRetryMs = 15 * 60 * 1000;
 
@@ -62,12 +64,14 @@ OutboxItem OutboxItem::fromJson(const QJsonObject &o)
     item.id = o.value(QLatin1String("id")).toString().toLatin1();
     for (const QJsonValue &v : o.value(QLatin1String("calls")).toArray()) {
         const QString verb = v[QLatin1String("verb")].toString();
-        item.calls << OutboxCall{verbNames().key(verb), v[QLatin1String("path")].toString(), v[QLatin1String("body")]};
+        item.calls << OutboxCall{verbNames().key(verb), v[QLatin1String("path")].toString(), v[QLatin1String("body")],
+                                  v[ForADayKey].toBool() ? OutboxCall::Known::ForADay : OutboxCall::Known::Always};
     }
     item.about = o.value(QLatin1String("about")).toObject();
     item.account = o.value(QLatin1String("account")).toString();
     item.signIn = o.value(QLatin1String("signIn")).toString().toLatin1();
     item.uncertain = o.value(QLatin1String("uncertain")).toBool();
+    item.triedAt = QDateTime::fromString(o.value(QLatin1String("triedAt")).toString(), Qt::ISODateWithMs);
     item.state = o.value(QLatin1String("refused")).toBool() ? State::Refused : State::Waiting;
     item.problemStatus = o.value(QLatin1String("problemStatus")).toInt();
     item.problem = o.value(QLatin1String("problem")).toString();
@@ -80,7 +84,8 @@ QJsonObject OutboxItem::toJson() const
     for (const OutboxCall &call : calls) {
         sent << QJsonObject{{QStringLiteral("verb"), verbNames().value(call.verb)},
                             {QStringLiteral("path"), call.path},
-                            {QStringLiteral("body"), call.body}};
+                            {QStringLiteral("body"), call.body},
+                            {ForADayKey, call.known == OutboxCall::Known::ForADay}};
     }
     return {
         {QStringLiteral("id"), QString::fromLatin1(id)},
@@ -89,6 +94,7 @@ QJsonObject OutboxItem::toJson() const
         {QStringLiteral("account"), account},
         {QStringLiteral("signIn"), QString::fromLatin1(signIn)},
         {QStringLiteral("uncertain"), uncertain},
+        {QStringLiteral("triedAt"), triedAt.toUTC().toString(Qt::ISODateWithMs)},
         {QStringLiteral("refused"), state == State::Refused},
         {QStringLiteral("problemStatus"), problemStatus},
         {QStringLiteral("problem"), problem},
@@ -443,6 +449,8 @@ QList<OutboxItem> Outbox::items() const
             item.state = State::Unassigned;
         } else if (!mine.isEmpty() && !item.account.isEmpty() && item.account != mine) {
             item.state = State::Foreign;
+        } else if (isUnsure(item)) {
+            item.state = State::Unsure;
         }
     }
     return out;
@@ -486,7 +494,7 @@ void Outbox::retry(const QByteArray &id)
 {
     OutboxItem *item = find(id);
     const bool unassigned = item && item->account.isEmpty() && item->signIn != m_signIn;
-    if (!item || (item->state != State::Refused && !unassigned)) {
+    if (!item || (item->state != State::Refused && !unassigned && !isUnsure(*item))) {
         return;
     }
     if (unassigned) {
@@ -494,6 +502,7 @@ void Outbox::retry(const QByteArray &id)
         item->signIn = m_signIn;
     }
     item->id = newId();
+    item->triedAt = {};
     item->state = State::Waiting;
     save();
     Q_EMIT changed();
@@ -516,8 +525,22 @@ void Outbox::flush()
     send();
 }
 
+void Outbox::tellUnsure()
+{
+    QSet<QByteArray> unsure;
+    for (const OutboxItem &item : std::as_const(m_items)) {
+        if (isUnsure(item)) {
+            unsure << item.id;
+        }
+    }
+    if (std::exchange(m_unsure, unsure) != unsure) {
+        Q_EMIT changed();
+    }
+}
+
 void Outbox::send()
 {
+    tellUnsure();
     if (m_sending || m_session->state() != Session::State::SignedIn) {
         return;
     }
@@ -534,7 +557,7 @@ void Outbox::sendNext()
 {
     const QString mine = account();
     const auto next = std::find_if(m_items.begin(), m_items.end(), [&](const OutboxItem &i) {
-        return i.state == State::Waiting && i.account == mine && !mine.isEmpty() && !m_passed.contains(i.id) && !isHeld(i);
+        return i.state == State::Waiting && i.account == mine && !mine.isEmpty() && !m_passed.contains(i.id) && !isHeld(i) && !isUnsure(i);
     });
     if (next == m_items.end()) {
         later();
@@ -543,6 +566,9 @@ void Outbox::sendNext()
 
     // Noted before it goes: after a crash nobody knows whether it arrived.
     const bool wasUncertain = std::exchange(next->uncertain, true);
+    if (!wasUncertain || !next->triedAt.isValid()) {
+        next->triedAt = m_clock();
+    }
     next->state = State::Sending;
     m_sending = true;
     save();
@@ -573,6 +599,16 @@ bool Outbox::isHeld(const OutboxItem &item) const
         }
     }
     return false;
+}
+
+bool Outbox::isUnsure(const OutboxItem &item) const
+{
+    if (item.state != State::Waiting || !item.uncertain || !item.triedAt.isValid() || item.calls.value(0).known == OutboxCall::Known::Always) {
+        return false;
+    }
+    // A clock set back tells nothing either.
+    const qint64 ago = item.triedAt.secsTo(m_clock());
+    return ago < 0 || ago > KeyKnownSeconds;
 }
 
 void Outbox::transmit(const OutboxCall &call, const QByteArray &id, const Session::Callback &done)
@@ -650,7 +686,7 @@ Outbox::Run Outbox::postpone(OutboxItem &item, const ApiReply &reply, bool wasUn
 
 void Outbox::later()
 {
-    const bool waits = std::any_of(m_items.begin(), m_items.end(), [](const OutboxItem &i) { return i.state == State::Waiting; });
+    const bool waits = std::any_of(m_items.begin(), m_items.end(), [this](const OutboxItem &i) { return i.state == State::Waiting && !isUnsure(i); });
     if (waits) {
         m_retry.start();
     }

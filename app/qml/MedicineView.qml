@@ -13,9 +13,14 @@ QQC2.ScrollView {
     signal openTakes(string id, string name)
     readonly property DoseChoice choice: DoseChoice {}
 
+    // The form of a new one is open.
+    property bool adding: false
+
     // Android's Back key: the form first; false: nothing was open.
     function back() {
-        return choice.close()
+        const was = adding
+        adding = false
+        return was || choice.close()
     }
     function joined(parts) {
         return parts.filter(part => part.length > 0).join(" · ")
@@ -36,11 +41,23 @@ QQC2.ScrollView {
         anchors.fill: parent
         z: 10
         flickable: view.contentItem as Flickable
+        visible: !view.adding
         busy: medications.loading
         onRefreshRequested: medications.reload()
     }
 
+    // Over the page, which keeps its place.
+    Loader {
+        parent: view
+        anchors.fill: parent
+        active: view.adding
+        sourceComponent: NewMedicationForm {
+            onDone: view.adding = false
+        }
+    }
+
     ColumnLayout {
+        visible: !view.adding
         width: view.availableWidth - 2 * Kirigami.Units.largeSpacing
         x: Kirigami.Units.largeSpacing
         spacing: Kirigami.Units.smallSpacing
@@ -61,7 +78,7 @@ QQC2.ScrollView {
             Layout.fillWidth: true
             visible: !medications.loading && medications.error.length === 0 && medications.list.length === 0
             title: qsTr("No medication yet")
-            text: qsTr("Add one in HealthLog; it appears here.")
+            text: qsTr("Add one here or in HealthLog.")
         }
 
         KanteSectionLabel {
@@ -133,6 +150,21 @@ QQC2.ScrollView {
                     }
                 }
             }
+        }
+        QQC2.Label {
+            objectName: "added"
+            Layout.fillWidth: true
+            visible: medications.added.length > 0
+            wrapMode: Text.Wrap
+            color: KanteStyle.mutedTextColor
+            text: qsTr("New, not in HealthLog yet: %1").arg(medications.added.join(", "))
+        }
+        KanteButton {
+            objectName: "add"
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: Kirigami.Units.largeSpacing
+            text: qsTr("Add a medication")
+            onClicked: view.adding = true
         }
         QQC2.Label {
             Layout.fillWidth: true
