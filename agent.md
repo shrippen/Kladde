@@ -18,7 +18,8 @@ the owner's machine has the rules through the global `CLAUDE.md` already and rea
 Bringt Gesundheitsdaten der Pebble in die eigene HealthLog-Instanz: auf Android aus
 Health Connect, später auf Plasma Mobile direkt von der Uhr (libpebble3-Daemon über D-Bus).
 Anforderungen: `docs/lastenheft.md` (Ids LF-xx, NF-xx in Commits und PRs nennen),
-Plan mit Häkchen: `docs/plan.md`, Quellen: `docs/referenzen.md`. Aktuell halten.
+Entscheidungen: `docs/entscheidungen.md`, Quellen: `docs/referenzen.md`. Aktuell halten.
+Plan und Stand: Issues auf Gitea, Projekt „Lastenheft“.
 
 ## Schichten
 Der Aufbau (Bausteine, Schichten, wo Neues hingehört) steht in `ARCHITECTURE.md`.

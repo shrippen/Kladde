@@ -27,7 +27,7 @@ their own HealthLog. A bug that matters is one that costs data or trust:
   synthetic data from March 2001 with ids starting `kladde-test-`.
 - **Drains the phone:** polling, full re-reads instead of the changes
   API, work on the UI thread, a background job that never finishes.
-- **Lies:** docs, `docs/lastenheft.md`, `docs/plan.md` or comments the
+- **Lies:** docs, `docs/lastenheft.md`, `docs/entscheidungen.md` or comments the
   code contradicts.
 
 ## What to check in particular
