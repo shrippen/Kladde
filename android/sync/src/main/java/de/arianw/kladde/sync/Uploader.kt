@@ -63,7 +63,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
             return null
         }
         val name = version.value.substringAfterLast('"')
-        return Result(Outcome.STOPPED, 0, 0, "HealthLog $name is too old, ${MIN_VERSION.first}.${MIN_VERSION.second} or newer is needed; what was read waits here")
+        return Result(Outcome.STOPPED, 0, 0, SyncError.tooOld(name, "${MIN_VERSION.first}.${MIN_VERSION.second}"))
     }
 
     private fun send(now: Instant): Result {
@@ -97,7 +97,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
                 }
                 store.replace(pending.batch.key, rest, keepAttempts = true)
                 store.retryAt(rest.key, now.plus(backoff(pending.attempts)))
-                return Result(Outcome.RETRY_LATER, uploaded, inserted, "HealthLog: ${rest.size} entries failed, retrying")
+                return Result(Outcome.RETRY_LATER, uploaded, inserted, SyncError.entriesFailed(rest.size))
             }
 
             if (retryable(response.status)) {
@@ -149,8 +149,8 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
         /** The longest backoff; a due time further ahead comes from a clock that went back. */
         val LAST_RETRY: Duration = Duration.ofHours(6)
 
-        const val WAITING = "upload waiting for retry"
-        const val QUEUE_LOST = "Android Keystore: the key of the queue is gone; the next run reads the last days again, older waiting readings are lost"
+        const val WAITING = SyncError.WAITING
+        const val QUEUE_LOST = SyncError.QUEUE_LOST
 
         /** Indices of entries a 200 reports as `failed`: retryable on the server's side. */
         fun failedEntries(body: String): Set<Int> {
@@ -208,14 +208,14 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
 
         private fun describe(r: Response): String {
             if (r.status == 0) {
-                return "no connection: ${r.body}"
+                return SyncError.OFFLINE
             }
             val code = try {
                 JSONObject(r.body).optJSONObject("meta")?.optString("errorCode")
             } catch (e: org.json.JSONException) {
                 null
             }
-            return if (code.isNullOrEmpty()) "HTTP ${r.status}" else "HTTP ${r.status} $code"
+            return SyncError.http(r.status, code)
         }
     }
 }

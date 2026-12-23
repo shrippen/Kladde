@@ -311,7 +311,7 @@ abstract class CorrectionsTest {
         server.version = "1.48.2"
         sync(weight("a", "04T07:00", 72.4), training("t", "04T07:00", "04T07:30"))
         assertEquals(emptyList<String>(), server.values)
-        assertEquals("HealthLog 1.48.2 is too old, 1.50 or newer is needed; what was read waits here", store.status().lastError)
+        assertEquals("sync.too_old|1.48.2|1.50", store.status().lastError)
 
         server.version = "1.50.0"
         sync()

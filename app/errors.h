@@ -17,5 +17,8 @@ inline QString describe(const kladde::ApiReply &r) { return describe(r.status, r
 QString describeKept(const QString &problem, const QDateTime &keptAt);
 // The answer to a sign-in (password or second factor): there a 401 means wrong input.
 QString describeSignIn(int status, const QString &code, bool secondFactor);
+// The background sync's lastError: a code of SyncError.kt ("sync.http|401|auth.expired").
+// Anything else (an earlier version's text) stays as it is.
+QString describeSync(const QString &error);
 
 } // namespace Errors

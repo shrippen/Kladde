@@ -131,10 +131,10 @@ class SyncRunner(
 
     private fun describe(e: Exception): String {
         if (e is SecurityException) {
-            return "Health Connect: ${e.message ?: "no permission"}"
+            return SyncError.permission(e.message)
         }
         // Storing what was read encrypts it: that can fail too.
-        return keystoreError(e) ?: "Health Connect: ${e.javaClass.simpleName}: ${e.message ?: ""}".trimEnd(' ', ':')
+        return keystoreError(e) ?: SyncError.healthConnect(e)
     }
 
     companion object {
