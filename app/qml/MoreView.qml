@@ -330,11 +330,11 @@ QQC2.ScrollView {
                 return ""
             }
             if (entry.locked || entry.lost) {
-                return qsTr("Entries that are not in HealthLog yet may lie here, but cannot be read right now. Signing out deletes them from this device.")
+                return qsTr("Entries or changes that are not in HealthLog yet may lie here, but cannot be read right now. Signing out deletes them from this device.")
             }
             return entry.open.length === 1
-                ? qsTr("An entry is not in HealthLog yet. Signing out deletes it from this device.")
-                : qsTr("%1 entries are not in HealthLog yet. Signing out deletes them from this device.").arg(entry.open.length)
+                ? qsTr("An entry or a change is not in HealthLog yet. Signing out deletes it from this device.")
+                : qsTr("%1 entries and changes are not in HealthLog yet. Signing out deletes them from this device.").arg(entry.open.length)
         }
 
         // Queued deletions count too: only what goes from this device is said.
