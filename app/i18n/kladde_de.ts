@@ -1116,18 +1116,18 @@
     </message>
     <message>
         <location filename="../qml/MoreView.qml" line="333"/>
-        <source>Entries that are not in HealthLog yet may lie here, but cannot be read right now. Signing out deletes them from this device.</source>
-        <translation>Hier liegen vielleicht Einträge, die noch nicht in HealthLog sind, sich aber gerade nicht lesen lassen. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
+        <source>Entries or changes that are not in HealthLog yet may lie here, but cannot be read right now. Signing out deletes them from this device.</source>
+        <translation>Hier liegen vielleicht Einträge oder Änderungen, die noch nicht in HealthLog sind, sich aber gerade nicht lesen lassen. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
     </message>
     <message>
         <location filename="../qml/MoreView.qml" line="336"/>
-        <source>An entry is not in HealthLog yet. Signing out deletes it from this device.</source>
-        <translation>Ein Eintrag ist noch nicht in HealthLog. Beim Abmelden wird er von diesem Gerät gelöscht.</translation>
+        <source>An entry or a change is not in HealthLog yet. Signing out deletes it from this device.</source>
+        <translation>Ein Eintrag oder eine Änderung ist noch nicht in HealthLog. Beim Abmelden wird das von diesem Gerät gelöscht.</translation>
     </message>
     <message>
         <location filename="../qml/MoreView.qml" line="337"/>
-        <source>%1 entries are not in HealthLog yet. Signing out deletes them from this device.</source>
-        <translation>%1 Einträge sind noch nicht in HealthLog. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
+        <source>%1 entries and changes are not in HealthLog yet. Signing out deletes them from this device.</source>
+        <translation>%1 Einträge und Änderungen sind noch nicht in HealthLog. Beim Abmelden werden sie von diesem Gerät gelöscht.</translation>
     </message>
     <message>
         <location filename="../qml/MoreView.qml" line="346"/>
