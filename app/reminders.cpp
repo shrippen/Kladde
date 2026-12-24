@@ -77,7 +77,8 @@ void Reminders::reload()
         if (request != m_request) {
             return;
         }
-        if (matched && answer.reply.ok()) {
+        // The kept one may be from the minute after the value.
+        if (matched && answer.reply.ok() && !answer.keptAt.isValid()) {
             m_matched = answer.asked;
         }
         take(answer);

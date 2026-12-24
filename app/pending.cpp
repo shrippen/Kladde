@@ -72,7 +72,8 @@ QString Entered::nameOf(EntryKind kind)
 
 std::optional<Entered> Entered::fromJson(const QJsonObject &about)
 {
-    if (about.contains(MedicationKey) || about.contains(ChangedKey) || about.contains(SupplyKey) || about.contains(SideEffectKey)) {
+    if (about.contains(MedicationKey) || about.contains(ChangedKey) || about.contains(SupplyKey) || about.contains(SideEffectKey)
+        || about.contains(ReminderKey)) {
         return {};
     }
     Entered out;

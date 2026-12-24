@@ -165,6 +165,61 @@ private Q_SLOTS:
         QCOMPARE(due(f), QStringList{QStringLiteral("a")});
     }
 
+    // The list kept from that moment still names it, whenever it is shown again.
+    void theKeptListDoesNotKnowTheValueEither()
+    {
+        Fixture f;
+        const QJsonObject weight = reminder("a", QStringLiteral("WEIGHT"), -1);
+        start(f, {weight, reminder("b", {}, -1)});
+        f.entry.save(EntryKind::Weight, {{QStringLiteral("value"), 72}}, m_now, {});
+        f.next("POST", QStringLiteral("/api/measurements")).done(answer({}, 201));
+        f.reminders.done(QStringLiteral("b"));
+        f.next("POST", m_path + QStringLiteral("/b/complete")).done(answer({}));
+        f.next("GET", m_path).done(list({weight}));
+
+        m_now = m_now.addSecs(600);
+        f.reminders.reload();
+        QCOMPARE(due(f), QStringList());
+        f.next("GET", m_path).done(ApiReply());
+        QCOMPARE(due(f), QStringList());
+
+        // HealthLog's own answer decides.
+        f.reminders.reload();
+        f.next("GET", m_path).done(list({weight}));
+        QCOMPARE(due(f), QStringList{QStringLiteral("a")});
+    }
+
+    // "Done" is no mood of 0, neither on Home nor in the history.
+    void doneIsNoValue()
+    {
+        Fixture f;
+        start(f, {reminder("a", {}, -1)});
+        f.dashboard.reload();
+        f.next("GET", QStringLiteral("/api/dashboard/summary")).done(answer({{QStringLiteral("metrics"), QJsonArray()}}));
+        f.history.setKind(QStringLiteral("mood"));
+        f.reminders.done(QStringLiteral("a"));
+        QCOMPARE(f.tiles(), QStringList());
+        QCOMPARE(f.history.waiting(), 0);
+        f.next("POST", m_path + QStringLiteral("/a/complete")).done(answer({}));
+        QCOMPARE(f.tiles(), QStringList());
+    }
+
+    // Nor does it hold back what HealthLog says of a value entered long before.
+    void doneIsNoLateValue()
+    {
+        Fixture f;
+        start(f, {reminder("b", {}, -1)});
+        f.entry.save(EntryKind::Weight, {{QStringLiteral("value"), 72}}, m_now, {});
+        f.next("POST", QStringLiteral("/api/measurements")).done(answer({}, 201));
+        m_now = m_now.addSecs(7 * 3600);
+        f.reminders.done(QStringLiteral("b"));
+        f.next("POST", m_path + QStringLiteral("/b/complete")).done(answer({}));
+        QJsonObject fresh = reminder("a", QStringLiteral("WEIGHT"), 0);
+        fresh.insert(QStringLiteral("lastSatisfiedAt"), QJsonValue());
+        f.next("GET", m_path).done(list({fresh}));
+        QCOMPARE(due(f), QStringList{QStringLiteral("a")});
+    }
+
     // Set up on the web after the value of the morning, it asks for the next one.
     void aValueFromBeforeTheReminderDoesNotCount()
     {
