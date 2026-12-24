@@ -21,11 +21,16 @@ class Reminders : public QObject
     Q_PROPERTY(QVariantList due READ due NOTIFY changed)
     // Else nothing in `due` may not mean nothing is due.
     Q_PROPERTY(bool known READ known NOTIFY changed)
+    // How old it is when HealthLog could not be asked just now, e.g. "yesterday 08:00"; else empty.
+    Q_PROPERTY(QString asOf READ asOf NOTIFY changed)
 public:
     Reminders(kladde::Session *session, kladde::Cache *cache, const Modules *modules, kladde::Outbox *outbox, QObject *parent = nullptr);
 
     QVariantList due() const;
-    bool known() const { return m_known; }
+    bool known() const { return !m_failed || m_loadedAt.isValid(); }
+    QString asOf() const;
+    // The last question got no answer.
+    bool failed() const { return m_failed; }
 
     Q_INVOKABLE void reload();
     Q_INVOKABLE void done(const QString &id) { say({id, kladde::ReminderChange::What::Done, {}}); }
@@ -53,7 +58,8 @@ private:
     std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTime(); };
     QList<kladde::Reminder> m_all;
     quint64 m_asked = 0; // which moment they know (Cache::moment)
-    bool m_known = true;
+    QDateTime m_loadedAt; // when HealthLog said so; invalid: never
+    bool m_failed = false;
     int m_request = 0; // the newest; an answer to an older one is dropped
     QTimer m_minute;
     QVariantList m_lastTick;

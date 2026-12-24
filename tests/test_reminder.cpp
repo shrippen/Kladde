@@ -37,7 +37,7 @@ private Q_SLOTS:
     {
         const OutboxCall done = reminderCall({QStringLiteral("r1"), What::Done, {}});
         QCOMPARE(done.path, QStringLiteral("/api/measurement-reminders/r1/complete"));
-        QCOMPARE(done.known, OutboxCall::Known::HalfADay);
+        QCOMPARE(done.known, OutboxCall::Known::Shortly);
         QCOMPARE(reminderCall({QStringLiteral("r1"), What::Skipped, {}}).path, QStringLiteral("/api/measurement-reminders/r1/skip"));
         const OutboxCall later = reminderCall({QStringLiteral("r1"), What::Later, QDate(2001, 3, 6)});
         QCOMPARE(later.path, QStringLiteral("/api/measurement-reminders/r1/snooze"));

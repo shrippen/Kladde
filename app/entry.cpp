@@ -22,6 +22,7 @@ namespace {
 const auto RecentKey = QStringLiteral("entry/recent");
 const auto KindsKey = QStringLiteral("kinds");
 constexpr int HttpNotFound = 404;
+constexpr int HttpUnprocessable = 422;
 
 Entry::State shown(OutboxItem::State state)
 {
@@ -153,9 +154,13 @@ QVariantMap changeOf(const OutboxItem &item)
         return row(effect->name, wordsOf(effect->change), effect->change.effect.at, problem(item));
     }
     if (const auto reminder = EnteredReminder::fromJson(item.about)) {
-        const bool gone = item.problemStatus == HttpNotFound;
-        QVariantMap out = row(reminder->name, wordsOf(reminder->change), reminder->at,
-                              gone ? Entry::tr("The reminder is no longer in HealthLog.") : Errors::describe(item.problemStatus, item.problem));
+        QString note = Errors::describe(item.problemStatus, item.problem);
+        if (item.problemStatus == HttpNotFound) {
+            note = Entry::tr("The reminder is no longer in HealthLog.");
+        } else if (item.problemStatus == HttpUnprocessable && reminder->change.what == kladde::ReminderChange::What::Later) {
+            note = Entry::tr("That day is here already.");
+        }
+        QVariantMap out = row(reminder->name, wordsOf(reminder->change), reminder->at, note);
         out.insert(QStringLiteral("reminder"), true);
         return out;
     }

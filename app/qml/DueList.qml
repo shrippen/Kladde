@@ -57,10 +57,11 @@ ColumnLayout {
     }
     QQC2.Label {
         Layout.fillWidth: true
-        visible: !reminders.known
+        visible: !reminders.known || reminders.asOf.length > 0 && reminders.due.length > 0
         wrapMode: Text.Wrap
         color: KanteStyle.mutedTextColor
-        text: qsTr("Kladde could not ask HealthLog which measurements are due.")
+        text: reminders.known ? qsTr("Measurements as of %1, there is no newer answer from HealthLog.").arg(reminders.asOf)
+                              : qsTr("Kladde could not ask HealthLog which measurements are due.")
     }
     Repeater {
         model: reminders.due

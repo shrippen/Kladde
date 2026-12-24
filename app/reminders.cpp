@@ -23,7 +23,6 @@ Reminders::Reminders(kladde::Session *session, kladde::Cache *cache, const Modul
     connect(outbox, &kladde::Outbox::changed, this, &Reminders::changed);
     connect(outbox, &kladde::Outbox::sent, this, [this](const kladde::OutboxItem &item) {
         const bool said = EnteredReminder::fromJson(item.about).has_value();
-        // HealthLog takes a moment to match a value: that answer waits for the next round.
         if (said || Entered::fromJson(item.about)) {
             m_pending.sent(item);
         }
@@ -31,13 +30,16 @@ Reminders::Reminders(kladde::Session *session, kladde::Cache *cache, const Modul
             reload();
         }
     });
-    const auto look = [this](const kladde::OutboxItem &item) {
+    connect(outbox, &kladde::Outbox::refused, this, [this](const kladde::OutboxItem &item) {
+        if (EnteredReminder::fromJson(item.about)) {
+            reload(); // it may be gone there
+        }
+    });
+    connect(outbox, &kladde::Outbox::discarded, this, [this](const kladde::OutboxItem &item) {
         if (item.uncertain && EnteredReminder::fromJson(item.about)) {
             reload();
         }
-    };
-    connect(outbox, &kladde::Outbox::refused, this, look);
-    connect(outbox, &kladde::Outbox::discarded, this, look);
+    });
     // Another user or none.
     connect(session, &kladde::Session::generationChanged, this, &Reminders::clear);
     connect(session, &kladde::Session::opened, this, &Reminders::reload);
@@ -49,7 +51,8 @@ void Reminders::clear()
     m_pending.clear();
     m_all.clear();
     m_asked = 0;
-    m_known = true;
+    m_loadedAt = {};
+    m_failed = false;
     m_minute.stop();
     Q_EMIT changed();
 }
@@ -65,8 +68,9 @@ void Reminders::reload()
 
 void Reminders::take(const kladde::Cache::Answer &answer)
 {
-    m_known = answer.reply.ok() || !m_all.isEmpty();
-    if (answer.reply.ok()) {
+    m_failed = !answer.reply.ok();
+    if (!m_failed) {
+        m_loadedAt = answer.keptAt.isValid() ? answer.keptAt : m_clock();
         m_all = kladde::parseReminders(answer.reply.data().toArray());
         m_asked = answer.asked;
         m_minute.start();
@@ -97,12 +101,21 @@ QList<Reminder> Reminders::current() const
     for (const ReminderChange &change : said) {
         out.removeIf([&change](const Reminder &r) { return r.id == change.reminder; });
     }
-    const QList<Pending::Item> entered = m_pending.items(m_asked);
-    for (const Pending::Item &item : entered) {
-        const Entered &e = item.entered;
-        out.removeIf([&e](const Reminder &r) { return e.what == Entered::What::New && r.kind() == e.kind && (!r.doneAt.isValid() || e.at > r.doneAt); });
+    // HealthLog matches a value some seconds after it came: its answer may not know it yet, so
+    // all since the start count, until its last time is not before theirs.
+    const QList<Pending::Value> entered = m_pending.values(0);
+    for (const Pending::Value &value : entered) {
+        out.removeIf([&value](const Reminder &r) {
+            const auto kind = r.kind();
+            return kind && value.id.isEmpty() && kladde::metricOf(*kind) == value.metric.kind && (!r.doneAt.isValid() || value.at > r.doneAt);
+        });
     }
     return out;
+}
+
+QString Reminders::asOf() const
+{
+    return m_failed && m_loadedAt.isValid() ? Moments::near(m_loadedAt, m_clock()) : QString();
 }
 
 QVariantList Reminders::due() const
@@ -131,6 +144,15 @@ void Reminders::say(const ReminderChange &change)
     const auto it = std::find_if(all.begin(), all.end(), [&change](const Reminder &r) { return r.id == change.reminder; });
     if (it == all.end()) {
         return;
+    }
+    // Said anew: what was said before and waits for the user's decision is void.
+    const QList<kladde::OutboxItem> items = m_outbox->items();
+    for (const kladde::OutboxItem &item : items) {
+        const auto before = EnteredReminder::fromJson(item.about);
+        const bool open = item.state == kladde::OutboxItem::State::Old || item.state == kladde::OutboxItem::State::Refused;
+        if (before && before->change.reminder == change.reminder && item.ours && open) {
+            m_outbox->discard(item.id);
+        }
     }
     m_outbox->add({kladde::reminderCall(change)}, EnteredReminder{change, it->label, m_clock()}.toJson());
 }

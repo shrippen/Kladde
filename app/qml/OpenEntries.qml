@@ -50,7 +50,7 @@ ColumnLayout {
             return qsTr("HealthLog may have it already, its answer got lost. Look there: send it again only if it is missing.")
         case Entry.Old:
             if (item.reminder) {
-                return qsTr("Said a while ago, and HealthLog counts from the moment it arrives. Send it only if that is still right.")
+                return qsTr("Said a while ago. HealthLog may have it already, and counts from the moment it arrives. Send it only if that is still right.")
             }
             return qsTr("Counted a while ago. Send it only if no dose was taken since, else count again.")
         }

@@ -48,16 +48,18 @@ QList<Reminder> parseReminders(const QJsonArray &data)
 
 OutboxCall reminderCall(const ReminderChange &change)
 {
+    // HealthLog dates it to its arrival and takes it twice: "done" said in the evening and sent
+    // the next morning would do the next one too.
     const QString path = remindersPath() + QLatin1Char('/') + change.reminder;
     switch (change.what) {
     case ReminderChange::What::Done:
-        return {OutboxCall::Verb::Post, path + QStringLiteral("/complete"), {}, OutboxCall::Known::HalfADay};
+        return {OutboxCall::Verb::Post, path + QStringLiteral("/complete"), {}, OutboxCall::Known::Shortly};
     case ReminderChange::What::Skipped:
-        return {OutboxCall::Verb::Post, path + QStringLiteral("/skip"), {}, OutboxCall::Known::HalfADay};
+        return {OutboxCall::Verb::Post, path + QStringLiteral("/skip"), {}, OutboxCall::Known::Shortly};
     case ReminderChange::What::Later:
         break;
     }
-    return {OutboxCall::Verb::Post, path + QStringLiteral("/snooze"), QJsonObject{{QStringLiteral("until"), change.until.toString(Qt::ISODate)}}, OutboxCall::Known::HalfADay};
+    return {OutboxCall::Verb::Post, path + QStringLiteral("/snooze"), QJsonObject{{QStringLiteral("until"), change.until.toString(Qt::ISODate)}}, OutboxCall::Known::Shortly};
 }
 
 } // namespace kladde

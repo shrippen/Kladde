@@ -33,7 +33,6 @@ constexpr QLatin1StringView LockSuffix(".lock");
 constexpr int HttpNotFound = 404;
 constexpr qint64 KeyKnownSeconds = 23 * 3600; // HealthLog's 24 hours, with a margin for its clock
 constexpr qint64 ShortlySeconds = 10 * 60;
-constexpr qint64 HalfADaySeconds = 12 * 3600;
 constexpr int FirstRetryMs = 30 * 1000;
 constexpr int LongestRetryMs = 15 * 60 * 1000;
 
@@ -50,8 +49,7 @@ const QHash<OutboxCall::Known, QString> &knownNames()
 {
     static const QHash<OutboxCall::Known, QString> names{{OutboxCall::Known::Always, QStringLiteral("always")},
                                                          {OutboxCall::Known::ForADay, QStringLiteral("forADay")},
-                                                         {OutboxCall::Known::Shortly, QStringLiteral("shortly")},
-                                                         {OutboxCall::Known::HalfADay, QStringLiteral("halfADay")}};
+                                                         {OutboxCall::Known::Shortly, QStringLiteral("shortly")}};
     return names;
 }
 
@@ -651,12 +649,11 @@ bool Outbox::isUnsure(const OutboxItem &item) const
 
 bool Outbox::isOld(const OutboxItem &item) const
 {
-    const OutboxCall::Known known = item.calls.value(0).known;
-    if (item.state != State::Waiting || (known != OutboxCall::Known::Shortly && known != OutboxCall::Known::HalfADay)) {
+    if (item.state != State::Waiting || item.calls.value(0).known != OutboxCall::Known::Shortly) {
         return false;
     }
     const qint64 ago = item.addedAt.secsTo(m_clock());
-    return !item.addedAt.isValid() || ago < 0 || ago > (known == OutboxCall::Known::Shortly ? ShortlySeconds : HalfADaySeconds);
+    return !item.addedAt.isValid() || ago < 0 || ago > ShortlySeconds;
 }
 
 void Outbox::transmit(const OutboxCall &call, const QByteArray &id, const Session::Callback &done)

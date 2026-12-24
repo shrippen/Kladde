@@ -108,8 +108,9 @@ private Q_SLOTS:
         QCOMPARE(f.entry.open().constFirst().toMap().value(QStringLiteral("note")).toString(), QStringLiteral("The reminder is no longer in HealthLog."));
     }
 
-    // HealthLog counts from the moment it arrives: the next day the user decides.
-    void afterHalfADayItIsAskedFor()
+    // HealthLog counts from the moment it arrives, the next time would be done too: later the
+    // user decides.
+    void laterItIsAskedFor()
     {
         Fixture f;
         start(f, {reminder("a", {}, -1)});
@@ -117,13 +118,61 @@ private Q_SLOTS:
         ApiReply offline;
         offline.neverSent = true;
         f.next("POST", m_path + QStringLiteral("/a/complete")).done(offline);
-        m_now = m_now.addSecs(11 * 3600);
+        m_now = m_now.addSecs(9 * 60);
         f.outbox.flush();
         f.next("POST", m_path + QStringLiteral("/a/complete")).done(offline);
         QVERIFY(due(f).isEmpty());
-        m_now = m_now.addSecs(2 * 3600);
+        m_now = m_now.addSecs(2 * 60);
         QCOMPARE(f.entry.open().constFirst().toMap().value(QStringLiteral("state")).toInt(), int(Entry::Old));
         QCOMPARE(due(f), QStringList{QStringLiteral("a")});
+
+        // Said anew, that counts and what waited goes.
+        f.reminders.done(QStringLiteral("a"));
+        QCOMPARE(f.outbox.items().size(), 1);
+        QVERIFY(due(f).isEmpty());
+        f.next("POST", m_path + QStringLiteral("/a/complete")).done(answer({}));
+        QVERIFY(f.outbox.items().isEmpty());
+    }
+
+    // Deleted on the web: asked for anew, it no longer shows.
+    void whatIsGoneThereGoes()
+    {
+        Fixture f;
+        start(f, {reminder("a", {}, -1)});
+        f.reminders.done(QStringLiteral("a"));
+        f.next("POST", m_path + QStringLiteral("/a/complete")).done({.status = 404, .root = {{QStringLiteral("error"), QStringLiteral("no")}}});
+        f.next("GET", m_path).done(list({}));
+        QVERIFY(due(f).isEmpty());
+    }
+
+    // HealthLog matches a value seconds after it came: a list in between still names it.
+    void aValueNotYetMatchedStaysDone()
+    {
+        Fixture f;
+        const QJsonObject weight = reminder("a", QStringLiteral("WEIGHT"), -1);
+        start(f, {weight, reminder("b", {}, -1)});
+        f.entry.save(EntryKind::Weight, {{QStringLiteral("value"), 72}}, m_now, {});
+        f.next("POST", QStringLiteral("/api/measurements")).done(answer({}, 201));
+        f.reminders.done(QStringLiteral("b"));
+        f.next("POST", m_path + QStringLiteral("/b/complete")).done(answer({}));
+        f.next("GET", m_path).done(list({weight}));
+        QVERIFY(due(f).isEmpty());
+
+        // The next time it is due again.
+        m_now = m_now.addDays(7);
+        f.reminders.reload();
+        f.next("GET", m_path).done(list({reminder("a", QStringLiteral("WEIGHT"), -1)}));
+        QCOMPARE(due(f), QStringList{QStringLiteral("a")});
+    }
+
+    void thePulseOfABloodPressureCounts()
+    {
+        Fixture f;
+        start(f, {reminder("a", QStringLiteral("PULSE"), -1), reminder("b", QStringLiteral("BLOOD_PRESSURE_SYS"), -1)});
+        f.entry.save(EntryKind::BloodPressure, {{QStringLiteral("systolic"), 120}, {QStringLiteral("diastolic"), 80}}, m_now, {});
+        QCOMPARE(due(f), QStringList{QStringLiteral("a")});
+        f.entry.save(EntryKind::BloodPressure, {{QStringLiteral("systolic"), 120}, {QStringLiteral("diastolic"), 80}, {QStringLiteral("pulse"), 60}}, m_now, {});
+        QVERIFY(due(f).isEmpty());
     }
 
     // A value of its kind does it, HealthLog works that out by itself; not one from before the last time.
@@ -147,6 +196,14 @@ private Q_SLOTS:
         f.reminders.reload();
         f.next("GET", m_path).done(list({}));
         QVERIFY(f.reminders.known());
+        QVERIFY(f.reminders.asOf().isEmpty());
+
+        // Nothing due is an answer too; without a newer one its age is said.
+        f.reminders.reload();
+        f.next("GET", m_path).done(ApiReply());
+        QVERIFY(f.reminders.known());
+        QVERIFY(f.reminders.failed());
+        QVERIFY(!f.reminders.asOf().isEmpty());
     }
 };
 

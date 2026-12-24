@@ -132,7 +132,7 @@ static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dash
             if (!medications.error().isEmpty()) {
                 medications.reload();
             }
-            if (!reminders.known()) {
+            if (reminders.failed()) {
                 reminders.reload();
             }
             if (!history.error().isEmpty()) {

@@ -232,6 +232,11 @@
     </message>
     <message>
         <location filename="../qml/DueList.qml" line="63"/>
+        <source>Measurements as of %1, there is no newer answer from HealthLog.</source>
+        <translation>Messungen auf dem Stand von %1, neuer hat HealthLog nicht geantwortet.</translation>
+    </message>
+    <message>
+        <location filename="../qml/DueList.qml" line="64"/>
         <source>Kladde could not ask HealthLog which measurements are due.</source>
         <translation>Kladde konnte HealthLog nicht fragen, welche Messungen fällig sind.</translation>
     </message>
@@ -335,124 +340,129 @@
 <context>
     <name>Entry</name>
     <message>
-        <location filename="../entry.cpp" line="50"/>
-        <location filename="../entry.cpp" line="62"/>
+        <location filename="../entry.cpp" line="51"/>
+        <location filename="../entry.cpp" line="63"/>
         <source>The entry is no longer in HealthLog.</source>
         <translation>Den Eintrag gibt es in HealthLog nicht mehr.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="59"/>
+        <location filename="../entry.cpp" line="60"/>
         <source>HealthLog may have it already: look at the recorded doses, then discard this.</source>
         <translation>HealthLog hat sie vielleicht schon: Sieh bei den eingetragenen Dosen nach und verwirf dies dann.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="65"/>
-        <location filename="../entry.cpp" line="72"/>
+        <location filename="../entry.cpp" line="66"/>
+        <location filename="../entry.cpp" line="73"/>
         <source>The medication is no longer in HealthLog.</source>
         <translation>Das Medikament ist nicht mehr in HealthLog.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="78"/>
+        <location filename="../entry.cpp" line="79"/>
         <source>The pack is no longer in HealthLog.</source>
         <translation>Die Packung ist nicht mehr in HealthLog.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="88"/>
+        <location filename="../entry.cpp" line="89"/>
         <source>new pack of %1</source>
         <translation>neue Packung mit %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="90"/>
+        <location filename="../entry.cpp" line="91"/>
         <source>%1 left in the pack</source>
         <translation>noch %1 in der Packung</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="94"/>
+        <location filename="../entry.cpp" line="95"/>
         <source>delete a pack</source>
         <translation>Packung löschen</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="102"/>
+        <location filename="../entry.cpp" line="103"/>
         <source>delete the side effect: %1</source>
         <translation>Nebenwirkung löschen: %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="104"/>
+        <location filename="../entry.cpp" line="105"/>
         <source>side effect: %1, %2</source>
         <translation>Nebenwirkung: %1, %2</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="112"/>
+        <location filename="../entry.cpp" line="113"/>
         <source>done</source>
         <translation>erledigt</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="114"/>
+        <location filename="../entry.cpp" line="115"/>
         <source>skipped</source>
         <translation>ausgelassen</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="118"/>
+        <location filename="../entry.cpp" line="119"/>
         <source>later: %1</source>
         <translation>später: %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="126"/>
+        <location filename="../entry.cpp" line="127"/>
         <source>new name: %1</source>
         <translation>neuer Name: %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="129"/>
+        <location filename="../entry.cpp" line="130"/>
         <source>new dose: %1</source>
         <translation>neue Dosis: %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="132"/>
+        <location filename="../entry.cpp" line="133"/>
         <source>pause</source>
         <translation>pausieren</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="132"/>
+        <location filename="../entry.cpp" line="133"/>
         <source>resume</source>
         <translation>fortsetzen</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="135"/>
+        <location filename="../entry.cpp" line="136"/>
         <source>last day: %1</source>
         <translation>letzter Tag: %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="135"/>
+        <location filename="../entry.cpp" line="136"/>
         <source>no last day</source>
         <translation>kein letzter Tag</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="138"/>
+        <location filename="../entry.cpp" line="139"/>
         <source>new plan</source>
         <translation>neuer Zeitplan</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="158"/>
+        <location filename="../entry.cpp" line="159"/>
         <source>The reminder is no longer in HealthLog.</source>
         <translation>Die Erinnerung gibt es in HealthLog nicht mehr.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="163"/>
+        <location filename="../entry.cpp" line="161"/>
+        <source>That day is here already.</source>
+        <translation>Dieser Tag ist schon da.</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="168"/>
         <source>new, %1</source>
         <translation>neu, %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="262"/>
+        <location filename="../entry.cpp" line="267"/>
         <source>Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.</source>
         <translation>Frühere Einträge lassen sich nicht lesen: Der Schlüsselbund des Systems gibt keinen Schlüssel dafür her. Kladde versucht es bei jedem Start wieder.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="265"/>
+        <location filename="../entry.cpp" line="270"/>
         <source>Entries of an earlier start wait here, but the system keychain does not give their key right now. Kladde keeps asking.</source>
         <translation>Hier warten Einträge von einem früheren Start, aber der Schlüsselbund des Systems gibt ihren Schlüssel gerade nicht her. Kladde fragt weiter nach.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="259"/>
+        <location filename="../entry.cpp" line="264"/>
         <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.</source>
         <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht, oder Kladde läuft doppelt.</translation>
     </message>
@@ -1800,8 +1810,8 @@
     </message>
     <message>
         <location filename="../qml/OpenEntries.qml" line="53"/>
-        <source>Said a while ago, and HealthLog counts from the moment it arrives. Send it only if that is still right.</source>
-        <translation>Schon eine Weile her, und HealthLog zählt ab dem Moment, in dem es ankommt. Nur senden, wenn es noch stimmt.</translation>
+        <source>Said a while ago. HealthLog may have it already, and counts from the moment it arrives. Send it only if that is still right.</source>
+        <translation>Schon eine Weile her. HealthLog hat es vielleicht schon und zählt ab dem Moment, in dem es ankommt. Nur senden, wenn es noch stimmt.</translation>
     </message>
     <message>
         <location filename="../qml/OpenEntries.qml" line="55"/>
