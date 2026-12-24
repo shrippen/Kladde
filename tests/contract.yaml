@@ -147,8 +147,8 @@
 - {method: get, path: /api/mood/analytics, reads: [data.entries.*.date, data.entries.*.score]}
 
 # Entries by hand (app/entry)
-- {method: post, path: /api/measurements, sends: [type, value, measuredAt, notes, glucoseContext]}
-- {method: post, path: /api/mood-entries, sends: [mood, moodLoggedAt, note]}
+- {method: post, path: /api/measurements, sends: [type, value, measuredAt, notes, glucoseContext], reads: [data.id]}
+- {method: post, path: /api/mood-entries, sends: [mood, moodLoggedAt, note], reads: [data.id]}
 
 # Single entries (core/readings)
 - method: get

@@ -29,7 +29,9 @@ Kladde now says when the sync stands still, and says it in plain words.
 - Workouts carry the course of the pulse, so HealthLog can draw it and count the pulse zones. Workouts already sent get it as far back as Kladde reads when this version first runs.
 
 #### Fixed
+- A value or a mood taken back after its answer from HealthLog got lost stayed there. Kladde now deletes it in HealthLog too, as soon as there is a connection.
 - Going back very quickly no longer leaves a page behind that kept it from opening again.
+- On a wide screen the Back key closes the page beside; it did nothing there.
 - Tapping Mood or BMI on Home opened the history of the value you had looked at last. Mood opens its own history now; BMI has none and opens nothing.
 - Signing out dropped changes from Health Connect that were still waiting, without a word. Kladde now asks first and names their number.
 - What went wrong in a sync is a sentence in your language that says what to do, no longer a raw English text with the server's name.
@@ -64,7 +66,9 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Trainings bringen den Verlauf des Pulses mit; HealthLog zeichnet ihn und zählt die Pulszonen. Schon gesendete Trainings bekommen ihn beim ersten Abgleich dieser Fassung, so weit der Rückblick reicht.
 
 #### Behoben
+- Ging HealthLogs Antwort auf einen Messwert oder eine Stimmung verloren und nahmst du den Eintrag zurück, blieb er dort stehen. Jetzt löscht Kladde ihn auch in HealthLog, sobald eine Verbindung da ist.
 - Sehr schnelles Zurück lässt keine Seite mehr liegen, die sich danach nicht wieder öffnen ließ.
+- Auf einem breiten Bildschirm schließt die Zurück-Taste die Seite daneben; bisher tat sie dort nichts.
 - Ein Tipp auf Stimmung oder BMI auf Start öffnete den Verlauf des zuletzt angesehenen Werts. Die Stimmung öffnet jetzt ihren eigenen; der BMI hat keinen und öffnet nichts.
 - Beim Abmelden gingen wartende Änderungen aus Health Connect ohne ein Wort verloren. Kladde fragt jetzt vorher und nennt ihre Zahl.
 - Was beim Abgleich schiefging, steht als Satz in deiner Sprache da und sagt, was zu tun ist, statt als roher englischer Text mit dem Namen des Servers.

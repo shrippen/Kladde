@@ -31,6 +31,9 @@ struct OutboxCall {
     QString path;
     QJsonValue body;
     Known known = Known::Always;
+    // Whether the answer names what it added, so that this can be deleted again: `path`/id.
+    enum class Undo { None, ById };
+    Undo undo = Undo::None;
 };
 
 // One thing the user entered, changed or deleted that is not in HealthLog yet.
@@ -56,9 +59,14 @@ struct OutboxItem {
     bool ours = false;
     // A try whose answer never came: HealthLog may have it already.
     bool uncertain = false;
+    // The user took it back although HealthLog may have it (Outbox::discard).
+    bool takingBack = false;
     // The last answer that was not a yes (Errors::describe); empty before the first.
     int problemStatus = 0;
     QString problem;
+
+    // Taken back (Outbox::discard), HealthLog deletes it too. Of an item as Outbox::items() has it.
+    bool undoneThere() const;
 
     static OutboxItem fromJson(const QJsonObject &o);
     QJsonObject toJson() const;
@@ -119,7 +127,12 @@ public:
     void discardLost();
 
     void add(const QList<OutboxCall> &calls, const QJsonObject &about);
-    // Takes it back; not while it is being sent.
+    // Takes it back; not while it is being sent. If HealthLog may have it already, it is sent
+    // once more under its id, which only brings the answer again, and then deleted there:
+    //
+    //   discard ─► takingBack: POST again ─► 201 with its id ─► DELETE path/id ─► gone from here
+    //
+    // Discarded once more, it only goes from here.
     void discard(const QByteArray &id);
     // A refused one once more, as a new request: HealthLog remembers its no for the old id.
     // An unassigned one becomes the signed-in user's, an unsure one goes although it may be there.
@@ -168,7 +181,8 @@ private:
     // The clock alone makes an entry unsure or old: the pages hear of it here.
     void tellAged();
     void sendNext();
-    // An earlier write to the same place still waits: this one must not overtake it. Not an old
+    // An earlier write to the same place, or a deletion of what was taken back there, still
+    // waits: this one must not overtake it. Not an old
     // one: it may never go.
     bool isHeld(const OutboxItem &item) const;
     // It may be in HealthLog, which no longer knows it again (OutboxCall::Known).
@@ -179,6 +193,8 @@ private:
     bool hasAged(const OutboxItem &item) const { return isUnsure(item) || isOld(item); }
     void transmit(const OutboxCall &call, const QByteArray &id, const Session::Callback &done);
     void settle(const QByteArray &id, const ApiReply &reply, bool wasUncertain);
+    // The calls that delete what the answer to a call says it added.
+    static QList<OutboxCall> undoing(const OutboxCall &call, const ApiReply &reply);
     Run postpone(OutboxItem &item, const ApiReply &reply, bool wasUncertain);
     void later();
     OutboxItem *find(const QByteArray &id);

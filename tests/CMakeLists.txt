@@ -1,6 +1,6 @@
 find_package(Qt6 REQUIRED COMPONENTS Test Gui)
 
-foreach(name test_mapper test_batch test_client test_api test_units test_medication test_newmedication test_plan test_pack test_sideeffect test_workout test_session test_outbox test_cache)
+foreach(name test_mapper test_batch test_client test_api test_units test_medication test_newmedication test_plan test_pack test_sideeffect test_workout test_session test_outbox test_takeback test_cache)
     qt_add_executable(${name} ${name}.cpp fakeserver.h)
     target_link_libraries(${name} PRIVATE kladde-core Qt6::Test)
     target_compile_definitions(${name} PRIVATE
