@@ -4,6 +4,7 @@
 #include "entries.h"
 #include "history.h"
 #include "homepage.h"
+#include "platform/backaction.h"
 #include "syncbridge.h"
 #include "syncbridge_fake.h"
 #include "viewfixture.h"
@@ -50,13 +51,8 @@ struct OpenApp {
     }
     ~OpenApp() { FakeSync::status.clear(); }
 
-    // What the app says to the Back key (platform/androidbackfilter.h).
-    QString back()
-    {
-        QVariant said;
-        QMetaObject::invokeMethod(window.get(), "androidBack", Q_RETURN_ARG(QVariant, said));
-        return said.toString();
-    }
+    // What the app says to the Back key (platform/backaction.h).
+    QString back() { return BackAction::decide(window.get()); }
 
 private:
     void signIn()

@@ -423,32 +423,58 @@ private Q_SLOTS:
         QTRY_COMPARE(app.pages->property("depth").toInt(), 1);
     }
 
-    // An open list or dialog is Qt's to close, not the page or tab behind it.
-    void backLeavesAnOpenListToQt()
+    // An open list, calendar or dialog closes before the form, page or tab behind it.
+    void backClosesWhatIsOpenFirst_data()
+    {
+        QTest::addColumn<QByteArray>("type");
+        QTest::newRow("calendar") << QByteArray("KanteDateField");
+        QTest::newRow("clock") << QByteArray("KanteTimeField");
+    }
+    void backClosesWhatIsOpenFirst()
+    {
+        QFETCH(QByteArray, type);
+        OpenApp app(420);
+        QVERIFY2(app.window, qPrintable(app.error));
+        QTRY_COMPARE(app.pages->property("currentIndex").toInt(), 1);
+        QMetaObject::invokeMethod(app.pages, "goBack", Q_ARG(QVariant, {}));
+        QTRY_COMPARE(app.pages->property("depth").toInt(), 1);
+        app.window->setProperty("tab", QStringLiteral("log"));
+        auto *main = app.pages->property("currentItem").value<QQuickItem *>();
+        QQuickItem *log = firstBelow(main, "LogView");
+        QVERIFY(log);
+        QMetaObject::invokeMethod(log, "open", Q_ARG(QVariant, int(kladde::EntryKind::Weight)));
+        QObject *popup = firstBelow(log, type.constData())->findChild<QObject *>(QStringLiteral("popup"));
+        QVERIFY(popup);
+        QMetaObject::invokeMethod(popup, "open");
+        QTRY_VERIFY(popup->property("opened").toBool());
+
+        QCOMPARE(app.back(), QStringLiteral("handled"));
+        QTRY_VERIFY(!popup->property("visible").toBool());
+        QVERIFY(log->property("picked").toBool());
+        QCOMPARE(app.back(), QStringLiteral("handled"));
+        QVERIFY(!log->property("picked").toBool());
+    }
+
+    void backClosesAnOpenDialogFirst()
     {
         OpenApp app(1200);
         QVERIFY2(app.window, qPrintable(app.error));
         QTRY_VERIFY(app.pages->property("wideMode").toBool());
+        QQuickItem *content = qobject_cast<QQuickWindow *>(app.window.get())->contentItem();
         QQmlComponent component(&app.home.engine);
-        component.setData("import QtQuick.Controls\nDialog { modal: true }", {});
-        const std::unique_ptr<QObject> dialog(component.create());
-        dialog->setProperty("parent", QVariant::fromValue(qobject_cast<QQuickWindow *>(app.window.get())->contentItem()));
+        component.setData("import QtQuick\nimport QtQuick.Controls\nItem { property Dialog dialog: Dialog { modal: true } }", {});
+        const std::unique_ptr<QObject> holder(component.create());
+        QVERIFY2(holder, qPrintable(component.errorString()));
+        qobject_cast<QQuickItem *>(holder.get())->setParentItem(content);
+        QObject *dialog = holder->property("dialog").value<QObject *>();
         dialog->setProperty("visible", true);
         QTRY_VERIFY(dialog->property("opened").toBool());
 
-        QCOMPARE(app.back(), QStringLiteral("pass"));
-        QCOMPARE(app.pages->property("depth").toInt(), 2);
-        dialog->setProperty("visible", false);
+        QCOMPARE(app.back(), QStringLiteral("handled"));
         QTRY_VERIFY(!dialog->property("visible").toBool());
+        QCOMPARE(app.pages->property("depth").toInt(), 2);
         QCOMPARE(app.back(), QStringLiteral("handled"));
         QTRY_COMPARE(app.pages->property("depth").toInt(), 1);
-
-        // The same over the main page alone.
-        app.window->setProperty("tab", QStringLiteral("more"));
-        dialog->setProperty("visible", true);
-        QTRY_VERIFY(dialog->property("opened").toBool());
-        QCOMPARE(app.back(), QStringLiteral("pass"));
-        QCOMPARE(app.window->property("tab").toString(), QStringLiteral("more"));
     }
 
     void aModuleSwitchReachesTheServer()
