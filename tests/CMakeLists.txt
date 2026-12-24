@@ -50,7 +50,7 @@ if(KLADDE_APP)
 
     # Pages with their C++ objects, the QML from the sources.
     find_package(Qt6 REQUIRED COMPONENTS Quick)
-    foreach(name test_views test_medicineview test_logview test_workoutsview)
+    foreach(name test_views test_medicineview test_logview test_workoutsview test_remindersview)
         qt_add_executable(${name} ${name}.cpp viewfixture.h homepage.h ${app}/arrangement.cpp ${app}/modules.cpp ${app}/accountunits.cpp ${app}/entry.cpp ${app}/entries.cpp ${app}/pending.cpp
             ${app}/dashboard.cpp ${app}/medications.cpp ${app}/takes.cpp ${app}/packs.cpp ${app}/sideeffects.cpp ${app}/reminders.cpp ${app}/dosecalendar.cpp ${app}/workouts.cpp ${app}/workoutcalendar.cpp ${app}/monthpage.cpp ${app}/symptoms.cpp ${app}/moments.cpp ${app}/history.cpp ${app}/errors.cpp ${app}/account.cpp ${app}/syncbridge.cpp syncbridge_fake.h syncbridge_fake.cpp)
         target_include_directories(${name} PRIVATE ${app})
