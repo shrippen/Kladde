@@ -271,6 +271,22 @@ private Q_SLOTS:
         QVERIFY(q.outbox.items().isEmpty());
     }
 
+    // Likewise when its second try was refused before that day was over.
+    void refusedAndSentAgainTheFirstOneStaysThere()
+    {
+        Queue q;
+        QTRY_COMPARE(q.session.state(), Session::State::SignedIn);
+        const QByteArray id = q.lose(OutboxCall::Undo::ById, OutboxCall::Known::ForADay);
+        q.answers = {refusal(403)};
+        q.outbox.flush();
+        q.settle();
+        QCOMPARE(q.outbox.items().value(0).state, OutboxItem::State::Refused);
+        q.outbox.retry(id);
+        q.settle();
+        QVERIFY(q.outbox.items().value(0).uncertain);
+        QVERIFY(!q.outbox.items().value(0).undoneThere());
+    }
+
     // What names nothing to delete goes from here at once, as before.
     void withoutAnIdItOnlyGoesFromHere()
     {

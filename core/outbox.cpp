@@ -541,7 +541,7 @@ void Outbox::retry(const QByteArray &id)
         item->signIn = m_signIn;
     }
     // The answer to the new key says nothing of the first try: nothing to delete that one by.
-    if (isUnsure(*item)) {
+    if (item->uncertain && item->calls.value(0).known == OutboxCall::Known::ForADay) {
         item->calls.first().undo = OutboxCall::Undo::None;
     }
     item->id = newId();
