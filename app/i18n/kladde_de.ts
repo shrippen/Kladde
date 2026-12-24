@@ -94,32 +94,22 @@
         <translation>Kalender</translation>
     </message>
     <message>
-        <location filename="../qml/DoseCalendarView.qml" line="58"/>
-        <source>Month before</source>
-        <translation>Monat davor</translation>
-    </message>
-    <message>
-        <location filename="../qml/DoseCalendarView.qml" line="71"/>
-        <source>Month after</source>
-        <translation>Monat danach</translation>
-    </message>
-    <message>
-        <location filename="../qml/DoseCalendarView.qml" line="111"/>
+        <location filename="../qml/DoseCalendarView.qml" line="64"/>
         <source>No dose on this day.</source>
         <translation>Keine Dosis an diesem Tag.</translation>
     </message>
     <message>
-        <location filename="../qml/DoseCalendarView.qml" line="123"/>
+        <location filename="../qml/DoseCalendarView.qml" line="76"/>
         <source>open</source>
         <translation>offen</translation>
     </message>
     <message>
-        <location filename="../qml/DoseCalendarView.qml" line="124"/>
+        <location filename="../qml/DoseCalendarView.qml" line="77"/>
         <source>beside the plan</source>
         <translation>außer der Reihe</translation>
     </message>
     <message>
-        <location filename="../qml/DoseCalendarView.qml" line="125"/>
+        <location filename="../qml/DoseCalendarView.qml" line="78"/>
         <source>waits</source>
         <translation>wartet</translation>
     </message>
@@ -1576,6 +1566,19 @@
     </message>
 </context>
 <context>
+    <name>MonthGrid</name>
+    <message>
+        <location filename="../qml/MonthGrid.qml" line="25"/>
+        <source>Month before</source>
+        <translation>Monat davor</translation>
+    </message>
+    <message>
+        <location filename="../qml/MonthGrid.qml" line="38"/>
+        <source>Month after</source>
+        <translation>Monat danach</translation>
+    </message>
+</context>
+<context>
     <name>MoreView</name>
     <message>
         <location filename="../qml/MoreView.qml" line="16"/>
@@ -2955,57 +2958,57 @@
         <translation>%1 kcal</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="245"/>
+        <location filename="../workouts.cpp" line="253"/>
         <source>Duration</source>
         <translation>Dauer</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="247"/>
+        <location filename="../workouts.cpp" line="255"/>
         <source>Pause</source>
         <translation>Pause</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="250"/>
+        <location filename="../workouts.cpp" line="258"/>
         <source>Distance</source>
         <translation>Strecke</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="253"/>
+        <location filename="../workouts.cpp" line="261"/>
         <source>Climb</source>
         <translation>Anstieg</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="256"/>
+        <location filename="../workouts.cpp" line="264"/>
         <source>Steps</source>
         <translation>Schritte</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="259"/>
+        <location filename="../workouts.cpp" line="267"/>
         <source>Active energy</source>
         <translation>Aktive Energie</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="262"/>
+        <location filename="../workouts.cpp" line="270"/>
         <source>Mean pulse</source>
         <translation>Mittlerer Puls</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="265"/>
+        <location filename="../workouts.cpp" line="273"/>
         <source>Highest pulse</source>
         <translation>Höchster Puls</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="304"/>
+        <location filename="../workouts.cpp" line="312"/>
         <source>%1 – %2 bpm</source>
         <translation>%1 – %2 S/min</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="306"/>
+        <location filename="../workouts.cpp" line="314"/>
         <source>from %1 bpm</source>
         <translation>ab %1 S/min</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="308"/>
+        <location filename="../workouts.cpp" line="316"/>
         <source>up to %1 bpm</source>
         <translation>bis %1 S/min</translation>
     </message>
@@ -3013,42 +3016,57 @@
 <context>
     <name>WorkoutsPage</name>
     <message>
-        <location filename="../qml/WorkoutsPage.qml" line="49"/>
+        <location filename="../qml/WorkoutsPage.qml" line="59"/>
+        <source>Calendar</source>
+        <translation>Kalender</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="74"/>
         <source>No trainings yet</source>
         <translation>Noch keine Trainings</translation>
     </message>
     <message>
-        <location filename="../qml/WorkoutsPage.qml" line="50"/>
+        <location filename="../qml/WorkoutsPage.qml" line="75"/>
         <source>HealthLog shows here what your watch and apps have recorded.</source>
         <translation>Hier steht, was HealthLog von deiner Uhr und deinen Apps hat.</translation>
     </message>
     <message>
-        <location filename="../qml/WorkoutsPage.qml" line="74"/>
+        <location filename="../qml/WorkoutsPage.qml" line="94"/>
         <source>Older trainings</source>
         <translation>Ältere Trainings</translation>
     </message>
     <message>
-        <location filename="../qml/WorkoutsPage.qml" line="97"/>
+        <location filename="../qml/WorkoutsPage.qml" line="123"/>
+        <source>No training on this day.</source>
+        <translation>Kein Training an diesem Tag.</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="157"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/WorkoutsPage.qml" line="137"/>
+        <location filename="../qml/WorkoutsPage.qml" line="197"/>
         <source>Time since the start</source>
         <translation>Zeit seit dem Start</translation>
     </message>
     <message>
-        <location filename="../qml/WorkoutsPage.qml" line="148"/>
+        <location filename="../qml/WorkoutsPage.qml" line="208"/>
+        <source>HealthLog has no course of the pulse for this training.</source>
+        <translation>HealthLog hat zu diesem Training keinen Pulsverlauf.</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="216"/>
         <source>The pulse was not measured throughout; the line goes straight on over the gaps.</source>
         <translation>Der Puls ist nicht durchgehend gemessen; über die Lücken geht die Linie geradeaus.</translation>
     </message>
     <message>
-        <location filename="../qml/WorkoutsPage.qml" line="163"/>
+        <location filename="../qml/WorkoutsPage.qml" line="231"/>
         <source>Pulse zones</source>
         <translation>Pulszonen</translation>
     </message>
     <message>
-        <location filename="../qml/WorkoutsPage.qml" line="170"/>
+        <location filename="../qml/WorkoutsPage.qml" line="238"/>
         <source>Zone %1</source>
         <translation>Zone %1</translation>
     </message>

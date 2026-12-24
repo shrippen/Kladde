@@ -13,11 +13,26 @@ Kirigami.Page {
     padding: 0
 
     readonly property bool open: workouts.chosen.id.length > 0
+    // The calendar in place of the list.
+    property bool byMonth: false
+    // More than three dots do not fit under a day.
+    readonly property int mostDots: 3
+    readonly property var dots: {
+        const out = {}
+        for (const day in workoutCalendar.counts) {
+            out[day] = Array(Math.min(mostDots, workoutCalendar.counts[day])).fill("positive")
+        }
+        return out
+    }
 
-    // Android's Back key: the training first; false: the list is what is shown.
+    // Android's Back key: the training first, then the calendar; false: the list is what is shown.
     function back() {
-        const was = open
-        workouts.close()
+        const was = open || byMonth
+        if (open) {
+            workouts.close()
+        } else {
+            byMonth = false
+        }
         return was
     }
     // Opened again it starts with the list.
@@ -26,7 +41,7 @@ Kirigami.Page {
     ListView {
         id: list
         anchors.fill: parent
-        visible: !page.open
+        visible: !page.open && !page.byMonth
         clip: true
         model: workouts.rows
         // More of them must not throw the reader back to the top.
@@ -37,6 +52,16 @@ Kirigami.Page {
         header: ColumnLayout {
             width: list.width
             spacing: Kirigami.Units.smallSpacing
+            KanteButton {
+                objectName: "calendar"
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                text: qsTr("Calendar")
+                onClicked: {
+                    workoutCalendar.open()
+                    page.byMonth = true
+                }
+            }
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
                 type: workouts.rows.length > 0 ? Kirigami.MessageType.Warning : Kirigami.MessageType.Error
@@ -50,13 +75,8 @@ Kirigami.Page {
                 text: qsTr("HealthLog shows here what your watch and apps have recorded.")
             }
         }
-        delegate: KanteListRow {
-            required property var modelData
+        delegate: WorkoutRow {
             width: list.width
-            text: Metrics.sport(modelData.sport)
-            subtitle: modelData.when + "\n" + modelData.about
-            overflow: KanteListRow.Overflow.Wrap
-            focusOnClick: false
             onClicked: workouts.choose(modelData.id)
         }
         footer: ColumnLayout {
@@ -73,6 +93,46 @@ Kirigami.Page {
                 visible: workouts.more && !workouts.loading
                 text: qsTr("Older trainings")
                 onClicked: workouts.loadMore()
+            }
+        }
+    }
+
+    QQC2.ScrollView {
+        id: calendar
+        anchors.fill: parent
+        visible: page.byMonth && !page.open
+        contentWidth: availableWidth
+
+        ColumnLayout {
+            width: calendar.availableWidth - 2 * Kirigami.Units.largeSpacing
+            x: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.largeSpacing
+
+            MonthGrid {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                pages: workoutCalendar
+                dots: page.dots
+                legend: [{ color: KanteStyle.positiveTextColor, text: Metrics.sport("other") }]
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                visible: workoutCalendar.day > 0 && workoutCalendar.rows.length === 0 && !workoutCalendar.loading && workoutCalendar.error.length === 0
+                wrapMode: Text.Wrap
+                color: KanteStyle.mutedTextColor
+                text: qsTr("No training on this day.")
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.bottomMargin: Kirigami.Units.largeSpacing
+                spacing: 0
+                Repeater {
+                    model: workoutCalendar.rows
+                    WorkoutRow {
+                        Layout.fillWidth: true
+                        onClicked: workoutCalendar.show(modelData.id)
+                    }
+                }
             }
         }
     }
@@ -138,6 +198,14 @@ Kirigami.Page {
                     xStart: workouts.times[0] ?? ""
                     xEnd: workouts.times[workouts.times.length - 1] ?? ""
                 }
+            }
+            QQC2.Label {
+                objectName: "noPulse"
+                Layout.fillWidth: true
+                visible: !workouts.chosenLoading && workouts.chosenError.length === 0 && workouts.pulse.length < 2
+                wrapMode: Text.Wrap
+                color: KanteStyle.mutedTextColor
+                text: qsTr("HealthLog has no course of the pulse for this training.")
             }
             QQC2.Label {
                 objectName: "gaps"

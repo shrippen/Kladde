@@ -107,7 +107,7 @@
 # Trainings (core/workout)
 - method: get
   path: /api/workouts
-  query: [limit, offset]
+  query: [limit, offset, since, until]
   reads: [data.workouts.*.id, data.workouts.*.sportType, data.workouts.*.startedAt, data.workouts.*.durationSec,
           data.workouts.*.distanceM, data.workouts.*.activeEnergyKcal, data.workouts.*.avgHr, data.workouts.*.maxHr,
           data.meta.total]

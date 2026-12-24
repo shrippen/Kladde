@@ -24,6 +24,8 @@ struct Workout {
 
 // GET /api/workouts, the newest first.
 QString workoutsPath(int limit, int offset);
+// Those of the month that starts with this day; in local time, no month has more than HealthLog gives at once.
+QString workoutMonthPath(const QDate &first);
 QList<Workout> parseWorkouts(const QJsonObject &data);
 int workoutsTotal(const QJsonObject &data);
 

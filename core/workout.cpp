@@ -1,8 +1,13 @@
 #include "workout.h"
 
+#include "api.h"
+
 namespace kladde {
 
 namespace {
+
+// The most HealthLog gives in one answer.
+constexpr int MostRows = 200;
 
 std::optional<double> number(const QJsonValue &v)
 {
@@ -49,6 +54,11 @@ QList<double> evenPulse(const QJsonArray &points, int step)
 QString workoutsPath(int limit, int offset)
 {
     return QStringLiteral("/api/workouts?limit=%1&offset=%2").arg(limit).arg(offset);
+}
+
+QString workoutMonthPath(const QDate &first)
+{
+    return QStringLiteral("/api/workouts?limit=%1&offset=0&since=%2&until=%3").arg(MostRows).arg(utc(first.startOfDay()), utc(first.addMonths(1).startOfDay().addMSecs(-1)));
 }
 
 QList<Workout> parseWorkouts(const QJsonObject &data)

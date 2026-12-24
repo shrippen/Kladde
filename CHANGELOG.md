@@ -23,7 +23,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 - Mood has a history: tapping its tile on Home opens it.
 - The history shows the last 24 hours and everything there is, by the month when that is long, beside week, month, half a year and year. Steps, sleep and mood come by the day and start at a week.
 - The history draws the target ranges and limits HealthLog gives for a value as dashed lines.
-- Your trainings: a button on History lists them, and one shows its figures, its pulse and how long it was in which pulse zone. It is there while the module is on in HealthLog.
+- Your trainings: a button on History lists them, a calendar shows them by month, and one shows its figures, and, where HealthLog has a course of the pulse, a chart of it and how long it was in which pulse zone. It is there while the module is on in HealthLog.
 - Values stand in the units you chose in HealthLog: kg or lb, cm or in, km or mi, °C or °F, mg/dL or mmol/L. You type them in these units too.
 - Workouts carry the active energy their own app wrote, if you allow active calories. Workouts already sent stay as they are.
 
@@ -57,7 +57,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Die Stimmung hat einen Verlauf: Ein Tipp auf ihre Kachel auf Start öffnet ihn.
 - Der Verlauf zeigt auch die letzten 24 Stunden und alles, was es gibt, bei langer Zeit je Monat, neben Woche, Monat, halbem Jahr und Jahr. Schritte, Schlaf und Stimmung kommen je Tag und beginnen bei der Woche.
 - Der Verlauf zeigt die Zielbereiche und Grenzen, die HealthLog zu einem Wert nennt, als gestrichelte Linien.
-- Deine Trainings: Ein Knopf im Verlauf zeigt sie als Liste, eines davon mit seinen Zahlen, seinem Puls und der Zeit je Pulszone. Er ist da, solange das Modul in HealthLog an ist.
+- Deine Trainings: Ein Knopf im Verlauf zeigt sie als Liste, ein Kalender je Monat, eines davon mit seinen Zahlen und, wo HealthLog einen Pulsverlauf hat, dessen Diagramm und der Zeit je Pulszone. Er ist da, solange das Modul in HealthLog an ist.
 - Werte stehen in den Einheiten, die du in HealthLog gewählt hast: kg oder lb, cm oder in, km oder mi, °C oder °F, mg/dL oder mmol/L. So tippst du sie auch ein.
 - Trainings bringen die aktive Energie mit, die ihre eigene App geschrieben hat, wenn du aktive Kalorien erlaubst. Schon gesendete Trainings bleiben, wie sie sind.
 

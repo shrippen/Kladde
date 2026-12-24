@@ -62,6 +62,10 @@ public:
     Q_INVOKABLE void reload();
     Q_INVOKABLE void loadMore();
     Q_INVOKABLE void choose(const QString &id);
+    // Opens this one.
+    void show(const kladde::Workout &workout);
+    // As one of `rows`.
+    QVariantMap row(const kladde::Workout &workout) const;
     Q_INVOKABLE void close();
 
     void setClock(const std::function<QDateTime()> &clock) { m_clock = clock; }

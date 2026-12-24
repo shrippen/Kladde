@@ -168,22 +168,26 @@ QString Workouts::climb(double metres) const
     return QStringLiteral("%1 %2").arg(qRound(scale.shown(metres))).arg(scale.unit);
 }
 
+QVariantMap Workouts::row(const Workout &workout) const
+{
+    QStringList about{lasting(workout.seconds)};
+    if (workout.metres) {
+        about << distance(*workout.metres);
+    }
+    if (workout.kcal) {
+        about << kcal(*workout.kcal);
+    }
+    return {{QStringLiteral("id"), workout.id},
+            {QStringLiteral("sport"), workout.sport},
+            {QStringLiteral("when"), Moments::full(workout.at, m_clock())},
+            {QStringLiteral("about"), about.join(QStringLiteral(" · "))}};
+}
+
 QVariantList Workouts::rows() const
 {
     QVariantList out;
-    const QDateTime now = m_clock();
     for (const Workout &w : m_all) {
-        QStringList about{lasting(w.seconds)};
-        if (w.metres) {
-            about << distance(*w.metres);
-        }
-        if (w.kcal) {
-            about << kcal(*w.kcal);
-        }
-        out << QVariantMap{{QStringLiteral("id"), w.id},
-                           {QStringLiteral("sport"), w.sport},
-                           {QStringLiteral("when"), Moments::full(w.at, now)},
-                           {QStringLiteral("about"), about.join(QStringLiteral(" · "))}};
+        out << row(w);
     }
     return out;
 }
@@ -191,16 +195,20 @@ QVariantList Workouts::rows() const
 void Workouts::choose(const QString &id)
 {
     const auto it = std::find_if(m_all.begin(), m_all.end(), [&id](const Workout &w) { return w.id == id; });
-    if (it == m_all.end()) {
-        return;
+    if (it != m_all.end()) {
+        show(*it);
     }
+}
+
+void Workouts::show(const Workout &workout)
+{
     m_chosen = kladde::WorkoutDetail{};
-    m_chosen->workout = *it;
+    m_chosen->workout = workout;
     m_chosenLoading = true;
     m_chosenError.clear();
     Q_EMIT chosenChanged();
     // Not kept: there can be thousands. Without a connection the figures of the list stay.
-    m_session->get(kladde::workoutPath(id), [this, request = ++m_chosenRequest](const kladde::ApiReply &reply) {
+    m_session->get(kladde::workoutPath(workout.id), [this, request = ++m_chosenRequest](const kladde::ApiReply &reply) {
         if (request == m_chosenRequest) {
             takeChosen(reply.trusted());
         }
