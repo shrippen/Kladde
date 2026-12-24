@@ -44,7 +44,7 @@ Item {
     QQC2.ToolTip {
         id: toolTip
         parent: tip._host
-        text: tip.text
+        text: KanteStyle.tipText(tip.text)
         delay: hover.hovered ? tip.delay : 0
         visible: tip.enabled && tip.text.length > 0
                  && (hover.hovered || (tip._host !== null && tip._host.activeFocus))

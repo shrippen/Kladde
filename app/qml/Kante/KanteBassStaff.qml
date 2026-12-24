@@ -33,7 +33,7 @@ import "."
  *              list ["Refrain", "B"] → "Refrain · B"), a rehearsal mark
  *              (KanteRehearsalMark) on top of the line, cut short before the next mark;
  *              with sections the staff moves down by their row. Screen readers hear the
- *              part of the current bar ("Teil Refrain · B", KanteStyle.partText)
+ *              part of the current bar ("Part Refrain · B", KanteStyle.partText)
  *   chords     (1.27) [{time, text}]: chord symbols at a time in seconds, above the staff
  *              over the note at that time; with the chords of `bars`, sorted by time.
  *              "#" shows as ♯, a "b" after a note letter or before a digit as ♭
@@ -56,7 +56,7 @@ import "."
  * (KanteNoteMark) and in the note's colour; chord symbols sit between them and the staff
  * (the staff moves down by their row only when there are chord symbols). Spacing within a bar follows time. Sizes
  * come from `staffSpace` (KanteStyle.unit, so it scales with the platform), readable
- * at 200 %. The layout is computed once per page, not per frame.
+ * at 200 %. Each line is laid out once, not per frame.
  */
 Item {
     id: staff
@@ -79,18 +79,20 @@ Item {
     property real loopEnd: -1
     property int barsPerSystem: 0
     property int systems: 1
+    /** The tablature under this notation (1.86), see KanteTabStaff.alignTo. */
+    property var alignTo: null
     property bool cursor: true
     /** Distance of two staff lines. */
     property real staffSpace: KanteStyle.unit(10)
     property real minBarWidth: staffSpace * 18
-    property string accessibleName: "Noten, Bassschlüssel"
-    property string barText: "Takt %1 von %2"
+    property string accessibleName: qsTr("Notes, bass clef")
+    property string barText: qsTr("Bar %1 of %2")
     /** The chord at the position in the screen-reader description; %1 the symbol. */
-    property string chordText: "Akkord %1"
-    /** Note names for screen readers (C D E F G A B; German: H for B), and the accidental words. */
-    property var letterNames: ["C", "D", "E", "F", "G", "A", "H"]
-    property string sharpText: "is"
-    property string flatText: "es"
+    property string chordText: qsTr("Chord %1")
+    /** Note names for screen readers (C D E F G A B; in German H for B) and the accidental signs (German "is", "es"). */
+    property var letterNames: ["C", "D", "E", "F", "G", "A", qsTr("B", "note name")]
+    property string sharpText: qsTr("♯")
+    property string flatText: qsTr("♭")
     /**
      * How note states show (Kante 1.24): Full (state colour and sign), Quiet (notes in the
      * text colour, small muted signs that tell the state by shape: Kontra's play mode),
@@ -116,7 +118,7 @@ Item {
     function techniqueResultOf(i) {
         return noteState.techniqueResultOf(i)
     }
-    /** "Technik gespielt 3, Andere Technik 1" over all notes (screen readers). Depends on stateRevision. */
+    /** "Technique played 3, Other technique 1" over all notes (screen readers). Depends on stateRevision. */
     function techniqueSummary(revision) {
         return noteState.techniqueSummary(revision)
     }
@@ -163,7 +165,10 @@ Item {
     readonly property bool hasChords: chordList.length > 0
     readonly property int currentBar: frame.barAt(barList, position)
     // Wide enough for the widest key a line can start with (with the naturals of a change).
-    readonly property real headerWidth: sp * (4.2 + maxHeaderKey(barList) * 1.1 + 3.0)
+    readonly property real ownHeaderWidth: sp * (4.2 + maxHeaderKey(barList) * 1.1 + 3.0)
+    readonly property real ownPadRight: sp * 1.4
+    readonly property var gridInputs: [sp, barList]
+    readonly property real headerWidth: frame.sharedHeader
     readonly property int perSystem: barsPerSystem > 0 ? barsPerSystem
         : Math.max(1, Math.floor((layoutSize.width - headerWidth) / Math.max(1, layoutMinBarWidth)))
     readonly property int firstBar: Math.max(0, Math.floor(currentBar / perSystem) * perSystem)
@@ -173,11 +178,6 @@ Item {
     readonly property real sectionRow: hasSections ? markProbe.implicitHeight + sp * 0.5 : 0
     readonly property real staffTop: sectionRow + sp * (hasChords ? 7.5 : 5.5)
     readonly property real systemHeight: staffTop + sp * 4 + sp * 5
-    readonly property var layout: computeLayout(firstBar, perSystem, Math.max(1, systems), layoutSize.width, sp, notes, rests, barList, chordList)
-    /** Loop parts of the page, one per line: [{x, w, sys, left, right}] (1.35). */
-    readonly property var loopParts: loopLayout(firstBar, perSystem, Math.max(1, systems), layoutSize.width, barList,
-                                                loopStart, loopEnd)
-
     implicitWidth: KanteStyle.unit(720)
     implicitHeight: Math.ceil(systemHeight * Math.max(1, systems))
 
@@ -206,10 +206,12 @@ Item {
     readonly property var emptyLayout: ({ rects: [], polys: [], ties: [], glyphs: [], marks: [], techniques: [],
                                           sections: [], boxes: ({}) })
     readonly property var lineInputs: [layoutSize, perSystem, sp, systemHeight, headerWidth, barWidth, staffTop,
-                                       notes, rests, barList, chordList]
+                                       notes, rests, barList, chordList, frame.partnerInputs]
 
     KanteStaffFrame {
         id: frame
+        staff: staff
+        alignTo: staff.alignTo
         width: staff.width
         height: staff.height
         spacing: staff.staffSpace
@@ -225,7 +227,7 @@ Item {
         layoutLine: staff.layoutLine
     }
     function layoutLine(first, per) {
-        return computeLayout(first, per, 1, layoutSize.width, sp, notes, rests, barList, chordList)
+        return computeLayout(first, per, layoutSize.width, sp, notes, rests, barList, chordList)
     }
     // The first lines at once: a staff shows its notes from the first frame.
     Component.onCompleted: {
@@ -238,7 +240,7 @@ Item {
     Accessible.name: accessibleName
     Accessible.description: {
         let d = barText.arg(barList.length ? barList[currentBar].number : 1).arg(barList.length)
-        const part = barList.length ? barList[currentBar].part : ""
+        const part = frame.times.partOf(barList, currentBar)
         if (part !== "") {
             d += ", " + KanteStyle.partText.arg(part)
         }
@@ -322,7 +324,24 @@ Item {
     }
 
     // ── Time ─────────────────────────────────────────────────────────
+    /**
+     * The bars with their signatures and `end`, up to the last note: bars for notes past the
+     * given ones are added, each as long as the last.
+     */
     function normalizeBars(list, ns, rs, fifths) {
+        const out = readBars(list, fifths)
+        const spq = guessTempo(ns)
+        const lastEnd = lastSound(ns, rs, spq)
+        fillBars(out, spq, lastEnd)
+
+        // The part in effect: this bar's section or the last one before it (1.50).
+        for (let p = 0; p < out.length; p++) {
+            out[p].part = frame.times.partAt(out, p, out[p].section)
+        }
+        return frame.joinedEnd(out, list ? list.length : 0, ns, rs, lastEnd)
+    }
+    /** The given bars without `end`; one 4/4 bar at 0 when none are given. */
+    function readBars(list, fifths) {
         var out = [], num = 4, den = 4
         var key = clampKey(fifths)
         for (var i = 0; list && i < list.length; i++) {
@@ -333,56 +352,70 @@ Item {
                 den = Number(o.denominator)
                 changed = true
             }
-            // Key from this bar on (keyFifths, or key_fifths as a Rust or Python app names it).
             var fromKey = key
-            var k = o.keyFifths !== undefined ? o.keyFifths : o.key_fifths
-            if (k !== undefined && k !== null && k !== "" && !isNaN(Number(k))) {
-                key = clampKey(k)
-            }
+            key = keyFrom(o, fromKey)
             out.push({ time: Number(o.time) || 0, num: num, den: den, changed: changed,
                        key: key, fromKey: fromKey, keyChanged: i > 0 && key !== fromKey,
                        chord: o.chord !== undefined && o.chord !== null ? String(o.chord) : "",
                        number: frame.barLabel(o, i), section: KanteStyle.rehearsalText(o.section), part: "" })
         }
-        // Seconds per quarter, from the notes (median of time step / beats): sizes a bar
-        // when none or only the start of the last one is given.
-        var lastEnd = 0, steps = []
-        for (var k = 0; ns && k < ns.length; k++) {
-            var b = Number(ns[k].beats) || 0
-            if (k + 1 < ns.length && b > 0 && Number(ns[k + 1].time) > Number(ns[k].time)) {
-                steps.push((Number(ns[k + 1].time) - Number(ns[k].time)) / b)
-            }
-        }
-        steps.sort(function (a, b) { return a - b })
-        var spq = steps.length ? steps[Math.floor(steps.length / 2)] : 0.5
-        for (var k2 = 0; ns && k2 < ns.length; k2++) lastEnd = Math.max(lastEnd, Number(ns[k2].time) + (Number(ns[k2].beats) || 0) * spq)
-        for (var r = 0; rs && r < rs.length; r++) lastEnd = Math.max(lastEnd, Number(rs[r].time) + (Number(rs[r].beats) || 0) * spq)
         if (out.length === 0) {
             out.push({ time: 0, num: 4, den: 4, changed: true, key: key, fromKey: key, keyChanged: false, chord: "", number: "1",
                        section: "", part: "" })
         }
-        for (var j = 0; j < out.length; j++) {
-            if (j + 1 < out.length) {
-                out[j].end = out[j + 1].time
-            } else {
-                var len = j > 0 ? out[j].time - out[j - 1].time : out[j].num * 4 / out[j].den * spq
-                out[j].end = out[j].time + len
-                // More notes after the last given bar: add bars of the same length.
-                while (out[out.length - 1].end < lastEnd - 1e-3 && len > 0) {
-                    var prev = out[out.length - 1]
-                    out.push({ time: prev.end, end: prev.end + len, num: prev.num, den: prev.den, changed: false,
-                               key: prev.key, fromKey: prev.key, keyChanged: false, chord: "",
-                               number: isNaN(Number(prev.number)) ? String(out.length + 1) : String(Number(prev.number) + 1),
-                               section: "", part: "" })
-                }
-                break
+        return out
+    }
+    /** The key from bar `o` on (keyFifths, or key_fifths as a Rust or Python app names it), else `key`. */
+    function keyFrom(o, key) {
+        const k = o.keyFifths !== undefined ? o.keyFifths : o.key_fifths
+        if (k === undefined || k === null || k === "" || isNaN(Number(k))) {
+            return key
+        }
+        return clampKey(k)
+    }
+    /**
+     * Seconds per quarter, from the notes (median of time step / beats; 0.5 without): sizes a
+     * bar when none or only the start of the last one is given.
+     */
+    function guessTempo(ns) {
+        const steps = []
+        for (let k = 0; ns && k + 1 < ns.length; k++) {
+            const beats = Number(ns[k].beats) || 0
+            if (beats > 0 && Number(ns[k + 1].time) > Number(ns[k].time)) {
+                steps.push((Number(ns[k + 1].time) - Number(ns[k].time)) / beats)
             }
         }
-        // The part in effect: this bar's section or the last one before it (1.50).
-        for (let p = 0; p < out.length; p++) {
-            out[p].part = out[p].section !== "" ? out[p].section : (p > 0 ? out[p - 1].part : "")
+        steps.sort(function (a, b) { return a - b })
+        return steps.length ? steps[Math.floor(steps.length / 2)] : 0.5
+    }
+    /** When the last note or rest ends, at `spq` seconds per quarter. */
+    function lastSound(ns, rs, spq) {
+        let end = 0
+        for (let k = 0; ns && k < ns.length; k++) {
+            end = Math.max(end, Number(ns[k].time) + (Number(ns[k].beats) || 0) * spq)
         }
-        return out
+        for (let r = 0; rs && r < rs.length; r++) {
+            end = Math.max(end, Number(rs[r].time) + (Number(rs[r].beats) || 0) * spq)
+        }
+        return end
+    }
+    /** Sets each bar's `end` and adds bars of the last one's length until `lastEnd`. */
+    function fillBars(bars, spq, lastEnd) {
+        const given = bars.length
+        for (let j = 0; j + 1 < given; j++) {
+            bars[j].end = bars[j + 1].time
+        }
+
+        const last = bars[given - 1]
+        const len = given > 1 ? last.time - bars[given - 2].time : last.num * 4 / last.den * spq
+        last.end = last.time + len
+        while (len > 0 && bars[bars.length - 1].end < lastEnd - 1e-3) {
+            const prev = bars[bars.length - 1]
+            bars.push({ time: prev.end, end: prev.end + len, num: prev.num, den: prev.den, changed: false,
+                        key: prev.key, fromKey: prev.key, keyChanged: false, chord: "",
+                        number: isNaN(Number(prev.number)) ? String(bars.length + 1) : String(Number(prev.number) + 1),
+                        section: "", part: "" })
+        }
     }
     function clampKey(k) {
         return Math.max(-7, Math.min(7, Math.round(Number(k) || 0)))
@@ -442,36 +475,28 @@ Item {
         }
         return c
     }
-    /**
-     * The loop cut into lines (1.35): per line the part of [from, to] it shows. left / right:
-     * the loop starts / ends on this line (bracket edge), else it runs on (open edge).
-     */
-    function loopLayout(first, per, nsys, w, bl, from, to) {
-        return frame.cutLoop(first, per, nsys, w, bl, from, to, xOf)
+    /** The loop on the line that starts at bar `first` (see KanteStaffFrame.cutLoop). */
+    function loopLayout(first, per, w, bl, from, to) {
+        return frame.cutLoop(first, per, w, bl, from, to, xOf)
     }
     function padLeft(b) {
-        var bar = barList[b]
+        // The other staff may ask before both have their new bars.
+        var bar = barList[Math.min(b, barList.length - 1)]
         var midLine = (b - firstBar) % perSystem !== 0 && b !== firstBar
         var showTime = bar.changed && midLine
         var keyCount = bar.keyChanged && midLine ? keySigns(bar.fromKey, bar.key).length : 0
         return sp * (2.0 + (keyCount > 0 ? keyCount * 1.1 + 1.6 : 0) + (showTime ? 2.4 : 0))
     }
     function xOf(t, b) {
-        var bar = barList[b]
-        var col = (b - firstBar) % perSystem
-        var pl = padLeft(b), pr = sp * 1.4
-        var f = (t - bar.time) / Math.max(1e-6, bar.end - bar.time)
-        return headerWidth + col * barWidth + pl + Math.max(0, Math.min(1, f)) * (barWidth - pl - pr)
+        return frame.xOf(barList, t, b)
     }
-    function yOf(pos, sys) {
-        return sys * systemHeight + staffTop + sp * 4 - pos * sp / 2
+    function yOf(pos) {
+        return staffTop + sp * 4 - pos * sp / 2
     }
 
     // ── Layout ───────────────────────────────────────────────────────
-    function computeLayout(first, per, nsys, w, sp, ns, rs, bl, cl) {
-        // The line of bar b counted from `first`: a line laid out alone is line 0 (review
-        // #155: lines below the top one drew their notes one or two lines lower).
-        var lineOf = function (b) { return Math.floor((b - first) / per) }
+    /** The layout of the line that starts at bar `first`; positions count within the line. */
+    function computeLayout(first, per, w, sp, ns, rs, bl, cl) {
         var L = { glyphs: [], rects: [], polys: [], ties: [], marks: [], techniques: [], sections: [], boxes: {} }
         if (w <= 0 || bl.length === 0) {
             return L
@@ -482,10 +507,9 @@ Item {
                   flagsUp: ["", "", "", "", "", ""], flagsDown: ["", "", "", "", "", ""] }
         var lineT = Math.max(1, Math.round(sp * 0.13)), stemW = Math.max(1, Math.round(sp * 0.12))
         var ledgerT = Math.max(1, Math.round(sp * 0.16))
-        var last = Math.min(bl.length - 1, first + per * nsys - 1)
-        var c = { first: first, per: per, nsys: nsys, w: w, sp: sp, ns: ns, rs: rs, bl: bl, cl: cl, L: L, G: G, last: last,
-                  lineT: lineT, stemW: stemW, ledgerT: ledgerT, lineOf: lineOf,
-                  from: bl[first].time, to: bl[last].end }
+        var last = Math.min(bl.length - 1, first + per - 1)
+        var c = { first: first, per: per, w: w, sp: sp, ns: ns, rs: rs, bl: bl, cl: cl, L: L, G: G, last: last,
+                  lineT: lineT, stemW: stemW, ledgerT: ledgerT, from: bl[first].time, to: bl[last].end }
         layoutFrame(c)
         layoutSections(c)
         layoutChords(c)
@@ -495,58 +519,54 @@ Item {
         layoutTies(c, items)
         return L
     }
-    /** Staff lines, clef, key signatures, time signatures and bar lines of each line. */
+    /** Staff lines, clef, key signatures, time signatures and bar lines. */
     function layoutFrame(c) {
-        const first = c.first, per = c.per, nsys = c.nsys, sp = c.sp, bl = c.bl, L = c.L, G = c.G, last = c.last, lineT = c.lineT
+        const first = c.first, sp = c.sp, bl = c.bl, L = c.L, G = c.G, lineT = c.lineT
         // Staff, clef, key, bars.
-        for (var s = 0; s < nsys; s++) {
-            var used = Math.min(per, Math.max(0, last - (first + s * per) + 1))
-            if (used <= 0) continue
-            var right = headerWidth + used * barWidth
-            for (var l = 0; l < 5; l++) {
-                L.rects.push({ x: sp * 0.4, y: yOf(l * 2, s) - lineT / 2, w: right - sp * 0.4, h: lineT, ink: "line" })
-            }
-            L.rects.push({ x: sp * 0.4, y: yOf(8, s), w: Math.max(1, Math.round(sp * 0.16)), h: sp * 4, ink: "" })
-            L.glyphs.push({ x: sp * 0.9, y: yOf(6, s), g: G.clef, ink: "" })
-            var firstOfLine = first + s * per
-            // The line's key; a change right here also shows its naturals.
-            var lineBar = bl[firstOfLine]
-            var ks = keySigns(lineBar.keyChanged ? lineBar.fromKey : lineBar.key, lineBar.key)
-            for (var k = 0; k < ks.length; k++) {
-                L.glyphs.push({ x: sp * (4.2 + k * 1.1), y: yOf(ks[k].pos, s), g: signGlyph(c, ks[k].sign), ink: "" })
-            }
-            // The time signature at the start of the piece and where it changes, as printed.
-            if (firstOfLine === 0 || bl[firstOfLine].changed) {
-                drawTimeSig(c, bl[firstOfLine], sp * (4.2 + ks.length * 1.1 + 1.3), s)
-            }
-            for (var ci = 0; ci < used; ci++) {
-                layoutBar(c, s, firstOfLine, ci)
-            }
+        const used = c.last - first + 1
+        var right = headerWidth + used * barWidth
+        for (var l = 0; l < 5; l++) {
+            L.rects.push({ x: sp * 0.4, y: yOf(l * 2) - lineT / 2, w: right - sp * 0.4, h: lineT, ink: "line" })
+        }
+        L.rects.push({ x: sp * 0.4, y: yOf(8), w: Math.max(1, Math.round(sp * 0.16)), h: sp * 4, ink: "" })
+        L.glyphs.push({ x: sp * 0.9, y: yOf(6), g: G.clef, ink: "" })
+        // The line's key; a change right here also shows its naturals.
+        var lineBar = bl[first]
+        var ks = keySigns(lineBar.keyChanged ? lineBar.fromKey : lineBar.key, lineBar.key)
+        for (var k = 0; k < ks.length; k++) {
+            L.glyphs.push({ x: sp * (4.2 + k * 1.1), y: yOf(ks[k].pos), g: signGlyph(c, ks[k].sign), ink: "" })
+        }
+        // The time signature at the start of the piece and where it changes, as printed.
+        if (first === 0 || bl[first].changed) {
+            drawTimeSig(c, bl[first], sp * (4.2 + ks.length * 1.1 + 1.3))
+        }
+        for (var ci = 0; ci < used; ci++) {
+            layoutBar(c, ci)
         }
     }
     /** One bar: closing bar line, number, and a key or time signature that changes in it. */
-    function layoutBar(c, s, firstOfLine, ci) {
+    function layoutBar(c, ci) {
         const sp = c.sp, bl = c.bl, L = c.L
-        var bi = firstOfLine + ci
+        var bi = c.first + ci
         var bx = headerWidth + ci * barWidth
         var endX = bx + barWidth
         var finalBar = bi === bl.length - 1
-        L.rects.push({ x: endX - (finalBar ? sp * 0.9 : Math.max(1, Math.round(sp * 0.16))), y: yOf(8, s),
+        L.rects.push({ x: endX - (finalBar ? sp * 0.9 : Math.max(1, Math.round(sp * 0.16))), y: yOf(8),
                        w: Math.max(1, Math.round(sp * 0.16)), h: sp * 4, ink: "" })
         if (finalBar) {
-            L.rects.push({ x: endX - sp * 0.5, y: yOf(8, s), w: sp * 0.5, h: sp * 4, ink: "" })
+            L.rects.push({ x: endX - sp * 0.5, y: yOf(8), w: sp * 0.5, h: sp * 4, ink: "" })
         } else if (bl[bi + 1].keyChanged) {
             // A thin double bar line before a new key.
-            L.rects.push({ x: endX - Math.max(1, Math.round(sp * 0.16)) - sp * 0.45, y: yOf(8, s),
+            L.rects.push({ x: endX - Math.max(1, Math.round(sp * 0.16)) - sp * 0.45, y: yOf(8),
                            w: Math.max(1, Math.round(sp * 0.16)), h: sp * 4, ink: "" })
         }
-        L.glyphs.push({ x: bx + sp * 0.2, y: yOf(8, s) - sp * 1.0, g: "", text: bl[bi].number, ink: "muted" })
+        L.glyphs.push({ x: bx + sp * 0.2, y: yOf(8) - sp * 1.0, g: "", text: bl[bi].number, ink: "muted" })
         var midKey = ci > 0 && bl[bi].keyChanged ? keySigns(bl[bi].fromKey, bl[bi].key) : []
         for (var mk = 0; mk < midKey.length; mk++) {
-            L.glyphs.push({ x: bx + sp * (1.2 + mk * 1.1), y: yOf(midKey[mk].pos, s), g: signGlyph(c, midKey[mk].sign), ink: "" })
+            L.glyphs.push({ x: bx + sp * (1.2 + mk * 1.1), y: yOf(midKey[mk].pos), g: signGlyph(c, midKey[mk].sign), ink: "" })
         }
         if (ci > 0 && bl[bi].changed) {
-            drawTimeSig(c, bl[bi], bx + sp * (midKey.length > 0 ? 1.2 + midKey.length * 1.1 + 1.2 : 1.6), s)
+            drawTimeSig(c, bl[bi], bx + sp * (midKey.length > 0 ? 1.2 + midKey.length * 1.1 + 1.2 : 1.6))
         }
     }
     function signGlyph(c, sign) { return sign > 0 ? c.G.sharp : sign < 0 ? c.G.flat : c.G.natural }
@@ -556,66 +576,51 @@ Item {
             c.L.glyphs.push({ x: x + (i - s.length / 2) * c.sp * 1.8 , y: y, g: String.fromCharCode(0xE080 + Number(s[i])), ink: "" })
         }
     }
-    function drawTimeSig(c, bar, x, sys) {
-        drawDigits(c, bar.num, x, yOf(6, sys))
-        drawDigits(c, bar.den, x, yOf(2, sys))
+    function drawTimeSig(c, bar, x) {
+        drawDigits(c, bar.num, x, yOf(6))
+        drawDigits(c, bar.den, x, yOf(2))
     }
     /** Rehearsal marks. */
     function layoutSections(c) {
-        const first = c.first, per = c.per, nsys = c.nsys, sp = c.sp, bl = c.bl, L = c.L, last = c.last
-        // Rehearsal marks (1.50): over the first bar of a part, as wide as the room up to the
-        // next mark on the line (or the line's end).
-        for (let ms = 0; ms < nsys; ms++) {
-            let mFirst = first + ms * per
-            let mLast = Math.min(last, mFirst + per - 1)
-            for (let mb = mLast, mRight = headerWidth + (mLast - mFirst + 1) * barWidth; mb >= mFirst; mb--) {
-                if (bl[mb].section === "") {
-                    continue
-                }
-                let mx = headerWidth + (mb - mFirst) * barWidth + sp * 0.2
-                L.sections.push({ x: mx, y: ms * systemHeight, text: bl[mb].section, maxW: mRight - mx - sp * 0.6 })
-                mRight = mx
-            }
-        }
-        L.sections.reverse()
+        c.L.sections = frame.sections(c.bl, c.first, c.last, c.sp * 0.2, c.sp * 0.6)
     }
     /** Chord symbols. */
     function layoutChords(c) {
-        const sp = c.sp, cl = c.cl, L = c.L, from = c.from, to = c.to, lineOf = c.lineOf
+        const sp = c.sp, cl = c.cl, L = c.L, from = c.from, to = c.to
         // Chord symbols: above the staff, left-aligned over the note at their time; one
-        // that would run into the previous one on its line moves right.
-        var chordRight = {}
+        // that would run into the previous one moves right.
+        var chordRight = 0
         for (var ci = 0; cl && ci < cl.length; ci++) {
             var ct = cl[ci].time
             if (ct < from - 1e-6 || ct >= to - 1e-6) continue
-            var cb = frame.barAt(barList, ct), csys = lineOf(cb)
+            var cb = frame.barAt(barList, ct)
             var label = chordLabel(cl[ci].text)
-            var cx = Math.max(xOf(ct, cb) - sp * 0.6, (chordRight[csys] || 0) + sp * 0.8)
-            L.glyphs.push({ x: cx, y: csys * systemHeight + sectionRow + sp * 3.2, g: "", text: label, ink: "chord", chord: true })
-            chordRight[csys] = cx + label.length * sp * 0.95
+            var cx = Math.max(xOf(ct, cb) - sp * 0.6, chordRight + sp * 0.8)
+            L.glyphs.push({ x: cx, y: sectionRow + sp * 3.2, g: "", text: label, ink: "chord", chord: true })
+            chordRight = cx + label.length * sp * 0.95
         }
     }
     /** Rests. */
     function layoutRests(c) {
-        const first = c.first, per = c.per, sp = c.sp, rs = c.rs, bl = c.bl, L = c.L, G = c.G, from = c.from, to = c.to, lineOf = c.lineOf
+        const first = c.first, per = c.per, sp = c.sp, rs = c.rs, bl = c.bl, L = c.L, G = c.G, from = c.from, to = c.to
         // Rests.
         for (var r = 0; rs && r < rs.length; r++) {
             var rt = Number(rs[r].time)
             if (rt < from - 1e-6 || rt >= to - 1e-6) continue
-            var rb = frame.barAt(barList, rt), rsys = lineOf(rb)
+            var rb = frame.barAt(barList, rt)
             var rv = valueOf(rs[r].beats)
             var fullBar = Math.abs(Number(rs[r].beats) - bl[rb].num * 4 / bl[rb].den) < 1e-3
             var rx = fullBar ? headerWidth + ((rb - first) % per + 0.5) * barWidth - sp * 0.6 : xOf(rt, rb) - sp * 0.5
             var rtype = fullBar ? 0 : rv.type
-            L.glyphs.push({ x: rx, y: yOf(rtype === 0 ? 6 : 4, rsys), g: G.rests[rtype], ink: "" })
+            L.glyphs.push({ x: rx, y: yOf(rtype === 0 ? 6 : 4), g: G.rests[rtype], ink: "" })
             for (var rd = 0; rd < rv.dots && !fullBar; rd++) {
-                L.glyphs.push({ x: rx + sp * (1.5 + rd * 0.5), y: yOf(5, rsys), g: G.dot, ink: "" })
+                L.glyphs.push({ x: rx + sp * (1.5 + rd * 0.5), y: yOf(5), g: G.dot, ink: "" })
             }
         }
     }
     /** Heads, accidentals, dots and ledger lines of the notes on show; the items stems and beams follow. */
     function layoutNotes(c) {
-        const sp = c.sp, ns = c.ns, bl = c.bl, L = c.L, G = c.G, from = c.from, to = c.to, lineOf = c.lineOf
+        const sp = c.sp, ns = c.ns, bl = c.bl, L = c.L, G = c.G, from = c.from, to = c.to
         // Notes: heads, accidentals, dots, ledger lines; stems and beams after grouping.
         var items = []
         var acc = {}, accBar = -1
@@ -623,7 +628,7 @@ Item {
             var n = ns[i]
             var t = Number(n.time)
             if (t < from - 1e-6 || t >= to - 1e-6) continue
-            var b = frame.barAt(barList, t), sys = lineOf(b)
+            var b = frame.barAt(barList, t)
             if (b !== accBar) {
                 acc = {}
                 accBar = b
@@ -634,23 +639,23 @@ Item {
             var v = valueOf(n.beats)
             var headW = sp * (v.type === 0 ? 1.69 : 1.18)
             var x = xOf(t, b) - headW / 2
-            var y = yOf(sp_.pos, sys)
+            var y = yOf(sp_.pos)
             var st = n.state || "pending"
             layoutAccidental(c, acc, i, sp_, b, x, y)
             L.glyphs.push({ x: x, y: y, g: G.heads[v.type], ink: "note", index: i })
             for (var d = 0; d < v.dots; d++) {
-                L.glyphs.push({ x: x + headW + sp * (0.35 + d * 0.5), y: yOf(sp_.pos % 2 === 0 ? sp_.pos + 1 : sp_.pos, sys), g: G.dot, ink: "note", index: i })
+                L.glyphs.push({ x: x + headW + sp * (0.35 + d * 0.5), y: yOf(sp_.pos % 2 === 0 ? sp_.pos + 1 : sp_.pos), g: G.dot, ink: "note", index: i })
             }
-            layoutLedgers(c, sp_.pos, x, headW, sys)
-            L.marks.push({ x: x + headW / 2, y: sys * systemHeight + sectionRow + sp * 1.0, index: i })
+            layoutLedgers(c, sp_.pos, x, headW)
+            L.marks.push({ x: x + headW / 2, y: sectionRow + sp * 1.0, index: i })
             // The technique sign under the state sign, above the chord symbols (1.31).
             if (n.technique) {
-                L.techniques.push({ x: x + headW / 2, y: sys * systemHeight + sectionRow + sp * 2.4, index: i, technique: String(n.technique) })
+                L.techniques.push({ x: x + headW / 2, y: sectionRow + sp * 2.4, index: i, technique: String(n.technique) })
             }
-            L.boxes[i] = { x: x, w: headW, sys: sys }
+            L.boxes[i] = { x: x, w: headW }
             var unit = bl[b].den === 8 && bl[b].num % 3 === 0 ? 1.5 : 1
             var spq = (bl[b].end - bl[b].time) / (bl[b].num * 4 / bl[b].den)
-            items.push({ i: i, x: x, y: y, pos: sp_.pos, w: headW, v: v, sys: sys, bar: b, st: st, tied: !!n.tied,
+            items.push({ i: i, x: x, y: y, pos: sp_.pos, w: headW, v: v, bar: b, st: st, tied: !!n.tied,
                          group: Math.floor((t - bl[b].time) / spq / unit + 1e-3), t: t })
         }
         return items
@@ -670,13 +675,13 @@ Item {
         acc[key] = sp_.alter
     }
     /** Ledger lines above and below the staff for a head at `pos`. */
-    function layoutLedgers(c, pos, x, headW, sys) {
+    function layoutLedgers(c, pos, x, headW) {
         const sp = c.sp, L = c.L, ledgerT = c.ledgerT
         for (var p = -2; p >= pos; p -= 2) {
-            L.rects.push({ x: x - sp * 0.4, y: yOf(p, sys) - ledgerT / 2, w: headW + sp * 0.8, h: ledgerT, ink: "" })
+            L.rects.push({ x: x - sp * 0.4, y: yOf(p) - ledgerT / 2, w: headW + sp * 0.8, h: ledgerT, ink: "" })
         }
         for (var q = 10; q <= pos; q += 2) {
-            L.rects.push({ x: x - sp * 0.4, y: yOf(q, sys) - ledgerT / 2, w: headW + sp * 0.8, h: ledgerT, ink: "" })
+            L.rects.push({ x: x - sp * 0.4, y: yOf(q) - ledgerT / 2, w: headW + sp * 0.8, h: ledgerT, ink: "" })
         }
     }
     /** Stems, beams, flags and triplet signs. */
@@ -695,7 +700,7 @@ Item {
             var h = g
             if (items[g].v.type >= 3) {
                 while (h + 1 < items.length && items[h + 1].v.type >= 3 && items[h + 1].bar === items[g].bar
-                       && items[h + 1].group === items[g].group && items[h + 1].sys === items[g].sys
+                       && items[h + 1].group === items[g].group
                        && !restBetween(items[h].t, items[h + 1].t)) {
                     h++
                 }
@@ -714,7 +719,7 @@ Item {
         var sx = function (it) { return up ? it.x + it.w - stemW : it.x }
         var natural = function (it) {
             // 3.5 spaces, and at least to the middle line for notes on ledger lines.
-            var mid = yOf(4, it.sys)
+            var mid = yOf(4)
             return up ? Math.min(it.y - sp * 3.5, mid) : Math.max(it.y + sp * 3.5, mid)
         }
         var beamAt = null
@@ -796,7 +801,7 @@ Item {
             if (!a1.tied) continue
             var nxt = y2 + 1 < items.length && items[y2 + 1].i === a1.i + 1 ? items[y2 + 1] : null
             var tx0 = a1.x + a1.w + sp * 0.1
-            var tx1 = nxt && nxt.sys === a1.sys ? nxt.x - sp * 0.1 : headerWidth + Math.min(per, bl.length - first - a1.sys * per) * barWidth - sp * 0.3
+            var tx1 = nxt ? nxt.x - sp * 0.1 : headerWidth + Math.min(per, bl.length - first) * barWidth - sp * 0.3
             var below = a1.up !== false
             var ty = a1.y + (below ? sp * 0.45 : -sp * 0.45)
             var hgt = Math.min(sp * 1.2, Math.max(sp * 0.5, (tx1 - tx0) * 0.12)) * (below ? 1 : -1)
@@ -824,56 +829,15 @@ Item {
     // Rehearsal marks (1.50); the probe measures the row.
     KanteRehearsalMark { id: markProbe; visible: false; text: "A"; pixelSize: staff.sp * 1.4; Accessible.ignored: true }
 
-    // The lines shown, one delegate each, kept while they stay in view (1.81, as
-    // KanteTabStaff): a page turn builds only the line that comes in, the others move up and
-    // the top one fades (A2); lines that come or go fade in or out (A1).
-    ListView {
+    // The lines shown, each with its notation (see KanteStaffLines).
+    KanteStaffLines {
         id: lineView
-        objectName: "staffLines"
-        anchors.fill: parent
-        interactive: false
-        currentIndex: -1
-        model: frame.lineModel
-        add: Transition {
-            enabled: KanteStyle.animate && staff.grown
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: KanteStyle.duration }
-        }
-        remove: Transition {
-            enabled: KanteStyle.animate && staff.grown
-            NumberAnimation { property: "opacity"; to: 0; duration: KanteStyle.durationFast }
-        }
-        displaced: Transition {
-            enabled: KanteStyle.animate && staff.grown
-            NumberAnimation { property: "y"; duration: KanteStyle.duration; easing.type: Easing.OutCubic }
-        }
-        delegate: Item {
+        owner: staff
+        room: frame
+        unit: staff.sp
+        delegate: KanteStaffLines.Line {
             id: line
-            required property int lineIndex
-            readonly property var lay: staff.lineRevision >= 0 && staff.lineCache[lineIndex] ? staff.lineCache[lineIndex] : staff.emptyLayout
-            readonly property var loops: staff.loopLayout(lineIndex * staff.perSystem, staff.perSystem, 1, staff.layoutSize.width,
-                                                          staff.barList, staff.loopStart, staff.loopEnd)
-            width: lineView.width
-            height: staff.systemHeight
-
-            // A new staff space grows or shrinks the line from its old size instead of
-            // jumping (A1); its slot moves along.
-            property real shownSp: 0
-            property real zoom: 1
-            Component.onCompleted: shownSp = staff.sp
-            onLayChanged: {
-                if (KanteStyle.animate && staff.grown && shownSp > 0 && Math.abs(shownSp - staff.sp) > 0.01) {
-                    zoomAnim.from = shownSp / staff.sp
-                    zoomAnim.restart()
-                }
-                shownSp = staff.sp
-            }
-            NumberAnimation { id: zoomAnim; target: line; property: "zoom"; to: 1; duration: KanteStyle.duration; easing.type: Easing.OutCubic }
-            Behavior on height {
-                enabled: KanteStyle.animate && staff.grown && line.shownSp > 0
-                NumberAnimation { duration: KanteStyle.duration; easing.type: Easing.OutCubic }
-            }
-            // Up or down only: the width stays, a sideways slide read as a jerk (Kontra 12.11.).
-            transform: Scale { yScale: line.zoom }
+            view: lineView
 
             // Rehearsal marks (1.50); the probe measures the row.
             Repeater {
@@ -881,7 +845,7 @@ Item {
                 delegate: KanteRehearsalMark {
                     required property var modelData
                     x: modelData.x
-                    y: modelData.y + Math.round((staff.sectionRow - height) / 2)
+                    y: Math.round((staff.sectionRow - height) / 2)
                     text: modelData.text
                     pixelSize: staff.sp * 1.4
                     maximumWidth: modelData.maxW
@@ -889,32 +853,17 @@ Item {
                 }
             }
 
-            // Loop range (1.35): a tint with bracket edges ([ and ]) as on KanteTabLane, not colour
-            // alone; as high as the cursor, behind the staff.
+            // Loop range (1.35), as high as the cursor, behind the staff.
             Repeater {
                 model: line.loops
-                delegate: Item {
-                    id: loopPart
+                delegate: KanteLoopBracket {
                     required property var modelData
                     x: modelData.x
-                    y: modelData.sys * staff.systemHeight + staff.staffTop - staff.sp * 1.5
+                    y: staff.staffTop - staff.sp * 1.5
                     width: modelData.w
                     height: staff.sp * 7
-                    Rectangle { anchors.fill: parent; color: KanteStyle.tintHighlightColor }
-                    Repeater {
-                        model: [loopPart.modelData.left, loopPart.modelData.right]
-                        delegate: Item {
-                            required property int index
-                            required property var modelData
-                            visible: modelData === true
-                            x: index === 0 ? 0 : loopPart.width - width
-                            width: KanteStyle.unit(8)
-                            height: loopPart.height
-                            Rectangle { x: parent.index === 0 ? 0 : parent.width - width; width: 2; height: parent.height; color: KanteStyle.focusColor }
-                            Rectangle { width: parent.width; height: 2; color: KanteStyle.focusColor }
-                            Rectangle { y: parent.height - 2; width: parent.width; height: 2; color: KanteStyle.focusColor }
-                        }
-                    }
+                    atStart: modelData.left
+                    atEnd: modelData.right
                 }
             }
 
@@ -923,7 +872,7 @@ Item {
                 readonly property var box: staff.currentIndex >= 0 ? line.lay.boxes[staff.currentIndex] : undefined
                 visible: box !== undefined
                 x: visible ? box.x - staff.sp * 0.6 : 0
-                y: visible ? box.sys * staff.systemHeight + staff.staffTop - staff.sp * 1.5 : 0
+                y: visible ? staff.staffTop - staff.sp * 1.5 : 0
                 width: visible ? box.w + staff.sp * 1.2 : 0
                 height: staff.sp * 7
                 color: KanteStyle.selectionColor
@@ -973,7 +922,7 @@ Item {
             }
             Repeater {
                 model: line.lay.glyphs
-                delegate: Text {
+                delegate: KanteText {
                     required property var modelData
                     readonly property bool glyph: modelData.g !== ""
                     readonly property bool current: modelData.index !== undefined && modelData.index === staff.currentIndex
@@ -1041,10 +990,9 @@ Item {
 
             Rectangle {
                 readonly property int bar: staff.currentBar
-                readonly property int sys: Math.floor(bar / staff.perSystem) === line.lineIndex ? 0 : -1
-                visible: staff.cursor && sys === 0 && staff.barList.length > 0
+                visible: line.holdsBar && staff.cursor
                 x: visible ? Math.round(staff.xOf(staff.position, bar)) : 0
-                y: sys * staff.systemHeight + staff.staffTop - staff.sp * 1.5
+                y: staff.staffTop - staff.sp * 1.5
                 width: Math.max(2, KanteStyle.unit(2))
                 height: staff.sp * 7
                 color: KanteStyle.accentColor

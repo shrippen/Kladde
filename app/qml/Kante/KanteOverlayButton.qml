@@ -40,7 +40,7 @@ T.AbstractButton {
         cutTopRight: KanteStyle.cutSmall
     }
     contentItem: Item {
-        Text {
+        KanteText {
             id: label
 
             anchors.centerIn: parent

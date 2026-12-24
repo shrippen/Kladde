@@ -196,15 +196,15 @@ FocusScope {
         }
     }
 
-    // The button sits inside the field's right end; the text keeps clear of it.
+    // The swatch lies over the field.
     Item {
         anchors.fill: parent
 
-        KanteTextField {
+        KanteTextFieldWithPopup {
             id: input
             anchors.fill: parent
-            rightPadding: button.width + KanteStyle.unit(6)
             focus: true
+            popup: listPopup
             kanteFrame: root.kanteFrame
             text: root.keepText ? root.currentText : ""
             placeholderText: root.placeholderText
@@ -231,17 +231,30 @@ FocusScope {
                     root.backspaceOnEmpty()
                 }
             }
-            Keys.onDownPressed: root.move(1)
+            onOpenByKey: root.move(1)
+            onOpenByButton: {
+                root.filtering = false
+                input.forceActiveFocus()
+                root.openList()
+            }
+            onDismissed: root.reset()
             Keys.onUpPressed: root.move(-1)
             Keys.onReturnPressed: function (event) { root.enter(event) }
             Keys.onEnterPressed: function (event) { root.enter(event) }
-            Keys.onEscapePressed: function (event) {
-                if (!listPopup.visible) {
-                    event.accepted = false
-                    return
+
+            // Down chevron: a flat triangle.
+            mark: Shape {
+                anchors.centerIn: parent
+                width: KanteStyle.unit(10)
+                height: KanteStyle.unit(6)
+                ShapePath {
+                    strokeColor: "transparent"
+                    fillColor: KanteStyle.textColor
+                    startX: 0; startY: 0
+                    PathLine { x: KanteStyle.unit(10); y: 0 }
+                    PathLine { x: KanteStyle.unit(5); y: KanteStyle.unit(6) }
+                    PathLine { x: 0; y: 0 }
                 }
-                listPopup.close()
-                root.reset()
             }
         }
         // Entity square of the current entry, left in the field.
@@ -260,42 +273,6 @@ FocusScope {
             value: swatch.x + swatch.width + KanteStyle.unit(7)
             when: swatch.visible
             restoreMode: Binding.RestoreBindingOrValue
-        }
-        KanteToolButton {
-            id: button
-            anchors.right: parent.right
-            anchors.rightMargin: KanteStyle.unit(2)
-            anchors.verticalCenter: parent.verticalCenter
-            height: Math.max(KanteStyle.unit(20), input.height - KanteStyle.unit(4))
-            width: height
-            padding: 0
-            display: QQC2.AbstractButton.IconOnly
-            focusPolicy: Qt.NoFocus
-            Accessible.name: root.placeholderText
-            onClicked: {
-                if (listPopup.visible) {
-                    listPopup.close()
-                    return
-                }
-                root.filtering = false
-                input.forceActiveFocus()
-                root.openList()
-            }
-
-            // Down chevron: a flat triangle.
-            Shape {
-                anchors.centerIn: parent
-                width: KanteStyle.unit(10)
-                height: KanteStyle.unit(6)
-                ShapePath {
-                    strokeColor: "transparent"
-                    fillColor: KanteStyle.textColor
-                    startX: 0; startY: 0
-                    PathLine { x: KanteStyle.unit(10); y: 0 }
-                    PathLine { x: KanteStyle.unit(5); y: KanteStyle.unit(6) }
-                    PathLine { x: 0; y: 0 }
-                }
-            }
         }
     }
 
@@ -321,13 +298,12 @@ FocusScope {
 
         KantePopupSkin { popup: listPopup }
 
-        contentItem: ListView {
+        contentItem: KanteListView {
             id: list
-            clip: true
             model: root.rowCount
             currentIndex: root.highlighted
-            boundsBehavior: Flickable.StopAtBounds
-            QQC2.ScrollBar.vertical: QQC2.ScrollBar { policy: list.contentHeight > list.height ? QQC2.ScrollBar.AsNeeded : QQC2.ScrollBar.AlwaysOff }
+            // The bar starts below the popup's cut corner.
+            barTop: KanteStyle.themed ? Math.max(0, KanteStyle.chamferSmall + KanteStyle.unit(2) - listPopup.topPadding) : 0
 
             delegate: Item {
                 id: row
@@ -336,11 +312,11 @@ FocusScope {
                 readonly property int modelIndex: isNew ? -1 : root.matches[index]
                 readonly property bool current: index === root.highlighted
                 readonly property real headHeight: root.startsSection(index) ? root.headingHeight : 0
-                width: ListView.view.width
+                width: list.rowWidth
                 height: headHeight + root.rowHeight
 
                 // Section heading: a small label over the first row of its section.
-                Text {
+                KanteText {
                     visible: row.headHeight > 0
                     x: KanteStyle.unit(10)
                     width: parent.width - 2 * x
@@ -377,13 +353,13 @@ FocusScope {
                             Layout.preferredHeight: KanteStyle.unit(10)
                             color: row.isNew ? "transparent" : root.colorAt(row.modelIndex)
                         }
-                        Text {
+                        KanteText {
                             visible: row.isNew
                             text: "+"
                             color: KanteStyle.focusColor
                             font: KanteStyle.monoFont(KanteStyle.defaultFont.pointSize, true)
                         }
-                        Text {
+                        KanteText {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             text: row.isNew ? root.newText.arg(root.query) : root.textAt(row.modelIndex)

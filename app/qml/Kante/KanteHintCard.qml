@@ -70,7 +70,9 @@ Item {
     Rectangle {
         visible: card.compact
         width: KanteStyle.unit(3)
-        height: parent.height
+        readonly property real stair: KanteOutline.reach(card.width, card.height, KanteStyle.unit(10))
+        y: stair
+        height: parent.height - 2 * stair
         color: card.tone
     }
 
@@ -113,7 +115,7 @@ Item {
             Layout.fillWidth: true
             spacing: KanteStyle.unit(6)
             Sign {}
-            Text {
+            KanteText {
                 visible: card.tierText.length > 0
                 text: KanteStyle.caps(card.tierText, font)
                 Accessible.name: card.tierText
@@ -121,7 +123,7 @@ Item {
                 font: KanteStyle.labelFont()
             }
             Item { Layout.fillWidth: true }
-            Text {
+            KanteText {
                 visible: card.meta.length > 0
                 text: KanteStyle.caps(card.meta, font)
                 Accessible.name: card.meta
@@ -133,7 +135,7 @@ Item {
             id: titleSlot
             Layout.fillWidth: true
             implicitHeight: card.titleItem ? card.titleItem.implicitHeight : titleLabel.implicitHeight
-            Text {
+            KanteText {
                 id: titleLabel
                 visible: !card.titleItem && card.titleText.length > 0
                 width: parent.width
@@ -145,7 +147,7 @@ Item {
                 wrapMode: Text.Wrap
             }
         }
-        Text {
+        KanteText {
             visible: card.text.length > 0
             Layout.fillWidth: true
             text: card.text
@@ -177,7 +179,7 @@ Item {
                 id: rowTitleSlot
                 Layout.fillWidth: true
                 implicitHeight: card.titleItem ? card.titleItem.implicitHeight : rowTitle.implicitHeight
-                Text {
+                KanteText {
                     id: rowTitle
                     visible: !card.titleItem
                     width: parent.width
@@ -187,7 +189,7 @@ Item {
                     elide: Text.ElideRight
                 }
             }
-            Text {
+            KanteText {
                 visible: card.meta.length > 0 || card.tierText.length > 0
                 text: KanteStyle.caps([card.meta, card.tierText].filter(s => s.length > 0).join(" · "), font)
                 Accessible.name: [card.meta, card.tierText].filter(s => s.length > 0).join(" · ")

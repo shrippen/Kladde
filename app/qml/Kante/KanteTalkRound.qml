@@ -5,8 +5,8 @@ import "."
 /**
  * The round talk button (for Kaiwa's talk bar; web: none yet): a disc with a mark
  * per state and one line of words under it. It shares the states, the logic and the words of
- * KanteTalkButton (`KanteTalkButton.State`, `.Mode`, the same `titles`, `hints`, `hint`), only
- * drawn as a disc. Each state has a shape of its own next to its colour, so it never hangs on
+ * KanteTalkButton (`KanteTalkButton.State`, `.Mode`, `titles`, `hints`, `hint`; KanteTalkBase),
+ * only drawn as a disc. Each state has a shape of its own next to its colour, so it never hangs on
  * colour:
  *
  *   Ready      microphone on the primary disc
@@ -23,30 +23,13 @@ import "."
  *
  *   KanteTalkRound { talkState: session.state; level: mic.level; onTalkStarted: mic.start() }
  */
-Item {
+KanteTalkBase {
     id: talk
 
-    property int talkState: KanteTalkButton.State.Ready
-    property int mode: KanteTalkButton.Mode.Hold
-    /** Input level 0..1 while listening. */
-    property real level: 0
-    property var titles: ["Sprechen", "Hört zu", "Denkt nach", "Spricht", "Kein Mikrofon"]
-    property var hints: ["Leertaste halten", "Loslassen zum Senden", "", "Tippen zum Unterbrechen", "Einstellungen öffnen"]
-    /** Overrides the second line of the current state. */
-    property string hint: ""
     /** The words under the disc while ready; empty: the hint of the mode. */
     property string readyText: ""
     property real diameter: KanteStyle.unit(84)
 
-    signal talkStarted()
-    signal talkEnded()
-    signal interruptRequested()
-    signal errorActionRequested()
-
-    readonly property bool listening: talkState === KanteTalkButton.State.Listening
-    readonly property string title: titles[talkState] || ""
-    readonly property string hintText: hint.length > 0 ? hint
-        : (talkState === KanteTalkButton.State.Ready && mode === KanteTalkButton.Mode.Toggle ? "Leertaste" : (hints[talkState] || ""))
     // Ready says how to talk; the other states say what is going on, then what to do.
     readonly property string line: talkState === KanteTalkButton.State.Ready
         ? (readyText.length > 0 ? readyText : hintText)
@@ -71,38 +54,7 @@ Item {
     implicitHeight: diameter + 2 * reach + label.implicitHeight + KanteStyle.unit(4)
     opacity: enabled ? 1 : 0.45
 
-    activeFocusOnTab: true
-    Accessible.role: Accessible.Button
     Accessible.name: line
-    Accessible.onPressAction: talk.click()
-
-    function press() {
-        if (talkState === KanteTalkButton.State.Ready) {
-            talkStarted()
-        } else if (talkState === KanteTalkButton.State.Listening && mode === KanteTalkButton.Mode.Toggle) {
-            talkEnded()
-        } else if (talkState === KanteTalkButton.State.Speaking) {
-            interruptRequested()
-        } else if (talkState === KanteTalkButton.State.Error) {
-            errorActionRequested()
-        }
-    }
-    function release() {
-        if (listening && mode === KanteTalkButton.Mode.Hold) talkEnded()
-    }
-    /** One activation without holding (Enter, a screen reader's press): toggles in both modes. */
-    function click() {
-        if (listening) talkEnded()
-        else press()
-    }
-
-    Keys.onPressed: event => {
-        if (event.key === Qt.Key_Space && !event.isAutoRepeat) { talk.press(); event.accepted = true }
-        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { talk.click(); event.accepted = true }
-    }
-    Keys.onReleased: event => {
-        if (event.key === Qt.Key_Space && !event.isAutoRepeat) { talk.release(); event.accepted = true }
-    }
 
     // Listening: a ring that grows with the level of the voice, within `reach`.
     Rectangle {
@@ -180,12 +132,7 @@ Item {
                 strokeWidth: -1
                 fillColor: talk.ink
                 PathSvg {
-                    path: {
-                        const s = talk.mark
-                        return talk.talkState === KanteTalkButton.State.Thinking
-                            ? "M " + s / 2 + " 0 L " + s + " " + s / 2 + " L " + s / 2 + " " + s + " L 0 " + s / 2 + " Z"
-                            : "M " + s / 2 + " 0 L " + s + " " + s + " L 0 " + s + " Z"
-                    }
+                    path: talk.markPath(talk.mark)
                 }
             }
         }
@@ -217,7 +164,7 @@ Item {
         }
     }
 
-    Text {
+    KanteText {
         id: label
         anchors.top: plate.bottom
         anchors.topMargin: talk.reach + KanteStyle.unit(4)
@@ -227,16 +174,4 @@ Item {
         color: KanteStyle.textColor
         font: KanteStyle.defaultFont
     }
-
-    TapHandler {
-        onPressedChanged: {
-            if (pressed) {
-                talk.forceActiveFocus(Qt.MouseFocusReason)
-                talk.press()
-            } else {
-                talk.release()
-            }
-        }
-    }
-    HoverHandler { cursorShape: talk.talkState === KanteTalkButton.State.Thinking ? Qt.ArrowCursor : Qt.PointingHandCursor }
 }

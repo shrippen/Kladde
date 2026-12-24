@@ -66,7 +66,7 @@ QtObject {
     }
 
     // Title strip (a Kirigami.PromptDialog has none: it shows the title in its content): without it the platform's light strip stays on the dark card.
-    readonly property Item kanteHeader: QQC2.Label {
+    readonly property Item kanteHeader: KanteLabel {
         visible: !!skin.dialog && skin.dialog.title.length > 0
         text: KanteStyle.caps(skin.dialog ? skin.dialog.title : "", font)
         Accessible.name: skin.dialog ? skin.dialog.title : ""

@@ -63,33 +63,17 @@ Item {
     property bool names: true
     /** Fill of a pending note (and of every note in Quiet marks). */
     property color noteColor: KanteStyle.infoColor
-    property string accessibleName: "Notenspur"
+    property string accessibleName: qsTr("Note lane")
     property int marks: KanteKeyLane.Marks.Full
     property bool showCents: true
     readonly property int stateRevision: noteState.revision
 
+    KanteBarTimes { id: barTimes }
+
     // The states of the notes, apart from `notes` (see KanteNoteState).
     KanteNoteState {
         id: noteState
-        onStateSet: function (index, state, cents) {
-            const it = noteRepeater.itemAt(index)
-            if (!it) {
-                return
-            }
-            it.override = state
-            if (!isNaN(cents)) {
-                it.overrideCents = cents
-            }
-        }
-        onReset: {
-            for (let i = 0; i < noteRepeater.count; i++) {
-                const it = noteRepeater.itemAt(i)
-                if (it) {
-                    it.override = ""
-                    it.overrideCents = NaN
-                }
-            }
-        }
+        drawnNotes: noteRepeater
     }
     onNotesChanged: noteState.notes = notes
 
@@ -123,7 +107,7 @@ Item {
     readonly property bool hasSections: sectionList.some(function (o) { return o.text !== "" })
     /** The part being played (1.50): changes only when the bar does, not every frame. */
     readonly property int currentBarIndex: hasSections ? barIndexAt(position) : -1
-    readonly property string currentPart: currentBarIndex >= 0 && sectionList[currentBarIndex] ? sectionList[currentBarIndex].part : ""
+    readonly property string currentPart: barTimes.partOf(sectionList, currentBarIndex)
 
     // ── Geometry: time runs upwards from the play line ───────────────
     readonly property real playY: Math.round(height * (1 - Math.max(0, Math.min(1, playLine))))
@@ -147,16 +131,7 @@ Item {
     Accessible.description: summary(nextIndex, notes, stateRevision)
 
     function firstAtOrAfter(t) {
-        var a = 0, b = notes ? notes.length : 0
-        while (a < b) {
-            var m = (a + b) >> 1
-            if (Number(notes[m].time) < t) {
-                a = m + 1
-            } else {
-                b = m
-            }
-        }
-        return notes && a < notes.length ? a : -1
+        return noteState.firstAtOrAfter(notes, t)
     }
     /** Key name with octave, e.g. "E1"; as KanteKeyLayout.nameOf. */
     function nameOf(m) {
@@ -164,54 +139,22 @@ Item {
     }
     /** Next note and the count per state, for screen readers. */
     function summary(next, list, revision) {
-        var counts = noteState.stateCounts
-        var parts = []
-        if (next >= 0) {
-            parts.push(KanteStyle.noteStateName("pending") + ": " + nameOf(Number(list[next].midi)))
-        }
-        ["hit", "offpitch", "wrong", "missed", "early", "late"].forEach(function (st) {
-            if (counts[st]) {
-                parts.push(KanteStyle.noteStateName(st) + " " + counts[st])
-            }
-        })
-        // The part being played comes first (1.50).
-        if (currentPart !== "") {
-            parts.unshift(KanteStyle.partText.arg(currentPart))
-        }
-        return parts.join(", ")
+        const upcoming = next >= 0 ? nameOf(Number(list[next].midi)) : null
+        return noteState.summary(upcoming, "", currentPart)
     }
-    /**
-     * Rehearsal marks by bar (1.50), as KanteTabLane: [{text, part}], part the mark in
-     * effect (this bar's or the last one before it).
-     */
+    /** Rehearsal marks by bar (1.50): [{text, next, part}], see KanteBarTimes.marks. */
     function sectionsOf(list) {
-        const out = []
-        for (let i = 0; list && i < list.length; i++) {
-            const o = list[i]
-            const text = typeof o === "object" && o !== null ? KanteStyle.rehearsalText(o.section) : ""
-            out.push({ text: text, part: text !== "" ? text : (i > 0 ? out[i - 1].part : "") })
-        }
-        return out
+        return barTimes.marks(list)
     }
     /** Index of the last bar that starts at or before t, -1 before the first. */
     function barIndexAt(t) {
-        let a = 0, b = bars ? bars.length : 0
-        while (a < b) {
-            const m = (a + b) >> 1
-            if (barTime(bars[m]) <= t + 1e-6) {
-                a = m + 1
-            } else {
-                b = m
-            }
-        }
-        return a - 1
+        return barTimes.lastAtOrBefore(bars, t)
     }
     function barLabel(o, i) {
-        var n = typeof o === "object" && o !== null ? o.number : undefined
-        return n === undefined || n === null || String(n) === "" ? String(i + 1) : String(n)
+        return barTimes.labelOf(o, i)
     }
     function barTime(b) {
-        return typeof b === "object" && b !== null ? Number(b.time) : Number(b)
+        return barTimes.timeOf(b)
     }
 
     TextMetrics {
@@ -254,24 +197,12 @@ Item {
             y: lane.playY + lane.position * lane.pps
             width: plot.width
 
-            Item {
+            KanteLoopBracket {
+                flow: KanteLoopBracket.Flow.Up
                 visible: lane.loopStart >= 0 && lane.loopEnd > lane.loopStart
                 y: -lane.loopEnd * lane.pps
                 height: (lane.loopEnd - lane.loopStart) * lane.pps
                 width: plot.width
-                Rectangle { anchors.fill: parent; color: KanteStyle.tintHighlightColor }
-                Repeater {
-                    model: 2
-                    delegate: Item {
-                        required property int index
-                        y: index === 0 ? parent.height - height : 0
-                        height: KanteStyle.unit(8)
-                        width: parent.width
-                        Rectangle { y: parent.index === 0 ? parent.height - height : 0; height: 2; width: parent.width; color: KanteStyle.focusColor }
-                        Rectangle { width: 2; height: parent.height; color: KanteStyle.focusColor }
-                        Rectangle { x: parent.width - 2; width: 2; height: parent.height; color: KanteStyle.focusColor }
-                    }
-                }
             }
 
             Repeater {
@@ -283,7 +214,7 @@ Item {
                     y: -Math.round(t * lane.pps)
                     width: plot.width
                     Rectangle { width: parent.width; height: 1; color: KanteStyle.frameColor }
-                    Text {
+                    KanteText {
                         visible: lane.barNumbers
                         x: KanteStyle.unit(3)
                         y: -height
@@ -310,37 +241,17 @@ Item {
             Repeater {
                 id: noteRepeater
                 model: lane.notes ? lane.notes.length : 0
-                delegate: Item {
+                delegate: KanteLaneNote {
                     id: note
                     required property int index
-                    // Set once the note is built: a state changed after that moves its mark,
-                    // a mark built with the note (a lane rebuilt, resized) stays still.
-                    property bool live: false
-                    Component.onCompleted: live = true
-                    // The head's mark is only loaded while the head is in view: a state changed
-                    // just now still moves it then, an old one scrolled into view does not.
-                    property bool fresh: false
-                    onStChanged: {
-                        if (live) {
-                            fresh = true
-                            freshTimer.restart()
-                        }
-                    }
-                    Timer {
-                        id: freshTimer
-                        interval: KanteStyle.durationSlow
-                        onTriggered: note.fresh = false
-                    }
                     readonly property var n: lane.notes[index] || ({})
                     readonly property real t: Number(n.time) || 0
                     readonly property real d: Math.max(0, Number(n.duration) || 0)
                     readonly property int midi: Math.max(layout.first, Math.min(layout.last, Math.round(Number(n.midi) || 0)))
                     readonly property bool outside: Number(n.midi) < layout.first || Number(n.midi) > layout.last
-                    property string override: ""
-                    property real overrideCents: NaN
                     readonly property real cents: !isNaN(overrideCents) ? overrideCents
                         : (n.cents !== undefined && n.cents !== null ? Number(n.cents) : NaN)
-                    readonly property string st: lane.marks === KanteKeyLane.Marks.Off ? "pending"
+                    st: lane.marks === KanteKeyLane.Marks.Off ? "pending"
                         : (override !== "" ? override : (n.state ? String(n.state) : "pending"))
                     readonly property bool full: lane.marks === KanteKeyLane.Marks.Full
                     readonly property bool hollow: st === "missed" && full
@@ -412,7 +323,7 @@ Item {
                                         }
                                     }
                                 }
-                                Text {
+                                KanteText {
                                     id: nameText
                                     visible: lane.names && implicitWidth <= lane.head
                                     anchors.centerIn: headBox

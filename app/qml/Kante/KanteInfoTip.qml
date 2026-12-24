@@ -9,7 +9,7 @@ import "."
  * `details.help` (1.11).
  *   term            the word it explains, e.g. "Latenz"
  *   info            the explanation, shown as tooltip and read as description
- *   accessibleName  the button's name for screen readers; default "Hilfe zu <term>". Plain
+ *   accessibleName  the button's name for screen readers; default "Help for <term>". Plain
  *                   text: an app with its own translations sets it, e.g. "Help on latency"
  * A question mark, not an icon: it shows with every icon theme. System: the platform tool
  * button; Kante: KanteToolButton (square, sunken on hover, accent while open).
@@ -19,14 +19,14 @@ KanteToolButton {
 
     property string term: ""
     property string info: ""
-    property string accessibleName: term.length > 0 ? "Hilfe zu " + term : "Hilfe"
+    property string accessibleName: term.length > 0 ? qsTr("Help for %1").arg(term) : qsTr("Help")
 
     display: QQC2.AbstractButton.TextOnly
     text: "?"
     checkable: true
     Accessible.name: tip.accessibleName
     Accessible.description: tip.info
-    QQC2.ToolTip.text: tip.info
+    QQC2.ToolTip.text: KanteStyle.tipText(tip.info)
     QQC2.ToolTip.visible: tip.info.length > 0 && (hovered || activeFocus || checked)
     QQC2.ToolTip.delay: hovered && !checked ? 300 : 0
 

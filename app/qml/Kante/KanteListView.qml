@@ -11,6 +11,7 @@ import "."
  *               Use `width: ListView.view.rowWidth`
  *   scrollable  content is higher than the view; only then the bar shows and takes its gutter
  *   barWidth    width of the bar (the gutter adds a 4 unit gap)
+ *   barTop      room above the bar, e.g. in a popup whose corner is cut there
  * Bar: see KanteScrollBar (drag the handle, click the track to page). The wheel is the
  * ListView's own. No touch, no horizontal bar.
  */
@@ -18,6 +19,7 @@ ListView {
     id: view
 
     property real barWidth: KanteStyle.unit(10)
+    property real barTop: 0
     readonly property bool scrollable: shown
     readonly property real rowWidth: width - (shown ? barWidth + KanteStyle.unit(4) : 0)
 
@@ -29,7 +31,7 @@ ListView {
 
     function refresh() {
         Qt.callLater(function () {
-            view.shown = view.contentHeight > view.height + 0.5
+            view.shown = bar.overflows
         })
     }
 
@@ -41,23 +43,27 @@ ListView {
     Component.onCompleted: refresh()
 
     KanteScrollBar {
+        id: bar
         parent: view
         z: 1
         visible: view.scrollable
+        // The rows start at the left also when mirrored: the bar stays at the right, beside them.
+        LayoutMirroring.enabled: false
         anchors.right: parent.right
         anchors.top: parent.top
+        anchors.topMargin: view.barTop
         anchors.bottom: parent.bottom
         width: view.barWidth
-        viewHeight: view.height
-        contentHeight: view.contentHeight
+        viewLength: view.height
+        contentLength: view.contentHeight
         position: view.contentY - view.originY
 
         onDragTo: function (y) {
-            view.contentY = view.originY + Math.max(0, Math.min(maxY, y))
+            view.contentY = view.originY + bounded(y)
         }
         onPage: function (direction) {
-            const y = view.contentY - view.originY + direction * view.height * 0.9
-            view.contentY = view.originY + Math.max(0, Math.min(maxY, y))
+            const y = view.contentY - view.originY + direction * pageStep
+            view.contentY = view.originY + bounded(y)
         }
     }
 }

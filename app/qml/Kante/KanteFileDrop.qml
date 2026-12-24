@@ -74,7 +74,7 @@ FocusScope {
         width: Math.min(implicitWidth, parent.width - KanteStyle.unit(16))
         spacing: KanteStyle.unit(8)
 
-        Text {
+        KanteText {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap

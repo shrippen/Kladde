@@ -15,7 +15,7 @@ Item {
     property int lastHour: 18
     /** 0 = Monday; -1 for none. */
     property int today: -1
-    property var dayNames: ["MO", "DI", "MI", "DO", "FR", "SA", "SO"]
+    property var dayNames: [qsTr("MO"), qsTr("TU"), qsTr("WE"), qsTr("TH"), qsTr("FR"), qsTr("SA"), qsTr("SU")]
     property real hourHeight: KanteStyle.unit(34)
     signal eventClicked(int index)
 
@@ -38,7 +38,7 @@ Item {
     // Day heads.
     Repeater {
         model: week.dayNames
-        delegate: Text {
+        delegate: KanteText {
             required property int index
             required property string modelData
             x: week.gutter + index * week.colWidth
@@ -80,7 +80,7 @@ Item {
                 height: 1
                 color: KanteStyle.ruleColor
             }
-            Text {
+            KanteText {
                 x: 0
                 y: -height / 2
                 width: week.gutter - KanteStyle.unit(6)
@@ -114,7 +114,7 @@ Item {
                 height: parent.height
                 color: week.toneOf(block.ev.kind)
             }
-            Text {
+            KanteText {
                 x: KanteStyle.unit(9)
                 y: KanteStyle.unit(2)
                 width: parent.width - KanteStyle.unit(12)

@@ -75,7 +75,7 @@ Rectangle {
         font: wave._font
         text: wave._ticks.map(t => wave.formatter(t)).reduce((a, b) => b.length > a.length ? b : a, "")
     }
-    Text {
+    KanteText {
         id: yName
 
         x: KanteStyle.unit(8)
@@ -85,7 +85,7 @@ Rectangle {
         color: KanteStyle.stageTextColor
         font: wave._font
     }
-    Text {
+    KanteText {
         id: xName
 
         anchors.horizontalCenter: plot.horizontalCenter
@@ -130,7 +130,7 @@ Rectangle {
                     color: KanteStyle.stageTextColor
                     opacity: 0.3
                 }
-                Text {
+                KanteText {
                     anchors.right: parent.left
                     anchors.rightMargin: KanteStyle.unit(6)
                     anchors.verticalCenter: parent.top
@@ -200,7 +200,7 @@ Rectangle {
                     color: KanteStyle.stageTextColor
                     opacity: 0.5
                 }
-                Text {
+                KanteText {
                     x: KanteStyle.unit(6)
                     y: KanteStyle.unit(4)
                     text: pane.modelData

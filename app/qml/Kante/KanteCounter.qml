@@ -19,7 +19,7 @@ Rectangle {
     color: kind === KanteCounter.Kind.Info ? KanteStyle.infoColor
         : (kind === KanteCounter.Kind.Error ? KanteStyle.negativeTextColor : KanteStyle.accentColor)
 
-    Text {
+    KanteText {
         id: label
         anchors.centerIn: parent
         text: counter.text

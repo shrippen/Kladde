@@ -61,7 +61,7 @@ Rectangle {
             Layout.fillWidth: true
             visible: panel._key !== ""
 
-            QQC2.Label {
+            KanteLabel {
                 objectName: "panelName"
                 Layout.fillWidth: true
                 text: panel._nameOf(panel._key)
@@ -94,7 +94,7 @@ Rectangle {
             value: panel.bento?.sizeOf(panel._key) ?? KanteBento.Size.Small
         }
 
-        QQC2.Label {
+        KanteLabel {
             Layout.fillWidth: true
             visible: panel._key === ""
             text: panel.tipText

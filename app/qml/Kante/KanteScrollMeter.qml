@@ -30,7 +30,7 @@ Item {
         height: 2
         color: KanteStyle.focusColor
     }
-    Text {
+    KanteText {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: -1

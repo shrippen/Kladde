@@ -94,11 +94,19 @@ static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules
     engine.rootContext()->setContextProperty(QStringLiteral("sync"), &sync);
 }
 
-// German where the system speaks it, English otherwise.
-static void loadTranslation(QTranslator &translator)
+static void loadTranslation(QTranslator &translator, const QString &name, const QString &folder)
 {
-    if (translator.load(QLocale(), QStringLiteral("kladde"), QStringLiteral("_"), QStringLiteral(":/i18n")))
+    if (translator.load(QLocale(), name, QStringLiteral("_"), folder)) {
         QCoreApplication::installTranslator(&translator);
+    }
+}
+
+// German where the system speaks it, English otherwise: the app's words, and those Kante's
+// components bring along, e.g. "Hour" and "Minute" of a time field.
+static void loadTranslations(QTranslator &own, QTranslator &kante)
+{
+    loadTranslation(own, QStringLiteral("kladde"), QStringLiteral(":/i18n"));
+    loadTranslation(kante, QStringLiteral("kante"), QStringLiteral(":/qt/qml/Kante/i18n"));
 }
 
 // Where what is kept lies ("outbox", "cache"); the demo keeps nothing.
@@ -184,8 +192,8 @@ int main(int argc, char **argv)
     QGuiApplication app(argc, argv);
     setupIdentity();
 
-    QTranslator translator;
-    loadTranslation(translator);
+    QTranslator own, kante;
+    loadTranslations(own, kante);
 
     QCommandLineParser cli;
     cli.addHelpOption();

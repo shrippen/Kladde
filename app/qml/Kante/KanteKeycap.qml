@@ -34,7 +34,7 @@ Item {
         color: KanteStyle.frameColor
     }
 
-    Text {
+    KanteText {
         id: label
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -1

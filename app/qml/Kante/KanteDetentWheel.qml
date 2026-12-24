@@ -122,14 +122,10 @@ T.Control {
     Accessible.onIncreaseAction: turnTo(chosen + 1)
     Accessible.onDecreaseAction: turnTo(chosen - 1)
 
-    // Dark enough that the chosen option is read over a white picture.
-    KantePolygon {
+    KanteWheelGround {
         objectName: "kanteWheelGround"
         anchors.fill: parent
-        fillColor: Qt.alpha(KanteStyle.stageColor, 0.75)
-        strokeColor: wheel.visualFocus ? KanteStyle.focusColor : Qt.alpha(KanteStyle.stageTextColor, 0.4)
-        strokeWidth: wheel.visualFocus ? 2 : KanteStyle.borderWidth
-        cutTopRight: KanteStyle.cutSmall
+        focused: wheel.visualFocus
     }
 
     // The mark the chosen option stands at.
@@ -194,7 +190,7 @@ T.Control {
                 y: wheel.upright ? (wheel.height - height) / 2 + off * wheel.stepSize : 0
                 opacity: Math.max(0.25, 1 - Math.abs(off) * 0.3)
 
-                Text {
+                KanteText {
                     anchors.centerIn: parent
                     width: Math.min(implicitWidth, parent.width - KanteStyle.unit(8))
                     text: option.modelData

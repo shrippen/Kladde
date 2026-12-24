@@ -6,7 +6,7 @@ import "."
 /**
  * A row of a list: a leading figure (`leadingText`, e.g. a time), a marker (`marker`, e.g. a
  * KanteSwatch), the text with an optional `subtitle` line, a count badge and a meta figure.
- * Selected = cyan tint with a bar, hover = tint step 1, pressed = tint step 2, keyboard
+ * Selected = cyan tint with a bar, hover = tint step 1 with the bar growing in (not in System), pressed = tint step 2, keyboard
  * focus = a ring inside, `dropTarget` = cyan tint with a dashed cyan frame (something is
  * dragged over it). The badge (`count`) turns cyan with the selection; `countKind` Error makes
  * it red (e.g. failed jobs). `trailing` holds items after the meta figure (an arrow, an icon).
@@ -64,7 +64,10 @@ FocusScope {
     readonly property bool stacked: minTextWidth > 0 && tail.visible && width < inlineNeed()
     readonly property bool pressed: tap.active
     default property alias marker: markerSlot.data
-    /** Items at the right end, after the meta figure (e.g. a chevron or an icon). */
+    /**
+     * Items at the right end, after the meta figure (e.g. a chevron or an icon). The row is as high
+     * as the highest, a hidden one too; do not bind an item's height to the row's.
+     */
     property alias trailing: trailingSlot.data
     signal clicked()
 
@@ -74,14 +77,19 @@ FocusScope {
                                           : (density === KanteListRow.Density.Comfortable ? KanteStyle.heightLarge : KanteStyle.heightMedium)
 
     implicitWidth: KanteStyle.unit(320)
-    implicitHeight: Math.max(densityHeight, texts.implicitHeight + (stacked ? body.spacing + tail.implicitHeight : 0)
-                             + KanteStyle.unit(density === KanteListRow.Density.Dense ? 4 : 12))
+    // As high as its texts with room around them, and never lower than an item beside them.
+    // Stacked, the tail starts below the higher of text and marker.
+    implicitHeight: stacked
+        ? Math.max(densityHeight, Math.max(texts.implicitHeight, markerSlot.implicitHeight)
+                                  + body.spacing + tail.implicitHeight + metrics.around)
+        : Math.max(densityHeight, texts.implicitHeight + metrics.around, markerSlot.implicitHeight, tail.implicitHeight)
     activeFocusOnTab: true
 
     QtObject {
         id: metrics
         readonly property real margin: KanteStyle.unit(12)
         readonly property real gap: KanteStyle.unit(10)
+        readonly property real around: KanteStyle.unit(row.density === KanteListRow.Density.Dense ? 4 : 12)
         readonly property real stackGap: KanteStyle.unit(4)
         readonly property bool wraps: row.stacked || row.overflow === KanteListRow.Overflow.Wrap
     }
@@ -193,7 +201,18 @@ FocusScope {
              : row.pressed ? KanteStyle.tint2Color
              : (hover.hovered ? KanteStyle.tint1Color : "transparent")
     }
-    Rectangle { visible: row.selected; width: 3; height: parent.height; color: KanteStyle.focusColor }
+    // The stripe: on a selected row at once, under the pointer it grows from the middle (not in System).
+    Rectangle {
+        objectName: "listRowStripe"
+        property real grown: hover.hovered && KanteStyle.active ? 1 : 0
+        Behavior on grown {
+            NumberAnimation { duration: KanteStyle.durationFast; easing.type: Easing.OutCubic }
+        }
+        anchors.verticalCenter: parent.verticalCenter
+        width: 3
+        height: parent.height * (row.selected ? 1 : grown)
+        color: KanteStyle.focusColor
+    }
     Rectangle { visible: row.rule; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: KanteStyle.ruleColor }
     KanteDropZone {
         anchors.fill: parent
@@ -222,7 +241,7 @@ FocusScope {
             Layout.fillHeight: true
             spacing: metrics.gap
 
-            Text {
+            KanteText {
                 id: leadingFigure
                 visible: row.leadingText !== ""
                 Layout.preferredWidth: row.leadingWidth > 0 ? row.leadingWidth : implicitWidth
@@ -243,7 +262,7 @@ FocusScope {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
                 spacing: 0
-                Text {
+                KanteText {
                     objectName: "listRowText"
                     Layout.fillWidth: true
                     text: row.text
@@ -252,7 +271,7 @@ FocusScope {
                     wrapMode: metrics.wraps ? Text.Wrap : Text.NoWrap
                     elide: metrics.wraps ? Text.ElideNone : Text.ElideRight
                 }
-                Text {
+                KanteText {
                     objectName: "listRowSubtitle"
                     visible: row.secondLine !== ""
                     Layout.fillWidth: true
@@ -272,7 +291,7 @@ FocusScope {
                 implicitHeight: KanteStyle.unit(18)
                 readonly property bool error: row.countKind === KanteListRow.CountKind.Error
                 color: error ? KanteStyle.negativeTextColor : (row.selected ? KanteStyle.focusColor : KanteStyle.tint2Color)
-                Text {
+                KanteText {
                     id: badge
                     anchors.centerIn: parent
                     text: row.count
@@ -292,7 +311,7 @@ FocusScope {
             Layout.alignment: row.stacked ? Qt.AlignLeft : Qt.AlignVCenter
             Layout.leftMargin: row.stacked ? texts.x : 0
 
-            Text {
+            KanteText {
                 visible: row.meta !== ""
                 text: row.meta
                 color: KanteStyle.mutedTextColor

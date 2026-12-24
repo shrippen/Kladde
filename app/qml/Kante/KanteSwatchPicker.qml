@@ -84,7 +84,7 @@ FocusScope {
                 Accessible.checked: picker.currentIndex === pick
                 Accessible.onPressAction: picker.picked(pick)
                 QQC2.ToolTip.visible: hover.hovered && name.length > 0
-                QQC2.ToolTip.text: name
+                QQC2.ToolTip.text: KanteStyle.tipText(name)
                 QQC2.ToolTip.delay: 500
 
                 KanteSwatch {

@@ -41,7 +41,7 @@ import "."
  *                a list ["Refrain", "B"] → "Refrain · B"), a rehearsal mark
  *                (KanteRehearsalMark) above the bar, cut short before the next mark on the
  *                line. With sections the staff moves down by their row; screen readers hear
- *                the part of the current bar ("Teil Refrain · B", KanteStyle.partText)
+ *                the part of the current bar ("Part Refrain · B", KanteStyle.partText)
  *   position     the current time in seconds
  *   barsPerSystem  bars per line, 0 = as many as fit (`minBarWidth` each)
  *   systems      lines shown
@@ -52,14 +52,14 @@ import "."
  *                the lines. Needs a height from outside (anchors or layout)
  *   marks        Full, Quiet (fret numbers in the text colour, small muted signs) or Off;
  *                setNoteState(index, state[, cents]) / resetStates() change states without a new
- *                layout (the layout is computed once per page, the states are read live)
+ *                layout (each line is laid out once, the states are read live)
  *   loopStart, loopEnd  loop range in seconds, -1 for none (1.35): a tint with bracket edges
  *                as on KanteTabLane, one part per line; a loop that runs on to the next
  *                line is open at the line end and goes on there without bracket. An edge
  *                on a bar start or end sits on the bar line
  *
  * The state of a note shows above the staff as a KanteNoteMark and in the colour of
- * its fret number. The layout is computed once per page (not per frame): only the
+ * its fret number. Each line is laid out once (not per frame): only the
  * band and the cursor follow `position`. Rhythm glyphs (flags) come from Bravura
  * (SMuFL, SIL OFL, fonts/OFL-Bravura.txt).
  */
@@ -85,6 +85,9 @@ Item {
     property real loopEnd: -1
     property int barsPerSystem: 0
     property int systems: 1
+    /** The notation this tablature stands under (1.86): KanteBassStaff with the same bars, bars
+     *  per line and width; set on both, a time has the same x in both. */
+    property var alignTo: null
     /** Fill the height (1.81, see above). */
     property bool fill: false
     property real maxGrow: 1.5
@@ -97,11 +100,11 @@ Item {
     property real minBarWidth: KanteStyle.unit(200)
     /** Ground behind the fret numbers (they interrupt the string line). */
     property color groundColor: KanteStyle.backgroundColor
-    property string accessibleName: "Tabulatur"
+    property string accessibleName: qsTr("Tablature")
     /** Text of the bar in the screen-reader description; %1 bar, %2 of. */
-    property string barText: "Takt %1 von %2"
+    property string barText: qsTr("Bar %1 of %2")
     /** Text of a bar's endings in the screen-reader description (1.28); %1 e.g. "1, 2". */
-    property string endingText: "Volta %1"
+    property string endingText: qsTr("Volta %1")
     /**
      * How note states show (Kante 1.24): Full (state colour and sign), Quiet (notes in the
      * text colour, small muted signs that tell the state by shape: Kontra's play mode),
@@ -127,7 +130,7 @@ Item {
     function techniqueResultOf(i) {
         return noteState.techniqueResultOf(i)
     }
-    /** "Technik gespielt 3, Andere Technik 1" over all notes (screen readers). Depends on stateRevision. */
+    /** "Technique played 3, Other technique 1" over all notes (screen readers). Depends on stateRevision. */
     function techniqueSummary(revision) {
         return noteState.techniqueSummary(revision)
     }
@@ -200,14 +203,12 @@ Item {
     readonly property real staffTop: sectionRow + endingRow + markRow + ls * 0.5
     readonly property real staffHeight: (Math.max(1, strings) - 1) * ls
     readonly property real systemHeight: staffTop + staffHeight + (rhythm ? ls * 3.2 : ls * 0.8) + ls * 0.4
-    readonly property real headerWidth: Math.round(nameMetrics.width + ls * 2.6)
+    /** What the header and a bar's padding need by themselves (see KanteStaffFrame). */
+    readonly property real ownHeaderWidth: Math.round(nameMetrics.width + ls * 2.6)
+    readonly property real ownPadRight: ls * 0.8
+    readonly property var gridInputs: [ls, barList]
+    readonly property real headerWidth: frame.sharedHeader
     readonly property real barWidth: (layoutSize.width - headerWidth) / perSystem
-
-    readonly property var layout: computeLayout(firstBar, perSystem, shownSystems, layoutSize.width, ls, notes, barList,
-                                                strings, lowStringOnTop, rhythm)
-    /** Loop parts of the page, one per line: [{x, w, sys, left, right}] (1.35). */
-    readonly property var loopParts: loopLayout(firstBar, perSystem, shownSystems, layoutSize.width, barList,
-                                                loopStart, loopEnd)
 
     implicitWidth: KanteStyle.unit(720)
     // In fill mode the height comes from outside; one line at the wanted spacing.
@@ -238,10 +239,12 @@ Item {
     readonly property var emptyLayout: ({ lines: [], frets: [], marks: [], rects: [], flags: [], heads: [],
                                           endings: [], sections: [], boxes: ({}) })
     readonly property var lineInputs: [layoutSize, perSystem, ls, systemHeight, headerWidth, barWidth, staffTop,
-                                       notes, barList, strings, lowStringOnTop, rhythm]
+                                       notes, barList, strings, lowStringOnTop, rhythm, frame.partnerInputs]
 
     KanteStaffFrame {
         id: frame
+        staff: staff
+        alignTo: staff.alignTo
         width: staff.width
         height: staff.height
         spacing: staff.lineSpacing
@@ -257,7 +260,7 @@ Item {
         layoutLine: staff.layoutLine
     }
     function layoutLine(first, per) {
-        return computeLayout(first, per, 1, layoutSize.width, ls, notes, barList, strings,
+        return computeLayout(first, per, layoutSize.width, ls, notes, barList, strings,
                              lowStringOnTop, rhythm)
     }
     // The first lines at once: a staff shows its notes from the first frame.
@@ -284,8 +287,9 @@ Item {
     Accessible.description: {
         let d = barText.arg(barList.length ? barList[currentBar].number : 1).arg(barList.length)
         const cb = barList[currentBar]
-        if (cb && cb.part !== "") {
-            d += ", " + KanteStyle.partText.arg(cb.part)
+        const part = frame.times.partOf(barList, currentBar)
+        if (part !== "") {
+            d += ", " + KanteStyle.partText.arg(part)
         }
         if (cb && cb.endings.length > 0) {
             d += ", " + endingText.arg(cb.endings.join(", "))
@@ -346,7 +350,7 @@ Item {
         }
         // The part in effect: this bar's section or the last one before it (1.50).
         for (let p = 0; p < out.length; p++) {
-            out[p].part = out[p].section !== "" ? out[p].section : (p > 0 ? out[p - 1].part : "")
+            out[p].part = frame.times.partAt(out, p, out[p].section)
         }
         for (var j = 0; j < out.length; j++) {
             if (j + 1 < out.length) {
@@ -376,22 +380,18 @@ Item {
     }
     /** x of time t in bar b on its line (padding left and right of the bar). */
     function xOf(t, b) {
-        var bar = barList[b]
-        var col = (b - firstBar) % perSystem
-        var padL = ls * 1.2, padR = ls * 0.8
-        var f = (t - bar.time) / Math.max(1e-6, bar.end - bar.time)
-        return headerWidth + col * barWidth + padL + Math.max(0, Math.min(1, f)) * (barWidth - padL - padR)
+        return frame.xOf(barList, t, b)
+    }
+    function padLeft(b) {
+        return ls * 1.2
     }
     /** True when time t lies in the loop range (1.35). */
     function inLoop(t) {
         return loopStart >= 0 && loopEnd > loopStart && t >= loopStart - 1e-6 && t < loopEnd - 1e-6
     }
-    /**
-     * The loop cut into lines: per line the part of [from, to] it shows. left / right: the
-     * loop starts / ends on this line (bracket edge), else it runs on (open edge).
-     */
-    function loopLayout(first, per, nsys, w, bl, from, to) {
-        return frame.cutLoop(first, per, nsys, w, bl, from, to, xOf)
+    /** The loop on the line that starts at bar `first` (see KanteStaffFrame.cutLoop). */
+    function loopLayout(first, per, w, bl, from, to) {
+        return frame.cutLoop(first, per, w, bl, from, to, xOf)
     }
     /** Rhythm of a duration in quarters: {level: beams/flags (0 none), stem: 0 none / 1 short / 2 full, dot}. */
     function rhythmOf(beats) {
@@ -409,19 +409,17 @@ Item {
         return { level: 3, stem: 2, dot: false }
     }
 
-    function computeLayout(first, per, nsys, w, ls, ns, bl, nstr, lowTop, withRhythm) {
-        // The line of bar b counted from `first`: a line laid out alone is line 0 (review
-        // #155: lines below the top one drew their notes one or two lines lower).
-        var lineOf = function (b) { return Math.floor((b - first) / per) }
+    /** The layout of the line that starts at bar `first`; positions count within the line. */
+    function computeLayout(first, per, w, ls, ns, bl, nstr, lowTop, withRhythm) {
         var L = { lines: [], frets: [], marks: [], rects: [], flags: [], heads: [], endings: [], sections: [], boxes: {} }
         if (w <= 0 || bl.length === 0) {
             return L
         }
-        var last = Math.min(bl.length - 1, first + per * nsys - 1)
+        var last = Math.min(bl.length - 1, first + per - 1)
         var stemW = Math.max(1, Math.round(ls * 0.1))
         var beamH = Math.max(2, Math.round(ls * 0.28))
-        var c = { first: first, per: per, nsys: nsys, w: w, ls: ls, ns: ns, bl: bl, nstr: nstr, lowTop: lowTop, L: L, last: last,
-                  lineOf: lineOf, stemW: stemW, beamH: beamH, from: bl[first].time, to: bl[last].end }
+        var c = { first: first, per: per, w: w, ls: ls, ns: ns, bl: bl, nstr: nstr, lowTop: lowTop, L: L, last: last,
+                  stemW: stemW, beamH: beamH, from: bl[first].time, to: bl[last].end }
         layoutStaff(c)
         layoutSections(c)
         layoutEndings(c)
@@ -434,92 +432,66 @@ Item {
         layoutBeams(c, onsets)
         return L
     }
-    /** Staff lines, bar lines and repeat dots of each line. */
+    /** Staff lines, bar lines and repeat dots. */
     function layoutStaff(c) {
-        const first = c.first, per = c.per, nsys = c.nsys, ls = c.ls, bl = c.bl, nstr = c.nstr, lowTop = c.lowTop, L = c.L, last = c.last
-        for (var s = 0; s < nsys; s++) {
-            var sy = s * systemHeight
-            var top = sy + staffTop
-            var used = Math.min(per, Math.max(0, last - (first + s * per) + 1))
-            var right = headerWidth + used * barWidth
-            if (used <= 0) {
-                continue
+        const first = c.first, ls = c.ls, bl = c.bl, nstr = c.nstr, lowTop = c.lowTop, L = c.L
+        const used = c.last - first + 1
+        const top = staffTop
+        const right = headerWidth + used * barWidth
+        for (var l = 0; l < nstr; l++) {
+            L.lines.push({ x: ownHeaderWidth - ls * 0.4, y: top + l * ls, w: right - ownHeaderWidth + ls * 0.4, h: 1, kind: "line",
+                           str: lowTop ? l : nstr - 1 - l })
+        }
+        L.heads.push({ y: top })
+        L.lines.push({ x: ownHeaderWidth - ls * 0.4, y: top, w: 1, h: staffHeight + 1, kind: "bar" })
+        for (var i = 0; i < used; i++) {
+            var bx = headerWidth + i * barWidth
+            var bar = bl[first + i]
+            L.lines.push({ x: bx + barWidth - 1, y: top, w: 1, h: staffHeight + 1, kind: "bar" })
+            L.heads.push({ y: sectionRow + endingRow, x: bx, number: bar.number })
+            if (bar.repeatStart) {
+                L.lines.push({ x: bx, y: top, w: Math.max(2, ls * 0.25), h: staffHeight + 1, kind: "bar" })
+                L.rects.push({ x: bx + ls * 0.5, y: 0, kind: "dots" })
             }
-            for (var l = 0; l < nstr; l++) {
-                L.lines.push({ x: headerWidth - ls * 0.4, y: top + l * ls, w: right - headerWidth + ls * 0.4, h: 1, kind: "line",
-                               str: lowTop ? l : nstr - 1 - l })
-            }
-            L.heads.push({ y: top, sys: s })
-            L.lines.push({ x: headerWidth - ls * 0.4, y: top, w: 1, h: staffHeight + 1, kind: "bar" })
-            for (var c = 0; c < used; c++) {
-                var bi = first + s * per + c
-                var bx = headerWidth + c * barWidth
-                var bar = bl[bi]
-                L.lines.push({ x: bx + barWidth - 1, y: top, w: 1, h: staffHeight + 1, kind: "bar" })
-                L.heads.push({ y: sy + sectionRow + endingRow, x: bx, number: bar.number })
-                if (bar.repeatStart) {
-                    L.lines.push({ x: bx, y: top, w: Math.max(2, ls * 0.25), h: staffHeight + 1, kind: "bar" })
-                    L.rects.push({ x: bx + ls * 0.5, y: 0, sys: s, kind: "dots" })
-                }
-                if (bar.repeatEnd) {
-                    L.lines.push({ x: bx + barWidth - Math.max(2, ls * 0.25), y: top, w: Math.max(2, ls * 0.25), h: staffHeight + 1, kind: "bar" })
-                    L.rects.push({ x: bx + barWidth - ls * 0.75, y: 0, sys: s, kind: "dots" })
-                }
+            if (bar.repeatEnd) {
+                L.lines.push({ x: bx + barWidth - Math.max(2, ls * 0.25), y: top, w: Math.max(2, ls * 0.25), h: staffHeight + 1, kind: "bar" })
+                L.rects.push({ x: bx + barWidth - ls * 0.75, y: 0, kind: "dots" })
             }
         }
     }
     /** Rehearsal marks. */
     function layoutSections(c) {
-        const first = c.first, per = c.per, nsys = c.nsys, ls = c.ls, bl = c.bl, L = c.L, last = c.last
-        // Rehearsal marks (1.50): over the first bar of a part, as wide as the room up to the
-        // next mark on the line (or the line's end).
-        for (let ms = 0; ms < nsys; ms++) {
-            let mFirst = first + ms * per
-            let mLast = Math.min(last, mFirst + per - 1)
-            for (let mb = mLast, mRight = headerWidth + (mLast - mFirst + 1) * barWidth; mb >= mFirst; mb--) {
-                if (bl[mb].section === "") {
-                    continue
-                }
-                let mx = headerWidth + (mb - mFirst) * barWidth + ls * 0.2
-                L.sections.push({ x: mx, y: ms * systemHeight, sys: ms, text: bl[mb].section, maxW: mRight - mx - ls * 0.5 })
-                mRight = mx
-            }
-        }
-        L.sections.reverse()
+        c.L.sections = frame.sections(c.bl, c.first, c.last, c.ls * 0.2, c.ls * 0.5)
     }
     /** Volta brackets. */
     function layoutEndings(c) {
-        const first = c.first, per = c.per, nsys = c.nsys, ls = c.ls, bl = c.bl, L = c.L, last = c.last
-        // Volta brackets: one per run of bars with the same endings, cut at the end of a line.
-        for (var es = 0; es < nsys; es++) {
-            var eFirst = first + es * per
-            var eLast = Math.min(last, eFirst + per - 1)
-            for (var eb = eFirst; eb <= eLast; eb++) {
-                var key = bl[eb].endings.join(",")
-                if (key === "") {
-                    continue
-                }
-                var runEnd = eb
-                while (runEnd + 1 <= eLast && bl[runEnd + 1].endings.join(",") === key) {
-                    runEnd++
-                }
-                var starts = eb === 0 || bl[eb - 1].endings.join(",") !== key
-                var ends = runEnd + 1 >= bl.length || bl[runEnd + 1].endings.join(",") !== key
-                var ex0 = headerWidth + (eb - eFirst) * barWidth
-                var ex1 = headerWidth + (runEnd - eFirst + 1) * barWidth
-                L.endings.push({
-                    x: ex0 + (starts ? ls * 0.25 : 0), w: ex1 - ex0 - (starts ? ls * 0.25 : 0) - (ends ? ls * 0.5 : 0),
-                    y: es * systemHeight + sectionRow + ls * 0.3, sys: es,
-                    text: starts ? bl[eb].endings.map(function (n) { return n + "." }).join(", ") : "",
-                    left: starts, right: ends && bl[runEnd].repeatEnd
-                })
-                eb = runEnd
+        const first = c.first, ls = c.ls, bl = c.bl, L = c.L, last = c.last
+        // Volta brackets: one per run of bars with the same endings, cut at the end of the line.
+        for (var eb = first; eb <= last; eb++) {
+            var key = bl[eb].endings.join(",")
+            if (key === "") {
+                continue
             }
+            var runEnd = eb
+            while (runEnd + 1 <= last && bl[runEnd + 1].endings.join(",") === key) {
+                runEnd++
+            }
+            var starts = eb === 0 || bl[eb - 1].endings.join(",") !== key
+            var ends = runEnd + 1 >= bl.length || bl[runEnd + 1].endings.join(",") !== key
+            var ex0 = headerWidth + (eb - first) * barWidth
+            var ex1 = headerWidth + (runEnd - first + 1) * barWidth
+            L.endings.push({
+                x: ex0 + (starts ? ls * 0.25 : 0), w: ex1 - ex0 - (starts ? ls * 0.25 : 0) - (ends ? ls * 0.5 : 0),
+                y: sectionRow + ls * 0.3,
+                text: starts ? bl[eb].endings.map(function (n) { return n + "." }).join(", ") : "",
+                left: starts, right: ends && bl[runEnd].repeatEnd
+            })
+            eb = runEnd
         }
     }
     /** Fret numbers of the notes on show; returns the onsets (notes at one time) for marks and rhythm. */
     function layoutFrets(c) {
-        const ls = c.ls, ns = c.ns, bl = c.bl, nstr = c.nstr, L = c.L, from = c.from, to = c.to, lineOf = c.lineOf
+        const ls = c.ls, ns = c.ns, bl = c.bl, nstr = c.nstr, L = c.L, from = c.from, to = c.to
         var onsets = []
         for (var i = 0; ns && i < ns.length; i++) {
             var n = ns[i]
@@ -529,29 +501,28 @@ Item {
             }
             var b = frame.barAt(barList, t)
             var x = xOf(t, b)
-            var sys = lineOf(b)
             var str = Math.max(0, Math.min(nstr - 1, Number(n.string) || 0))
-            var y = sys * systemHeight + staffTop + rowOf(str) * ls
+            var y = staffTop + rowOf(str) * ls
             var technique = n.technique ? String(n.technique) : ""
             var fretText = fretTextOf(n, technique)
             L.frets.push({ x: x, y: y, text: fretText, index: i, label: n.label || "", str: str, technique: technique, time: t })
-            L.boxes[i] = { x: x, sys: sys }
+            L.boxes[i] = { x: x }
             var prev = onsets.length ? onsets[onsets.length - 1] : null
             if (prev && Math.abs(prev.t - t) < 1e-3) {
                 prev.indices.push(i)
                 continue
             }
-            onsets.push(onsetOf(c, n, i, t, x, sys, b))
+            onsets.push(onsetOf(c, n, i, t, x, b))
         }
         return onsets
     }
     /** A note's rhythm, with its x and bar: one onset (more notes at the same time join it). */
-    function onsetOf(c, n, i, t, x, sys, b) {
+    function onsetOf(c, n, i, t, x, b) {
         const bl = c.bl
         const dur = Math.max(0, Number(n.duration) || 0)
         const beats = Number(n.beats) || 0
         const spq = dur > 0 && beats > 0 ? dur / beats : (bl[b].end - bl[b].time) / 4
-        return { t: t, x: x, sys: sys, bar: b, beat: Math.floor((t - bl[b].time) / spq + 1e-3),
+        return { t: t, x: x, bar: b, beat: Math.floor((t - bl[b].time) / spq + 1e-3),
                  r: rhythmOf(beats > 0 ? beats : dur / spq), indices: [i] }
     }
     /** The fret as written: a ghost note's in parentheses (1.31), a dead note's as x (1.32). */
@@ -568,7 +539,7 @@ Item {
         for (var o = 0; o < onsets.length; o++) {
             var on = onsets[o]
             // One sign per onset (a chord shows its first non-pending state); hidden while pending.
-            L.marks.push({ x: on.x, y: on.sys * systemHeight + sectionRow + endingRow + markRow / 2, indices: on.indices })
+            L.marks.push({ x: on.x, y: sectionRow + endingRow + markRow / 2, indices: on.indices })
         }
     }
     /** Stems and dots under the staff. */
@@ -576,7 +547,7 @@ Item {
         const ls = c.ls, L = c.L, stemW = c.stemW
         for (var k = 0; k < onsets.length; k++) {
             var e = onsets[k]
-            var y0 = e.sys * systemHeight + staffTop + staffHeight + ls * 0.6
+            var y0 = staffTop + staffHeight + ls * 0.6
             var y1 = y0 + ls * 2.1
             e.y1 = y1
             if (e.r.stem > 0) {
@@ -619,7 +590,7 @@ Item {
             var h = g
             if (onsets[g].r.level > 0) {
                 while (h + 1 < onsets.length && onsets[h + 1].r.level > 0 && onsets[h + 1].bar === onsets[g].bar
-                       && onsets[h + 1].beat === onsets[g].beat && onsets[h + 1].sys === onsets[g].sys) {
+                       && onsets[h + 1].beat === onsets[g].beat) {
                     h++
                 }
             }
@@ -636,83 +607,27 @@ Item {
 
     KanteRehearsalMark { id: markProbe; visible: false; text: "A"; pixelSize: staff.baseLs; Accessible.ignored: true }
 
-    // The lines shown, one delegate each, kept while they stay in view. A page turn builds only
-    // the line that comes in; the others move up, the top one fades out (A2). Lines that come
-    // or go when the room changes fade in or out, the rest move to their place (A1).
-    ListView {
+    // The lines shown, each with its notation (see KanteStaffLines).
+    KanteStaffLines {
         id: lineView
-        objectName: "staffLines"
-        anchors.fill: parent
-        interactive: false
-        currentIndex: -1
-        model: frame.lineModel
-        add: Transition {
-            enabled: KanteStyle.animate && staff.grown
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: KanteStyle.duration }
-        }
-        remove: Transition {
-            enabled: KanteStyle.animate && staff.grown
-            NumberAnimation { property: "opacity"; to: 0; duration: KanteStyle.durationFast }
-        }
-        displaced: Transition {
-            enabled: KanteStyle.animate && staff.grown
-            NumberAnimation { property: "y"; duration: KanteStyle.duration; easing.type: Easing.OutCubic }
-        }
-        delegate: Item {
+        owner: staff
+        room: frame
+        unit: staff.ls
+        delegate: KanteStaffLines.Line {
             id: line
-            required property int lineIndex
-            readonly property var lay: staff.lineRevision >= 0 && staff.lineCache[lineIndex] ? staff.lineCache[lineIndex] : staff.emptyLayout
-            readonly property var loops: staff.loopLayout(lineIndex * staff.perSystem, staff.perSystem, 1, staff.layoutSize.width,
-                                                          staff.barList, staff.loopStart, staff.loopEnd)
-            width: lineView.width
-            height: staff.systemHeight
+            view: lineView
 
-            // A new spacing (the room changed, a line came or went) grows or shrinks the line
-            // from its old size instead of jumping (A1); its slot moves along.
-            property real shownLs: 0
-            property real zoom: 1
-            Component.onCompleted: shownLs = staff.ls
-            onLayChanged: {
-                if (KanteStyle.animate && staff.grown && shownLs > 0 && Math.abs(shownLs - staff.ls) > 0.01) {
-                    zoomAnim.from = shownLs / staff.ls
-                    zoomAnim.restart()
-                }
-                shownLs = staff.ls
-            }
-            NumberAnimation { id: zoomAnim; target: line; property: "zoom"; to: 1; duration: KanteStyle.duration; easing.type: Easing.OutCubic }
-            Behavior on height {
-                enabled: KanteStyle.animate && staff.grown && line.shownLs > 0
-                NumberAnimation { duration: KanteStyle.duration; easing.type: Easing.OutCubic }
-            }
-            // Up or down only: the width stays, a sideways slide read as a jerk (Kontra 12.11.).
-            transform: Scale { yScale: line.zoom }
-
-            // Loop range (1.35): a tint with bracket edges ([ and ]) as on KanteTabLane, not colour
-            // alone; as high as the cursor, behind the staff so frets stay readable.
+            // Loop range (1.35), as high as the cursor, behind the staff so frets stay readable.
             Repeater {
                 model: line.loops
-                delegate: Item {
-                    id: loopPart
+                delegate: KanteLoopBracket {
                     required property var modelData
                     x: modelData.x
-                    y: modelData.sys * staff.systemHeight + staff.staffTop - staff.ls * 0.8
+                    y: staff.staffTop - staff.ls * 0.8
                     width: modelData.w
                     height: staff.staffHeight + staff.ls * 1.6
-                    Rectangle { anchors.fill: parent; color: KanteStyle.tintHighlightColor }
-                    Repeater {
-                        model: [loopPart.modelData.left, loopPart.modelData.right]
-                        delegate: Item {
-                            required property int index
-                            required property var modelData
-                            visible: modelData === true
-                            x: index === 0 ? 0 : loopPart.width - width
-                            width: KanteStyle.unit(8)
-                            height: loopPart.height
-                            Rectangle { x: parent.index === 0 ? 0 : parent.width - width; width: 2; height: parent.height; color: KanteStyle.focusColor }
-                            Rectangle { width: parent.width; height: 2; color: KanteStyle.focusColor }
-                            Rectangle { y: parent.height - 2; width: parent.width; height: 2; color: KanteStyle.focusColor }
-                        }
-                    }
+                    atStart: modelData.left
+                    atEnd: modelData.right
                 }
             }
 
@@ -721,7 +636,7 @@ Item {
                 readonly property var box: staff.currentIndex >= 0 ? line.lay.boxes[staff.currentIndex] : undefined
                 visible: box !== undefined
                 x: visible ? box.x - staff.ls * 0.8 : 0
-                y: visible ? box.sys * staff.systemHeight + staff.staffTop - staff.ls * 0.6 : 0
+                y: visible ? staff.staffTop - staff.ls * 0.6 : 0
                 width: staff.ls * 1.6
                 height: staff.staffHeight + staff.ls * 1.2
                 color: KanteStyle.selectionColor
@@ -764,7 +679,7 @@ Item {
                     readonly property real mid: staff.staffHeight / 2
                     readonly property real d: spaces % 2 === 1 ? staff.ls : staff.ls / 2
                     x: modelData.x
-                    y: modelData.sys * staff.systemHeight + staff.staffTop
+                    y: staff.staffTop
                     Repeater {
                         model: 2
                         delegate: Rectangle {
@@ -795,7 +710,7 @@ Item {
                     Rectangle { width: parent.width; height: volta.stroke; color: KanteStyle.textColor }
                     Rectangle { visible: volta.modelData.left; width: volta.stroke; height: volta.hook; color: KanteStyle.textColor }
                     Rectangle { visible: volta.modelData.right; x: parent.width - width; width: volta.stroke; height: volta.hook; color: KanteStyle.textColor }
-                    Text {
+                    KanteText {
                         visible: text !== ""
                         x: staff.ls * 0.35
                         y: volta.stroke + staff.ls * 0.05
@@ -814,7 +729,7 @@ Item {
                 delegate: KanteRehearsalMark {
                     required property var modelData
                     x: modelData.x
-                    y: modelData.y + Math.round((staff.sectionRow - height) / 2)
+                    y: Math.round((staff.sectionRow - height) / 2)
                     text: modelData.text
                     pixelSize: staff.ls
                     maximumWidth: modelData.maxW
@@ -829,10 +744,10 @@ Item {
                 delegate: Item {
                     id: hd
                     required property var modelData
-                    readonly property bool line: modelData.sys !== undefined
+                    readonly property bool line: modelData.number === undefined
                     Repeater {
                         model: hd.line ? staff.strings : 0
-                        delegate: Text {
+                        delegate: KanteText {
                             required property int index
                             objectName: "stringName"
                             x: KanteStyle.unit(2)
@@ -849,7 +764,7 @@ Item {
                         spacing: -staff.ls * 0.25
                         Repeater {
                             model: ["T", "A", "B"]
-                            delegate: Text {
+                            delegate: KanteText {
                                 required property string modelData
                                 text: modelData
                                 color: KanteStyle.strongTextColor
@@ -859,7 +774,7 @@ Item {
                             }
                         }
                     }
-                    Text {
+                    KanteText {
                         objectName: "barNumber"
                         visible: !hd.line
                         x: hd.line ? 0 : hd.modelData.x + KanteStyle.unit(2)
@@ -884,7 +799,7 @@ Item {
                     // In the loop the ground carries the loop tint (1.35).
                     color: current ? "transparent"
                          : staff.inLoop(modelData.time) ? Qt.tint(staff.groundColor, KanteStyle.tintHighlightColor) : staff.groundColor
-                    Text {
+                    KanteText {
                         id: fret
                         anchors.centerIn: parent
                         text: parent.modelData.text
@@ -918,7 +833,7 @@ Item {
                         active: fretBox.modelData.label !== ""
                         anchors.bottom: parent.top
                         anchors.horizontalCenter: parent.horizontalCenter
-                        sourceComponent: Text {
+                        sourceComponent: KanteText {
                             text: fretBox.modelData.label
                             color: KanteStyle.mutedTextColor
                             font.family: nameMetrics.font.family
@@ -971,7 +886,7 @@ Item {
 
             Repeater {
                 model: line.lay.flags
-                delegate: Text {
+                delegate: KanteText {
                     required property var modelData
                     x: modelData.x
                     y: modelData.y - baselineOffset
@@ -985,10 +900,9 @@ Item {
             // Cursor at `position`.
             Rectangle {
                 readonly property int bar: staff.currentBar
-                readonly property int sys: Math.floor(bar / staff.perSystem) === line.lineIndex ? 0 : -1
-                visible: staff.cursor && sys === 0 && staff.barList.length > 0
+                visible: line.holdsBar && staff.cursor
                 x: visible ? Math.round(staff.xOf(staff.position, bar)) : 0
-                y: sys * staff.systemHeight + staff.staffTop - staff.ls * 0.8
+                y: staff.staffTop - staff.ls * 0.8
                 width: Math.max(2, KanteStyle.unit(2))
                 height: staff.staffHeight + staff.ls * 1.6
                 color: KanteStyle.accentColor

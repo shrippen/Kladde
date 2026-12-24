@@ -5,6 +5,8 @@ import "."
 /**
  * Line chart in the data palette. `series` is a list of lists of numbers, every
  * line its own colour; each ends in a square mark. Miter joins, 2 px lines, 1 px grid.
+ * A value that was not measured is a gap (NaN, null or undefined): the line stays open there, the
+ * read-out says "–". A value between two gaps has no line and gets a mark: ╱╲  ■  ╱■
  * `compact` drops the grid and the marks' room for a sparkline; `accentIndex` picks the colour of
  * a single line (default: the first data colour).
  * Hover (or `hoverIndex` set by the caller) shows a read-out: a rule at the nearest point,
@@ -67,9 +69,7 @@ Item {
         }
         let m = minValue + minSpan
         for (let i = 0; i < series.length; i++) {
-            for (let k = 0; k < series[i].length; k++) {
-                m = Math.max(m, series[i][k])
-            }
+            m = Math.max(m, ...series[i].filter(v => !isGap(v)))
         }
         for (let t = 0; t < thresholds.length; t++) {
             m = Math.max(m, thresholds[t].value)
@@ -78,11 +78,10 @@ Item {
         if (m <= minValue) {
             m = minValue + 1
         }
-        // A gap (NaN) in the values leaves the scale undefined.
-        if (!axis || isNaN(m)) {
+        if (!axis) {
             return m
         }
-        return minValue + 4 * KanteStyle.niceStep((m - minValue) / 4)
+        return minValue + 4 * KanteAxisMath.niceStep((m - minValue) / 4)
     }
     readonly property real mark: KanteStyle.unit(compact ? 5 : 6)
     /** Room for the axis labels on the left. */
@@ -103,20 +102,9 @@ Item {
         return padTop + mark / 2 + (plotHeight - mark) - (v - minValue) / (scaleTop - minValue) * (plotHeight - mark)
     }
 
-    /** Decimals `x` needs, at most 6 (a smaller step repeats its labels): 0.25 -> 2, 2.5 -> 1, 5 -> 0. */
-    function decimalsOf(x) {
-        for (let d = 0; d < 6; d++) {
-            const scale = Math.pow(10, d)
-            if (Math.abs(x * scale - Math.round(x * scale)) < 1e-9) {
-                return d
-            }
-        }
-        return 6
-    }
-
     /** Decimals the axis labels need: those of the step and of `minValue`. */
     function stepDecimals(step) {
-        return Math.max(decimalsOf(step), decimalsOf(minValue))
+        return Math.max(KanteAxisMath.decimalsOf(step), KanteAxisMath.decimalsOf(minValue))
     }
 
     /** The label of axis line `index` (0 = bottom, 4 = top), in `locale` with `unit`. */
@@ -125,9 +113,12 @@ Item {
         return Number(minValue + index * step).toLocaleString(locale, 'f', stepDecimals(step)) + unit
     }
 
-    /** A value of the read-out in `locale`: fixed notation, up to 6 decimals, none trailing, with `unit`. */
+    /** A value of the read-out in `locale`: fixed notation, up to 6 decimals, none trailing, with `unit`; "–" for a gap. */
     function valueText(v) {
-        return Number(v).toLocaleString(locale, 'f', decimalsOf(v)) + unit
+        if (isGap(v)) {
+            return "–"
+        }
+        return Number(v).toLocaleString(locale, 'f', KanteAxisMath.decimalsOf(v)) + unit
     }
 
     function colorOfThreshold(t) {
@@ -137,11 +128,32 @@ Item {
         return t.series !== undefined ? KanteStyle.dataColor(t.series) : KanteStyle.accentColor
     }
 
-    Text {
+    KanteText {
         id: captionProbe
         visible: false
         text: "0"
         font: KanteStyle.monoFont(KanteStyle.labelFont().pointSize * 0.85, false)
+    }
+
+    /** Whether `v` is no value: nothing was measured there. */
+    function isGap(v) {
+        return v === null || v === undefined || isNaN(v)
+    }
+
+    /** The points of `values` in runs without a gap: [1, 2, NaN, 4] -> two runs, of 2 points and 1. */
+    function runsOf(values) {
+        const runs = []
+        const pts = pointsOf(values)
+        for (let i = 0; i < pts.length; i++) {
+            if (isGap(values[i])) {
+                continue
+            }
+            if (i === 0 || isGap(values[i - 1])) {
+                runs.push([])
+            }
+            runs[runs.length - 1].push(pts[i])
+        }
+        return runs
     }
 
     function pointsOf(values) {
@@ -168,7 +180,7 @@ Item {
     }
     Repeater {
         model: chart.axis && !chart.compact ? 5 : 0
-        delegate: Text {
+        delegate: KanteText {
             required property int index
             x: chart.padLeft - width - KanteStyle.unit(6)
             y: Math.max(chart.padTop, Math.min(chart.padTop + chart.plotHeight - height, chart.padTop + chart.plotHeight - 1 - index * (chart.plotHeight - 1) / 4 - height / 2))
@@ -179,7 +191,7 @@ Item {
     }
 
     // Axis captions: the y title above the labels, x start and end under the plot, the x title below them.
-    Text {
+    KanteText {
         visible: chart.padTop > 0
         x: 0
         y: 0
@@ -187,7 +199,7 @@ Item {
         color: KanteStyle.mutedTextColor
         font: captionProbe.font
     }
-    Text {
+    KanteText {
         visible: chart.xStart !== "" && !chart.compact
         x: chart.padLeft
         y: chart.padTop + chart.plotHeight + KanteStyle.unit(4)
@@ -195,7 +207,7 @@ Item {
         color: KanteStyle.mutedTextColor
         font: captionProbe.font
     }
-    Text {
+    KanteText {
         visible: chart.xEnd !== "" && !chart.compact
         x: chart.width - width
         y: chart.padTop + chart.plotHeight + KanteStyle.unit(4)
@@ -203,7 +215,7 @@ Item {
         color: KanteStyle.mutedTextColor
         font: captionProbe.font
     }
-    Text {
+    KanteText {
         visible: chart.xTitle !== "" && !chart.compact
         x: chart.padLeft + (chart.width - chart.padLeft - width) / 2
         y: chart.height - height
@@ -238,7 +250,7 @@ Item {
                     PathLine { x: chart.width; y: limit.lineY }
                 }
             }
-            Text {
+            KanteText {
                 visible: text !== ""
                 x: chart.width - width
                 // Above the line; below it when the line is at the top and there is no room.
@@ -255,7 +267,9 @@ Item {
         delegate: Item {
             id: line
             required property int index
-            readonly property var pts: chart.pointsOf(chart.series[index])
+            readonly property var runs: chart.runsOf(chart.series[index])
+            /** The end of the line, and every value between two gaps. */
+            readonly property var marks: runs.filter((run, i) => i === runs.length - 1 || run.length === 1).map(run => run[run.length - 1])
             readonly property color tone: KanteStyle.dataColor(chart.series.length === 1 ? chart.colorIndex : index)
             anchors.fill: parent
 
@@ -267,16 +281,20 @@ Item {
                     strokeWidth: chart.lineWidth
                     fillColor: "transparent"
                     joinStyle: ShapePath.MiterJoin
-                    PathPolyline { path: line.pts }
+                    PathMultiline { paths: line.runs }
                 }
             }
-            Rectangle {
-                visible: line.pts.length > 0
-                width: chart.mark
-                height: chart.mark
-                color: line.tone
-                x: line.pts.length > 0 ? line.pts[line.pts.length - 1].x - width / 2 : 0
-                y: line.pts.length > 0 ? line.pts[line.pts.length - 1].y - height / 2 : 0
+            Repeater {
+                model: line.marks
+                delegate: Rectangle {
+                    required property point modelData
+                    objectName: "kanteLineMark"
+                    width: chart.mark
+                    height: chart.mark
+                    color: line.tone
+                    x: modelData.x - width / 2
+                    y: modelData.y - height / 2
+                }
             }
         }
     }
@@ -323,7 +341,8 @@ Item {
             delegate: Rectangle {
                 required property int index
                 readonly property var values: chart.series[index]
-                visible: chart.hoverIndex >= 0 && chart.hoverIndex < values.length
+                objectName: "kanteHoverMark"
+                visible: chart.hoverIndex >= 0 && chart.hoverIndex < values.length && !chart.isGap(values[chart.hoverIndex])
                 width: chart.mark + 2
                 height: width
                 color: KanteStyle.cardColor
@@ -333,46 +352,24 @@ Item {
                 y: visible ? chart.pointsOf(values)[chart.hoverIndex].y - height / 2 : 0
             }
         }
-        Rectangle {
+        KanteReadout {
             id: box
             readonly property bool flip: probe.px > chart.width / 2
             x: flip ? probe.px - width - KanteStyle.unit(8) : probe.px + KanteStyle.unit(8)
             y: chart.padTop + KanteStyle.unit(4)
-            width: col.implicitWidth + KanteStyle.unit(16)
-            height: col.implicitHeight + KanteStyle.unit(10)
-            color: Qt.alpha(KanteStyle.dialogColor, 0.92)
-            border.width: 1
-            border.color: KanteStyle.frameColor
-            Column {
-                id: col
-                x: KanteStyle.unit(8)
-                y: KanteStyle.unit(5)
-                Text {
-                    visible: chart.hoverIndex >= 0 && chart.hoverIndex < chart.labels.length
-                    text: visible ? chart.labels[chart.hoverIndex] : ""
-                    color: KanteStyle.mutedTextColor
-                    font: KanteStyle.monoFont(KanteStyle.labelFont().pointSize * 0.85, false)
-                }
-                Repeater {
-                    model: chart.series.length
-                    // Text colour for the value, a square in the series colour beside it.
-                    delegate: Row {
-                        required property int index
-                        readonly property var values: chart.series[index]
-                        visible: chart.hoverIndex >= 0 && chart.hoverIndex < values.length
-                        spacing: KanteStyle.unit(5)
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: KanteStyle.unit(8)
-                            height: width
-                            color: KanteStyle.dataColor(chart.series.length === 1 ? chart.colorIndex : parent.index)
-                        }
-                        Text {
-                            text: parent.visible ? chart.valueText(parent.values[chart.hoverIndex]) : ""
-                            color: KanteStyle.strongTextColor
-                            font: KanteStyle.monoFont(KanteStyle.labelFont().pointSize, true)
-                        }
-                    }
+
+            KanteReadout.Caption {
+                visible: chart.hoverIndex >= 0 && chart.hoverIndex < chart.labels.length
+                text: visible ? chart.labels[chart.hoverIndex] : ""
+            }
+            Repeater {
+                model: chart.series.length
+                delegate: KanteReadout.Line {
+                    required property int index
+                    readonly property var values: chart.series[index]
+                    visible: chart.hoverIndex >= 0 && chart.hoverIndex < values.length
+                    swatch: KanteStyle.dataColor(chart.series.length === 1 ? chart.colorIndex : index)
+                    value: visible ? chart.valueText(values[chart.hoverIndex]) : ""
                 }
             }
         }

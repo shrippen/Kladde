@@ -30,7 +30,7 @@ Item {
     property alias contentY: flick.contentY
     readonly property alias contentHeight: flick.contentHeight
     readonly property bool scrollable: shown
-    readonly property real maxY: Math.max(0, flick.contentHeight - flick.height)
+    readonly property real maxY: bar.maxPosition
 
     // Set by refresh(), not bound: the gutter narrows the content, which can change its height,
     // which is what decides the gutter. Content that wraps only grows when narrower, so the bar
@@ -45,12 +45,12 @@ Item {
     // Later, outside the evaluation of the content's height that triggered it.
     function refresh() {
         Qt.callLater(function () {
-            area.shown = flick.contentHeight > flick.height + 0.5
+            area.shown = bar.overflows
         })
     }
 
     function clamp(y) {
-        return Math.max(0, Math.min(maxY, y))
+        return bar.bounded(y)
     }
 
     function scrollTo(y, immediate) {
@@ -84,9 +84,9 @@ Item {
     Keys.onPressed: function (event) {
         event.accepted = true
         if (event.key === Qt.Key_PageUp) {
-            scrollBy(-flick.height * 0.9)
+            scrollBy(-bar.pageStep)
         } else if (event.key === Qt.Key_PageDown) {
-            scrollBy(flick.height * 0.9)
+            scrollBy(bar.pageStep)
         } else if (event.key === Qt.Key_Home) {
             scrollToTop()
         } else if (event.key === Qt.Key_End) {
@@ -153,20 +153,21 @@ Item {
     }
 
     KanteScrollBar {
+        id: bar
         visible: area.scrollable
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         width: area.barWidth
-        viewHeight: flick.height
-        contentHeight: flick.contentHeight
+        viewLength: flick.height
+        contentLength: flick.contentHeight
         position: flick.contentY
 
         onDragTo: function (y) {
             area.scrollTo(y, true)
         }
         onPage: function (direction) {
-            area.scrollBy(direction * flick.height * 0.9)
+            area.scrollBy(direction * pageStep)
         }
         onGrabbed: ease.stop()
     }

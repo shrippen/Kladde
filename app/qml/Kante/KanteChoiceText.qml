@@ -133,7 +133,7 @@ Flow {
             width: implicitWidth
             height: implicitHeight
 
-            Text {
+            KanteText {
                 id: label
                 visible: !word.isChoice
                 text: word.modelData.text
@@ -165,7 +165,7 @@ Flow {
                     border.color: KanteStyle.focusColor
                 }
 
-                Text {
+                KanteText {
                     id: pick
                     text: word.isChoice ? root.textOf(word.modelData.part) : ""
                     font: root.font

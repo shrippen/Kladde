@@ -6,7 +6,7 @@ import "."
  * Spin box (Kante 1.28, from Kontra): a QtQuick.Controls SpinBox with KanteFieldSkin, so a
  * number field does not stay light on a dark Kante page.
  *   System       the platform's spin box (unchanged).
- *   Kante        square sunken box with a 2 px bottom edge (cyan on focus, red when
+ *   Kante        sunken box with a 2 px bottom edge (cyan on focus, red when
  *                `invalid`), the value in the Kante text colour, + and − drawn in mono
  *                (muted, the accent while pressed, faded at a limit).
  *                40 px high like a text field.

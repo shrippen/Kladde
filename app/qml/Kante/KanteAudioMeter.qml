@@ -23,11 +23,20 @@ Item {
     property bool showScale: false
     /** Unit after each scale label, e.g. "dB" gives "-60 dB"; "" shows the numbers alone. */
     property string scaleUnit: ""
+    /** How its numbers are written, above all the decimal point; the language of the system by default. */
+    property var locale: Qt.locale()
     /** Peak hold in ms; 0 switches the mark off. */
     property int holdMs: 1500
     /** Bar thickness. */
     property real thickness: KanteStyle.unit(8)
 
+    function _number(db, decimals) {
+        return Number(db).toLocaleString(locale, "f", decimals)
+    }
+    // Rounded to what is shown, so -0.04 is "0.0", not "-0.0".
+    function _tenth(db) {
+        return Math.round(db * 10) / 10 || 0
+    }
     function fraction(db) {
         return Math.max(0, Math.min(1, (db - floor) / -floor))
     }
@@ -135,10 +144,10 @@ Item {
         height: meter.vertical ? meter.height : scaleMetrics.height
         Repeater {
             model: scaleRow.marks
-            delegate: Text {
+            delegate: KanteText {
                 required property real modelData
                 required property int index
-                text: (modelData === 0 ? "0" : String(modelData)) + meter.unitSuffix
+                text: (modelData === 0 ? "0" : meter._number(modelData, KanteAxisMath.decimalsOf(modelData))) + meter.unitSuffix
                 font: KanteStyle.labelFont()
                 color: KanteStyle.mutedTextColor
                 visible: scaleRow.starts[index] >= 0
@@ -149,7 +158,7 @@ Item {
     }
 
     readonly property string valueText: level === undefined ? qsTr("No signal")
-        : qsTr("%1 dBFS").arg(Number(level).toFixed(1))
+        : qsTr("%1 dBFS").arg(level === -Infinity ? "−∞" : _number(_tenth(level), 1))
 
     Accessible.role: Accessible.ProgressBar
     Accessible.name: valueText
@@ -157,5 +166,5 @@ Item {
     HoverHandler { id: hover }
     QQC2.ToolTip.visible: hover.hovered
     QQC2.ToolTip.delay: KanteStyle.durationFast
-    QQC2.ToolTip.text: valueText
+    QQC2.ToolTip.text: KanteStyle.tipText(valueText)
 }

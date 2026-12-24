@@ -6,7 +6,7 @@ import "."
  * Combo box (Kante 1.27): a QtQuick.Controls ComboBox with KanteFieldSkin and a Kante list,
  * so neither the box nor its open list stays light on a dark Kante page.
  *   System       the platform's combo box; the rows are the style's ItemDelegate.
- *   Kante        square sunken box with a 2 px bottom edge (cyan on focus, red when
+ *   Kante        sunken box with a 2 px bottom edge (cyan on focus, red when
  *                `invalid`), the value in the Kante text colour and a drawn arrow; the
  *                list opens on a cut card with a cyan bar (KantePopupSkin), the row under
  *                the pointer or the keyboard on the cyan tint with a 3 px cyan edge (not
@@ -58,7 +58,9 @@ QQC2.ComboBox {
         // A box stretched by its layout has rows no higher than a finger needs.
         readonly property real touchHeight: Math.max(48, KanteStyle.unit(48))
         width: ListView.view ? ListView.view.width : implicitWidth
-        text: combo.textAt(index)
+        // Drawn by the style too, which guesses the format: a picture in it would crash the app.
+        text: KanteStyle.platformText(combo.textAt(index))
+        Accessible.name: combo.textAt(index)
         highlighted: combo.highlightedIndex === index
         hoverEnabled: combo.hoverEnabled
 
@@ -74,13 +76,13 @@ QQC2.ComboBox {
                 color: KanteStyle.focusColor
             }
         }
-        Text {
+        KanteText {
             id: rowText
             visible: KanteStyle.themed
             x: Math.max(KanteStyle.unit(10), row.leftPadding)
             width: row.width - x - Math.max(KanteStyle.unit(10), row.rightPadding)
             anchors.verticalCenter: parent.verticalCenter
-            text: row.text
+            text: combo.textAt(row.index)
             color: row.chosen ? KanteStyle.strongTextColor : KanteStyle.textColor
             font.family: combo.font.family
             font.pointSize: combo.font.pointSize > 0 ? combo.font.pointSize : KanteStyle.defaultFont.pointSize

@@ -41,7 +41,7 @@ Item {
         x: KanteStyle.unit(14)
         y: KanteStyle.unit(14)
         spacing: KanteStyle.unit(4)
-        Text {
+        KanteText {
             text: KanteStyle.caps(light.name, font)
             Accessible.name: light.name
             color: KanteStyle.strongTextColor
@@ -50,7 +50,7 @@ Item {
         Row {
             spacing: KanteStyle.unit(6)
             Rectangle { width: KanteStyle.unit(9); height: width; color: light.tone; anchors.verticalCenter: parent.verticalCenter }
-            Text {
+            KanteText {
                 text: light.detail
                 color: KanteStyle.textColor
                 font: KanteStyle.monoFont(KanteStyle.labelFont().pointSize, false)

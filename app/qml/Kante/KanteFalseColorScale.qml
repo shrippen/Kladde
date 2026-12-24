@@ -79,7 +79,7 @@ Item {
                 height: text.implicitHeight + 2 * KanteStyle.unit(3)
                 color: entry ? entry.color : KanteStyle.falseColor(level)
 
-                Text {
+                KanteText {
                     id: text
 
                     anchors.centerIn: parent

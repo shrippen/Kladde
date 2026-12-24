@@ -118,14 +118,10 @@ T.Control {
     Accessible.onIncreaseAction: turnTo(position + 1 / notches.perOctave)
     Accessible.onDecreaseAction: turnTo(position - 1 / notches.perOctave)
 
-    // Dark enough that the engraving is read over a white picture.
-    KantePolygon {
+    KanteWheelGround {
         objectName: "kanteZoomGround"
         anchors.fill: parent
-        fillColor: Qt.alpha(KanteStyle.stageColor, 0.75)
-        strokeColor: ring.visualFocus ? KanteStyle.focusColor : Qt.alpha(KanteStyle.stageTextColor, 0.4)
-        strokeWidth: ring.visualFocus ? 2 : KanteStyle.borderWidth
-        cutTopRight: KanteStyle.cutSmall
+        focused: ring.visualFocus
     }
 
     // The ring: it moves as one, its notches and numbers keep their place on it.
@@ -173,7 +169,7 @@ T.Control {
                     y: ring.upright ? -height / 2 : 0
                     color: KanteStyle.stageTextColor
                 }
-                Text {
+                KanteText {
                     x: ((ring.upright ? ring.width - KanteStyle.unit(12) : 0) - width) / 2
                     y: ((ring.upright ? 0 : ring.height + KanteStyle.unit(8)) - height) / 2
                     text: ring.format(mark.modelData)

@@ -63,7 +63,7 @@ KanteOptionTile {
 
     Accessible.description: (filled ? [figure, unit, hint] : [hint]).filter(part => part !== "").join(", ")
 
-    component Line: QQC2.Label {
+    component Line: KanteLabel {
         Layout.fillWidth: true
         visible: text !== ""
         color: KanteStyle.strongTextColor
@@ -93,7 +93,7 @@ KanteOptionTile {
                 iconSource: tile.icon.name !== "" ? tile.icon.name : tile.icon.source
                 color: KanteStyle.focusColor
             }
-            Text {
+            KanteText {
                 Layout.alignment: Qt.AlignTop
                 visible: tile.glyph !== ""
                 text: tile.glyph

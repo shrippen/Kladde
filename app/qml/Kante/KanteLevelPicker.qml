@@ -67,7 +67,7 @@ FocusScope {
     Repeater {
         id: measure
         model: picker.count
-        delegate: Text {
+        delegate: KanteText {
             required property int index
             visible: false
             font: KanteStyle.labelFont()
@@ -105,13 +105,13 @@ FocusScope {
                 height: row.height
                 color: chosen ? KanteStyle.accentColor : (hover.hovered ? KanteStyle.cardColor : KanteStyle.backgroundColor)
                 border.width: KanteStyle.borderWidth
-                border.color: chosen ? KanteStyle.accentColor : KanteStyle.frameColor
+                border.color: chosen ? KanteStyle.accentColor : KanteStyle.controlFrameColor
                 Behavior on color { ColorAnimation { duration: KanteStyle.durationFast } }
 
                 Column {
                     anchors.centerIn: parent
                     spacing: KanteStyle.unit(1)
-                    Text {
+                    KanteText {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: cell.level
                         font: KanteStyle.headingFont(15)
@@ -119,7 +119,7 @@ FocusScope {
                     }
                     // Narrower than the word: tight first, then the word elides (labels stay at
                     // Kante's 7 pt or more).
-                    Text {
+                    KanteText {
                         anchors.horizontalCenter: parent.horizontalCenter
                         visible: text.length > 0
                         width: Math.min(implicitWidth, cell.width - KanteStyle.unit(6))

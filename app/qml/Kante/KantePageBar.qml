@@ -50,7 +50,7 @@ FocusScope {
     property var busy: []
     property var busyKinds: []
     /** Words for the busy kinds (screen readers), in Kind order; an app sets its translations once. */
-    property var kindNames: ["Läuft", "Info", "Warnung", "Fehler"]
+    property var kindNames: [qsTr("Running"), qsTr("Info"), qsTr("Warning"), qsTr("Error")]
     property int currentIndex: 0
     property int density: KantePageBar.Density.Normal
     readonly property bool band: density === KantePageBar.Density.Band
@@ -246,12 +246,16 @@ FocusScope {
                         visible: !bar.band && tab.current && tab.inView
                         fillColor: KanteStyle.cardColor
                         cutTopRight: KanteStyle.chamferSmall
+                        steppedSides: KanteOutline.Stepped.Upper
                     }
                     // Marker line along the top edge of the current tab.
                     Rectangle {
                         objectName: "kantePageMarker"
                         visible: !bar.band && tab.current
-                        width: parent.width - KanteStyle.chamferSmall
+                        readonly property real stair: KanteOutline.reach(parent.width, parent.height,
+                                                                         KanteStyle.chamferSmall)
+                        x: stair
+                        width: parent.width - (stair > 0 ? 2 * stair : KanteStyle.chamferSmall)
                         height: Math.max(2, KanteStyle.unit(3))
                         color: KanteStyle.focusColor
                     }
@@ -263,6 +267,7 @@ FocusScope {
                         strokeColor: bar.band ? KanteStyle.strongTextColor : KanteStyle.focusColor
                         strokeWidth: 1
                         cutTopRight: KanteStyle.chamferSmall
+                        steppedSides: KanteOutline.Stepped.Upper
                     }
 
                     // In Band the labels keep their width (so the segments sit where the tabs
@@ -272,7 +277,7 @@ FocusScope {
                         anchors.centerIn: parent
                         spacing: KanteStyle.unit(6)
                         opacity: bar.band ? 0 : 1
-                        Text {
+                        KanteText {
                             text: tab.modelData
                             font: bar.tabFont
                             color: tab.ink
@@ -298,7 +303,7 @@ FocusScope {
                     readonly property string shownTip: !bar.band ? tab.tip
                         : tab.tip.length > 0 ? String(tab.modelData) + "\n" + tab.tip
                         : String(tab.modelData)
-                    QQC2.ToolTip.text: shownTip
+                    QQC2.ToolTip.text: KanteStyle.tipText(shownTip)
                     QQC2.ToolTip.visible: hover.hovered && (bar.band || tab.tip.length > 0)
                     QQC2.ToolTip.delay: 500
                     Accessible.role: Accessible.PageTab

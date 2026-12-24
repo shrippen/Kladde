@@ -22,6 +22,7 @@ import "."
  *               mouse is over the picture, the cell under it is marked instead
  *   shown       the cell whose value shows in the picture and is read out: the hovered or `current`
  *   formatter   function (value) -> string for that value; default to a tenth
+ *   locale      how that tenth is written; the language of the system by default
  *   accessibleName   what a screen reader calls the picture; the value follows as its description
  *
  * The colours are the same in every theme: the ground is a picture, not a page.
@@ -38,8 +39,9 @@ Item {
     property var formatter: value => {
         // The sign of what is shown: −0.04 is "±0.0".
         const tenth = Math.round(value * 10)
-        return (tenth > 0 ? "+" : tenth < 0 ? "−" : "±") + (Math.abs(tenth) / 10).toFixed(1)
+        return (tenth > 0 ? "+" : tenth < 0 ? "−" : "±") + (Math.abs(tenth) / 10).toLocaleString(field.locale, "f", 1)
     }
+    property var locale: Qt.locale()
     property string accessibleName: ""
 
     readonly property var _cells: values ?? []
@@ -131,7 +133,7 @@ Item {
             height: label.implicitHeight + 2 * KanteStyle.unit(4)
             color: KanteStyle.stageColor
 
-            Text {
+            KanteText {
                 id: label
 
                 objectName: "kanteFalseColorValue"

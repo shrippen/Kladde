@@ -5,7 +5,7 @@ import "."
 /**
  * Multi-line text field: KanteTextField's look (KanteFieldSkin) around a QQC2.TextArea.
  *   System  the platform's text area (unchanged).
- *   Kante   square sunken box with a 2 px bottom edge, cyan on focus (red when `invalid`),
+ *   Kante   sunken box with a 2 px bottom edge, cyan on focus (red when `invalid`),
  *           the placeholder inside the box.
  * Grows with its text up to `maxLines`, then scrolls. Enter starts a new line; Tab and
  * Shift+Tab leave the field (no tab character). Set Accessible.name.
@@ -67,6 +67,7 @@ QQC2.ScrollView {
         }
     }
 
+    KantePlatformText { owner: area }
     Binding {
         target: area
         property: "color"

@@ -28,13 +28,13 @@ Column {
     Accessible.name: label.length > 0 ? label + ": " + value : value
     Accessible.description: delta
 
-    Text {
+    KanteText {
         Accessible.ignored: true
         text: kpi.value
         color: KanteStyle.strongTextColor
         font: KanteStyle.headingFont(KanteStyle.defaultFont.pointSize * 2.6)
     }
-    Text {
+    KanteText {
         Accessible.ignored: true
         text: KanteStyle.caps(kpi.label, font)
         color: KanteStyle.mutedTextColor
@@ -68,7 +68,7 @@ Column {
             }
             Component.onCompleted: requestPaint()
         }
-        Text {
+        KanteText {
             Accessible.ignored: true
             text: kpi.delta
             color: parent.tone

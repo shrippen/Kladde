@@ -30,6 +30,9 @@ Item {
         anchors.fill: parent
         visible: bar.segments === 0
         color: KanteStyle.sunkenColor
+        // How far the whole goes; what is filled lies over it.
+        border.width: KanteStyle.borderWidth
+        border.color: KanteStyle.controlFrameColor
 
         Row {
             visible: !bar.indeterminate && bar.parts.length > 0
@@ -48,7 +51,7 @@ Item {
                     Accessible.name: tip
                     Accessible.ignored: tip.length === 0
                     HoverHandler { id: partHover; enabled: part.tip.length > 0 }
-                    QQC2.ToolTip.text: part.tip
+                    QQC2.ToolTip.text: KanteStyle.tipText(part.tip)
                     QQC2.ToolTip.visible: partHover.hovered
                     QQC2.ToolTip.delay: 300
                 }
@@ -84,6 +87,8 @@ Item {
                 height: bar.height
                 readonly property bool lit: !bar.indeterminate && (index + 1) <= Math.round(bar.value * bar.segments)
                 color: lit ? bar.color : KanteStyle.sunkenColor
+                border.width: lit ? 0 : KanteStyle.borderWidth
+                border.color: KanteStyle.controlFrameColor
                 // A segment switches on like a lamp: dim, dimmer, full, in three hard steps.
                 onLitChanged: if (lit && KanteStyle.animate) lamp.restart()
                 SequentialAnimation {

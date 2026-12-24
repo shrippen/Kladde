@@ -62,14 +62,14 @@ Item {
         anchors.leftMargin: KanteStyle.unit(14)
         anchors.rightMargin: KanteStyle.unit(14)
         spacing: KanteStyle.unit(8)
-        Text {
+        KanteText {
             visible: banner.title.length > 0
             text: KanteStyle.caps(banner.title, font)
             Accessible.name: banner.title
             color: banner.ink
             font: KanteStyle.headingFont(KanteStyle.defaultFont.pointSize)
         }
-        Text {
+        KanteText {
             visible: banner.text.length > 0
             width: Math.min(implicitWidth, line.width)
             text: banner.text
@@ -89,7 +89,7 @@ Item {
             Keys.onReturnPressed: function (event) { KanteStyle.pressByKey(link, event) }
             Keys.onEnterPressed: function (event) { KanteStyle.pressByKey(link, event) }
             onClicked: banner.linkActivated()
-            contentItem: Text {
+            contentItem: KanteText {
                 text: link.text
                 color: banner.ink
                 font.family: KanteStyle.defaultFont.family
@@ -116,7 +116,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.margins: KanteStyle.unit(20)
         spacing: KanteStyle.unit(4)
-        Text {
+        KanteText {
             Layout.fillWidth: true
             text: KanteStyle.caps(banner.title, font)
             Accessible.name: banner.title
@@ -124,7 +124,7 @@ Item {
             font: KanteStyle.headingFont(KanteStyle.defaultFont.pointSize * 2)
             wrapMode: Text.WordWrap
         }
-        Text {
+        KanteText {
             visible: banner.text.length > 0
             Layout.fillWidth: true
             text: KanteStyle.caps(banner.text, font)

@@ -18,7 +18,7 @@ ColumnLayout {
     property real min: 0
     property real max: 100
     property string unit: ""
-    property string addText: "Bereich hinzufügen"
+    property string addText: qsTr("Add range")
     property int minBands: 1
     property bool pick: false
     property int picking: -1
@@ -116,7 +116,7 @@ ColumnLayout {
                     inputMethodHints: Qt.ImhFormattedNumbersOnly
                     onEditingFinished: ed.setValue(row.index, parseFloat(text.replace(",", ".")))
                 }
-                Text {
+                KanteText {
                     text: ed.unit
                     color: KanteStyle.mutedTextColor
                     font: KanteStyle.monoFont(KanteStyle.labelFont().pointSize, false)
@@ -135,7 +135,7 @@ ColumnLayout {
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Button
                     Accessible.name: "×"
-                    Text {
+                    KanteText {
                         anchors.centerIn: parent
                         text: "×"
                         color: KanteStyle.mutedTextColor

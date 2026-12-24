@@ -51,7 +51,7 @@ Item {
                     }
                     Repeater {
                         model: 10
-                        delegate: Text {
+                        delegate: KanteText {
                             required property int index
                             width: reel.width
                             height: metric.height

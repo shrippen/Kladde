@@ -34,8 +34,8 @@ Item {
     property bool sortable: false
     property int sortColumn: -1
     property int sortOrder: Qt.AscendingOrder
-    property string ascendingText: "aufsteigend"
-    property string descendingText: "absteigend"
+    property string ascendingText: qsTr("ascending")
+    property string descendingText: qsTr("descending")
     signal sortRequested(int column)
 
     readonly property real arrowSize: KanteStyle.unit(12)

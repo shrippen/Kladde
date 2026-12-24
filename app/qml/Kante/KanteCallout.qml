@@ -54,7 +54,7 @@ Item {
         anchors.topMargin: KanteStyle.unit(16)
         spacing: KanteStyle.unit(10)
 
-        Text {
+        KanteText {
             Layout.alignment: Qt.AlignTop
             text: callout.sign
             color: callout.tone
@@ -63,7 +63,7 @@ Item {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
-            Text {
+            KanteText {
                 visible: callout.title.length > 0
                 Layout.fillWidth: true
                 text: KanteStyle.caps(callout.title, font)
@@ -73,7 +73,7 @@ Item {
                 wrapMode: Text.WordWrap
             }
             // Without text no empty line under the title (1.51: 40 px too tall).
-            Text {
+            KanteText {
                 visible: callout.text.length > 0
                 Layout.fillWidth: true
                 text: callout.text
@@ -91,7 +91,7 @@ Item {
                 spacing: KanteStyle.unit(8)
             }
         }
-        Text {
+        KanteText {
             visible: callout.dismissible
             Layout.alignment: Qt.AlignTop
             text: "×"

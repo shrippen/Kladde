@@ -17,6 +17,8 @@ import "."
 Kirigami.Heading {
     id: control
 
+    textFormat: Text.PlainText
+
     readonly property bool sectionLabel: level >= 4
     /** The view's own title (app or popup name): uppercase Rajdhani in Kante Light too. */
     property bool pageTitle: false
@@ -25,7 +27,7 @@ Kirigami.Heading {
 
     // Kante draws its own text over the hidden original; the heading's own font
     // and color stay untouched, so switching back to System restores them exactly.
-    QQC2.Label {
+    KanteLabel {
         id: kanteText
 
         // A title that may break its lines (wrapMode set, not a section label).

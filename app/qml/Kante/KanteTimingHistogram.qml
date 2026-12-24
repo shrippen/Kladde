@@ -4,8 +4,10 @@ import "."
 /**
  * Timing spread (Kante 1.23, for Kontra): how early or late notes were played, as a
  * histogram in milliseconds. A KanteBarChart configured for bins: the count axis on the
- * left, bin edges in ms below (unit at the right end), a solid zero line and a dashed
- * mean line, both labelled, and the key under the chart: "◂ early" left, "late ▸" right.
+ * left, bin edges in ms below (unit at the right end), a solid zero line (named by the
+ * axis, or above the bars where zero is no bin edge)
+ * and a dashed mean line, and the key under the chart: "◂ early" left, "late ▸" right. The
+ * labels of mean and band stand in rows of their own above the bars, over their line.
  *
  *   counts      notes per bin, from the earliest bin
  *   firstBinMs  lower edge of the first bin (e.g. −100)
@@ -25,16 +27,16 @@ Item {
     property real meanMs: NaN
     property real bandMinMs: NaN
     property real bandMaxMs: NaN
-    property string bandText: "Ziel"
+    property string bandText: qsTr("Target")
     property string unit: "ms"
-    property string earlyText: "früh"
-    property string lateText: "spät"
-    property string meanText: "Mittel"
-    property string countText: "%1 Noten"
-    property string binText: "%1 bis %2 %3: %4"
+    property string earlyText: qsTr("early")
+    property string lateText: qsTr("late")
+    property string meanText: qsTr("Mean")
+    property string countText: qsTr("%1 notes")
+    property string binText: qsTr("%1 to %2 %3: %4")
     /** Title of the count axis (1.49). */
-    property string axisTitle: "Noten"
-    property string accessibleName: "Timing"
+    property string axisTitle: qsTr("Notes")
+    property string accessibleName: qsTr("Timing")
 
     readonly property alias chart: bars
     readonly property int total: {
@@ -105,16 +107,40 @@ Item {
            + (Math.round(meanMs) < 0 ? " (" + earlyText + ")" : Math.round(meanMs) > 0 ? " (" + lateText + ")" : ""))
         + (isNaN(bandMinMs) || isNaN(bandMaxMs) ? "" : ", " + bandLabel())
 
+    // Mean and band by name, above the bars: on them they were hard to read.
+    Column {
+        id: names
+        width: hist.width
+        // Zero in the middle of a bin has no edge label.
+        readonly property bool zeroUnnamed: hist.edges().indexOf("0") < 0
+        Repeater {
+            model: hist.markerList().filter(function (m) { return m.dashed || names.zeroUnnamed })
+                .concat(hist.rangeList().filter(function (r) { return r.to > r.from }).map(function (r) { return { at: (r.from + r.to) / 2, label: r.label } }))
+            delegate: KanteText {
+                required property var modelData
+                readonly property real over: bars.padLeft + modelData.at * bars.columnWidth
+                x: Math.max(0, Math.min(names.width - width, over - width / 2))
+                width: Math.min(implicitWidth, names.width)
+                elide: Text.ElideRight
+                text: modelData.label
+                color: KanteStyle.strongTextColor
+                font: KanteStyle.monoFont(KanteStyle.labelFont().pointSize, true)
+                Accessible.ignored: true
+            }
+        }
+    }
+
     KanteBarChart {
         id: bars
+        y: names.height
         width: hist.width
-        height: hist.height - key.height - KanteStyle.unit(4)
+        height: hist.height - y - key.height - KanteStyle.unit(4)
         values: (hist.counts || []).map(function (v) { return Number(v) || 0 })
         labels: hist.binLabels()
         edgeLabels: hist.edges()
         edgeUnit: hist.unit
-        markers: hist.markerList()
-        ranges: hist.rangeList()
+        markers: hist.markerList().map(function (m) { return { at: m.at, dashed: m.dashed } })
+        ranges: hist.rangeList().map(function (r) { return { from: r.from, to: r.to } })
         axis: true
         axisTitle: hist.axisTitle
         wholeSteps: true
@@ -130,6 +156,7 @@ Item {
             required property int index
             objectName: "kanteHistogramBar"
             x: bars.padLeft + index * bars.columnWidth
+            y: bars.y
             width: bars.columnWidth
             height: bars.plotHeight
             Accessible.role: Accessible.StaticText
@@ -147,13 +174,13 @@ Item {
             id: earlyRow
             spacing: KanteStyle.unit(4)
             KanteNoteMark { noteState: "early"; color: KanteStyle.mutedTextColor; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: KanteStyle.caps(hist.earlyText, font); Accessible.name: hist.earlyText; color: KanteStyle.mutedTextColor; font: KanteStyle.labelFont() }
+            KanteText { text: KanteStyle.caps(hist.earlyText, font); Accessible.name: hist.earlyText; color: KanteStyle.mutedTextColor; font: KanteStyle.labelFont() }
         }
         Row {
             id: lateRow
             anchors.right: parent.right
             spacing: KanteStyle.unit(4)
-            Text { text: KanteStyle.caps(hist.lateText, font); Accessible.name: hist.lateText; color: KanteStyle.mutedTextColor; font: KanteStyle.labelFont() }
+            KanteText { text: KanteStyle.caps(hist.lateText, font); Accessible.name: hist.lateText; color: KanteStyle.mutedTextColor; font: KanteStyle.labelFont() }
             KanteNoteMark { noteState: "late"; color: KanteStyle.mutedTextColor; anchors.verticalCenter: parent.verticalCenter }
         }
     }

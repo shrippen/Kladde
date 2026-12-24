@@ -15,7 +15,8 @@ import "."
  *           outline in the item's colour, for a range or a hollow point on a chart) or "line"
  *           (a short line, for a line series); an item overrides it with its own `marker`, so
  *           one legend can tell a ring from a filled point; "hatch" draws the key as a small
- *           KanteHatch in the item's colour, for the rest or the unknown share
+ *           KanteHatch in the item's colour, for the rest or the unknown share; (1.87) "bar" (a
+ *           flat filled bar) and "tick" (an upright stroke) show marks as a meter draws them
  * A word longer than the legend is wide wraps under its key. Wrapped lines are balanced: the legend
  * takes the narrowest width that needs no more lines, so the last line does not hold one item
  * alone (five keys: 3 + 2, not 4 + 1).
@@ -29,8 +30,11 @@ Flow {
     property real keySize: KanteStyle.swatchSize
     property string marker: "fill"
 
-    // A line key is this many key sizes long.
+    // A line or bar key is this many key sizes long.
     readonly property real lineKeyScale: 1.5
+    // A bar key is this share of the key size high, a tick key this wide.
+    readonly property real barKeyScale: 0.6
+    readonly property real tickKeyWidth: Math.max(2, KanteStyle.unit(3))
 
     // The items' widths, kept by _measure(); the free width goes to the end of the lines.
     property var _itemWidths: []
@@ -113,12 +117,17 @@ Flow {
                 anchors.verticalCenter: parent.verticalCenter
                 readonly property bool isLine: item.mark === "line"
                 readonly property bool isRing: item.mark === "ring"
-                width: isLine ? legend.keySize * legend.lineKeyScale : legend.keySize
-                height: isLine ? KanteStyle.lineWidth : legend.keySize
-                radius: isLine ? 0 : KanteStyle.markerRadius > 0 ? width / 2 : 0
+                readonly property bool isBar: item.mark === "bar"
+                readonly property bool isTick: item.mark === "tick"
+                // Lines, bars and ticks have the mark's shape: never rounded or framed.
+                readonly property bool isStroke: isLine || isBar || isTick
+                width: isTick ? legend.tickKeyWidth : isLine || isBar ? legend.keySize * legend.lineKeyScale : legend.keySize
+                height: isLine ? KanteStyle.lineWidth : isBar ? Math.round(legend.keySize * legend.barKeyScale)
+                        : legend.keySize
+                radius: isStroke ? 0 : KanteStyle.markerRadius > 0 ? width / 2 : 0
                 readonly property bool isHatch: item.mark === "hatch"
                 color: isRing || isHatch ? "transparent" : item.tone
-                border.width: isRing ? KanteStyle.lineWidth : item.modelData.frame === false || isLine || isHatch ? 0 : KanteStyle.borderWidth
+                border.width: isRing ? KanteStyle.lineWidth : item.modelData.frame === false || isStroke || isHatch ? 0 : KanteStyle.borderWidth
                 border.color: isRing ? item.tone : KanteStyle.frameColor
 
                 KanteHatch {
@@ -129,7 +138,7 @@ Flow {
                     framed: true
                 }
             }
-            Text {
+            KanteText {
                 anchors.verticalCenter: parent.verticalCenter
                 width: legend.width > 0 ? Math.min(implicitWidth, legend.width - key.width - item.spacing) : implicitWidth
                 wrapMode: Text.Wrap

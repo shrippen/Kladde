@@ -11,8 +11,8 @@ Item {
     id: bar
 
     property int count: 0
-    property string countLabel: "ausgewählt"
-    property string clearText: "Aufheben"
+    property string countLabel: qsTr("selected")
+    property string clearText: qsTr("Deselect")
     default property alias actions: actionRow.data
     signal clearRequested()
 
@@ -33,12 +33,12 @@ Item {
         anchors.topMargin: KanteStyle.unit(12)
         spacing: KanteStyle.unit(12)
 
-        Text {
+        KanteText {
             text: String(bar.count).padStart(2, "0")
             color: KanteStyle.strongTextColor
             font: KanteStyle.headingFont(KanteStyle.defaultFont.pointSize * 1.4)
         }
-        Text {
+        KanteText {
             text: KanteStyle.caps(bar.countLabel, font)
             Accessible.name: bar.countLabel
             color: KanteStyle.mutedTextColor

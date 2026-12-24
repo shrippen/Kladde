@@ -17,7 +17,7 @@ import "."
  *               a flat dashed mark at the floor, never a zero)
  *   labels      bar names ("1", "2", … default the bar number from 1)
  *   tips        tooltip and accessible text per bar; default "<barText> <label>: <value>"
- *   barText     the word for a bar in the default tips ("Takt"); noDataText when null
+ *   barText     the word for a bar in the default tips ("Bar"); noDataText when null
  *   formatter   function (value) -> string; default a share as whole percent ("82 %")
  *   minValue, maxValue   the scale (default 0 and 1)
  *   selectionFrom, selectionTo   the chosen range (bar indices, -1: none), drawn framed.
@@ -40,8 +40,8 @@ FocusScope {
     property var values: []
     property var labels: []
     property var tips: []
-    property string barText: "Takt"
-    property string noDataText: "noch nicht gespielt"
+    property string barText: qsTr("Bar")
+    property string noDataText: qsTr("not played yet")
     property var formatter: null
     property real minValue: 0
     property real maxValue: 1
@@ -71,6 +71,8 @@ FocusScope {
     readonly property real barWidth: count > 0
         ? Math.max(minBarWidth, (width - spacing * (count - 1)) / count) : minBarWidth
     readonly property real stripWidth: count > 0 ? count * barWidth + (count - 1) * spacing : 0
+    // Not the bar's `visible`, which is false on a hidden page too: the height would jump.
+    readonly property bool scrollable: stripWidth > width + 0.5
     readonly property int lowIndex: Math.min(selectionFrom, selectionTo)
     readonly property int highIndex: Math.max(selectionFrom, selectionTo)
     readonly property bool mirrored: LayoutMirroring.enabled
@@ -95,7 +97,7 @@ FocusScope {
     onMirroredChanged: placeView()
 
     implicitWidth: stripWidth
-    implicitHeight: barHeight + labelHeight + (flick.contentWidth > flick.width ? KanteStyle.unit(8) : 0)
+    implicitHeight: barHeight + labelHeight + (scrollable ? scrollBar.height + KanteStyle.unit(2) : 0)
     activeFocusOnTab: interactive && count > 0
 
     Accessible.role: Accessible.List
@@ -229,9 +231,6 @@ FocusScope {
         clip: true
         interactive: false
         boundsBehavior: Flickable.StopAtBounds
-        QQC2.ScrollBar.horizontal: QQC2.ScrollBar {
-            policy: flick.contentWidth > flick.width ? QQC2.ScrollBar.AlwaysOn : QQC2.ScrollBar.AlwaysOff
-        }
 
         // The floor of the scale.
         Rectangle {
@@ -261,7 +260,7 @@ FocusScope {
                 Accessible.selected: strip.selected(index)
                 Accessible.focused: current && strip.activeFocus
 
-                QQC2.ToolTip.text: strip.tipOf(index)
+                QQC2.ToolTip.text: KanteStyle.tipText(strip.tipOf(index))
                 QQC2.ToolTip.visible: hover.hovered || (current && strip.activeFocus)
                 QQC2.ToolTip.delay: hover.hovered ? 300 : 0
 
@@ -325,7 +324,7 @@ FocusScope {
                     border.color: KanteStyle.focusColor
                 }
 
-                Text {
+                KanteText {
                     visible: bar.index === 0 || (bar.index + 1) % strip.labelEvery === 0
                     y: strip.barHeight + KanteStyle.unit(4)
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -369,5 +368,16 @@ FocusScope {
             }
             onCanceled: strip.pressIndex = -1
         }
+    }
+
+    KanteScrollBar {
+        id: scrollBar
+        objectName: "kanteSongMapScrollBar"
+        visible: strip.scrollable
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: KanteStyle.unit(10)
+        sideways: flick
     }
 }

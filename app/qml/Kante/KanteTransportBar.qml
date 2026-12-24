@@ -25,7 +25,8 @@ import "."
  *                    (default false; keys [ and ]); markerStepRequested(-1 | 1) asks for the
  *                    jump, the app knows where the markers are
  *   timeFormat       "m:ss" (default) or "mm:ss,d" (tenths of a second, for a cut): the format
- *                    of the position when `positionText` is not set
+ *                    of the position when `positionText` is not set; the decimal point is
+ *                    that of `locale` (default: the system's), "01:05.3" in English
  *
  * Keyboard: Tab moves between the controls, Space or Enter presses the focused one.
  * Anywhere in the bar: K play/pause, L loop, M metronome, C count-in, Home rewind,
@@ -49,25 +50,27 @@ FocusScope {
     property bool frameStep: false
     property bool markersVisible: false
     property string timeFormat: "m:ss"
-    property string markerBackText: "Voriger Marker"
-    property string markerOnText: "Nächster Marker"
-    property string frameBackText: "Bild zurück"
-    property string frameOnText: "Bild vor"
+    /** Decimal point of the tenths. */
+    property var locale: Qt.locale()
+    property string markerBackText: qsTr("Previous marker")
+    property string markerOnText: qsTr("Next marker")
+    property string frameBackText: qsTr("Frame back")
+    property string frameOnText: qsTr("Frame forward")
     property real minSpeed: 0.25
     property real maxSpeed: 1.5
     property real position: 0
     property real duration: 0
     property string positionText: time(position) + " / " + time(duration)
 
-    property string rewindText: "Zum Anfang"
-    property string playText: "Abspielen"
-    property string pauseText: "Pause"
-    property string loopText: "Schleife"
-    property string speedText: "Tempo"
-    property string metronomeText: "Metronom"
-    property string countInText: "Einzähler"
-    property string positionName: "Position"
-    property string accessibleName: "Wiedergabe"
+    property string rewindText: qsTr("To start")
+    property string playText: qsTr("Play")
+    property string pauseText: qsTr("Pause")
+    property string loopText: qsTr("Loop")
+    property string speedText: qsTr("Speed")
+    property string metronomeText: qsTr("Metronome")
+    property string countInText: qsTr("Count-in")
+    property string positionName: qsTr("Position")
+    property string accessibleName: qsTr("Playback")
 
     signal playToggled()
     signal loopToggled()
@@ -81,17 +84,7 @@ FocusScope {
     readonly property int speedPercent: Math.round(speed * 100)
 
     function time(s) {
-        if (timeFormat !== "mm:ss,d") {
-            const whole = Math.floor(Math.max(0, s))
-            return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0")
-        }
-        // Minutes, seconds and tenths all come from one count of whole tenths, cut off:
-        // 59.99 s is 00:59,9, never 01:00,0 early; 0.9999999999999999 s is 00:01,0.
-        // The epsilon keeps 0.7 + 0.1 s at 8 tenths (0.7999999999999999 in floating point).
-        const tenths = KanteStyle.wholeTenths(s)
-        const whole = Math.floor(tenths / KanteStyle.tenthsPerSecond)
-        const seconds = String(whole % 60).padStart(2, "0")
-        return String(Math.floor(whole / 60)).padStart(2, "0") + ":" + seconds + "," + tenths % KanteStyle.tenthsPerSecond
+        return timeFormat !== "mm:ss,d" ? KanteTimeMath.minutesSeconds(s) : KanteTimeMath.paddedTenths(s, locale)
     }
     /** The words of a fixed tempo: "25 %" for 0.25. */
     function speedLabel(step) {
@@ -192,7 +185,7 @@ FocusScope {
         display: QQC2.AbstractButton.TextOnly
         focusPolicy: Qt.StrongFocus
         Accessible.name: label
-        QQC2.ToolTip.text: label
+        QQC2.ToolTip.text: KanteStyle.tipText(label)
         QQC2.ToolTip.visible: hovered
         onClicked: bar.frameStepRequested(direction)
         Shape {
@@ -236,7 +229,7 @@ FocusScope {
         display: QQC2.AbstractButton.TextOnly
         focusPolicy: Qt.StrongFocus
         Accessible.name: label
-        QQC2.ToolTip.text: label
+        QQC2.ToolTip.text: KanteStyle.tipText(label)
         QQC2.ToolTip.visible: hovered
         onClicked: bar.markerStepRequested(direction)
         Shape {
@@ -274,7 +267,7 @@ FocusScope {
             display: QQC2.AbstractButton.TextOnly
             focusPolicy: Qt.StrongFocus
             Accessible.name: bar.rewindText
-            QQC2.ToolTip.text: bar.rewindText
+            QQC2.ToolTip.text: KanteStyle.tipText(bar.rewindText)
             QQC2.ToolTip.visible: hovered
             onClicked: bar.rewind()
             // |◀ drawn, so it needs no icon theme.
@@ -331,7 +324,7 @@ FocusScope {
         Row {
             spacing: KanteStyle.unit(6)
             height: KanteStyle.heightMedium
-            Text {
+            KanteText {
                 anchors.verticalCenter: parent.verticalCenter
                 text: KanteStyle.caps(bar.speedText, font)
                 Accessible.name: bar.speedText
@@ -398,7 +391,7 @@ FocusScope {
             on: bar.countIn
             onRequested: bar.countInToggled()
         }
-        Text {
+        KanteText {
             height: KanteStyle.heightMedium
             verticalAlignment: Text.AlignVCenter
             text: bar.positionText

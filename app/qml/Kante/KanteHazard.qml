@@ -24,8 +24,10 @@ Item {
     Item {
         x: hazard.offset
 
+        // Many hazards wait hidden (a tile that is not stale, a bar that knows its value): no
+        // stripes until they show.
         Repeater {
-            model: Math.ceil(hazard.width / hazard.period) + 3
+            model: hazard.visible ? Math.ceil(hazard.width / hazard.period) + 3 : 0
             delegate: Rectangle {
                 required property int index
                 width: hazard.stripe * 0.7071

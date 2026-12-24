@@ -167,7 +167,7 @@ Item {
         color: mark.badge ? KanteStyle.dialogColor : "transparent"
         border.width: mark.badge ? 1 : 0
         border.color: mark.color
-        Text {
+        KanteText {
             id: centsText
             anchors.centerIn: parent
             text: mark.centsLabel
