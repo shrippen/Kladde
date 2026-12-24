@@ -24,7 +24,7 @@ struct OutboxCall {
     enum class Known {
         Always, // HealthLog knows it again by the entry itself
         ForADay, // only by the Idempotency-Key, which HealthLog forgets after 24 hours
-        Shortly, // it says how much there is now: HealthLog changes that too
+        Shortly, // it is about now: how much there is, or what HealthLog dates to its arrival
     };
 
     Verb verb = Verb::Post;

@@ -20,6 +20,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 - Note side effects of a medication: what you noticed, how strong and when.
 - See the doses of a medication on a calendar: taken, late, skipped or missed, a month at a time.
 - Home lists the doses that are due, late or missed; a tap records them there.
+- Below them stand the measurements and check-ups HealthLog says are due. Enter the value, or mark one done, put it off or skip it, right in its row.
 - Mood has a history: tapping its tile on Home opens it.
 - The history shows the last 24 hours and everything there is, by the month when that is long, beside week, month, half a year and year. Steps, sleep and mood come by the day and start at a week.
 - The history draws the target ranges and limits HealthLog gives for a value as dashed lines.
@@ -59,6 +60,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Halte Nebenwirkungen eines Medikaments fest: was, wie stark und wann.
 - Sieh die Dosen eines Medikaments im Kalender: genommen, verspätet, ausgelassen oder verpasst, Monat für Monat.
 - Die Startseite nennt unter „Steht an“ fällige, überfällige und verpasste Dosen; ein Tipp trägt sie dort ein.
+- Darunter stehen die Messungen und Vorsorgen, die laut HealthLog fällig sind. Trage den Wert ein oder hake sie ab, verschiebe sie oder lass sie aus, direkt in der Zeile.
 - Die Stimmung hat einen Verlauf: Ein Tipp auf ihre Kachel auf Start öffnet ihn.
 - Der Verlauf zeigt auch die letzten 24 Stunden und alles, was es gibt, bei langer Zeit je Monat, neben Woche, Monat, halbem Jahr und Jahr. Schritte, Schlaf und Stimmung kommen je Tag und beginnen bei der Woche.
 - Der Verlauf zeigt die Zielbereiche und Grenzen, die HealthLog zu einem Wert nennt, als gestrichelte Linien.

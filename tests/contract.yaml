@@ -104,6 +104,14 @@
 - {method: post, path: "/api/medications/{id}/side-effects", sends: [entry, severity, occurredAt, notes], reads: [data.id]}
 - {method: delete, path: "/api/medications/{id}/side-effects/{logId}"}
 
+# Reminders (core/reminder)
+- method: get
+  path: /api/measurement-reminders
+  reads: [data.*.id, data.*.label, data.*.measurementType, data.*.nextDueAt, data.*.lastSatisfiedAt, data.*.enabled]
+- {method: post, path: "/api/measurement-reminders/{id}/complete"}
+- {method: post, path: "/api/measurement-reminders/{id}/skip"}
+- {method: post, path: "/api/measurement-reminders/{id}/snooze", sends: [until]}
+
 # Trainings (core/workout)
 - method: get
   path: /api/workouts

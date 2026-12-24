@@ -17,6 +17,7 @@
   <file alias="MedicineView.qml">MedicineView.qml</file>
   <file alias="NewMedicationForm.qml">NewMedicationForm.qml</file>
   <file alias="PlanFields.qml">PlanFields.qml</file>
+  <file alias="ReminderRow.qml">ReminderRow.qml</file>
   <file alias="MonthGrid.qml">MonthGrid.qml</file>
   <file alias="MoreView.qml">MoreView.qml</file>
   <file alias="EntriesPage.qml">EntriesPage.qml</file>

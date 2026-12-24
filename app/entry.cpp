@@ -23,6 +23,7 @@ namespace {
 const auto RecentKey = QStringLiteral("entry/recent");
 const auto KindsKey = QStringLiteral("kinds");
 constexpr int HttpNotFound = 404;
+constexpr int HttpUnprocessable = 422;
 constexpr int HttpConflict = 409;
 
 Entry::State shown(OutboxItem::State state)
@@ -110,6 +111,20 @@ QString wordsOf(const kladde::SideEffectChange &change)
     return Entry::tr("side effect: %1, %2").arg(word, Symptoms::severity(change.effect.severity));
 }
 
+// "later: 06.03.2001"
+QString wordsOf(const kladde::ReminderChange &change)
+{
+    switch (change.what) {
+    case kladde::ReminderChange::What::Done:
+        return Entry::tr("done");
+    case kladde::ReminderChange::What::Skipped:
+        return Entry::tr("skipped");
+    case kladde::ReminderChange::What::Later:
+        break;
+    }
+    return Entry::tr("later: %1").arg(QLocale().toString(change.until, QLocale::ShortFormat));
+}
+
 // "new name: Ramipril, paused"
 QString wordsOf(const kladde::MedicationChange &change)
 {
@@ -132,7 +147,7 @@ QString wordsOf(const kladde::MedicationChange &change)
     return out.join(QStringLiteral(", "));
 }
 
-// What a row says of a change to a medication, its supply or its side effects; empty: the item is something else.
+// What a row says of a reminder or of a change to a medication, its supply or its side effects; empty: the item is something else.
 QVariantMap changeOf(const OutboxItem &item)
 {
     const auto row = [](const QString &medication, const QString &change, const QDateTime &at, const QString &note) {
@@ -143,6 +158,17 @@ QVariantMap changeOf(const OutboxItem &item)
     }
     if (const auto effect = EnteredSideEffect::fromJson(item.about)) {
         return row(effect->name, wordsOf(effect->change), effect->change.effect.at, problem(item));
+    }
+    if (const auto reminder = EnteredReminder::fromJson(item.about)) {
+        QString note = Errors::describe(item.problemStatus, item.problem);
+        if (item.problemStatus == HttpNotFound) {
+            note = Entry::tr("The reminder is no longer in HealthLog.");
+        } else if (item.problemStatus == HttpUnprocessable && reminder->change.what == kladde::ReminderChange::What::Later) {
+            note = Entry::tr("That day is here already.");
+        }
+        QVariantMap out = row(reminder->name, wordsOf(reminder->change), reminder->at, note);
+        out.insert(QStringLiteral("reminder"), true);
+        return out;
     }
     if (const auto medication = EnteredMedication::fromJson(item.about)) {
         const QString change = medication->isNew() ? Entry::tr("new, %1").arg(medication->change.dose.value_or(QString())) : wordsOf(medication->change);

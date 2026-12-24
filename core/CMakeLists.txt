@@ -14,6 +14,7 @@ add_library(kladde-core STATIC
     plan.h plan.cpp
     pack.h pack.cpp
     sideeffect.h sideeffect.cpp
+    reminder.h reminder.cpp
     workout.h workout.cpp
     units.h units.cpp
     readings.h readings.cpp

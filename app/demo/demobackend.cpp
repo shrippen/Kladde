@@ -453,6 +453,10 @@ void DemoBackend::answer(const QByteArray &verb, const QString &path, const QByt
         done(ok(m_medication.answer(verb, route, request)));
         return;
     }
+    if (route == QLatin1String("/api/measurement-reminders")) {
+        done(ok(QJsonArray())); // the world has none
+        return;
+    }
     if (route == QLatin1String("/api/workouts")) {
         done(ok(QJsonObject{{QStringLiteral("workouts"), QJsonArray()}})); // the world has none
         return;

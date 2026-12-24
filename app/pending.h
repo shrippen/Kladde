@@ -5,6 +5,7 @@
 #include "medication.h"
 #include "outbox.h"
 #include "pack.h"
+#include "reminder.h"
 #include "sideeffect.h"
 
 #include <QDateTime>
@@ -92,6 +93,17 @@ struct EnteredSideEffect {
     QJsonObject toJson() const;
 };
 
+// What the queue keeps of a reminder (Lastenheft LF-40):
+//   {"reminder": "clx…", "name": "Dentist", "what": "later", "until": "2001-03-06", "at": …}
+struct EnteredReminder {
+    kladde::ReminderChange change;
+    QString name; // its label
+    QDateTime at;
+
+    static std::optional<EnteredReminder> fromJson(const QJsonObject &about);
+    QJsonObject toJson() const;
+};
+
 // What was entered and HealthLog's values on screen do not know yet.
 //
 //   entered ─► waits in the queue ─► in HealthLog ─► in its next answer
@@ -151,6 +163,8 @@ public:
     QList<Pack> packs(quint64 asked) const;
     // The side effects among them.
     QList<SideEffect> sideEffects(quint64 asked) const;
+    // What was said of reminders among them.
+    QList<kladde::ReminderChange> reminders(quint64 asked) const;
     void sent(const kladde::OutboxItem &item)
     {
         if (!item.takingBack) {
