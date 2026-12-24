@@ -93,7 +93,7 @@ private:
 //             └──────────┤
 //          retry ◄── Refused (e.g. 422) ──► discard
 //
-// A new medication without an answer for 23 hours (OutboxCall::Known::ForADay):
+// A new medication, a pack or a side effect without an answer for 23 hours (OutboxCall::Known::ForADay):
 //
 //          retry ◄── Unsure ──► discard
 //

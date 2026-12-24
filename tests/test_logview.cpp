@@ -135,8 +135,7 @@ private Q_SLOTS:
         }
     }
 
-    // Neither a refusal nor a day without an answer says which entry it was: no advice to enter
-    // it anew, as for one that is still wanted.
+    // After a day without an answer HealthLog can no longer say which entry it was.
     void whatIsNotTakenBackIsToBeDeletedThere()
     {
         LogPage log;
@@ -146,13 +145,12 @@ private Q_SLOTS:
             QVariant text;
             QMetaObject::invokeMethod(open, "status", Q_RETURN_ARG(QVariant, text),
                                       Q_ARG(QVariant, QVariantMap({{QStringLiteral("takingBack"), true}, {QStringLiteral("state"), int(state)},
-                                                                   {QStringLiteral("note"), QStringLiteral("choose another minute.")}})));
+                                                                   {QStringLiteral("note"), QStringLiteral("The medication is gone.")}})));
             return text.toString();
         };
-        const auto left = QStringLiteral("Not taken back: HealthLog may have it. Delete it there.");
-        QCOMPARE(status(Entry::Refused), left);
-        QCOMPARE(status(Entry::Unsure), left);
-        QVERIFY(status(Entry::Waiting) != left);
+        QCOMPARE(status(Entry::Unsure), QStringLiteral("Not taken back in time: HealthLog may have it. Delete it there."));
+        QCOMPARE(status(Entry::Refused), QStringLiteral("Not taken back: The medication is gone. Look for it in HealthLog."));
+        QVERIFY(status(Entry::Waiting).startsWith(QStringLiteral("Is taken back")));
     }
 
     // The answer comes while a number stands in the form: 82 for kg is none for lb.

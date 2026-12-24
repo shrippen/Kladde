@@ -253,6 +253,24 @@ private Q_SLOTS:
         QCOMPARE(q.sent, QStringList());
     }
 
+    // Sent again after that day it has a new key: the answer to it says nothing of the first one.
+    void sentAgainTheFirstOneStaysThere()
+    {
+        Queue q;
+        QTRY_COMPARE(q.session.state(), Session::State::SignedIn);
+        QDateTime now(QDate(2001, 3, 5), QTime(8, 0), QTimeZone::UTC);
+        q.outbox.setClock([&now] { return now; });
+        const QByteArray id = q.lose(OutboxCall::Undo::ById, OutboxCall::Known::ForADay);
+        now = now.addDays(1);
+        q.outbox.retry(id);
+        q.settle();
+        const OutboxItem again = q.outbox.items().value(0);
+        QVERIFY(again.uncertain);
+        QVERIFY(!again.undoneThere());
+        q.outbox.discard(again.id);
+        QVERIFY(q.outbox.items().isEmpty());
+    }
+
     // What names nothing to delete goes from here at once, as before.
     void withoutAnIdItOnlyGoesFromHere()
     {

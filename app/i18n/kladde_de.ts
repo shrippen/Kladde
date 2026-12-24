@@ -320,6 +320,11 @@
 <context>
     <name>Entry</name>
     <message>
+        <location filename="../entry.cpp" line="53"/>
+        <source>It already has an entry for this time, maybe this very one.</source>
+        <translation>Dort steht zu dieser Zeit schon ein Eintrag, vielleicht genau dieser.</translation>
+    </message>
+    <message>
         <location filename="../entry.cpp" line="50"/>
         <location filename="../entry.cpp" line="62"/>
         <source>The entry is no longer in HealthLog.</source>
@@ -1878,8 +1883,13 @@
     </message>
     <message>
         <location filename="../qml/OpenEntries.qml" line="37"/>
-        <source>Not taken back: HealthLog may have it. Delete it there.</source>
-        <translation>Nicht zurückgenommen: HealthLog hat den Eintrag vielleicht. Bitte dort löschen.</translation>
+        <source>Not taken back in time: HealthLog may have it. Delete it there.</source>
+        <translation>Nicht rechtzeitig zurückgenommen: HealthLog hat den Eintrag vielleicht. Bitte dort löschen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="37"/>
+        <source>Not taken back: %1 Look for it in HealthLog.</source>
+        <translation>Nicht zurückgenommen: %1 Bitte in HealthLog nachsehen.</translation>
     </message>
     <message>
         <location filename="../qml/OpenEntries.qml" line="38"/>
