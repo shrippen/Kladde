@@ -44,7 +44,7 @@ private Q_SLOTS:
         QCOMPARE(ids(f), QStringList({QStringLiteral("a"), QStringLiteral("b")}));
         const QVariantMap row = f.workouts.rows().constFirst().toMap();
         QCOMPARE(row.value(QStringLiteral("when")).toString(), QStringLiteral("today 06:30"));
-        QCOMPARE(row.value(QStringLiteral("about")).toString(), QStringLiteral("1 h 5 min · 7.5 km · 420 kcal"));
+        QCOMPARE(row.value(QStringLiteral("about")).toString(), QStringLiteral("1 h 5 min · 7.50 km · 420 kcal"));
 
         // One more came meanwhile: the last of the first page comes again, once is enough.
         QVERIFY(f.workouts.more());
@@ -89,7 +89,8 @@ private Q_SLOTS:
         QVERIFY(!f.workouts.chosenLoading());
         QCOMPARE(f.workouts.pulse().size(), 3);
         QCOMPARE(f.workouts.times(), QStringList({QStringLiteral("0:00"), QStringLiteral("30:00"), QStringLiteral("1:00:00")}));
-        QCOMPARE(f.workouts.pulseFloor(), 80.0);
+        QVERIFY(!f.workouts.pulseGaps());
+        QCOMPARE(f.workouts.pulseFloor(), 85.0);
         const QVariantMap zone = f.workouts.zones().constFirst().toMap();
         QCOMPARE(zone.value(QStringLiteral("range")).toString(), QStringLiteral("114 – 132 bpm"));
         QCOMPARE(zone.value(QStringLiteral("time")).toString(), QStringLiteral("10 min"));
@@ -121,7 +122,7 @@ private Q_SLOTS:
         start(f);
         f.next("GET", First).done(list({workout("a")}, 1));
         f.next("GET", QStringLiteral("/api/auth/me/unit-preference")).done(answer({{QStringLiteral("unitPreference"), QStringLiteral("imperial")}}));
-        QVERIFY(f.workouts.rows().constFirst().toMap().value(QStringLiteral("about")).toString().contains(QStringLiteral("4.7 mi")));
+        QVERIFY(f.workouts.rows().constFirst().toMap().value(QStringLiteral("about")).toString().contains(QStringLiteral("4.66 mi")));
         f.workouts.choose(QStringLiteral("a"));
         QJsonObject detail = workout("a");
         detail.insert(QStringLiteral("elevationM"), 100);

@@ -85,7 +85,9 @@ WorkoutDetail parseWorkoutDetail(const QJsonObject &data)
     const QJsonValue curve = data.value(QLatin1String("hrSeries"));
     out.step = curve[QLatin1String("bucketSec")].toInt();
     if (out.step > 0) {
-        out.pulse = evenPulse(curve[QLatin1String("points")].toArray(), out.step);
+        const QJsonArray points = curve[QLatin1String("points")].toArray();
+        out.pulse = evenPulse(points, out.step);
+        out.pulseGaps = out.pulse.size() > points.size();
     }
     const QJsonArray zones = data.value(QLatin1String("zones"))[QLatin1String("zones")].toArray();
     for (const QJsonValue &z : zones) {

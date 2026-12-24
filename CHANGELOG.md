@@ -57,7 +57,8 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Die Stimmung hat einen Verlauf: Ein Tipp auf ihre Kachel auf Start öffnet ihn.
 - Der Verlauf zeigt auch die letzten 24 Stunden und alles, was es gibt, bei langer Zeit je Monat, neben Woche, Monat, halbem Jahr und Jahr. Schritte, Schlaf und Stimmung kommen je Tag und beginnen bei der Woche.
 - Der Verlauf zeigt die Zielbereiche und Grenzen, die HealthLog zu einem Wert nennt, als gestrichelte Linien.
-- Werte stehen in den Einheiten, die du in HealthLog gewählt hast: kg oder lb, cm oder in, °C oder °F, mg/dL oder mmol/L. So tippst du sie auch ein.
+- Deine Trainings: Ein Knopf im Verlauf zeigt sie als Liste, eines davon mit seinen Zahlen, seinem Puls und der Zeit je Pulszone. Er ist da, solange das Modul in HealthLog an ist.
+- Werte stehen in den Einheiten, die du in HealthLog gewählt hast: kg oder lb, cm oder in, km oder mi, °C oder °F, mg/dL oder mmol/L. So tippst du sie auch ein.
 - Trainings bringen die aktive Energie mit, die ihre eigene App geschrieben hat, wenn du aktive Kalorien erlaubst. Schon gesendete Trainings bleiben, wie sie sind.
 
 #### Behoben

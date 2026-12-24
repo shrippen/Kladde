@@ -2935,77 +2935,77 @@
 <context>
     <name>Workouts</name>
     <message>
-        <location filename="../workouts.cpp" line="29"/>
+        <location filename="../workouts.cpp" line="28"/>
         <source>%1 min</source>
         <translation>%1 min</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="31"/>
+        <location filename="../workouts.cpp" line="30"/>
         <source>%1 h %2 min</source>
         <translation>%1 h %2 min</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="43"/>
+        <location filename="../workouts.cpp" line="42"/>
         <source>%1 bpm</source>
         <translation>%1 S/min</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="48"/>
+        <location filename="../workouts.cpp" line="47"/>
         <source>%1 kcal</source>
         <translation>%1 kcal</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="246"/>
+        <location filename="../workouts.cpp" line="245"/>
         <source>Duration</source>
         <translation>Dauer</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="248"/>
+        <location filename="../workouts.cpp" line="247"/>
         <source>Pause</source>
         <translation>Pause</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="251"/>
+        <location filename="../workouts.cpp" line="250"/>
         <source>Distance</source>
         <translation>Strecke</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="254"/>
+        <location filename="../workouts.cpp" line="253"/>
         <source>Climb</source>
         <translation>Anstieg</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="257"/>
+        <location filename="../workouts.cpp" line="256"/>
         <source>Steps</source>
         <translation>Schritte</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="260"/>
+        <location filename="../workouts.cpp" line="259"/>
         <source>Active energy</source>
         <translation>Aktive Energie</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="263"/>
+        <location filename="../workouts.cpp" line="262"/>
         <source>Mean pulse</source>
         <translation>Mittlerer Puls</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="266"/>
+        <location filename="../workouts.cpp" line="265"/>
         <source>Highest pulse</source>
         <translation>Höchster Puls</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="309"/>
+        <location filename="../workouts.cpp" line="304"/>
         <source>%1 – %2 bpm</source>
         <translation>%1 – %2 S/min</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="311"/>
+        <location filename="../workouts.cpp" line="306"/>
         <source>from %1 bpm</source>
         <translation>ab %1 S/min</translation>
     </message>
     <message>
-        <location filename="../workouts.cpp" line="313"/>
+        <location filename="../workouts.cpp" line="308"/>
         <source>up to %1 bpm</source>
         <translation>bis %1 S/min</translation>
     </message>
@@ -3028,17 +3028,27 @@
         <translation>Ältere Trainings</translation>
     </message>
     <message>
-        <location filename="../qml/WorkoutsPage.qml" line="125"/>
+        <location filename="../qml/WorkoutsPage.qml" line="97"/>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="137"/>
         <source>Time since the start</source>
         <translation>Zeit seit dem Start</translation>
     </message>
     <message>
-        <location filename="../qml/WorkoutsPage.qml" line="143"/>
+        <location filename="../qml/WorkoutsPage.qml" line="148"/>
+        <source>The pulse was not measured throughout; the line goes straight on over the gaps.</source>
+        <translation>Der Puls ist nicht durchgehend gemessen; über die Lücken geht die Linie geradeaus.</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="163"/>
         <source>Pulse zones</source>
         <translation>Pulszonen</translation>
     </message>
     <message>
-        <location filename="../qml/WorkoutsPage.qml" line="150"/>
+        <location filename="../qml/WorkoutsPage.qml" line="170"/>
         <source>Zone %1</source>
         <translation>Zone %1</translation>
     </message>

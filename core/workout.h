@@ -41,13 +41,14 @@ struct WorkoutDetail {
     std::optional<int> steps;
     std::optional<int> pause; // seconds
     // The mean pulse every `step` seconds from the start on, for a line of even steps: where
-    // nothing was measured the line goes straight on. Empty: HealthLog has too little.
+    // nothing was measured (`pulseGaps`) the line goes straight on. Empty: HealthLog has too little.
     QList<double> pulse;
+    bool pulseGaps = false;
     int step = 0;
     QList<PulseZone> zones;
 };
 
-// GET /api/workouts/{id}, without the points of its route.
+// GET /api/workouts/{id}, without the single samples. Its route comes along and is not read.
 QString workoutPath(const QString &id);
 WorkoutDetail parseWorkoutDetail(const QJsonObject &data);
 

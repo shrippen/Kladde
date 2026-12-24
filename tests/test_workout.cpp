@@ -46,6 +46,7 @@ private Q_SLOTS:
         // From the start on; what is missing lies on the line.
         QCOMPARE(w.pulse, QList<double>({90, 90, 100, 110, 120}));
         QCOMPARE(w.step, 60);
+        QVERIFY(w.pulseGaps);
         QCOMPARE(w.zones.size(), 2);
         QCOMPARE(w.zones[0].high, std::optional(113));
         QVERIFY(!w.zones[1].high);
@@ -56,6 +57,7 @@ private Q_SLOTS:
     {
         const WorkoutDetail w = parseWorkoutDetail(read(R"({"id": "w1", "startedAt": "2001-03-05T06:30:00.000Z", "hrSeries": null, "zones": null})"));
         QVERIFY(w.pulse.isEmpty());
+        QVERIFY(!w.pulseGaps);
         QVERIFY(w.zones.isEmpty());
     }
 };

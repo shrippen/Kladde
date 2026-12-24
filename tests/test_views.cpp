@@ -249,6 +249,30 @@ private Q_SLOTS:
         QVERIFY(chart);
         QTRY_VERIFY(chart->isVisible());
         QCOMPARE(chart->property("labels").toStringList().constLast(), QStringLiteral("44:00"));
+        const auto named = [&list](const char *name) {
+            const auto items = itemsBelow(list.get());
+            const auto item = std::find_if(items.begin(), items.end(), [name](const QQuickItem *i) { return i->objectName() == QLatin1String(name); });
+            return item == items.end() ? nullptr : *item;
+        };
+        QVERIFY(chart->property("readout").toBool() && !named("gaps")->isVisible());
+
+        // With gaps the page says so and reads out no value that was never measured.
+        points.removeAt(10);
+        run.insert(QStringLiteral("hrSeries"), QJsonObject{{QStringLiteral("bucketSec"), 60}, {QStringLiteral("points"), points}});
+        asked.remove(one);
+        workouts.choose(QStringLiteral("a"));
+        QTRY_VERIFY(asked.contains(one));
+        asked.value(one)(answered(run));
+        QTRY_VERIFY(named("gaps")->isVisible());
+        QVERIFY(!chart->property("readout").toBool());
+
+        QMetaObject::invokeMethod(named("backToList"), "clicked");
+        QVERIFY(!chart->isVisible());
+        asked.remove(one);
+        workouts.choose(QStringLiteral("a"));
+        QTRY_VERIFY(asked.contains(one));
+        asked.value(one)(answered(run));
+        QTRY_VERIFY(chart->isVisible());
         QVariant handled;
         QMetaObject::invokeMethod(list.get(), "back", Q_RETURN_ARG(QVariant, handled));
         QVERIFY(handled.toBool());

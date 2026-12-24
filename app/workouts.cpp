@@ -8,7 +8,6 @@
 #include <QLocale>
 
 #include <algorithm>
-#include <cmath>
 
 using kladde::Workout;
 
@@ -18,7 +17,7 @@ constexpr int PageSize = 50;
 constexpr int MinuteSecs = 60;
 constexpr int HourSecs = 3600;
 constexpr double KmMetres = 1000;
-constexpr double Tens = 10;
+constexpr int DistanceDecimals = 2; // 750 m of swimming are 0.75 km
 
 // "45 min", "1 h 5 min"; what is shorter than a minute counts as one.
 QString lasting(int seconds)
@@ -160,7 +159,7 @@ QString Workouts::error() const
 QString Workouts::distance(double metres) const
 {
     const kladde::Scale scale = kladde::scaleOf(QStringLiteral("km"), m_units->current());
-    return QStringLiteral("%1 %2").arg(QLocale().toString(scale.shown(metres / KmMetres), 'f', 1), scale.unit);
+    return QStringLiteral("%1 %2").arg(QLocale().toString(metres / KmMetres * scale.factor, 'f', DistanceDecimals), scale.unit);
 }
 
 QString Workouts::climb(double metres) const
@@ -281,11 +280,7 @@ QVariantList Workouts::pulse() const
 
 double Workouts::pulseFloor() const
 {
-    if (!m_chosen || m_chosen->pulse.isEmpty()) {
-        return 0;
-    }
-    // A step of the axis below the lowest.
-    return std::floor(*std::min_element(m_chosen->pulse.begin(), m_chosen->pulse.end()) / Tens - 1) * Tens;
+    return m_chosen ? kladde::scaleMin(QStringLiteral("pulse"), m_chosen->pulse) : 0;
 }
 
 QStringList Workouts::times() const

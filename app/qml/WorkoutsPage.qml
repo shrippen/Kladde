@@ -88,12 +88,22 @@ Kirigami.Page {
             x: Kirigami.Units.largeSpacing
             spacing: Kirigami.Units.smallSpacing
 
-            QQC2.Label {
+            RowLayout {
                 Layout.fillWidth: true
-                Layout.topMargin: Kirigami.Units.largeSpacing
-                text: workouts.chosen.when
-                wrapMode: Text.Wrap
-                color: KanteStyle.mutedTextColor
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                KanteToolButton {
+                    objectName: "backToList"
+                    icon.name: "go-previous"
+                    text: qsTr("Back")
+                    display: QQC2.AbstractButton.IconOnly
+                    onClicked: page.back()
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    text: workouts.chosen.when
+                    wrapMode: Text.Wrap
+                    color: KanteStyle.mutedTextColor
+                }
             }
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
@@ -121,11 +131,21 @@ Kirigami.Page {
                     minValue: workouts.pulseFloor
                     unit: Metrics.unit("bpm")
                     axis: true
+                    // No value where none was measured.
+                    readout: !workouts.pulseGaps
                     yTitle: Metrics.title("pulse")
                     xTitle: qsTr("Time since the start")
                     xStart: workouts.times[0] ?? ""
                     xEnd: workouts.times[workouts.times.length - 1] ?? ""
                 }
+            }
+            QQC2.Label {
+                objectName: "gaps"
+                Layout.fillWidth: true
+                visible: workouts.pulseGaps && workouts.pulse.length > 1
+                wrapMode: Text.Wrap
+                color: KanteStyle.mutedTextColor
+                text: qsTr("The pulse was not measured throughout; the line goes straight on over the gaps.")
             }
             Repeater {
                 model: workouts.figures
