@@ -232,6 +232,9 @@ private Q_SLOTS:
         f.entries.restore();
         f.next("POST", QStringLiteral("/api/measurements/restore")).done(overloaded());
         QVERIFY(f.entries.remove(QStringLiteral("a")));
+        f.next("POST", QStringLiteral("/api/measurements/restore")).done(overloaded());
+        QVERIFY(std::none_of(f.calls.begin(), f.calls.end(), [](const Call &c) { return c.verb == "DELETE"; }));
+        f.outbox.flush();
         f.next("POST", QStringLiteral("/api/measurements/restore")).done(answer({}));
         f.next("DELETE", QStringLiteral("/api/measurements/a")).done(answer({}));
         QVERIFY(f.outbox.items().isEmpty());
