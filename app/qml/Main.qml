@@ -27,6 +27,18 @@ Kirigami.ApplicationWindow {
     // Back only moves off a page; one left lying there would keep the next from opening.
     pageStack.popHiddenPages: true
 
+    // Kirigami drops a page when it goes out of sight; one left before it was ever seen stays.
+    Connections {
+        target: root.pageStack
+        function onCurrentIndexChanged() { Qt.callLater(root.dropUnseen) }
+    }
+    function dropUnseen() {
+        const after = pageStack.get(pageStack.currentIndex + 1)
+        if (after && !Array.from(pageStack.visibleItems).includes(after)) {
+            pageStack.pop(pageStack.currentItem)
+        }
+    }
+
     // Android's Back key (platform/androidbackfilter.h): "pass" leaves it to Kirigami
     // (pages, dialogs), "handled" means done here, "leave" sends the app to the background.
     function androidBack() {
