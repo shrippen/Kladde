@@ -30,7 +30,7 @@ Reminders::Reminders(kladde::Session *session, kladde::Cache *cache, const Modul
     connect(outbox, &kladde::Outbox::changed, this, &Reminders::changed);
     connect(outbox, &kladde::Outbox::sent, this, [this](const kladde::OutboxItem &item) {
         const bool said = EnteredReminder::fromJson(item.about).has_value();
-        const bool value = Entered::fromJson(item.about).has_value();
+        const bool value = !item.takingBack && Entered::fromJson(item.about).has_value();
         if (said || value) {
             m_pending.sent(item);
         }
