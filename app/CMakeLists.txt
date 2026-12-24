@@ -38,7 +38,7 @@ target_link_libraries(kladde PRIVATE Qt6Keychain::Qt6Keychain)
 if(ANDROID)
     # No icon theme on Android: the Breeze Dark icons the app and Kirigami use come along.
     target_sources(kladde PRIVATE syncbridge_android.cpp sessionvault.h sessionvault_android.cpp serialqueue.h serialqueue.cpp
-                   platform/androidbackfilter.h icons/icons.qrc)
+                   platform/androidbackfilter.h platform/backaction.h icons/icons.qrc)
 else()
     target_sources(kladde PRIVATE syncbridge_none.cpp)
 endif()

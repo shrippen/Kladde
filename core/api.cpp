@@ -471,11 +471,11 @@ QList<EntryField> entryFields(EntryKind kind)
     }
     const SingleValue *single = singleValue(kind);
     if (!single) {
-        return {{QStringLiteral("value"), 1, 5}}; // the mood
+        return {{QStringLiteral("value"), 1, 5, false, true}}; // the mood
     }
     QList<EntryField> out{{QStringLiteral("value"), single->min, single->max}};
     if (kind == EntryKind::Glucose) {
-        out << EntryField{QStringLiteral("context"), double(GlucoseContext::Fasting), double(GlucoseContext::Bedtime)};
+        out << EntryField{QStringLiteral("context"), double(GlucoseContext::Fasting), double(GlucoseContext::Bedtime), false, true};
     }
     return out;
 }

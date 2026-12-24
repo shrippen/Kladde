@@ -8,6 +8,7 @@
 #include "homepage.h"
 #include "medications.h"
 #include "modules.h"
+#include "openapp.h"
 #include "secretstore.h"
 #include "syncbridge.h"
 #include "syncbridge_fake.h"
@@ -368,52 +369,112 @@ private Q_SLOTS:
     }
 
     // Left with Back, the setup is gone: under it no other page would open any more. Also when
-    // Back comes before the page has slid into sight.
+    // Back comes before the page has slid into sight, or both stand side by side (a tablet).
     void backLeavesTheSetupForGood_data()
     {
+        QTest::addColumn<int>("width");
         QTest::addColumn<bool>("there");
-        QTest::newRow("at once") << false;
-        QTest::newRow("once it is there") << true;
+        QTest::newRow("at once") << 420 << false;
+        QTest::newRow("once it is there") << 420 << true;
+        QTest::newRow("side by side") << 1200 << true;
     }
     void backLeavesTheSetupForGood()
     {
+        QFETCH(int, width);
         QFETCH(bool, there);
-        FakeSync::status = "{}";
-        FakeSync::permissions = R"({"available": true, "missing": ["READ_STEPS"]})";
-        SyncBridge sync;
-        HomePage home;
-        Account account(&home.secrets, &sync);
-        account.session()->setTransport([](const QByteArray &, const QString &path, const QByteArray &, Session::Callback done) {
-            if (path == QLatin1String("/api/auth/login")) {
-                done(answered({{QStringLiteral("token"), QStringLiteral("access")},
-                               {QStringLiteral("tokenExpiresAt"), QDateTime::currentDateTimeUtc().addDays(1).toString(Qt::ISODateWithMs)},
-                               {QStringLiteral("refreshToken"), QStringLiteral("refresh")}}));
-            }
-        });
-        account.setServer(QStringLiteral("https://hl.example"));
-        account.login(QStringLiteral("weber"), QStringLiteral("pw"));
-        QTRY_VERIFY(account.isOpen());
-
-        QQmlContext *context = home.engine.rootContext();
-        context->setContextProperty(QStringLiteral("sync"), &sync);
-        context->setContextProperty(QStringLiteral("account"), &account);
-        context->setContextProperty(QStringLiteral("modules"), &home.modules);
-        context->setContextProperty(QStringLiteral("history"), new History(&home.session, &home.cache, &home.modules, &home.units, &home.outbox, &home.engine));
-        context->setContextProperty(QStringLiteral("entries"), new Entries(&home.session, &home.cache, &home.units, &home.outbox, &home.engine));
-        QQmlComponent component(&home.engine, page("Main.qml"));
-        const std::unique_ptr<QObject> window(component.create());
-        QVERIFY2(window, qPrintable(component.errorString()));
-        window->setProperty("visible", true);
-
-        auto *pages = window->property("pageStack").value<QObject *>();
+        OpenApp app(width);
+        QVERIFY2(app.window, qPrintable(app.error));
+        auto *pages = app.pages;
         QTRY_COMPARE(pages->property("currentIndex").toInt(), 1);
         const auto *columns = pages->property("columnView").value<QObject *>();
         if (there) {
-            QTRY_VERIFY(columns->property("contentX").toReal() > 0 && columns->property("contentX") == columns->property("width"));
+            const bool wide = width > 420;
+            QTRY_VERIFY(wide ? pages->property("wideMode").toBool() && columns->property("visibleItems").toList().size() == 2
+                             : columns->property("contentX").toReal() > 0 && columns->property("contentX") == columns->property("width"));
         }
-        QMetaObject::invokeMethod(pages, "goBack", Q_ARG(QVariant, {}));
+        // As the Back key does: what the app does not handle goes to Kirigami.
+        if (app.back() == QLatin1String("pass")) {
+            QMetaObject::invokeMethod(pages, "goBack", Q_ARG(QVariant, {}));
+        }
         QTRY_COMPARE(pages->property("depth").toInt(), 1);
-        FakeSync::status.clear();
+    }
+
+    // The form beside may hold something typed, also when the other page was tapped last.
+    void backClosesTheFormBesideFirst()
+    {
+        OpenApp app(1200);
+        QVERIFY2(app.window, qPrintable(app.error));
+        QTRY_VERIFY(app.pages->property("wideMode").toBool());
+        QCOMPARE(app.back(), QStringLiteral("handled"));
+        QTRY_COMPARE(app.pages->property("depth").toInt(), 1);
+
+        auto *main = app.pages->property("currentItem").value<QObject *>();
+        QVERIFY(QMetaObject::invokeMethod(main, "showEntries", Q_ARG(QVariant, int(kladde::EntryKind::Weight))));
+        QTRY_VERIFY(app.pages->property("wideMode").toBool());
+        auto *beside = app.pages->property("lastItem").value<QObject *>();
+        QVERIFY(beside && beside != main);
+        beside->setProperty("edited", QVariantMap{{QStringLiteral("id"), QStringLiteral("a")}});
+        app.pages->setProperty("currentIndex", 0);
+
+        QCOMPARE(app.back(), QStringLiteral("handled"));
+        QVERIFY(beside->property("edited").isNull());
+        QCOMPARE(app.pages->property("depth").toInt(), 2);
+        QCOMPARE(app.back(), QStringLiteral("handled"));
+        QTRY_COMPARE(app.pages->property("depth").toInt(), 1);
+    }
+
+    // An open list, calendar or dialog closes before the form, page or tab behind it.
+    void backClosesWhatIsOpenFirst_data()
+    {
+        QTest::addColumn<QByteArray>("type");
+        QTest::newRow("calendar") << QByteArray("KanteDateField");
+        QTest::newRow("clock") << QByteArray("KanteTimeField");
+    }
+    void backClosesWhatIsOpenFirst()
+    {
+        QFETCH(QByteArray, type);
+        OpenApp app(420);
+        QVERIFY2(app.window, qPrintable(app.error));
+        QTRY_COMPARE(app.pages->property("currentIndex").toInt(), 1);
+        QMetaObject::invokeMethod(app.pages, "goBack", Q_ARG(QVariant, {}));
+        QTRY_COMPARE(app.pages->property("depth").toInt(), 1);
+        app.window->setProperty("tab", QStringLiteral("log"));
+        auto *main = app.pages->property("currentItem").value<QQuickItem *>();
+        QQuickItem *log = firstBelow(main, "LogView");
+        QVERIFY(log);
+        QMetaObject::invokeMethod(log, "open", Q_ARG(QVariant, int(kladde::EntryKind::Weight)));
+        QObject *popup = firstBelow(log, type.constData())->findChild<QObject *>(QStringLiteral("popup"));
+        QVERIFY(popup);
+        QMetaObject::invokeMethod(popup, "open");
+        QTRY_VERIFY(popup->property("opened").toBool());
+
+        QCOMPARE(app.back(), QStringLiteral("handled"));
+        QTRY_VERIFY(!popup->property("visible").toBool());
+        QVERIFY(log->property("picked").toBool());
+        QCOMPARE(app.back(), QStringLiteral("handled"));
+        QVERIFY(!log->property("picked").toBool());
+    }
+
+    void backClosesAnOpenDialogFirst()
+    {
+        OpenApp app(1200);
+        QVERIFY2(app.window, qPrintable(app.error));
+        QTRY_VERIFY(app.pages->property("wideMode").toBool());
+        QQuickItem *content = qobject_cast<QQuickWindow *>(app.window.get())->contentItem();
+        QQmlComponent component(&app.home.engine);
+        component.setData("import QtQuick\nimport QtQuick.Controls\nItem { property Dialog dialog: Dialog { modal: true } }", {});
+        const std::unique_ptr<QObject> holder(component.create());
+        QVERIFY2(holder, qPrintable(component.errorString()));
+        qobject_cast<QQuickItem *>(holder.get())->setParentItem(content);
+        QObject *dialog = holder->property("dialog").value<QObject *>();
+        dialog->setProperty("visible", true);
+        QTRY_VERIFY(dialog->property("opened").toBool());
+
+        QCOMPARE(app.back(), QStringLiteral("handled"));
+        QTRY_VERIFY(!dialog->property("visible").toBool());
+        QCOMPARE(app.pages->property("depth").toInt(), 2);
+        QCOMPARE(app.back(), QStringLiteral("handled"));
+        QTRY_COMPARE(app.pages->property("depth").toInt(), 1);
     }
 
     // LF-40: a reminder is answered in its row; one for a value leads to its form.

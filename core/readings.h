@@ -60,6 +60,9 @@ QList<Reading> parseReadings(EntryKind kind, const QHash<QString, QJsonArray> &r
 
 // What it takes to turn one into the other; empty when nothing differs.
 QList<OutboxCall> changeCalls(const Reading &before, const Reading &after);
+// Where HealthLog keeps one entry of a kind only (OutboxItem::spot). All measurements of a moment
+// share it: a blood pressure is deleted with the pulse of its moment.
+QString spotOf(EntryKind kind, const QDateTime &at);
 // HealthLog deletes the other rows of a blood pressure with its systolic one. It brings back
 // only those deleted at the same moment, and a deletion sent twice moves one of them: all are named.
 QList<OutboxCall> removeCalls(const Reading &reading);

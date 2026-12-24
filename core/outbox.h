@@ -54,6 +54,9 @@ struct OutboxItem {
     // twice can come back as "not found": it has moved to another entry (Outbox::refused).
     QList<OutboxCall> calls;
     QJsonObject about; // what the app shows of it; Outbox only keeps it
+    // Where HealthLog keeps one entry only (spotOf), e.g. "measurement 2001-03-05T06:30:00.000Z";
+    // empty: anywhere. It may give a new entry the id of the deleted one of the same spot.
+    QString spot;
     State state = State::Waiting;
     // Surely of the account signed in; not while HealthLog has yet to say who that is.
     bool ours = false;
@@ -73,6 +76,7 @@ struct OutboxItem {
 
 private:
     friend class Outbox;
+    bool deletes() const;
     // Whose entry it is. Empty until the server has named the user; until then the sign-in
     // it was entered in counts.
     QString account;
@@ -126,7 +130,7 @@ public:
     // Deletes it for good.
     void discardLost();
 
-    void add(const QList<OutboxCall> &calls, const QJsonObject &about);
+    void add(const QList<OutboxCall> &calls, const QJsonObject &about, const QString &spot = {});
     // Takes it back; not while it is being sent. If HealthLog may have it already, it is sent
     // once more under its id, which only brings the answer again, and then deleted there:
     //
@@ -181,9 +185,8 @@ private:
     // The clock alone makes an entry unsure or old: the pages hear of it here.
     void tellAged();
     void sendNext();
-    // An earlier write to the same place, or a deletion of what was taken back there, still
-    // waits: this one must not overtake it. Not an old
-    // one: it may never go.
+    // An earlier write to the same place still waits, or one to the same spot where either of the
+    // two deletes: this one must not overtake it. Not an old one: it may never go.
     bool isHeld(const OutboxItem &item) const;
     // It may be in HealthLog, which no longer knows it again (OutboxCall::Known).
     bool isUnsure(const OutboxItem &item) const;

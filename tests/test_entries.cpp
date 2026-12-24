@@ -31,6 +31,8 @@ class TestEntries : public QObject
         }
         return out;
     }
+    // It may have done it all the same.
+    static ApiReply overloaded() { return {.status = 502, .root = {{QStringLiteral("error"), QStringLiteral("no")}}}; }
     static QJsonObject bodyOf(const Call &call) { return QJsonDocument::fromJson(call.body).object(); }
 
     static QString part(const char *type) { return QStringLiteral("/api/measurements?type=") + QLatin1String(type) + QLatin1Char('&'); }
@@ -179,6 +181,62 @@ private Q_SLOTS:
         QVERIFY(shown(f).isEmpty());
         f.entries.restore();
         QCOMPARE(shown(f), QStringList{QStringLiteral("72.5 by hand")});
+        QVERIFY(f.outbox.items().isEmpty());
+    }
+
+    // HealthLog gives a new value of the same moment the id of the deleted one: a deletion sent
+    // once more after it would take the right value.
+    void theRightValueWaitsForTheDeletion()
+    {
+        Fixture f;
+        openWeights(f);
+        f.entries.remove(QStringLiteral("a"));
+        const QDateTime morning = QDateTime::fromString(Morning, Qt::ISODateWithMs);
+        f.entry.save(EntryKind::Weight, {{QStringLiteral("value"), 72}}, morning, {});
+        f.entry.save(EntryKind::Weight, {{QStringLiteral("value"), 71}}, morning.addSecs(3600), {});
+        f.next("DELETE", QStringLiteral("/api/measurements/a")).done(overloaded());
+
+        // The one of another moment does not wait.
+        const Call other = f.next("POST", QStringLiteral("/api/measurements"));
+        QCOMPARE(bodyOf(other).value(QStringLiteral("value")).toDouble(), 71.0);
+        other.done(answer({{QStringLiteral("id"), QStringLiteral("c")}}, 201));
+
+        f.outbox.flush();
+        f.next("DELETE", QStringLiteral("/api/measurements/a")).done(answer({}));
+        QCOMPARE(bodyOf(f.next("POST", QStringLiteral("/api/measurements"))).value(QStringLiteral("value")).toDouble(), 72.0);
+    }
+
+    // The same for its undoing.
+    void theUndoingWaitsForTheDeletion()
+    {
+        Fixture f;
+        openWeights(f);
+        f.entries.remove(QStringLiteral("a"));
+        f.next("DELETE", QStringLiteral("/api/measurements/a")).done(overloaded());
+        f.entries.restore();
+        f.next("DELETE", QStringLiteral("/api/measurements/a")).done(overloaded());
+        QVERIFY(std::none_of(f.calls.begin(), f.calls.end(), [](const Call &c) { return c.verb == "POST"; }));
+        f.outbox.flush();
+        f.next("DELETE", QStringLiteral("/api/measurements/a")).done(answer({}));
+        f.next("POST", QStringLiteral("/api/measurements/restore")).done(answer({}));
+        QVERIFY(f.outbox.items().isEmpty());
+    }
+
+    // And deleted again after the undoing.
+    void theSecondDeletionWaitsForTheUndoing()
+    {
+        Fixture f;
+        openWeights(f);
+        f.entries.remove(QStringLiteral("a"));
+        f.next("DELETE", QStringLiteral("/api/measurements/a")).done(answer({}));
+        f.entries.restore();
+        f.next("POST", QStringLiteral("/api/measurements/restore")).done(overloaded());
+        QVERIFY(f.entries.remove(QStringLiteral("a")));
+        f.next("POST", QStringLiteral("/api/measurements/restore")).done(overloaded());
+        QVERIFY(std::none_of(f.calls.begin(), f.calls.end(), [](const Call &c) { return c.verb == "DELETE"; }));
+        f.outbox.flush();
+        f.next("POST", QStringLiteral("/api/measurements/restore")).done(answer({}));
+        f.next("DELETE", QStringLiteral("/api/measurements/a")).done(answer({}));
         QVERIFY(f.outbox.items().isEmpty());
     }
 

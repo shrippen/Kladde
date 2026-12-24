@@ -28,7 +28,9 @@ Kladde now says when the sync stands still, and says it in plain words.
 
 #### Fixed
 - A value or a mood taken back after its answer from HealthLog got lost stayed there. Kladde now deletes it in HealthLog too, as soon as there is a connection.
+- A value entered right after deleting a wrong one of the same minute could be deleted with it, when HealthLog's answer to the deletion got lost. It now waits until the deletion is through.
 - Going back very quickly no longer leaves a page behind that kept it from opening again.
+- On a wide screen the Back key closes the page beside; it did nothing there.
 - Tapping Mood or BMI on Home opened the history of the value you had looked at last. Mood opens its own history now; BMI has none and opens nothing.
 - Signing out dropped changes from Health Connect that were still waiting, without a word. Kladde now asks first and names their number.
 - What went wrong in a sync is a sentence in your language that says what to do, no longer a raw English text with the server's name.
@@ -62,7 +64,9 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 
 #### Behoben
 - Ging HealthLogs Antwort auf einen Messwert oder eine Stimmung verloren und nahmst du den Eintrag zurück, blieb er dort stehen. Jetzt löscht Kladde ihn auch in HealthLog, sobald eine Verbindung da ist.
+- Ein Wert, der gleich nach dem Löschen eines falschen derselben Minute eingetragen wurde, konnte mit gelöscht werden, wenn HealthLogs Antwort auf das Löschen verloren ging. Er wartet jetzt, bis das Löschen durch ist.
 - Sehr schnelles Zurück lässt keine Seite mehr liegen, die sich danach nicht wieder öffnen ließ.
+- Auf einem breiten Bildschirm schließt die Zurück-Taste die Seite daneben; bisher tat sie dort nichts.
 - Ein Tipp auf Stimmung oder BMI auf Start öffnete den Verlauf des zuletzt angesehenen Werts. Die Stimmung öffnet jetzt ihren eigenen; der BMI hat keinen und öffnet nichts.
 - Beim Abmelden gingen wartende Änderungen aus Health Connect ohne ein Wort verloren. Kladde fragt jetzt vorher und nennt ihre Zahl.
 - Was beim Abgleich schiefging, steht als Satz in deiner Sprache da und sagt, was zu tun ist, statt als roher englischer Text mit dem Namen des Servers.

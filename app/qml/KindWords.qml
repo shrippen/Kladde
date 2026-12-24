@@ -17,13 +17,12 @@ QtObject {
         const metric = entry.metric(kind)
         const label = Metrics.title(metric)
         const unit = Metrics.unit(entry.units[kind])
-        const value = { name: "value", label: label, unit: unit }
-        const fields = kind === EntryKind.Mood ? []
-            : kind === EntryKind.BloodPressure
-            ? [{ name: "systolic", label: qsTr("Systolic"), unit: unit },
-               { name: "diastolic", label: qsTr("Diastolic"), unit: unit },
-               { name: "pulse", label: qsTr("Pulse (optional)"), unit: Metrics.unit("bpm") }]
-            : [value]
+        const own = {
+            systolic: { label: qsTr("Systolic") },
+            diastolic: { label: qsTr("Diastolic") },
+            pulse: { label: qsTr("Pulse (optional)"), unit: Metrics.unit("bpm") }
+        }
+        const fields = entry.typedFields(kind).map(name => ({ name: name, label: own[name]?.label ?? label, unit: own[name]?.unit ?? unit }))
         return { kind: kind, metric: metric, label: label, fields: fields }
     }
 

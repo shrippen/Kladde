@@ -4,6 +4,7 @@
 #include "errors.h"
 #include "modules.h"
 #include "pending.h"
+#include "readings.h"
 #include "symptoms.h"
 
 #include <QJsonArray>
@@ -295,6 +296,18 @@ QHash<QString, double> Entry::stored(EntryKind kind, const QVariantMap &values) 
     return kladde::storedValues(kind, numbers(values), m_units->current());
 }
 
+QStringList Entry::typedFields(EntryKind kind) const
+{
+    QStringList out;
+    const QList<kladde::EntryField> fields = kladde::entryFields(kind);
+    for (const kladde::EntryField &f : fields) {
+        if (!f.chosen) {
+            out << f.name;
+        }
+    }
+    return out;
+}
+
 QStringList Entry::invalidFields(kladde::EntryKind kind, const QVariantMap &values) const
 {
     return kladde::validateEntry(kind, stored(kind, values));
@@ -320,16 +333,17 @@ void Entry::save(kladde::EntryKind kind, const QVariantMap &values, const QDateT
         return;
 
     const QJsonObject about = Entered{kind, v, at}.toJson();
+    const QString spot = kladde::spotOf(kind, at);
 
     if (kind == EntryKind::Mood) {
         m_outbox->add({{Verb::Post, QStringLiteral("/api/mood-entries"),
-                        kladde::moodBody(qRound(v.value(QStringLiteral("value"))), at, note.trimmed()), Known::Always, Undo::ById}}, about);
+                        kladde::moodBody(qRound(v.value(QStringLiteral("value"))), at, note.trimmed()), Known::Always, Undo::ById}}, about, spot);
     } else {
         const QList<QJsonObject> bodies = kladde::measurementBodies(kind, v, at, note.trimmed());
         QJsonArray array;
         for (const QJsonObject &b : bodies)
             array << b;
-        m_outbox->add({{Verb::Post, QStringLiteral("/api/measurements"), bodies.size() == 1 ? QJsonValue(bodies.first()) : QJsonValue(array), Known::Always, Undo::ById}}, about);
+        m_outbox->add({{Verb::Post, QStringLiteral("/api/measurements"), bodies.size() == 1 ? QJsonValue(bodies.first()) : QJsonValue(array), Known::Always, Undo::ById}}, about, spot);
     }
     remember(kind);
     Q_EMIT saved();
