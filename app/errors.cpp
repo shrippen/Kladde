@@ -75,9 +75,9 @@ QString describeUpload(int status, const QString &code)
 QString describeTaken(const QString &code)
 {
     auto tr = [](const char *text) { return QCoreApplication::translate("Errors", text); };
-    // A deleted mood still counts there and never makes room.
+    // A deleted mood holds its minute there until HealthLog clears it away for good. It can also be this one, sent again after a lost answer.
     if (code == QLatin1String("mood.duplicate_timestamp")) {
-        return tr("HealthLog already has a mood for this minute, maybe a deleted one. Choose another minute.");
+        return tr("HealthLog already has a mood for this minute: maybe this very one, maybe one you deleted. If it is not among the single entries, choose another minute.");
     }
     return tr("HealthLog already has a value for this time, maybe this very one.");
 }

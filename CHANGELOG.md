@@ -30,7 +30,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 - On a wide screen the Back key closes the page beside; it did nothing there.
 - Tapping Mood or BMI on Home opened the history of the value you had looked at last. Mood opens its own history now; BMI has none and opens nothing.
 - Signing out dropped changes from Health Connect that were still waiting, without a word. Kladde now asks first and names their number.
-- When HealthLog refuses a mood because its minute is taken, also by one you deleted, Kladde now says that another minute helps.
+- When HealthLog refuses a mood because its minute is taken, also by one you deleted, Kladde now says what to do.
 - What went wrong in a sync is a sentence in your language that says what to do, no longer a raw English text with the server's name.
 
 #### Improved
@@ -65,6 +65,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Ein Tipp auf Stimmung oder BMI auf Start öffnete den Verlauf des zuletzt angesehenen Werts. Die Stimmung öffnet jetzt ihren eigenen; der BMI hat keinen und öffnet nichts.
 - Beim Abmelden gingen wartende Änderungen aus Health Connect ohne ein Wort verloren. Kladde fragt jetzt vorher und nennt ihre Zahl.
 - Was beim Abgleich schiefging, steht als Satz in deiner Sprache da und sagt, was zu tun ist, statt als roher englischer Text mit dem Namen des Servers.
+- Lehnt HealthLog eine Stimmung ab, weil ihre Minute belegt ist, auch durch eine gelöschte, sagt Kladde jetzt, was zu tun ist.
 
 #### Verbessert
 - Die Grenzen der Sync-Einstellungen stehen an einer Stelle. Schlaf und Training liest gemeinsamer Code, und die Übersetzung jeder Art von Wert auf dem Telefon ist mit Werten getestet.

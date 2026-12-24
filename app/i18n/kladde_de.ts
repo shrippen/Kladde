@@ -521,8 +521,8 @@
     </message>
     <message>
         <location filename="../errors.cpp" line="80"/>
-        <source>HealthLog already has a mood for this minute, maybe a deleted one. Choose another minute.</source>
-        <translation>HealthLog hat zu dieser Minute schon eine Stimmung, vielleicht eine gelöschte. Eine andere Minute wählen.</translation>
+        <source>HealthLog already has a mood for this minute: maybe this very one, maybe one you deleted. If it is not among the single entries, choose another minute.</source>
+        <translation>HealthLog hat zu dieser Minute schon eine Stimmung: vielleicht genau diese, vielleicht eine gelöschte. Steht sie nicht unter „Einzelne Einträge“, eine andere Minute wählen.</translation>
     </message>
     <message>
         <location filename="../errors.cpp" line="82"/>
