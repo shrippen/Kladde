@@ -33,8 +33,7 @@ class TestEntry : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
-    // What the form asks for is what is checked: a field it left out would keep every entry back.
-    void theFormHasTheFieldsThatAreChecked()
+    void onlyWhatIsTypedIsATypedField()
     {
         kladde::MemorySecretStore secrets;
         kladde::Session session(&secrets);
