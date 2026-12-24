@@ -187,6 +187,7 @@ QVariantList Entry::open() const
             {QStringLiteral("state"), int(shown(item.state))},
             {QStringLiteral("certain"), !item.uncertain},
             {QStringLiteral("takingBack"), item.takingBack},
+            {QStringLiteral("undoneThere"), item.undoneThere()},
         };
         if (const auto dose = EnteredDose::fromJson(item.about)) {
             row.insert(QStringLiteral("dose"), dose->name);

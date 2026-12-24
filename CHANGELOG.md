@@ -26,7 +26,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 - Workouts carry the active energy their own app wrote, if you allow active calories. Workouts already sent stay as they are.
 
 #### Fixed
-- An entry taken back after its answer from HealthLog got lost stayed there. Kladde now deletes it in HealthLog too, as soon as there is a connection.
+- A value or a mood taken back after its answer from HealthLog got lost stayed there. Kladde now deletes it in HealthLog too, as soon as there is a connection.
 - Going back very quickly no longer leaves a page behind that kept it from opening again.
 - Tapping Mood or BMI on Home opened the history of the value you had looked at last. Mood opens its own history now; BMI has none and opens nothing.
 - Signing out dropped changes from Health Connect that were still waiting, without a word. Kladde now asks first and names their number.
@@ -59,7 +59,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Trainings bringen die aktive Energie mit, die ihre eigene App geschrieben hat, wenn du aktive Kalorien erlaubst. Schon gesendete Trainings bleiben, wie sie sind.
 
 #### Behoben
-- Ging HealthLogs Antwort auf eine Eingabe verloren und nahmst du sie zurück, blieb sie dort stehen. Jetzt löscht Kladde sie auch in HealthLog, sobald eine Verbindung da ist.
+- Ging HealthLogs Antwort auf einen Messwert oder eine Stimmung verloren und nahmst du den Eintrag zurück, blieb er dort stehen. Jetzt löscht Kladde ihn auch in HealthLog, sobald eine Verbindung da ist.
 - Sehr schnelles Zurück lässt keine Seite mehr liegen, die sich danach nicht wieder öffnen ließ.
 - Ein Tipp auf Stimmung oder BMI auf Start öffnete den Verlauf des zuletzt angesehenen Werts. Die Stimmung öffnet jetzt ihren eigenen; der BMI hat keinen und öffnet nichts.
 - Beim Abmelden gingen wartende Änderungen aus Health Connect ohne ein Wort verloren. Kladde fragt jetzt vorher und nennt ihre Zahl.

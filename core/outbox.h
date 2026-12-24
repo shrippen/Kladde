@@ -65,6 +65,9 @@ struct OutboxItem {
     int problemStatus = 0;
     QString problem;
 
+    // Taken back (Outbox::discard), HealthLog deletes it too. Of an item as Outbox::items() has it.
+    bool undoneThere() const;
+
     static OutboxItem fromJson(const QJsonObject &o);
     QJsonObject toJson() const;
 
@@ -178,7 +181,8 @@ private:
     // The clock alone makes an entry unsure or old: the pages hear of it here.
     void tellAged();
     void sendNext();
-    // An earlier write to the same place still waits: this one must not overtake it. Not an old
+    // An earlier write to the same place, or a deletion of what was taken back there, still
+    // waits: this one must not overtake it. Not an old
     // one: it may never go.
     bool isHeld(const OutboxItem &item) const;
     // It may be in HealthLog, which no longer knows it again (OutboxCall::Known).
@@ -191,7 +195,6 @@ private:
     void settle(const QByteArray &id, const ApiReply &reply, bool wasUncertain);
     // The calls that delete what the answer to a call says it added.
     static QList<OutboxCall> undoing(const OutboxCall &call, const ApiReply &reply);
-    bool takesBack(const OutboxItem &item) const;
     Run postpone(OutboxItem &item, const ApiReply &reply, bool wasUncertain);
     void later();
     OutboxItem *find(const QByteArray &id);

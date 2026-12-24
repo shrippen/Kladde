@@ -118,6 +118,11 @@ QJsonObject OutboxItem::toJson() const
     };
 }
 
+bool OutboxItem::undoneThere() const
+{
+    return ours && uncertain && !takingBack && state == State::Waiting && calls.size() == 1 && calls.first().undo == OutboxCall::Undo::ById;
+}
+
 Outbox::Outbox(Session *session, SecretStore *secrets, const QString &file, QObject *parent)
     : QObject(parent)
     , m_session(session)
@@ -501,7 +506,8 @@ void Outbox::discard(const QByteArray &id)
     if (!item || item->state == State::Sending) {
         return;
     }
-    if (takesBack(*item)) {
+    const QList<OutboxItem> all = items();
+    if (std::any_of(all.begin(), all.end(), [&id](const OutboxItem &i) { return i.id == id && i.undoneThere(); })) {
         item->takingBack = true;
         save();
         Q_EMIT changed();
@@ -513,13 +519,6 @@ void Outbox::discard(const QByteArray &id)
     save();
     Q_EMIT discarded(gone);
     Q_EMIT changed();
-}
-
-bool Outbox::takesBack(const OutboxItem &item) const
-{
-    const bool mine = !item.account.isEmpty() && item.account == account();
-    return mine && item.uncertain && !item.takingBack && item.state == State::Waiting && item.calls.size() == 1
-        && item.calls.first().undo == OutboxCall::Undo::ById;
 }
 
 void Outbox::retry(const QByteArray &id)
@@ -615,18 +614,22 @@ void Outbox::sendNext()
 
 bool Outbox::isHeld(const OutboxItem &item) const
 {
-    // A POST adds something new, whatever went before.
+    // A POST adds something new, whatever went before; only a deletion of what was taken back
+    // goes first: HealthLog may give the new one of the same moment the same id.
     QSet<QString> places;
     for (const OutboxCall &call : item.calls) {
         if (call.verb != OutboxCall::Verb::Post) {
             places << call.path;
         }
     }
+    const QString under = item.calls.value(0).path + QLatin1Char('/');
     for (const OutboxItem &earlier : m_items) {
         if (earlier.id == item.id) {
             break;
         }
-        const bool same = std::any_of(earlier.calls.begin(), earlier.calls.end(), [&places](const OutboxCall &c) { return places.contains(c.path); });
+        const bool same = std::any_of(earlier.calls.begin(), earlier.calls.end(), [&](const OutboxCall &c) {
+            return places.contains(c.path) || (earlier.takingBack && (c.path + QLatin1Char('/')).startsWith(under));
+        });
         if (same && earlier.state == State::Waiting && earlier.account == item.account && !isOld(earlier)) {
             return true;
         }

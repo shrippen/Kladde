@@ -38,8 +38,12 @@ ApiReply refusal(int status)
 
 // The queue of someone signed in; `answers` in turn to what it sends, then nothing arrives.
 struct Queue {
-    explicit Queue(const QString &file = {})
-        : outbox(&session, &secrets, file)
+    enum class Start { SignIn, Again };
+
+    // Again: a later start of the app, with the keychain `kept` of the one before.
+    explicit Queue(const QString &file = {}, kladde::MemorySecretStore *kept = nullptr, Start start = Start::SignIn)
+        : secrets(kept ? *kept : own)
+        , outbox(atServer(), &secrets, file)
     {
         session.setTransport([this](const QByteArray &verb, const QString &path, const QByteArray &, Session::Callback done) {
             if (path == QLatin1String("/api/auth/login")) {
@@ -51,8 +55,18 @@ struct Queue {
             // An answer that got lost: HealthLog may have it.
             done(answers.isEmpty() ? ApiReply() : answers.takeFirst());
         });
-        session.setServer(QUrl(QStringLiteral("https://hl.example.org")));
+        if (start == Start::Again) {
+            session.restore();
+            return;
+        }
         session.login(QStringLiteral("weber"), QStringLiteral("x"));
+    }
+
+    // As in the app the server stands before the queue looks: another one is another sign-in.
+    Session *atServer()
+    {
+        session.setServer(QUrl(QStringLiteral("https://hl.example.org")));
+        return &session;
     }
 
     // Until nothing is under way any more.
@@ -69,7 +83,8 @@ struct Queue {
         return outbox.items().value(0).id;
     }
 
-    kladde::MemorySecretStore secrets;
+    kladde::MemorySecretStore own;
+    kladde::MemorySecretStore &secrets;
     Session session{&secrets};
     QList<ApiReply> answers;
     QStringList sent;
@@ -173,6 +188,45 @@ private Q_SLOTS:
         q.settle();
         q.outbox.discard(id);
         QVERIFY(q.outbox.items().isEmpty());
+    }
+
+    // Started again without a connection, nobody has said yet who is signed in.
+    void afterARestartItIsDeletedThereToo()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("outbox"));
+        kladde::MemorySecretStore secrets;
+        {
+            Queue before(file, &secrets);
+            QTRY_COMPARE(before.session.state(), Session::State::SignedIn);
+            before.lose();
+        }
+        Queue q(file, &secrets, Queue::Start::Again);
+        QTRY_COMPARE(q.outbox.items().size(), 1);
+        QVERIFY(q.session.username().isEmpty());
+        q.outbox.discard(q.outbox.items().value(0).id);
+        QCOMPARE(q.outbox.items().size(), 1);
+        QVERIFY(q.outbox.items().value(0).takingBack);
+    }
+
+    // Deleted there, but the answer was an error. HealthLog gives a new entry of the same moment
+    // the same id: the deletion comes first, or it takes the new one.
+    void theRightValueGoesAfterTheDeletion()
+    {
+        Queue q;
+        QTRY_COMPARE(q.session.state(), Session::State::SignedIn);
+        q.outbox.discard(q.lose());
+        q.settle();
+        q.answers = {created("m1"), refusal(502), created("m1")};
+        q.sent.clear();
+        q.outbox.add({{OutboxCall::Verb::Post, Entries, QJsonObject{{QStringLiteral("value"), 72}}}}, {});
+        q.settle();
+        QCOMPARE(q.sent, QStringList({QStringLiteral("POST /api/measurements"), QStringLiteral("DELETE /api/measurements/m1")}));
+
+        q.answers = {reply(200, QJsonObject{}), created("m1")};
+        q.outbox.flush();
+        QTRY_VERIFY(q.outbox.items().isEmpty());
+        QCOMPARE(q.sent.mid(2), QStringList({QStringLiteral("DELETE /api/measurements/m1"), QStringLiteral("POST /api/measurements")}));
     }
 
     // What names nothing to delete goes from here at once, as before.

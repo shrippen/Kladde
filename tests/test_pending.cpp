@@ -314,7 +314,6 @@ private Q_SLOTS:
         QCOMPARE(f.tiles(), QStringList{QStringLiteral("boneMass")});
     }
 
-    // Between HealthLog's yes and its next answer the value does not jump back.
     // Its answer got lost, then it was taken back: neither while that waits nor after.
     void whatIsTakenBackIsNotShown()
     {
@@ -342,6 +341,7 @@ private Q_SLOTS:
         QCOMPARE(weight(), QStringLiteral("72"));
     }
 
+    // Between HealthLog's yes and its next answer the value does not jump back.
     void whatWasSentStaysUntilTheAnswer()
     {
         Fixture f;

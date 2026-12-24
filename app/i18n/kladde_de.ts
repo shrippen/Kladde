@@ -417,17 +417,17 @@
         <translation>neu, %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="240"/>
+        <location filename="../entry.cpp" line="241"/>
         <source>Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.</source>
         <translation>Frühere Einträge lassen sich nicht lesen: Der Schlüsselbund des Systems gibt keinen Schlüssel dafür her. Kladde versucht es bei jedem Start wieder.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="243"/>
+        <location filename="../entry.cpp" line="244"/>
         <source>Entries of an earlier start wait here, but the system keychain does not give their key right now. Kladde keeps asking.</source>
         <translation>Hier warten Einträge von einem früheren Start, aber der Schlüsselbund des Systems gibt ihren Schlüssel gerade nicht her. Kladde fragt weiter nach.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="237"/>
+        <location filename="../entry.cpp" line="238"/>
         <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.</source>
         <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht, oder Kladde läuft doppelt.</translation>
     </message>
@@ -1789,42 +1789,47 @@
         <translation>Wartet auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="55"/>
+        <location filename="../qml/OpenEntries.qml" line="58"/>
+        <source>It may have arrived already; taking it back deletes it there too.</source>
+        <translation>Er ist vielleicht schon angekommen; zurücknehmen löscht ihn auch dort.</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="59"/>
         <source>It may have arrived already; taking it back here does not undo it there.</source>
         <translation>Er ist vielleicht schon angekommen; hier zurücknehmen macht ihn dort nicht rückgängig.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="60"/>
+        <location filename="../qml/OpenEntries.qml" line="64"/>
         <source>Not in HealthLog yet</source>
         <translation>Noch nicht in HealthLog</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="69"/>
+        <location filename="../qml/OpenEntries.qml" line="73"/>
         <source>Delete the earlier entries</source>
         <translation>Frühere Einträge löschen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="93"/>
+        <location filename="../qml/OpenEntries.qml" line="97"/>
         <source>Send again</source>
         <translation>Noch einmal senden</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="93"/>
+        <location filename="../qml/OpenEntries.qml" line="97"/>
         <source>Send</source>
         <translation>Senden</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="100"/>
+        <location filename="../qml/OpenEntries.qml" line="104"/>
         <source>Remove only here</source>
         <translation>Nur hier entfernen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="101"/>
+        <location filename="../qml/OpenEntries.qml" line="105"/>
         <source>Take back</source>
         <translation>Zurücknehmen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="101"/>
+        <location filename="../qml/OpenEntries.qml" line="105"/>
         <source>Discard</source>
         <translation>Verwerfen</translation>
     </message>
