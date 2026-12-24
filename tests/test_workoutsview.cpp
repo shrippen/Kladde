@@ -16,7 +16,7 @@ namespace {
 QJsonObject run()
 {
     return {{QStringLiteral("id"), QStringLiteral("a")}, {QStringLiteral("sportType"), QStringLiteral("running")},
-            {QStringLiteral("startedAt"), QStringLiteral("2001-03-05T06:30:00.000Z")}, {QStringLiteral("durationSec"), 2700},
+            {QStringLiteral("startedAt"), QDateTime(QDate(2001, 3, 5), QTime(6, 30)).toUTC().toString(Qt::ISODateWithMs)}, {QStringLiteral("durationSec"), 2700},
             {QStringLiteral("distanceM"), 7500}, {QStringLiteral("activeEnergyKcal"), 420}, {QStringLiteral("avgHr"), 142}, {QStringLiteral("maxHr"), 171}};
 }
 
@@ -142,7 +142,7 @@ private Q_SLOTS:
         QVERIFY(!grid->isVisible());
         QVERIFY(page.back());
         QVERIFY(grid->isVisible());
-        QVERIFY(page.back());
+        QMetaObject::invokeMethod(page.named("backFromCalendar"), "clicked");
         QVERIFY(!grid->isVisible());
         QVERIFY(!page.back());
     }

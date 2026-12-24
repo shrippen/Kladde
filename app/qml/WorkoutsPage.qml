@@ -108,9 +108,16 @@ Kirigami.Page {
             x: Kirigami.Units.largeSpacing
             spacing: Kirigami.Units.largeSpacing
 
+            KanteToolButton {
+                objectName: "backFromCalendar"
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                icon.name: "go-previous"
+                text: qsTr("Back")
+                display: QQC2.AbstractButton.IconOnly
+                onClicked: page.back()
+            }
             MonthGrid {
                 Layout.fillWidth: true
-                Layout.topMargin: Kirigami.Units.smallSpacing
                 pages: workoutCalendar
                 dots: page.dots
                 legend: [{ color: KanteStyle.positiveTextColor, text: Metrics.sport("other") }]

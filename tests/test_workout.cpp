@@ -3,6 +3,7 @@
 #include <QJsonDocument>
 #include <QTest>
 #include <QTimeZone>
+#include <QUrlQuery>
 
 using namespace kladde;
 
@@ -13,6 +14,15 @@ class TestWorkout : public QObject
     static QJsonObject read(const char *json) { return QJsonDocument::fromJson(json).object(); }
 
 private Q_SLOTS:
+    // From the first moment of the month to its last, in local time; HealthLog counts both in.
+    void aMonth()
+    {
+        const QUrlQuery query(QUrl(workoutMonthPath(QDate(2001, 2, 1))));
+        const auto at = [&query](const QString &name) { return QDateTime::fromString(query.queryItemValue(name), Qt::ISODateWithMs).toLocalTime(); };
+        QCOMPARE(at(QStringLiteral("since")), QDateTime(QDate(2001, 2, 1), QTime(0, 0)));
+        QCOMPARE(at(QStringLiteral("until")), QDateTime(QDate(2001, 2, 28), QTime(23, 59, 59, 999)));
+    }
+
     void theList()
     {
         const QJsonObject data = read(R"({"workouts": [
