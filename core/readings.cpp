@@ -243,6 +243,11 @@ QList<OutboxCall> changeCalls(const Reading &before, const Reading &after)
     return out;
 }
 
+QString spotOf(EntryKind kind, const QDateTime &at)
+{
+    return (kind == EntryKind::Mood ? QStringLiteral("mood ") : QStringLiteral("measurement ")) + utc(at);
+}
+
 QList<OutboxCall> removeCalls(const Reading &reading)
 {
     return {{OutboxCall::Verb::Delete, base(reading.kind) + QLatin1Char('/') + reading.id(), {}}};
