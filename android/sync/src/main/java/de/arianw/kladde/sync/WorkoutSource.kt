@@ -7,6 +7,7 @@ import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import org.json.JSONObject
 import java.time.Duration
 import java.time.Instant
@@ -105,6 +106,6 @@ class WorkoutSource(
         private val STAT_TYPES: List<KClass<out Record>> = listOf(HeartRateRecord::class, StepsRecord::class, DistanceRecord::class)
 
         /** The figures the user may leave out. */
-        val OPTIONAL_STATS: Set<KClass<out Record>> = setOf(ActiveCaloriesBurnedRecord::class)
+        val OPTIONAL_STATS: Set<KClass<out Record>> = setOf(ActiveCaloriesBurnedRecord::class, TotalCaloriesBurnedRecord::class)
     }
 }

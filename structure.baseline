@@ -3,7 +3,6 @@
 # Lines: exclude<TAB>glob | path<TAB>function or - for the file<TAB>metric=value ...
 exclude	app/qml/Kante/*
 exclude	*.ts
-android/sync/src/main/java/de/arianw/kladde/sync/RecordSamples.kt	samplesOf	ccn=18
 android/sync/src/main/java/de/arianw/kladde/sync/WorkoutMapper.kt	sportType	ccn=21
 app/demo/demobackend.cpp	DemoBackend::answer	nesting=7
 app/demo/demobackend.cpp	DemoBackend::points	ccn=16 nesting=5

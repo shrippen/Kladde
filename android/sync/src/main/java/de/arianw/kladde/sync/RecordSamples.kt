@@ -16,6 +16,7 @@ import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.WeightRecord
 import java.time.Instant
@@ -31,10 +32,6 @@ object RecordSamples {
         val app = r.metadata.dataOrigin.packageName
         val at = { kind: Kind, t: Instant, v: Double -> Sample(kind, id, app, t, t, v) }
         return when (r) {
-            is StepsRecord -> listOf(Sample(Kind.STEPS, id, app, r.startTime, r.endTime, r.count.toDouble()))
-            is DistanceRecord -> listOf(Sample(Kind.DISTANCE, id, app, r.startTime, r.endTime, r.distance.inMeters))
-            is ActiveCaloriesBurnedRecord -> listOf(Sample(Kind.ACTIVE_ENERGY, id, app, r.startTime, r.endTime, r.energy.inKilocalories))
-            is FloorsClimbedRecord -> listOf(Sample(Kind.FLIGHTS_CLIMBED, id, app, r.startTime, r.endTime, r.floors))
             is HeartRateRecord -> r.samples.map {
                 Sample(Kind.HEART_RATE, id, app, it.time, it.time, it.beatsPerMinute.toDouble())
             }
@@ -53,6 +50,19 @@ object RecordSamples {
             is Vo2MaxRecord -> listOf(at(Kind.VO2_MAX, r.time, r.vo2MillilitersPerMinuteKilogram))
             is BodyTemperatureRecord -> listOf(at(Kind.BODY_TEMPERATURE, r.time, r.temperature.inCelsius))
             is SleepSessionRecord -> sleepSamples(r, id, app)
+            else -> amounts(r, id, app)
+        }
+    }
+
+    /** What adds up over a stretch of time. */
+    private fun amounts(r: Record, id: String, app: String): List<Sample> {
+        val over = { kind: Kind, from: Instant, to: Instant, v: Double -> listOf(Sample(kind, id, app, from, to, v)) }
+        return when (r) {
+            is StepsRecord -> over(Kind.STEPS, r.startTime, r.endTime, r.count.toDouble())
+            is DistanceRecord -> over(Kind.DISTANCE, r.startTime, r.endTime, r.distance.inMeters)
+            is ActiveCaloriesBurnedRecord -> over(Kind.ACTIVE_ENERGY, r.startTime, r.endTime, r.energy.inKilocalories)
+            is TotalCaloriesBurnedRecord -> over(Kind.TOTAL_ENERGY, r.startTime, r.endTime, r.energy.inKilocalories)
+            is FloorsClimbedRecord -> over(Kind.FLIGHTS_CLIMBED, r.startTime, r.endTime, r.floors)
             else -> emptyList()
         }
     }

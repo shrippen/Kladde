@@ -25,6 +25,9 @@ enum class Kind {
     VO2_MAX,                  // mL/(kg·min)
     BODY_TEMPERATURE,         // °C
 
+    // Only a training's figure (WorkoutMapper). Not in core/sample.h.
+    TOTAL_ENERGY,       // kcal over [start, end), with what the body burns at rest
+
     // Never a sample (WorkoutMapper): only when one last came. Not in core/sample.h.
     WORKOUT,
 }

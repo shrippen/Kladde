@@ -66,6 +66,9 @@ Wie `Revisions.kt` vorgeht:
 - Ein korrigiertes Training verliert, was in HealthLog daran hängt (Strecke, Pulsverlauf
   aus einer anderen Quelle). Später gelieferter Puls, Schritte, Strecke und Energie gelten
   darum nicht als Korrektur.
+- Hat ein Training keine aktive Energie, geht die gesamte mit (freiwillige Berechtigung).
+  Sie ist um den Grundumsatz der Trainingszeit zu hoch. Einträge, die über das Training
+  hinausreichen, zählen nicht: Sie können den ganzen Tag enthalten.
 - Der Verlauf des Pulses geht mit, höchstens 600 Werte und 20 Trainings je Anfrage: Eine
   Anfrage wartet verschlüsselt in einer Zeile der Datenbank, und Android liest keine über
   2 MB. Einem Training ohne Verlauf fügt HealthLog ihn

@@ -1,6 +1,7 @@
 package de.arianw.kladde.sync
 
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -18,5 +19,14 @@ class PermissionsTest {
 
         assertEquals(emptySet<String>(), names(state.getJSONArray("missing")))
         assertEquals(KladdeSync.READ_PERMISSIONS - before, names(state.getJSONArray("optional")))
+    }
+
+    @Test
+    fun totalCaloriesAreAskedForAndMayBeLeftOut() {
+        val total = HealthPermission.getReadPermission(TotalCaloriesBurnedRecord::class)
+        val state = KladdeSync.permissionState(KladdeSync.READ_PERMISSIONS - total)
+
+        assertEquals(setOf(total), names(state.getJSONArray("optional")))
+        assertEquals(emptySet<String>(), names(state.getJSONArray("missing")))
     }
 }

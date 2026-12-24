@@ -139,6 +139,23 @@ class WorkoutMapperTest {
         assertFalse(WorkoutMapper.entry(walk, listOf(kcal(pebble, "18:00", 50_001.0))).has("totalEnergyKcal"))
     }
 
+    /** Too high by what the body burns at rest, so only where there is nothing better. */
+    @Test
+    fun totalEnergyOnlyWhereThereIsNoActiveOne() {
+        val walk = pick(listOf(session("f", pebble, EXERCISE_TYPE_WALKING, "18:00", "18:30")), order, setOf(day), zone, now).single()
+        fun kcal(kind: Kind, app: String, from: String, to: String, value: Double) = Sample(kind, from, app, t(from), t(to), value)
+        val total = kcal(Kind.TOTAL_ENERGY, pebble, "18:00", "18:30", 180.0)
+
+        assertEquals(180.0, WorkoutMapper.entry(walk, listOf(total)).getDouble("totalEnergyKcal"), 0.0)
+        val active = kcal(Kind.ACTIVE_ENERGY, pebble, "18:00", "18:30", 140.5)
+        assertEquals(140.5, WorkoutMapper.entry(walk, listOf(total, active)).getDouble("totalEnergyKcal"), 0.0)
+
+        // Another app's, one that runs on after the training, one over the limit.
+        assertFalse(WorkoutMapper.entry(walk, listOf(kcal(Kind.TOTAL_ENERGY, WorkoutMapper.FIT_APP, "18:00", "18:30", 180.0))).has("totalEnergyKcal"))
+        assertFalse(WorkoutMapper.entry(walk, listOf(kcal(Kind.TOTAL_ENERGY, pebble, "18:00", "23:00", 900.0))).has("totalEnergyKcal"))
+        assertFalse(WorkoutMapper.entry(walk, listOf(kcal(Kind.TOTAL_ENERGY, pebble, "18:00", "18:30", 50_001.0))).has("totalEnergyKcal"))
+    }
+
     @Test
     fun theCourseOfThePulseGoesAlong() {
         val walk = pick(listOf(session("f", pebble, EXERCISE_TYPE_WALKING, "18:00", "18:30")), order, setOf(day), zone, now).single()

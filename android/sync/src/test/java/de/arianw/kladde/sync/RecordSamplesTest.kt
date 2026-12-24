@@ -16,6 +16,7 @@ import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.units.BloodGlucose
@@ -49,6 +50,8 @@ class RecordSamplesTest {
             listOf(over(Kind.ACTIVE_ENERGY, 100.0)),
         ActiveCaloriesBurnedRecord(from, null, to, null, Energy.joules(8368.0), meta) to
             listOf(over(Kind.ACTIVE_ENERGY, 2.0)),
+        TotalCaloriesBurnedRecord(from, null, to, null, Energy.kilojoules(836.8), meta) to
+            listOf(over(Kind.TOTAL_ENERGY, 200.0)),
         FloorsClimbedRecord(from, null, to, null, 2.5, meta) to listOf(over(Kind.FLIGHTS_CLIMBED, 2.5)),
         HeartRateRecord(from, null, to, null, listOf(HeartRateRecord.Sample(from, 61)), meta) to
             listOf(at(Kind.HEART_RATE, 61.0)),

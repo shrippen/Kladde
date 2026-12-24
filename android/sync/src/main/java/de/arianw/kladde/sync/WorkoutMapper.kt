@@ -4,6 +4,7 @@ import androidx.health.connect.client.records.ExerciseSessionRecord as Ex
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Duration
+import java.time.Instant
 import kotlin.math.roundToInt
 
 /**
@@ -51,7 +52,7 @@ object WorkoutMapper {
 
     /**
      * One entry. Heart rate from every app (watch and phone agree, no sum); steps, distance and
-     * active energy only from the training's own app, as the phone and the watch both count them.
+     * energy only from the training's own app, as the phone and the watch both count them.
      */
     fun entry(w: SessionGroup, samples: List<Sample>): JSONObject {
         val within = samples.filter { !it.start.isBefore(w.start) && it.start.isBefore(w.end) }
@@ -92,11 +93,24 @@ object WorkoutMapper {
             e.put("totalDistanceM", metres)
         }
 
-        val kcal = mine.filter { it.kind == Kind.ACTIVE_ENERGY }.sumOf { it.value }
+        val kcal = energy(mine, w.end)
         if (kcal > 0 && kcal <= MAX_ENERGY_KCAL) {
             e.put("totalEnergyKcal", kcal)
         }
         return e
+    }
+
+    /**
+     * The active energy, or where there is none the total one: too high by what the body burns
+     * at rest in that time (owner, 24.12.2026). Never one that runs on after the training: it
+     * may hold the whole day.
+     */
+    private fun energy(mine: List<Sample>, end: Instant): Double {
+        val active = mine.filter { it.kind == Kind.ACTIVE_ENERGY }.sumOf { it.value }
+        if (active > 0) {
+            return active
+        }
+        return mine.filter { it.kind == Kind.TOTAL_ENERGY && !it.end.isAfter(end) }.sumOf { it.value }
     }
 
     /** Every value, or every nth where there are too many. */

@@ -14,7 +14,7 @@ enum class Topic(val key: String, val kinds: Set<Kind>) {
     HEART_RATE("pulse", setOf(Kind.HEART_RATE)),
     RESTING_HEART_RATE("restingHeartRate", setOf(Kind.RESTING_HEART_RATE)),
     SLEEP("sleep", setOf(Kind.SLEEP_STAGE)),
-    WORKOUTS("workouts", setOf(Kind.WORKOUT)),
+    WORKOUTS("workouts", setOf(Kind.WORKOUT, Kind.TOTAL_ENERGY)),
     WEIGHT("weight", setOf(Kind.WEIGHT)),
     BODY_FAT("bodyFat", setOf(Kind.BODY_FAT)),
     LEAN_BODY_MASS("leanBodyMass", setOf(Kind.LEAN_BODY_MASS)),
@@ -28,8 +28,8 @@ enum class Topic(val key: String, val kinds: Set<Kind>) {
     ;
 
     companion object {
-        private val BY_ID: Map<String, Topic> = entries.flatMap { topic ->
-            topic.kinds.filter { it != Kind.WORKOUT }.map { Mapper.identifier(it) to topic }
+        private val BY_ID: Map<String, Topic> = (entries - WORKOUTS).flatMap { topic ->
+            topic.kinds.map { Mapper.identifier(it) to topic }
         }.toMap()
 
         /** What the main source reads (DayTotalSource); the others are a source's own. */
