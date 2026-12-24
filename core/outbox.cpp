@@ -23,6 +23,7 @@ namespace {
 using State = OutboxItem::State;
 
 const auto KnownKey = QStringLiteral("known");
+const auto UndoKey = QStringLiteral("undo");
 const auto KeyEntry = QStringLiteral("outbox-key-");
 
 constexpr QLatin1StringView UnreadableSuffix(".unreadable");
@@ -75,12 +76,14 @@ OutboxItem OutboxItem::fromJson(const QJsonObject &o)
     for (const QJsonValue &v : o.value(QLatin1String("calls")).toArray()) {
         const QString verb = v[QLatin1String("verb")].toString();
         item.calls << OutboxCall{verbNames().key(verb), v[QLatin1String("path")].toString(), v[QLatin1String("body")],
-                                  knownNames().key(v[KnownKey].toString(), OutboxCall::Known::Always)};
+                                  knownNames().key(v[KnownKey].toString(), OutboxCall::Known::Always),
+                                  v[UndoKey].toBool() ? OutboxCall::Undo::ById : OutboxCall::Undo::None};
     }
     item.about = o.value(QLatin1String("about")).toObject();
     item.account = o.value(QLatin1String("account")).toString();
     item.signIn = o.value(QLatin1String("signIn")).toString().toLatin1();
     item.uncertain = o.value(QLatin1String("uncertain")).toBool();
+    item.takingBack = o.value(QLatin1String("takingBack")).toBool();
     item.triedAt = QDateTime::fromString(o.value(QLatin1String("triedAt")).toString(), Qt::ISODateWithMs);
     item.addedAt = QDateTime::fromString(o.value(QLatin1String("addedAt")).toString(), Qt::ISODateWithMs);
     item.state = o.value(QLatin1String("refused")).toBool() ? State::Refused : State::Waiting;
@@ -96,7 +99,8 @@ QJsonObject OutboxItem::toJson() const
         sent << QJsonObject{{QStringLiteral("verb"), verbNames().value(call.verb)},
                             {QStringLiteral("path"), call.path},
                             {QStringLiteral("body"), call.body},
-                            {KnownKey, knownNames().value(call.known)}};
+                            {KnownKey, knownNames().value(call.known)},
+                            {UndoKey, call.undo == OutboxCall::Undo::ById}};
     }
     return {
         {QStringLiteral("id"), QString::fromLatin1(id)},
@@ -105,6 +109,7 @@ QJsonObject OutboxItem::toJson() const
         {QStringLiteral("account"), account},
         {QStringLiteral("signIn"), QString::fromLatin1(signIn)},
         {QStringLiteral("uncertain"), uncertain},
+        {QStringLiteral("takingBack"), takingBack},
         {QStringLiteral("triedAt"), triedAt.toUTC().toString(Qt::ISODateWithMs)},
         {QStringLiteral("addedAt"), addedAt.toUTC().toString(Qt::ISODateWithMs)},
         {QStringLiteral("refused"), state == State::Refused},
@@ -492,8 +497,15 @@ void Outbox::add(const QList<OutboxCall> &calls, const QJsonObject &about)
 
 void Outbox::discard(const QByteArray &id)
 {
-    const OutboxItem *item = find(id);
+    OutboxItem *item = find(id);
     if (!item || item->state == State::Sending) {
+        return;
+    }
+    if (takesBack(*item)) {
+        item->takingBack = true;
+        save();
+        Q_EMIT changed();
+        flush();
         return;
     }
     const OutboxItem gone = *item;
@@ -503,11 +515,18 @@ void Outbox::discard(const QByteArray &id)
     Q_EMIT changed();
 }
 
+bool Outbox::takesBack(const OutboxItem &item) const
+{
+    const bool mine = !item.account.isEmpty() && item.account == account();
+    return mine && item.uncertain && !item.takingBack && item.state == State::Waiting && item.calls.size() == 1
+        && item.calls.first().undo == OutboxCall::Undo::ById;
+}
+
 void Outbox::retry(const QByteArray &id)
 {
     OutboxItem *item = find(id);
     const bool unassigned = item && item->account.isEmpty() && item->signIn != m_signIn;
-    if (!item || (item->state != State::Refused && !unassigned && !hasAged(*item))) {
+    if (!item || item->takingBack || (item->state != State::Refused && !unassigned && !hasAged(*item))) {
         return;
     }
     if (unassigned) {
@@ -663,6 +682,9 @@ void Outbox::settle(const QByteArray &id, const ApiReply &reply, bool wasUncerta
     Run run = Run::GoesOn;
     const bool gone = reply.status == HttpNotFound && item->calls.value(0).verb == OutboxCall::Verb::Delete;
     const Verdict verdict = reply.verdict() == Verdict::Refused && gone ? Verdict::Done : reply.verdict();
+    if (verdict == Verdict::Done && item->takingBack) {
+        item->calls << undoing(item->calls.first(), reply);
+    }
     OutboxItem tried = *item;
     const bool more = item->calls.size() > 1;
     if (verdict == Verdict::Done && more) {
@@ -697,6 +719,24 @@ void Outbox::settle(const QByteArray &id, const ApiReply &reply, bool wasUncerta
     } else {
         later();
     }
+}
+
+QList<OutboxCall> Outbox::undoing(const OutboxCall &call, const ApiReply &reply)
+{
+    QList<OutboxCall> out;
+    if (call.undo != OutboxCall::Undo::ById) {
+        return out;
+    }
+    // One entry, or a list of them (systolic, diastolic, pulse).
+    const QJsonValue data = reply.root.value(QLatin1String("data"));
+    const QJsonArray added = data.isArray() ? data.toArray() : QJsonArray{data};
+    for (const QJsonValue &entry : added) {
+        const QString id = entry[QLatin1String("id")].toString();
+        if (!id.isEmpty()) {
+            out << OutboxCall{OutboxCall::Verb::Delete, call.path + QLatin1Char('/') + id, {}};
+        }
+    }
+    return out;
 }
 
 Outbox::Run Outbox::postpone(OutboxItem &item, const ApiReply &reply, bool wasUncertain)

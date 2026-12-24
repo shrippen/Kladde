@@ -151,7 +151,12 @@ public:
     QList<Pack> packs(quint64 asked) const;
     // The side effects among them.
     QList<SideEffect> sideEffects(quint64 asked) const;
-    void sent(const kladde::OutboxItem &item) { m_sent << Sent{item, kladde::Cache::moment()}; }
+    void sent(const kladde::OutboxItem &item)
+    {
+        if (!item.takingBack) {
+            m_sent << Sent{item, kladde::Cache::moment()};
+        }
+    }
     // Another user.
     void clear() { m_sent.clear(); }
 

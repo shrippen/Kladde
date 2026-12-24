@@ -13,6 +13,8 @@
 
 using kladde::EntryKind;
 using kladde::OutboxItem;
+using Known = kladde::OutboxCall::Known;
+using Undo = kladde::OutboxCall::Undo;
 using Verb = kladde::OutboxCall::Verb;
 
 namespace {
@@ -184,6 +186,7 @@ QVariantList Entry::open() const
             {QStringLiteral("id"), QString::fromLatin1(item.id)},
             {QStringLiteral("state"), int(shown(item.state))},
             {QStringLiteral("certain"), !item.uncertain},
+            {QStringLiteral("takingBack"), item.takingBack},
         };
         if (const auto dose = EnteredDose::fromJson(item.about)) {
             row.insert(QStringLiteral("dose"), dose->name);
@@ -293,13 +296,13 @@ void Entry::save(kladde::EntryKind kind, const QVariantMap &values, const QDateT
 
     if (kind == EntryKind::Mood) {
         m_outbox->add({{Verb::Post, QStringLiteral("/api/mood-entries"),
-                        kladde::moodBody(qRound(v.value(QStringLiteral("value"))), at, note.trimmed())}}, about);
+                        kladde::moodBody(qRound(v.value(QStringLiteral("value"))), at, note.trimmed()), Known::Always, Undo::ById}}, about);
     } else {
         const QList<QJsonObject> bodies = kladde::measurementBodies(kind, v, at, note.trimmed());
         QJsonArray array;
         for (const QJsonObject &b : bodies)
             array << b;
-        m_outbox->add({{Verb::Post, QStringLiteral("/api/measurements"), bodies.size() == 1 ? QJsonValue(bodies.first()) : QJsonValue(array)}}, about);
+        m_outbox->add({{Verb::Post, QStringLiteral("/api/measurements"), bodies.size() == 1 ? QJsonValue(bodies.first()) : QJsonValue(array), Known::Always, Undo::ById}}, about);
     }
     remember(kind);
     Q_EMIT saved();

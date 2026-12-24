@@ -32,6 +32,11 @@ ColumnLayout {
     }
 
     function status(item) {
+        if (item.takingBack) {
+            return item.state === Entry.Refused
+                ? qsTr("Not taken back: %1 Look for it in HealthLog.").arg(item.note)
+                : qsTr("Is taken back as soon as HealthLog answers. It may have arrived already.")
+        }
         switch (item.state) {
         case Entry.Sending:
             return qsTr("Being sent …")
@@ -87,12 +92,13 @@ ColumnLayout {
                     icon.name: "view-refresh"
                     text: row.modelData.state === Entry.Unassigned ? qsTr("Send") : qsTr("Send again")
                     display: QQC2.AbstractButton.IconOnly
-                    visible: list.decides(row.modelData.state)
+                    visible: list.decides(row.modelData.state) && !row.modelData.takingBack
                     onClicked: entry.retry(row.modelData.id)
                 }
                 KanteToolButton {
                     icon.name: "edit-delete"
-                    text: row.modelData.state === Entry.Waiting ? qsTr("Take back") : qsTr("Discard")
+                    text: row.modelData.takingBack ? qsTr("Remove only here")
+                        : row.modelData.state === Entry.Waiting ? qsTr("Take back") : qsTr("Discard")
                     display: QQC2.AbstractButton.IconOnly
                     enabled: row.modelData.state !== Entry.Sending
                     onClicked: entry.discard(row.modelData.id)
