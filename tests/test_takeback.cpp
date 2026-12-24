@@ -6,6 +6,7 @@
 #include <QJsonArray>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimeZone>
 
 using kladde::ApiReply;
 using kladde::Outbox;
@@ -77,9 +78,9 @@ struct Queue {
     }
 
     // One entry whose answer got lost.
-    QByteArray lose(OutboxCall::Undo undo = OutboxCall::Undo::ById)
+    QByteArray lose(OutboxCall::Undo undo = OutboxCall::Undo::ById, OutboxCall::Known known = OutboxCall::Known::Always)
     {
-        outbox.add({{OutboxCall::Verb::Post, Entries, QJsonObject{{QStringLiteral("value"), 82}}, OutboxCall::Known::Always, undo}}, {}, Spot);
+        outbox.add({{OutboxCall::Verb::Post, Entries, QJsonObject{{QStringLiteral("value"), 82}}, known, undo}}, {}, Spot);
         settle();
         return outbox.items().value(0).id;
     }
@@ -228,6 +229,62 @@ private Q_SLOTS:
         q.outbox.flush();
         QTRY_VERIFY(q.outbox.items().isEmpty());
         QCOMPARE(q.sent.mid(2), QStringList({QStringLiteral("DELETE /api/measurements/m1"), QStringLiteral("POST /api/measurements")}));
+    }
+
+    // A pack: after a day HealthLog knows it no more by its key and would add another one.
+    void tooLateItIsTheUsersToLookFor()
+    {
+        Queue q;
+        QTRY_COMPARE(q.session.state(), Session::State::SignedIn);
+        QDateTime now(QDate(2001, 3, 5), QTime(8, 0), QTimeZone::UTC);
+        q.outbox.setClock([&now] { return now; });
+        const QByteArray id = q.lose(OutboxCall::Undo::ById, OutboxCall::Known::ForADay);
+        q.outbox.discard(id);
+        q.settle();
+        now = now.addDays(1);
+        q.sent.clear();
+        q.answers = {created("p2")};
+        q.outbox.flush();
+        q.settle();
+        QCOMPARE(q.sent, QStringList());
+        QCOMPARE(q.outbox.items().value(0).state, OutboxItem::State::Unsure);
+        QVERIFY(q.outbox.items().value(0).takingBack);
+        q.outbox.retry(id);
+        QCOMPARE(q.sent, QStringList());
+    }
+
+    // Sent again after that day it has a new key: the answer to it says nothing of the first one.
+    void sentAgainTheFirstOneStaysThere()
+    {
+        Queue q;
+        QTRY_COMPARE(q.session.state(), Session::State::SignedIn);
+        QDateTime now(QDate(2001, 3, 5), QTime(8, 0), QTimeZone::UTC);
+        q.outbox.setClock([&now] { return now; });
+        const QByteArray id = q.lose(OutboxCall::Undo::ById, OutboxCall::Known::ForADay);
+        now = now.addDays(1);
+        q.outbox.retry(id);
+        q.settle();
+        const OutboxItem again = q.outbox.items().value(0);
+        QVERIFY(again.uncertain);
+        QVERIFY(!again.undoneThere());
+        q.outbox.discard(again.id);
+        QVERIFY(q.outbox.items().isEmpty());
+    }
+
+    // Likewise when its second try was refused before that day was over.
+    void refusedAndSentAgainTheFirstOneStaysThere()
+    {
+        Queue q;
+        QTRY_COMPARE(q.session.state(), Session::State::SignedIn);
+        const QByteArray id = q.lose(OutboxCall::Undo::ById, OutboxCall::Known::ForADay);
+        q.answers = {refusal(403)};
+        q.outbox.flush();
+        q.settle();
+        QCOMPARE(q.outbox.items().value(0).state, OutboxItem::State::Refused);
+        q.outbox.retry(id);
+        q.settle();
+        QVERIFY(q.outbox.items().value(0).uncertain);
+        QVERIFY(!q.outbox.items().value(0).undoneThere());
     }
 
     // What names nothing to delete goes from here at once, as before.

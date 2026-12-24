@@ -94,32 +94,22 @@
         <translation>Kalender</translation>
     </message>
     <message>
-        <location filename="../qml/DoseCalendarView.qml" line="58"/>
-        <source>Month before</source>
-        <translation>Monat davor</translation>
-    </message>
-    <message>
-        <location filename="../qml/DoseCalendarView.qml" line="71"/>
-        <source>Month after</source>
-        <translation>Monat danach</translation>
-    </message>
-    <message>
-        <location filename="../qml/DoseCalendarView.qml" line="111"/>
+        <location filename="../qml/DoseCalendarView.qml" line="64"/>
         <source>No dose on this day.</source>
         <translation>Keine Dosis an diesem Tag.</translation>
     </message>
     <message>
-        <location filename="../qml/DoseCalendarView.qml" line="123"/>
+        <location filename="../qml/DoseCalendarView.qml" line="76"/>
         <source>open</source>
         <translation>offen</translation>
     </message>
     <message>
-        <location filename="../qml/DoseCalendarView.qml" line="124"/>
+        <location filename="../qml/DoseCalendarView.qml" line="77"/>
         <source>beside the plan</source>
         <translation>außer der Reihe</translation>
     </message>
     <message>
-        <location filename="../qml/DoseCalendarView.qml" line="125"/>
+        <location filename="../qml/DoseCalendarView.qml" line="78"/>
         <source>waits</source>
         <translation>wartet</translation>
     </message>
@@ -340,8 +330,13 @@
 <context>
     <name>Entry</name>
     <message>
-        <location filename="../entry.cpp" line="51"/>
-        <location filename="../entry.cpp" line="63"/>
+        <location filename="../entry.cpp" line="53"/>
+        <source>It already has an entry for this time, maybe this very one.</source>
+        <translation>Dort steht zu dieser Zeit schon ein Eintrag, vielleicht genau dieser.</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="50"/>
+        <location filename="../entry.cpp" line="62"/>
         <source>The entry is no longer in HealthLog.</source>
         <translation>Den Eintrag gibt es in HealthLog nicht mehr.</translation>
     </message>
@@ -515,12 +510,12 @@
 <context>
     <name>Errors</name>
     <message>
-        <location filename="../errors.cpp" line="82"/>
+        <location filename="../errors.cpp" line="93"/>
         <source>The sign-in is not kept for the next start: the system keychain did not answer.</source>
         <translation>Die Anmeldung bleibt nicht bis zum nächsten Start: Der Schlüsselbund des Systems hat nicht geantwortet.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="84"/>
+        <location filename="../errors.cpp" line="95"/>
         <source>The server answered without a sign-in.</source>
         <translation>Der Server hat ohne Anmeldung geantwortet.</translation>
     </message>
@@ -545,60 +540,65 @@
         <translation>Die Anmeldung im Browser hat nicht geklappt (%1). Bitte noch einmal versuchen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="88"/>
+        <location filename="../errors.cpp" line="99"/>
         <source>No connection to the server.</source>
         <translation>Keine Verbindung zum Server.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="90"/>
+        <location filename="../errors.cpp" line="101"/>
         <source>The code is not right or has expired.</source>
         <translation>Der Code stimmt nicht oder ist abgelaufen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="93"/>
+        <location filename="../errors.cpp" line="80"/>
+        <source>HealthLog already has a mood for this minute: maybe this very one, maybe another or a deleted one. If this one is not under “Earlier entries”, choose another minute.</source>
+        <translation>HealthLog hat zu dieser Minute schon eine Stimmung: vielleicht genau diese, vielleicht eine andere oder eine gelöschte. Steht diese nicht unter „Frühere Einträge“, eine andere Minute wählen.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="82"/>
         <source>HealthLog already has a value for this time, maybe this very one.</source>
         <translation>HealthLog hat zu dieser Zeit schon einen Wert, vielleicht genau diesen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="95"/>
-        <location filename="../errors.cpp" line="99"/>
+        <location filename="../errors.cpp" line="106"/>
+        <location filename="../errors.cpp" line="110"/>
         <source>The sign-in has ended. Please sign in again.</source>
         <translation>Die Anmeldung ist abgelaufen. Bitte neu anmelden.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="162"/>
+        <location filename="../errors.cpp" line="173"/>
         <source>%1 As of %2.</source>
         <extracomment>%1: &quot;No connection to the server.&quot;, %2: date and time</extracomment>
         <translation>%1 Stand: %2.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="174"/>
+        <location filename="../errors.cpp" line="185"/>
         <source>Not accepted: the e-mail, user name or password is not right.</source>
         <translation>Nicht angenommen: E-Mail, Benutzername oder Passwort stimmen nicht.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="101"/>
+        <location filename="../errors.cpp" line="112"/>
         <source>This account may not do that (%1).</source>
         <translation>Dieses Konto darf das nicht (%1).</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="103"/>
+        <location filename="../errors.cpp" line="114"/>
         <source>Not found at this address. Is it a HealthLog?</source>
         <translation>Unter dieser Adresse nicht gefunden. Ist es ein HealthLog?</translation>
     </message>
     <message>
         <location filename="../errors.cpp" line="27"/>
-        <location filename="../errors.cpp" line="105"/>
+        <location filename="../errors.cpp" line="116"/>
         <source>Too many attempts. Please wait a moment.</source>
         <translation>Zu viele Versuche. Bitte einen Moment warten.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="110"/>
+        <location filename="../errors.cpp" line="121"/>
         <source>The server has a problem (HTTP %1). Please try again later.</source>
         <translation>Der Server hat ein Problem (HTTP %1). Bitte später noch einmal versuchen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="111"/>
+        <location filename="../errors.cpp" line="122"/>
         <source>Error: %1</source>
         <translation>Fehler: %1</translation>
     </message>
@@ -633,48 +633,48 @@
         <translation>Der Server hat das Hochladen abgelehnt. Vielleicht hat etwas anderes als HealthLog geantwortet (HTTP %1).</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="127"/>
+        <location filename="../errors.cpp" line="138"/>
         <source>The server&apos;s certificate is not accepted. Check whether it has expired or is not trusted by this phone.</source>
         <translation>Das Zertifikat des Servers wird nicht angenommen. Prüfe, ob es abgelaufen ist oder dieses Telefon ihm nicht vertraut.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="124"/>
+        <location filename="../errors.cpp" line="135"/>
         <source>No connection to the server. Kladde tries again by itself.</source>
         <translation>Keine Verbindung zum Server. Kladde versucht es von selbst erneut.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="133"/>
+        <location filename="../errors.cpp" line="144"/>
         <source>Kladde may not read everything it needs from Health Connect. Allow it in Health Connect&apos;s settings.</source>
         <translation>Kladde darf nicht alles Nötige aus Health Connect lesen. Erlaube es in den Einstellungen von Health Connect.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="136"/>
+        <location filename="../errors.cpp" line="147"/>
         <source>Health Connect could not be read. Kladde tries again at the next sync. (%1)</source>
         <translation>Health Connect ließ sich nicht lesen. Kladde versucht es beim nächsten Abgleich erneut. (%1)</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="139"/>
+        <location filename="../errors.cpp" line="150"/>
         <source>Android&apos;s key store did not work. Kladde tries again at the next sync; if this stays, restart the phone. (%1)</source>
         <translation>Der Schlüsselspeicher von Android hat nicht funktioniert. Kladde versucht es beim nächsten Abgleich erneut; bleibt das so, starte das Telefon neu. (%1)</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="143"/>
+        <location filename="../errors.cpp" line="154"/>
         <source>Android lost the key of the waiting values. The next sync reads the last days again; older waiting values are lost.</source>
         <translation>Android hat den Schlüssel der wartenden Werte verloren. Der nächste Abgleich liest die letzten Tage erneut; ältere wartende Werte sind verloren.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="147"/>
+        <location filename="../errors.cpp" line="158"/>
         <source>HealthLog %1 is too old. Update the server to %2 or newer; what was read waits here.</source>
         <extracomment>%1: the server&apos;s version, %2: the oldest one Kladde works with</extracomment>
         <translation>HealthLog %1 ist zu alt. Aktualisiere den Server auf %2 oder neuer; das Gelesene wartet hier.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="151"/>
+        <location filename="../errors.cpp" line="162"/>
         <source>The upload is waiting to be tried again. Kladde does that by itself.</source>
         <translation>Das Hochladen wartet auf einen neuen Versuch. Kladde macht das von selbst.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="154"/>
+        <location filename="../errors.cpp" line="165"/>
         <source>Values HealthLog could not save: %1. Kladde sends them again by itself.</source>
         <translation>Werte, die HealthLog nicht speichern konnte: %1. Kladde schickt sie von selbst erneut.</translation>
     </message>
@@ -682,7 +682,7 @@
 <context>
     <name>History</name>
     <message>
-        <location filename="../history.cpp" line="266"/>
+        <location filename="../history.cpp" line="287"/>
         <source>As of %1</source>
         <translation>Stand: %1</translation>
     </message>
@@ -690,87 +690,112 @@
 <context>
     <name>HistoryView</name>
     <message>
-        <location filename="../qml/HistoryView.qml" line="31"/>
+        <location filename="../qml/HistoryView.qml" line="32"/>
         <source>Metric</source>
         <translation>Messwert</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="35"/>
+        <location filename="../qml/HistoryView.qml" line="17"/>
         <source>Week</source>
         <translation>Woche</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="35"/>
+        <location filename="../qml/HistoryView.qml" line="17"/>
         <source>Month</source>
         <translation>Monat</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="35"/>
-        <source>6 months</source>
-        <translation>6 Monate</translation>
-    </message>
-    <message>
-        <location filename="../qml/HistoryView.qml" line="35"/>
+        <location filename="../qml/HistoryView.qml" line="17"/>
         <source>Year</source>
         <translation>Jahr</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="110"/>
+        <location filename="../qml/HistoryView.qml" line="17"/>
+        <source>6 m.</source>
+        <translation>6 M.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HistoryView.qml" line="55"/>
+        <source>Range</source>
+        <translation>Zeitraum</translation>
+    </message>
+    <message>
+        <location filename="../qml/HistoryView.qml" line="67"/>
+        <source>Choose another metric.</source>
+        <translation>Einen anderen Messwert wählen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HistoryView.qml" line="129"/>
+        <source>Each point is the mean of a month.</source>
+        <translation>Jeder Punkt ist das Mittel eines Monats.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HistoryView.qml" line="137"/>
         <source>With an entry HealthLog does not count in the figures below yet.</source>
         <translation>Mit einem Eintrag, den HealthLog in den Zahlen darunter noch nicht zählt.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="111"/>
+        <location filename="../qml/HistoryView.qml" line="138"/>
         <source>With %1 entries HealthLog does not count in the figures below yet.</source>
         <translation>Mit %1 Einträgen, die HealthLog in den Zahlen darunter noch nicht zählt.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="121"/>
+        <location filename="../qml/HistoryView.qml" line="148"/>
         <source>Systolic</source>
         <translation>Systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="121"/>
+        <location filename="../qml/HistoryView.qml" line="148"/>
         <source>Diastolic</source>
         <translation>Diastolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="167"/>
+        <location filename="../qml/HistoryView.qml" line="197"/>
         <source>Single entries</source>
         <translation>Einzelne Einträge</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="47"/>
+        <location filename="../qml/HistoryView.qml" line="65"/>
         <source>Nothing in this range</source>
         <translation>Nichts in diesem Zeitraum</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="48"/>
+        <location filename="../qml/HistoryView.qml" line="17"/>
+        <source>Day</source>
+        <translation>Tag</translation>
+    </message>
+    <message>
+        <location filename="../qml/HistoryView.qml" line="39"/>
+        <source>All</source>
+        <translation>Alles</translation>
+    </message>
+    <message>
+        <location filename="../qml/HistoryView.qml" line="67"/>
         <source>Choose a longer range or another metric.</source>
         <translation>Einen längeren Zeitraum oder einen anderen Messwert wählen.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="141"/>
+        <location filename="../qml/HistoryView.qml" line="168"/>
         <source>Average</source>
         <translation>Durchschnitt</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="147"/>
+        <location filename="../qml/HistoryView.qml" line="174"/>
         <source>Change</source>
         <translation>Veränderung</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="147"/>
+        <location filename="../qml/HistoryView.qml" line="174"/>
         <source>Change, systolic</source>
         <translation>Veränderung, systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="154"/>
+        <location filename="../qml/HistoryView.qml" line="181"/>
         <source>Lowest</source>
         <translation>Niedrigster</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="159"/>
+        <location filename="../qml/HistoryView.qml" line="186"/>
         <source>Highest</source>
         <translation>Höchster</translation>
     </message>
@@ -1450,6 +1475,111 @@
     </message>
     <message>
         <location filename="../qml/Metrics.js" line="47"/>
+        <source>Walking</source>
+        <translation>Gehen</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="48"/>
+        <source>Running</source>
+        <translation>Laufen</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="49"/>
+        <source>Cycling</source>
+        <translation>Radfahren</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="50"/>
+        <source>Hiking</source>
+        <translation>Wandern</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="51"/>
+        <source>Swimming</source>
+        <translation>Schwimmen</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="52"/>
+        <source>Rowing</source>
+        <translation>Rudern</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="53"/>
+        <source>Elliptical trainer</source>
+        <translation>Crosstrainer</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="54"/>
+        <source>Stair climber</source>
+        <translation>Stepper</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="55"/>
+        <source>Yoga</source>
+        <translation>Yoga</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="56"/>
+        <source>Mind and body</source>
+        <translation>Körper und Geist</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="57"/>
+        <source>Strength</source>
+        <translation>Kraft</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="58"/>
+        <source>Intervals (HIIT)</source>
+        <translation>Intervalle (HIIT)</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="59"/>
+        <source>Dancing</source>
+        <translation>Tanzen</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="60"/>
+        <source>Golf</source>
+        <translation>Golf</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="61"/>
+        <source>Badminton</source>
+        <translation>Badminton</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="62"/>
+        <source>Tennis</source>
+        <translation>Tennis</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="63"/>
+        <source>Basketball</source>
+        <translation>Basketball</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="64"/>
+        <source>Football</source>
+        <translation>Fußball</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="65"/>
+        <source>Cross training</source>
+        <translation>Cross-Training</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="66"/>
+        <source>Mixed cardio</source>
+        <translation>Gemischtes Ausdauertraining</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="67"/>
+        <source>Training</source>
+        <translation>Training</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="75"/>
         <source>bpm</source>
         <translation>S/min</translation>
     </message>
@@ -1478,6 +1608,19 @@
         <location filename="../moments.cpp" line="23"/>
         <source>tomorrow %1</source>
         <translation>morgen %1</translation>
+    </message>
+</context>
+<context>
+    <name>MonthGrid</name>
+    <message>
+        <location filename="../qml/MonthGrid.qml" line="25"/>
+        <source>Month before</source>
+        <translation>Monat davor</translation>
+    </message>
+    <message>
+        <location filename="../qml/MonthGrid.qml" line="38"/>
+        <source>Month after</source>
+        <translation>Monat danach</translation>
     </message>
 </context>
 <context>
@@ -1772,6 +1915,11 @@
         <location filename="../qml/OpenEntries.qml" line="29"/>
         <source>Bring back %1</source>
         <translation>%1 zurückholen</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="37"/>
+        <source>Not taken back in time: HealthLog may have it. Delete it there.</source>
+        <translation>Nicht rechtzeitig zurückgenommen: HealthLog hat den Eintrag vielleicht. Bitte dort löschen.</translation>
     </message>
     <message>
         <location filename="../qml/OpenEntries.qml" line="37"/>
@@ -2894,6 +3042,142 @@
         <location filename="../qml/WhenFields.qml" line="34"/>
         <source>Time</source>
         <translation>Uhrzeit</translation>
+    </message>
+</context>
+<context>
+    <name>Workouts</name>
+    <message>
+        <location filename="../workouts.cpp" line="28"/>
+        <source>%1 min</source>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="30"/>
+        <source>%1 h %2 min</source>
+        <translation>%1 h %2 min</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="42"/>
+        <source>%1 bpm</source>
+        <translation>%1 S/min</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="47"/>
+        <source>%1 kcal</source>
+        <translation>%1 kcal</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="253"/>
+        <source>Duration</source>
+        <translation>Dauer</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="255"/>
+        <source>Pause</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="258"/>
+        <source>Distance</source>
+        <translation>Strecke</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="261"/>
+        <source>Climb</source>
+        <translation>Anstieg</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="264"/>
+        <source>Steps</source>
+        <translation>Schritte</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="267"/>
+        <source>Active energy</source>
+        <translation>Aktive Energie</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="270"/>
+        <source>Mean pulse</source>
+        <translation>Mittlerer Puls</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="273"/>
+        <source>Highest pulse</source>
+        <translation>Höchster Puls</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="312"/>
+        <source>%1 – %2 bpm</source>
+        <translation>%1 – %2 S/min</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="314"/>
+        <source>from %1 bpm</source>
+        <translation>ab %1 S/min</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="316"/>
+        <source>up to %1 bpm</source>
+        <translation>bis %1 S/min</translation>
+    </message>
+</context>
+<context>
+    <name>WorkoutsPage</name>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="59"/>
+        <source>Calendar</source>
+        <translation>Kalender</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="74"/>
+        <source>No trainings yet</source>
+        <translation>Noch keine Trainings</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="75"/>
+        <source>HealthLog shows here what your watch and apps have recorded.</source>
+        <translation>Hier steht, was HealthLog von deiner Uhr und deinen Apps hat.</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="94"/>
+        <source>Older trainings</source>
+        <translation>Ältere Trainings</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="123"/>
+        <source>No training on this day.</source>
+        <translation>Kein Training an diesem Tag.</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="157"/>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="197"/>
+        <source>Time since the start</source>
+        <translation>Zeit seit dem Start</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="208"/>
+        <source>HealthLog has no course of the pulse for this training.</source>
+        <translation>HealthLog hat zu diesem Training keinen Pulsverlauf.</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="216"/>
+        <source>The pulse was not measured throughout; the line goes straight on over the gaps.</source>
+        <translation>Der Puls ist nicht durchgehend gemessen; über die Lücken geht die Linie geradeaus.</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="231"/>
+        <source>Pulse zones</source>
+        <translation>Pulszonen</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="238"/>
+        <source>Zone %1</source>
+        <translation>Zone %1</translation>
     </message>
 </context>
 </TS>

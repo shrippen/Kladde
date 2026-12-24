@@ -17,10 +17,14 @@ class Batch(val body: String, val key: String, val size: Int, val target: Target
     val values: Int get() = if (target.deletes) 0 else size
 }
 
-/** A batch endpoint: its path, the array the entries go in, HealthLog's limit per call. */
+/**
+ * A batch endpoint: its path, the array the entries go in, how many go in a call: HealthLog's
+ * limit, but for trainings (100 there). One with its pulse is up to 25 kB, a batch waits in one
+ * encrypted row, and Android reads none above 2 MB.
+ */
 enum class Target(val path: String, val key: String, val max: Int, val method: String = "POST") {
     MEASUREMENTS("/api/measurements/batch", "entries", 500),
-    WORKOUTS("/api/workouts/batch", "workouts", 100),
+    WORKOUTS("/api/workouts/batch", "workouts", 20),
     MEASUREMENTS_GONE("/api/measurements/by-external-ids", "externalIds", 500, "DELETE"),
     WORKOUTS_GONE("/api/workouts/by-external-ids", "externalIds", 500, "DELETE");
 

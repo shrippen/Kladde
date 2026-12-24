@@ -110,7 +110,7 @@ OutboxCall sideEffectCall(const SideEffectChange &change)
     if (!change.effect.note.isEmpty()) {
         body.insert(QStringLiteral("notes"), change.effect.note);
     }
-    return {OutboxCall::Verb::Post, path, body, OutboxCall::Known::ForADay};
+    return {OutboxCall::Verb::Post, path, body, OutboxCall::Known::ForADay, OutboxCall::Undo::ById};
 }
 
 QList<SideEffect> withSideEffectChange(QList<SideEffect> effects, const SideEffectChange &change, bool waits)

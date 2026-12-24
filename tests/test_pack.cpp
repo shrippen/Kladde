@@ -50,6 +50,7 @@ private Q_SLOTS:
         OutboxCall call = packCall({QStringLiteral("m"), What::New, {}, PackKind::Bottle, 90, QDate(2002, 6, 1)});
         QCOMPARE(call.verb, OutboxCall::Verb::Post);
         QCOMPARE(call.known, OutboxCall::Known::ForADay);
+        QCOMPARE(call.undo, OutboxCall::Undo::ById);
         QCOMPARE(call.path, QStringLiteral("/api/medications/m/inventory"));
         QCOMPARE(call.body.toObject(), QJsonObject({{QStringLiteral("unitsTotal"), 90}, {QStringLiteral("containerType"), QStringLiteral("BOTTLE")},
                                                     {QStringLiteral("printedExpiry"), utc(QDate(2002, 6, 1).startOfDay())}}));

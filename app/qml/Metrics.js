@@ -41,6 +41,34 @@ function title(kind) {
     return titles[kind] || kind
 }
 
+// The sports HealthLog sorts trainings into; another name stays as it is.
+function sport(name) {
+    const sports = {
+        walking: qsTr("Walking"),
+        running: qsTr("Running"),
+        cycling: qsTr("Cycling"),
+        hiking: qsTr("Hiking"),
+        swimming: qsTr("Swimming"),
+        rowing: qsTr("Rowing"),
+        elliptical: qsTr("Elliptical trainer"),
+        stairClimber: qsTr("Stair climber"),
+        yoga: qsTr("Yoga"),
+        mindAndBody: qsTr("Mind and body"),
+        strength: qsTr("Strength"),
+        hiit: qsTr("Intervals (HIIT)"),
+        dance: qsTr("Dancing"),
+        golf: qsTr("Golf"),
+        badminton: qsTr("Badminton"),
+        tennis: qsTr("Tennis"),
+        basketball: qsTr("Basketball"),
+        soccer: qsTr("Football"),
+        crossTraining: qsTr("Cross training"),
+        mixedCardio: qsTr("Mixed cardio"),
+        other: qsTr("Training")
+    }
+    return sports[name] || name || sports.other
+}
+
 // A unit in the user's language: the server and core/ write it in English.
 // Steps need none, the name says it.
 function unit(name) {

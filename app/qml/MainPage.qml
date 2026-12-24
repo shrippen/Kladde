@@ -39,6 +39,10 @@ Kirigami.Page {
         takes.open(id, name)
         showBeside("TakesPage.qml")
     }
+    function showWorkouts() {
+        workouts.reload()
+        showBeside("WorkoutsPage.qml")
+    }
     // Beside this page on a wide window: the same page may be there already, or the other.
     property string beside: ""
     function showBeside(file) {
@@ -83,6 +87,7 @@ Kirigami.Page {
         }
         HistoryView {
             onOpenEntries: kind => main.showEntries(kind)
+            onOpenWorkouts: main.showWorkouts()
         }
         MoreView {}
     }

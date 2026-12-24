@@ -28,7 +28,7 @@ ServerInfo parseVersion(const QJsonObject &data);
 // HealthLog's modules Kladde shows something of. A module switched off is off for the whole
 // account; its values stay on the server.
 // Not for QML by name (no Q_ENUM_NS): its Mood would take the place of EntryKind.Mood there.
-enum class Module { Sleep, Recovery, Glucose, Mood, Medications };
+enum class Module { Sleep, Recovery, Glucose, Mood, Medications, Workouts };
 
 QList<Module> allModules();
 
@@ -109,6 +109,10 @@ Series parseMoodDays(const QJsonObject &data, const QDate &from);
 // ("8.412"), blood pressure "128/82", everything else with at most one decimal.
 QString formatValue(const QString &kind, double value, std::optional<double> secondary = {},
                     const QLocale &locale = QLocale());
+
+// One point a month, stamped with its first day: the mean of its points. Ten years of days are
+// no line on a phone. `points` by time.
+QList<SeriesPoint> monthMeans(const QList<SeriesPoint> &points);
 
 // Whether a value stands for a whole day, stamped with its start: the hour says nothing.
 bool isDayValue(const QString &kind);

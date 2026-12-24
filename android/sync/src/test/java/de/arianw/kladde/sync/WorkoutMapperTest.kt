@@ -6,6 +6,7 @@ import androidx.health.connect.client.records.ExerciseSessionRecord.Companion.EX
 import androidx.health.connect.client.records.ExerciseSessionRecord.Companion.EXERCISE_TYPE_WALKING
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -136,5 +137,31 @@ class WorkoutMapperTest {
 
         assertFalse(WorkoutMapper.entry(walk, listOf(kcal(pebble, "18:00", 0.0))).has("totalEnergyKcal"))
         assertFalse(WorkoutMapper.entry(walk, listOf(kcal(pebble, "18:00", 50_001.0))).has("totalEnergyKcal"))
+    }
+
+    @Test
+    fun theCourseOfThePulseGoesAlong() {
+        val walk = pick(listOf(session("f", pebble, EXERCISE_TYPE_WALKING, "18:00", "18:30")), order, setOf(day), zone, now).single()
+        fun pulse(at: Instant, value: Double) = Sample(Kind.HEART_RATE, "h", pebble, at, at, value)
+
+        val e = WorkoutMapper.entry(walk, listOf(pulse(t("18:20"), 110.4), pulse(t("18:05"), 90.0), pulse(t("18:10"), 400.0), pulse(t("18:40"), 70.0)))
+        val course = e.getJSONArray("samples")
+        assertEquals(2, course.length()) // without the glitch and what came after
+        assertEquals("2026-10-10T18:05:00Z", course.getJSONObject(0).getString("t"))
+        assertEquals(110, course.getJSONObject(1).getInt("hr"))
+
+        // One value is no course, and would keep a later one out.
+        assertFalse(WorkoutMapper.entry(walk, listOf(pulse(t("18:05"), 90.0))).has("samples"))
+
+        // A value a second: thinned out evenly, the figures from all of them.
+        val dense = WorkoutMapper.entry(walk, (0 until 1800).map { pulse(t("18:00").plusSeconds(it.toLong()), if (it == 1) 180.0 else 100.0) })
+        assertEquals(600, dense.getJSONArray("samples").length())
+        assertEquals("2026-10-10T18:00:03Z", dense.getJSONArray("samples").getJSONObject(1).getString("t"))
+        assertEquals(180, dense.getInt("maxHeartRate"))
+    }
+
+    @Test
+    fun aLaterPulseIsNoCorrection() {
+        assertTrue("samples" in WorkoutMapper.COUNTED)
     }
 }

@@ -13,6 +13,7 @@
 #include "syncbridge.h"
 #include "syncbridge_fake.h"
 #include "viewfixture.h"
+#include "workouts.h"
 
 #include <QGuiApplication>
 #include <QJSValue>
@@ -183,11 +184,33 @@ private Q_SLOTS:
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("history"), &history);
         engine.rootContext()->setContextProperty(QStringLiteral("entries"), new Entries(&session, &cache, &units, &outbox, &engine));
+        engine.rootContext()->setContextProperty(QStringLiteral("workouts"), new Workouts(&session, &cache, &modules, &units, &engine));
         const std::unique_ptr<QQuickItem> view(made(engine, "HistoryView.qml"));
         QVERIFY(view);
 
         QVERIFY(history.loading());
         QVERIFY(showsLoader(view.get()));
+
+        // Its ranges stand beside each other, or in a list where they do not fit.
+        history.setKind(QStringLiteral("weight"));
+        QQuickItem *ranges = firstBelow(view.get(), "KanteSegmented");
+        QVERIFY(ranges);
+        view->setWidth(600);
+        QTRY_VERIFY(ranges->isVisible());
+        view->setWidth(200);
+        QTRY_VERIFY(!ranges->isVisible());
+
+        // Weight has a range more than steps: the one drawn stays the one marked, also after a tap.
+        const auto marked = [&] { return history.ranges().value(ranges->property("currentIndex").toInt()); };
+        const int year = 365;
+        QMetaObject::invokeMethod(ranges, "select", Q_ARG(QVariant, int(history.ranges().indexOf(year))));
+        QCOMPARE(history.days(), year);
+        history.setKind(QStringLiteral("steps"));
+        QCOMPARE(marked(), year);
+        QMetaObject::invokeMethod(ranges, "select", Q_ARG(QVariant, 0));
+        QCOMPARE(history.days(), 7);
+        history.setKind(QStringLiteral("weight"));
+        QCOMPARE(marked(), 7);
     }
 
     // Seen in 0.2.2: the Mood tile opened the history of the metric chosen before.
@@ -299,6 +322,18 @@ private Q_SLOTS:
         }
         QVERIFY(lefts.size() >= 2);
         QVERIFY2(lefts[0] != lefts[1], "up and down on top of each other");
+    }
+
+    // A mood deleted in HealthLog still holds its minute: the way out is another one.
+    void aTakenMinuteOfAMood()
+    {
+        const auto said = [](const char *code) { return Errors::describe(409, QString::fromLatin1(code)); };
+        QVERIFY2(said("mood.duplicate_timestamp").contains(QStringLiteral("another minute")), qPrintable(said("mood.duplicate_timestamp")));
+        // It may be this very one, sent again after its answer was lost: a second one must not follow.
+        for (const char *part : {"this very one", "a deleted one", "Earlier entries"}) {
+            QVERIFY2(said("mood.duplicate_timestamp").contains(QLatin1String(part)), part);
+        }
+        QVERIFY(!said("measurement.duplicate_timestamp").contains(QStringLiteral("another minute")));
     }
 
     // The longest sentence the sync has, longer than a phone is wide.

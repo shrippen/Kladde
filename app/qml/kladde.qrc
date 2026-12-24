@@ -18,6 +18,7 @@
   <file alias="NewMedicationForm.qml">NewMedicationForm.qml</file>
   <file alias="PlanFields.qml">PlanFields.qml</file>
   <file alias="ReminderRow.qml">ReminderRow.qml</file>
+  <file alias="MonthGrid.qml">MonthGrid.qml</file>
   <file alias="MoreView.qml">MoreView.qml</file>
   <file alias="EntriesPage.qml">EntriesPage.qml</file>
   <file alias="EntryForm.qml">EntryForm.qml</file>
@@ -30,6 +31,8 @@
   <file alias="SideEffectForm.qml">SideEffectForm.qml</file>
   <file alias="TakesPage.qml">TakesPage.qml</file>
   <file alias="WhenFields.qml">WhenFields.qml</file>
+  <file alias="WorkoutRow.qml">WorkoutRow.qml</file>
+  <file alias="WorkoutsPage.qml">WorkoutsPage.qml</file>
   <file alias="KindWords.qml">KindWords.qml</file>
   <file alias="OpenEntries.qml">OpenEntries.qml</file>
 </qresource>

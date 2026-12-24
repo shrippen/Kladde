@@ -21,8 +21,12 @@ class History : public QObject
     Q_PROPERTY(QStringList kinds READ kinds NOTIFY kindsChanged)
     Q_PROPERTY(QString kind READ kind WRITE setKind NOTIFY kindChanged)
     Q_PROPERTY(int days READ days WRITE setDays NOTIFY kindChanged)
+    // The days to choose from for the metric: 1 are the last 24 hours, the last is all there is.
+    Q_PROPERTY(QList<int> ranges READ ranges NOTIFY kindChanged)
     Q_PROPERTY(QVariantList series READ series NOTIFY changed)
     Q_PROPERTY(QStringList labels READ labels NOTIFY changed)
+    // Each point is the mean of a month: all there is, and that is long.
+    Q_PROPERTY(bool monthly READ monthly NOTIFY changed)
     // The target range or limits HealthLog gives for the metric, for KanteLineChart
     // (thresholds): value, label, series (the line it is for).
     Q_PROPERTY(QVariantList limits READ limits NOTIFY changed)
@@ -48,9 +52,11 @@ public:
     void setKind(const QString &kind);
     int days() const { return m_days; }
     void setDays(int days);
+    QList<int> ranges() const;
 
     QVariantList series() const { return m_series; }
     QStringList labels() const { return m_labels; }
+    bool monthly() const { return m_monthly; }
     QVariantList limits() const { return m_limits; }
     QString unit() const { return m_unit; }
     double minValue() const { return m_min; }
@@ -99,6 +105,7 @@ private:
     Pending m_pending;
     QVariantList m_series;
     QStringList m_labels;
+    bool m_monthly = false;
     QVariantList m_limits;
     QString m_unit;
     double m_min = 0;

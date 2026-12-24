@@ -2,9 +2,9 @@
 
 #include "cache.h"
 #include "medication.h"
+#include "monthpage.h"
 #include "pending.h"
 
-#include <QDate>
 #include <QObject>
 #include <QVariantList>
 #include <QVariantMap>
@@ -36,12 +36,12 @@ class DoseCalendar : public QObject
 public:
     DoseCalendar(kladde::Session *session, kladde::Cache *cache, kladde::Outbox *outbox, QObject *parent = nullptr);
 
-    int year() const { return m_first.year(); }
-    int month() const { return m_first.month(); }
-    QString title() const;
+    int year() const { return m_page.year(); }
+    int month() const { return m_page.month(); }
+    QString title() const { return m_page.title(); }
     int day() const { return m_day; }
-    int today() const;
-    bool hasNext() const;
+    int today() const { return m_page.dayOf(m_clock().date()); }
+    bool hasNext() const { return m_page.hasNext(m_clock().date()); }
     QVariantMap marks() const;
     QVariantList rows() const;
     bool loading() const { return m_loading; }
@@ -60,7 +60,7 @@ Q_SIGNALS:
 
 private:
     void clear();
-    void show(const QDate &first);
+    void show(const MonthPage &page);
     void fetch();
     void take(const kladde::Cache::Answer &answer);
     QList<kladde::PastDose> current() const;
@@ -69,7 +69,7 @@ private:
     Pending m_pending;
     std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTime(); };
     QString m_medication;
-    QDate m_first; // of the month
+    MonthPage m_page;
     int m_day = 0;
     QList<kladde::PastDose> m_doses;
     quint64 m_asked = 0;

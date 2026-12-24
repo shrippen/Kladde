@@ -33,6 +33,10 @@ ColumnLayout {
 
     function status(item) {
         if (item.takingBack && item.state !== Entry.Foreign) {
+            // Too late for HealthLog to say which one it is.
+            if (item.state === Entry.Unsure) {
+                return qsTr("Not taken back in time: HealthLog may have it. Delete it there.")
+            }
             return item.state === Entry.Refused
                 ? qsTr("Not taken back: %1 Look for it in HealthLog.").arg(item.note)
                 : qsTr("Is taken back as soon as HealthLog answers. It may have arrived already.")
