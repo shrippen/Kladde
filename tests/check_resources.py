@@ -2,6 +2,7 @@
 and fails only at run time (on Android without a console to see why).
 
 - every QML and JS file in app/qml is in app/qml/kladde.qrc;
+- Kante's German words, which main.cpp loads, are in app/qml/kante.qrc;
 - every icon name the QML uses ("icons: [...]", "icon.name: ...", "source: ...",
   "iconSource: ..."), the Kante copy in app/qml/Kante included, is one of the Breeze icons
   in app/icons/icons.qrc (Android has no icon theme of its own);
@@ -45,6 +46,9 @@ def main():
     for f in sorted(QML.glob("*.qml")) + sorted(QML.glob("*.js")):
         if f.name not in listed:
             problems.append(f"{f.name} missing from app/qml/kladde.qrc")
+
+    if "Kante/i18n/kante_de.qm" not in qrc_files(QML / "kante.qrc"):
+        problems.append("Kante/i18n/kante_de.qm missing from app/qml/kante.qrc (main.cpp loads it)")
 
     icons = {Path(f).stem for f in qrc_files(ROOT / "app" / "icons" / "icons.qrc") if f.endswith(".svg")}
     used = set()

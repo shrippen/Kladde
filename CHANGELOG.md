@@ -24,7 +24,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 - Mood has a history: tapping its tile on Home opens it.
 - The history shows the last 24 hours and everything there is, by the month when that is long, beside week, month, half a year and year. Steps, sleep and mood come by the day and start at a week.
 - The history draws the target ranges and limits HealthLog gives for a value as dashed lines.
-- Your trainings: a button on History lists them, a calendar shows them by month, and one shows its figures, and, where HealthLog has a course of the pulse, a chart of it, open where nothing was measured, and how long it was in which pulse zone. It is there while the module is on in HealthLog.
+- Your trainings: a button on History lists them, a calendar shows them by month, and one shows its figures, and, where HealthLog has a course of the pulse, a chart of it, open where nothing was measured for a while, and how long it was in which pulse zone. It is there while the module is on in HealthLog.
 - Values stand in the units you chose in HealthLog: kg or lb, cm or in, km or mi, °C or °F, mg/dL or mmol/L. You type them in these units too.
 - Workouts carry the active energy their own app wrote, if you allow active calories. Workouts already sent stay as they are.
 - Where a workout has no active energy, its total energy goes instead, if you allow both active and total calories. That figure is too high by about what your body burns at rest in that time.
@@ -43,7 +43,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 - What went wrong in a sync is a sentence in your language that says what to do, no longer a raw English text with the server's name.
 
 #### Improved
-- Fields that are not chosen, dots and the rest of a bar have an edge that can be read in daylight.
+- The strengths of a side effect that are not chosen have an edge that can be seen in daylight.
 - The limits of the sync settings are kept in one place. Sleep and workouts are read by shared code, and how each kind of value is translated on the phone is tested with values.
 
 #### Note
@@ -68,7 +68,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Die Stimmung hat einen Verlauf: Ein Tipp auf ihre Kachel auf Start öffnet ihn.
 - Der Verlauf zeigt auch die letzten 24 Stunden und alles, was es gibt, bei langer Zeit je Monat, neben Woche, Monat, halbem Jahr und Jahr. Schritte, Schlaf und Stimmung kommen je Tag und beginnen bei der Woche.
 - Der Verlauf zeigt die Zielbereiche und Grenzen, die HealthLog zu einem Wert nennt, als gestrichelte Linien.
-- Deine Trainings: Ein Knopf im Verlauf zeigt sie als Liste, ein Kalender je Monat, eines davon mit seinen Zahlen und, wo HealthLog einen Pulsverlauf hat, dessen Diagramm, offen, wo nichts gemessen wurde, und der Zeit je Pulszone. Er ist da, solange das Modul in HealthLog an ist.
+- Deine Trainings: Ein Knopf im Verlauf zeigt sie als Liste, ein Kalender je Monat, eines davon mit seinen Zahlen und, wo HealthLog einen Pulsverlauf hat, dessen Diagramm, offen, wo eine Weile nichts gemessen wurde, und der Zeit je Pulszone. Er ist da, solange das Modul in HealthLog an ist.
 - Werte stehen in den Einheiten, die du in HealthLog gewählt hast: kg oder lb, cm oder in, km oder mi, °C oder °F, mg/dL oder mmol/L. So tippst du sie auch ein.
 - Trainings bringen die aktive Energie mit, die ihre eigene App geschrieben hat, wenn du aktive Kalorien erlaubst. Schon gesendete Trainings bleiben, wie sie sind.
 - Hat ein Training keine aktive Energie, geht seine Gesamtenergie mit, wenn du aktive und gesamte Kalorien erlaubst. Dieser Wert ist zu hoch, etwa um den Grundumsatz der Trainingszeit.
@@ -87,7 +87,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Lehnt HealthLog eine Stimmung ab, weil ihre Minute belegt ist, auch durch eine gelöschte, sagt Kladde jetzt, was zu tun ist.
 
 #### Verbessert
-- Nicht gewählte Felder, Punkte und der Rest eines Balkens haben einen Rand, der auch bei Tageslicht zu sehen ist.
+- Bei der Stärke einer Nebenwirkung haben die nicht gewählten Felder einen Rand, der auch bei Tageslicht zu sehen ist.
 - Die Grenzen der Sync-Einstellungen stehen an einer Stelle. Schlaf und Training liest gemeinsamer Code, und die Übersetzung jeder Art von Wert auf dem Telefon ist mit Werten getestet.
 
 #### Hinweis

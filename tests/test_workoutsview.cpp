@@ -21,11 +21,12 @@ QJsonObject run()
 }
 
 // A value a minute, without the one at `missing`.
-QJsonObject runWithPulse(int missing = -1)
+// One value a minute; none in the five minutes from [gap] on.
+QJsonObject runWithPulse(int gap = -5)
 {
     QJsonArray points;
     for (int minute = 0; minute < 45; ++minute) {
-        if (minute != missing) {
+        if (minute < gap || minute >= gap + 5) {
             points << QJsonObject{{QStringLiteral("tSec"), minute * 60}, {QStringLiteral("mean"), 100 + minute}};
         }
     }
@@ -117,17 +118,17 @@ private Q_SLOTS:
     void aPulseWithGapsOrNone()
     {
         Page page;
-        for (const int missing : {0, 10}) {
-            page.open(runWithPulse(missing));
+        for (const int gap : {0, 10}) {
+            page.open(runWithPulse(gap));
             QQuickItem *chart = firstBelow(page.view.get(), "KanteLineChart");
             QTRY_VERIFY(chart->isVisible());
             const QVariantList pulse = page.workouts.pulse();
             QCOMPARE(pulse.size(), 45);
-            QVERIFY(qIsNaN(pulse[missing].toDouble()));
-            QCOMPARE(page.workouts.pulseFloor(), 90.0);
+            QVERIFY(qIsNaN(pulse[gap].toDouble()));
+            QCOMPARE(page.workouts.pulseFloor(), gap == 0 ? 94.0 : 90.0);
             QVERIFY(chart->property("readout").toBool());
             QVariant text;
-            QMetaObject::invokeMethod(chart, "valueText", Q_RETURN_ARG(QVariant, text), Q_ARG(QVariant, pulse[missing]));
+            QMetaObject::invokeMethod(chart, "valueText", Q_RETURN_ARG(QVariant, text), Q_ARG(QVariant, pulse[gap]));
             QCOMPARE(text.toString(), QStringLiteral("–"));
         }
 

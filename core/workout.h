@@ -43,7 +43,7 @@ struct WorkoutDetail {
     std::optional<int> steps;
     std::optional<int> pause; // seconds
     // The mean pulse every `step` seconds from the start on, for a line of even steps; NaN where
-    // nothing was measured. Empty: HealthLog has too little.
+    // the watch left out more than a value or so. Empty: HealthLog has too little.
     QList<double> pulse;
     int step = 0;
     QList<PulseZone> zones;
