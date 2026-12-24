@@ -26,6 +26,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 - Your trainings: a button on History lists them, a calendar shows them by month, and one shows its figures, and, where HealthLog has a course of the pulse, a chart of it and how long it was in which pulse zone. It is there while the module is on in HealthLog.
 - Values stand in the units you chose in HealthLog: kg or lb, cm or in, km or mi, °C or °F, mg/dL or mmol/L. You type them in these units too.
 - Workouts carry the active energy their own app wrote, if you allow active calories. Workouts already sent stay as they are.
+- Workouts carry the course of the pulse, so HealthLog can draw it and count the pulse zones. For workouts already sent, choose “Read everything again” under More.
 
 #### Fixed
 - Going back very quickly no longer leaves a page behind that kept it from opening again.
@@ -60,6 +61,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Deine Trainings: Ein Knopf im Verlauf zeigt sie als Liste, ein Kalender je Monat, eines davon mit seinen Zahlen und, wo HealthLog einen Pulsverlauf hat, dessen Diagramm und der Zeit je Pulszone. Er ist da, solange das Modul in HealthLog an ist.
 - Werte stehen in den Einheiten, die du in HealthLog gewählt hast: kg oder lb, cm oder in, km oder mi, °C oder °F, mg/dL oder mmol/L. So tippst du sie auch ein.
 - Trainings bringen die aktive Energie mit, die ihre eigene App geschrieben hat, wenn du aktive Kalorien erlaubst. Schon gesendete Trainings bleiben, wie sie sind.
+- Trainings bringen den Verlauf des Pulses mit; HealthLog zeichnet ihn und zählt die Pulszonen. Für schon gesendete Trainings unter „Mehr“ „Alles neu lesen“ wählen.
 
 #### Behoben
 - Sehr schnelles Zurück lässt keine Seite mehr liegen, die sich danach nicht wieder öffnen ließ.

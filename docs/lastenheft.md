@@ -137,7 +137,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | LF-31 | Muss | Verlauf je Messgröße *(geändert)*: jede, zu der es Daten gibt, von Tag bis „alles“; Achsen, Legende, Wert beim Antippen, Zielbereich des Servers. Heute dreizehn Messgrößen, von den letzten 24 Stunden bis „alles“ (zehn Jahre, die Stimmung fünf); der Zielbereich steht. | ◐ | 3 |
 | LF-32 | Muss | Schlaf der Nacht als Hypnogramm (Wach, REM, Leicht, Tief) mit Dauer je Phase; Schlafrhythmus. | ○ | 3 |
 | LF-42 | Soll | Werte des Servers (Gesundheit, Schlaf, Bereitschaft, Erholung, Belastung) als Ring, je mit einer Seite: Bestandteile und Verlauf. | ○ | 3 |
-| LF-43 | Soll | Trainings: Liste, Kalender, Einzelansicht mit Pulsverlauf. Vom Verlauf aus, die Einzelansicht auch mit Pulszonen. Offen: Trainings, die Kladde hochlädt, tragen nur mittleren, niedrigsten und höchsten Puls; ohne andere Quelle hat HealthLog für sie weder Verlauf noch Zonen. | ◐ | 3 |
+| LF-43 | Soll | Trainings: Liste, Kalender, Einzelansicht mit Pulsverlauf. Vom Verlauf aus, die Einzelansicht auch mit Pulszonen. Kladde sendet zu jedem Training die Einzelwerte des Pulses mit (höchstens 600). | ✓ | 3 |
 | LF-44 | Soll | Tagesansicht: alles, was an einem Tag war. | ○ | 3 |
 | LF-45 | Soll | Zusammenhänge und Tagesbericht, wie der Server sie liefert. | ○ | 3 |
 | LF-46 | Soll | Coach: Fragen an die KI, die der Server eingerichtet hat, mit den Werten, auf die sich die Antwort stützt. Erst nach ausdrücklicher Einwilligung. Beschreibt eine Nachricht einen Notfall oder eine Krise, geht sie an kein Modell; Kladde zeigt eine feste Karte mit Notruf und Krisentelefon. Ohne KI auf dem Server fehlt der Coach. | ○ | 3 |

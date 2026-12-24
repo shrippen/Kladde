@@ -1,6 +1,7 @@
 package de.arianw.kladde.sync
 
 import androidx.health.connect.client.records.ExerciseSessionRecord as Ex
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Duration
 import kotlin.math.roundToInt
@@ -23,6 +24,14 @@ object WorkoutMapper {
     /** Owner, 1.11.2026: Freeletics, then the Pebble app, then Google Fit. */
     val DEFAULT_ORDER = listOf(FREELETICS_APP, RecordSamples.PEBBLE_APP, FIT_APP)
 
+    private const val SERIES = "samples"
+
+    /**
+     * Of the pulse's course; HealthLog takes 30,000, but 5 MB a request for up to 100 trainings.
+     * For 45 minutes that is a value every 5 s, finer than HealthLog draws it.
+     */
+    private const val MAX_SERIES = 600
+
     private const val SOURCE = "APPLE_HEALTH" // like the measurements: the session's client
     private const val ID_PREFIX = "hc:"
 
@@ -30,7 +39,7 @@ object WorkoutMapper {
      * Counted by the watch, not part of the session. They may come in late, and to replace a
      * training for them would cost it what HealthLog hangs on it (route, pulse curve).
      */
-    val COUNTED = setOf("avgHeartRate", "minHeartRate", "maxHeartRate", "stepCount", "totalDistanceM", "totalEnergyKcal")
+    val COUNTED = setOf("avgHeartRate", "minHeartRate", "maxHeartRate", "stepCount", "totalDistanceM", "totalEnergyKcal", SERIES)
 
     // HealthLog's limits (CreateBatchWorkoutRequest): a value outside is left out, never
     // sent, as one refused entry fails the whole batch (400) and stops the queue.
@@ -61,11 +70,16 @@ object WorkoutMapper {
             e.put("pauseDurationSec", pause)
         }
 
-        val bpm = within.filter { it.kind == Kind.HEART_RATE }.map { it.value.roundToInt() }.filter { it in HEART_RATE }
+        val pulse = within.filter { it.kind == Kind.HEART_RATE && it.value.roundToInt() in HEART_RATE }.sortedBy { it.start }
+        val bpm = pulse.map { it.value.roundToInt() }
         if (bpm.isNotEmpty()) {
             e.put("avgHeartRate", bpm.average().roundToInt())
             e.put("minHeartRate", bpm.min())
             e.put("maxHeartRate", bpm.max())
+        }
+        // One value is no course, and HealthLog would keep it when the others come in later.
+        if (bpm.size > 1) {
+            e.put(SERIES, series(pulse))
         }
 
         val steps = mine.filter { it.kind == Kind.STEPS }.sumOf { it.value }.roundToInt()
@@ -83,6 +97,13 @@ object WorkoutMapper {
             e.put("totalEnergyKcal", kcal)
         }
         return e
+    }
+
+    /** Every value, or every nth where there are too many. */
+    private fun series(pulse: List<Sample>): JSONArray {
+        val nth = (pulse.size + MAX_SERIES - 1) / MAX_SERIES
+        val points = pulse.filterIndexed { i, _ -> i % nth == 0 }
+        return JSONArray(points.map { JSONObject().put("t", it.start.toString()).put("hr", it.value.roundToInt()) })
     }
 
     private fun metadata(w: SessionGroup): JSONObject {
