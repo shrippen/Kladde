@@ -107,7 +107,7 @@ OutboxCall packCall(const PackChange &change)
         // The start of the day here, as HealthLog's own pages send it.
         body.insert(QStringLiteral("printedExpiry"), utc(change.until.startOfDay()));
     }
-    return {OutboxCall::Verb::Post, path, body, OutboxCall::Known::ForADay};
+    return {OutboxCall::Verb::Post, path, body, OutboxCall::Known::ForADay, OutboxCall::Undo::ById};
 }
 
 QList<Pack> withPackChange(QList<Pack> packs, const PackChange &change, bool waits)

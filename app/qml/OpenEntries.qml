@@ -33,8 +33,9 @@ ColumnLayout {
 
     function status(item) {
         if (item.takingBack && item.state !== Entry.Foreign) {
-            return item.state === Entry.Refused
-                ? qsTr("Not taken back: %1 Look for it in HealthLog.").arg(item.note)
+            // HealthLog does not say which one it is: it refused, or no longer knows after a day.
+            return list.decides(item.state)
+                ? qsTr("Not taken back: HealthLog may have it. Delete it there.")
                 : qsTr("Is taken back as soon as HealthLog answers. It may have arrived already.")
         }
         switch (item.state) {

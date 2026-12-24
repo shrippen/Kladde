@@ -1878,8 +1878,8 @@
     </message>
     <message>
         <location filename="../qml/OpenEntries.qml" line="37"/>
-        <source>Not taken back: %1 Look for it in HealthLog.</source>
-        <translation>Nicht zurückgenommen: %1 Bitte in HealthLog nachsehen.</translation>
+        <source>Not taken back: HealthLog may have it. Delete it there.</source>
+        <translation>Nicht zurückgenommen: HealthLog hat den Eintrag vielleicht. Bitte dort löschen.</translation>
     </message>
     <message>
         <location filename="../qml/OpenEntries.qml" line="38"/>

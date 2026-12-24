@@ -42,6 +42,7 @@ private Q_SLOTS:
         OutboxCall call = sideEffectCall({QStringLiteral("m"), What::New, {{}, Symptom::Nausea, 2, m_at, QStringLiteral("after lunch")}});
         QCOMPARE(call.verb, OutboxCall::Verb::Post);
         QCOMPARE(call.known, OutboxCall::Known::ForADay);
+        QCOMPARE(call.undo, OutboxCall::Undo::ById);
         QCOMPARE(call.path, QStringLiteral("/api/medications/m/side-effects"));
         QCOMPARE(call.body.toObject(), QJsonObject({{QStringLiteral("entry"), QStringLiteral("NAUSEA")}, {QStringLiteral("severity"), 2},
                                                     {QStringLiteral("occurredAt"), utc(m_at)}, {QStringLiteral("notes"), QStringLiteral("after lunch")}}));

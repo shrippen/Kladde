@@ -86,7 +86,7 @@
   path: "/api/medications/{id}/inventory"
   reads: [data.items.*.id, data.items.*.containerType, data.items.*.state, data.items.*.unitsRemaining, data.items.*.unitsTotal,
           data.items.*.expiresAt]
-- {method: post, path: "/api/medications/{id}/inventory", sends: [unitsTotal, containerType, printedExpiry]}
+- {method: post, path: "/api/medications/{id}/inventory", sends: [unitsTotal, containerType, printedExpiry], reads: [data.id]}
 - {method: patch, path: "/api/medications/{id}/inventory/{itemId}", sends: [unitsRemaining]}
 - {method: delete, path: "/api/medications/{id}/inventory/{itemId}"}
 
@@ -101,7 +101,7 @@
   path: "/api/medications/{id}/side-effects"
   query: [limit]
   reads: [data.items.*.id, data.items.*.entry, data.items.*.severity, data.items.*.occurredAt, data.items.*.notes]
-- {method: post, path: "/api/medications/{id}/side-effects", sends: [entry, severity, occurredAt, notes]}
+- {method: post, path: "/api/medications/{id}/side-effects", sends: [entry, severity, occurredAt, notes], reads: [data.id]}
 - {method: delete, path: "/api/medications/{id}/side-effects/{logId}"}
 
 # Trainings (core/workout)
