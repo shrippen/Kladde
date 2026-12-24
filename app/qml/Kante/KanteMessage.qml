@@ -8,7 +8,8 @@ import "."
  * edge and a light tint. A head line in small mono capitals carries who and when; items
  * put into `head` (chips, a button) wrap on a line under it, on the speaker's side.
  * Children go under the text (chips,
- * a row of versions). Place several in a ListView or ColumnLayout with the full width;
+ * a row of versions). With `KanteStyle.corners` Stepped the surface steps and the bar ends
+ * between the stairs. Place several in a ListView or ColumnLayout with the full width;
  * `ownIndent` keeps your messages off the left edge. `System` draws a centred line with
  * the time between rules, for events in the thread ("3 files got a new version"); its
  * children sit centred under the text.
@@ -40,6 +41,11 @@ Item {
     readonly property bool system: from === KanteMessage.From.System
     readonly property int barWidth: KanteStyle.unit(4)
 
+    /** Whether a click on `link` opens it: web pages and mail only, no files or other programs. */
+    function opens(link: string): bool {
+        return /^(https?|mailto):/i.test(link)
+    }
+
     implicitWidth: KanteStyle.unit(320)
     implicitHeight: system ? systemColumn.implicitHeight : box.implicitHeight
 
@@ -52,14 +58,16 @@ Item {
         implicitHeight: content.implicitHeight + KanteStyle.unit(22)
         height: implicitHeight
 
-        Rectangle {
+        KanteCard.Box {
+            id: surface
             anchors.fill: parent
-            color: msg.own ? KanteStyle.tint1Color : KanteStyle.cardColor
+            fill: msg.own ? KanteStyle.tint1Color : KanteStyle.cardColor
             radius: KanteStyle.active ? 0 : KanteStyle.unit(4)
         }
         Rectangle {
             width: msg.barWidth
-            height: parent.height
+            y: surface.reach
+            height: parent.height - 2 * surface.reach
             anchors.left: msg.own ? undefined : parent.left
             anchors.right: msg.own ? parent.right : undefined
             color: msg.own ? KanteStyle.accentColor : KanteStyle.infoColor
@@ -80,7 +88,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: KanteStyle.unit(8)
                 layoutDirection: msg.own ? Qt.RightToLeft : Qt.LeftToRight
-                Text {
+                KanteText {
                     visible: msg.author.length > 0
                     text: KanteStyle.caps(msg.author, font)
                     Accessible.name: msg.author
@@ -88,7 +96,7 @@ Item {
                     font: KanteStyle.labelFont()
                 }
                 Item { Layout.fillWidth: true }
-                Text {
+                KanteText {
                     visible: msg.time.length > 0
                     text: msg.time
                     color: KanteStyle.mutedTextColor
@@ -103,7 +111,7 @@ Item {
                 spacing: KanteStyle.unit(6)
                 layoutDirection: msg.own ? Qt.RightToLeft : Qt.LeftToRight
             }
-            Text {
+            KanteText {
                 visible: msg.text.length > 0
                 Layout.fillWidth: true
                 text: msg.text
@@ -111,7 +119,11 @@ Item {
                 color: KanteStyle.textColor
                 font: KanteStyle.defaultFont
                 wrapMode: Text.Wrap
-                onLinkActivated: link => Qt.openUrlExternally(link)
+                onLinkActivated: link => {
+                    if (msg.opens(link)) {
+                        Qt.openUrlExternally(link)
+                    }
+                }
             }
         }
     }
@@ -126,7 +138,7 @@ Item {
             Layout.fillWidth: true
             spacing: KanteStyle.unit(8)
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: KanteStyle.ruleColor }
-            Text {
+            KanteText {
                 text: msg.time
                 visible: msg.time.length > 0
                 color: KanteStyle.mutedTextColor
@@ -134,7 +146,7 @@ Item {
             }
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: KanteStyle.ruleColor }
         }
-        Text {
+        KanteText {
             visible: msg.text.length > 0
             Layout.fillWidth: true
             text: msg.text

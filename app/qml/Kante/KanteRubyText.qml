@@ -45,7 +45,7 @@ Flow {
     /** The focused word while the text has focus (interactive), -1 none. */
     property int focusWord: -1
     /** Read after the focused word by screen readers. */
-    property string wordHint: "Eingabe: nachschlagen"
+    property string wordHint: qsTr("Enter: look up")
     readonly property int hoverWord: hover.hovered ? wordAt(hover.point.position.x, hover.point.position.y) : -1
 
     /** A word was clicked, or Enter / Space pressed on it. */
@@ -92,6 +92,14 @@ Flow {
             out[k].openAfter = k < out.length - 1 && out[k + 1].reading.length === 0
         }
         return out
+    }
+
+    /**
+     * How wide the text is on one line; a Flow's implicit width is the one it wrapped to. A
+     * function, since it adds up every piece: only who binds to it pays.
+     */
+    function lineWidth() {
+        return Array.from(children).reduce((sum, c) => sum + c.implicitWidth, 0)
     }
 
     readonly property font readingFont: Qt.font({
@@ -202,7 +210,7 @@ Flow {
             implicitHeight: readingText.implicitHeight + baseText.implicitHeight
             width: implicitWidth
             height: implicitHeight
-            Text {
+            KanteText {
                 id: readingText
                 // Always laid out, so every line keeps the same height in every density.
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -212,7 +220,7 @@ Flow {
                 color: ruby.readingColor
                 Accessible.ignored: true
             }
-            Text {
+            KanteText {
                 id: baseText
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: readingText.implicitHeight

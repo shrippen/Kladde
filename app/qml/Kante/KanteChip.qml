@@ -62,7 +62,7 @@ Item {
 
     // Natural width of the name: the elided label's own implicitWidth follows its width.
     // A Text measures as the label does (TextMetrics.advanceWidth can be narrower).
-    Text {
+    KanteText {
         id: natural
         visible: false
         font: label.font
@@ -84,12 +84,12 @@ Item {
         }
     }
 
-    Rectangle {
+    KanteCard.Box {
         anchors.fill: parent
         visible: !chip.compact
-        color: chip.checked ? chip.chipColor : (hover.hovered && chip.interactive ? KanteStyle.tint1Color : "transparent")
-        border.width: 1
-        border.color: chip.edge
+        fill: chip.checked ? chip.chipColor : (hover.hovered && chip.interactive ? KanteStyle.tint1Color : "transparent")
+        lineWidth: 1
+        line: chip.edge
     }
     // Compact: the colour square alone, framed so dark colours stay visible.
     Rectangle {
@@ -99,13 +99,12 @@ Item {
         border.width: chip.nearGround || chip.checked ? 1 : 0
         border.color: chip.checked ? KanteStyle.strongTextColor : KanteStyle.frameColor
     }
-    Rectangle {
+    KanteCard.Box {
         anchors.fill: parent
         anchors.margins: -3
         visible: chip.activeFocus
-        color: "transparent"
-        border.width: 2
-        border.color: KanteStyle.focusColor
+        lineWidth: 2
+        line: KanteStyle.focusColor
     }
 
     RowLayout {
@@ -133,7 +132,7 @@ Item {
             iconSource: chip.iconName
             color: chip.ink
         }
-        Text {
+        KanteText {
             id: label
             objectName: "chipLabel"
             visible: chip.textShown
@@ -144,7 +143,7 @@ Item {
             font: KanteStyle.monoFont(KanteStyle.labelFont().pointSize, false)
         }
         Item { visible: !chip.textShown; Layout.fillWidth: true }
-        Text {
+        KanteText {
             id: cross
             visible: chip.removable
             text: "×"
@@ -169,7 +168,7 @@ Item {
     HoverHandler { id: hover; cursorShape: chip.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor }
     TapHandler { enabled: chip.interactive; onTapped: chip.activate() }
     QQC2.ToolTip.visible: hover.hovered && (chip.toolTip !== "" || (!chip.textShown && chip.text !== ""))
-    QQC2.ToolTip.text: chip.toolTip !== "" ? chip.toolTip : chip.text
+    QQC2.ToolTip.text: KanteStyle.tipText(chip.toolTip !== "" ? chip.toolTip : chip.text)
     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
     Accessible.role: !chip.interactive ? Accessible.StaticText : (chip.checkable ? Accessible.CheckBox : Accessible.Button)
     Accessible.name: chip.text

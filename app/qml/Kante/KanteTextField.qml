@@ -5,7 +5,7 @@ import "."
 /**
  * Text field.
  *   System  a plain text field (unchanged, including custom backgrounds).
- *   Kante   square sunken box with a thin frame and a 2 px bottom edge; on focus the edge
+ *   Kante   sunken box (square or stepped, `KanteStyle.corners`) with a thin frame and a 2 px bottom edge; on focus the edge
  *           turns cyan and the box gets the cyan tint (red edge when `invalid`).
  */
 QQC2.TextField {
@@ -22,19 +22,21 @@ QQC2.TextField {
         z: -1
         anchors.fill: parent
 
-        Rectangle {
+        KanteCard.Box {
             anchors.fill: parent
             visible: KanteStyle.themed && control.kanteFrame
-            color: control.activeFocus ? KanteStyle.selectionColor : KanteStyle.sunkenColor
+            fill: control.activeFocus ? KanteStyle.selectionColor : KanteStyle.sunkenColor
             opacity: control.enabled ? 1 : 0.5
-            border.width: 1
-            border.color: control.activeFocus ? KanteStyle.tint(KanteStyle.focusColor, 0.55) : KanteStyle.frameColor
-            Behavior on color { ColorAnimation { duration: KanteStyle.durationFast } }
+            lineWidth: 1
+            line: control.activeFocus ? KanteStyle.tint(KanteStyle.focusColor, 0.55) : KanteStyle.frameColor
+            Behavior on fill { ColorAnimation { duration: KanteStyle.durationFast } }
 
             // 2 px bottom edge: cyan on focus, red when invalid.
             Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
+                anchors.leftMargin: parent.reach
+                anchors.rightMargin: parent.reach
                 anchors.bottom: parent.bottom
                 height: 2
                 color: control.invalid ? KanteStyle.negativeTextColor : (control.activeFocus ? KanteStyle.focusColor : KanteStyle.frameColor)
@@ -42,6 +44,8 @@ QQC2.TextField {
             }
         }
     }
+
+    KantePlatformText { owner: control }
 
     Binding {
         target: control.background
@@ -61,7 +65,7 @@ QQC2.TextField {
     // System look keeps the style's, Material's floating one too. Material floats its own above a
     // focused or filled field, across the frame and cut off at the edge of a bar: that one is
     // transparent, this one is the one seen.
-    QQC2.Label {
+    KanteLabel {
         objectName: "kantePlaceholder"
         visible: KanteStyle.themed && control.placeholderText !== "" && control.text === "" && control.preeditText === ""
         x: control.leftPadding

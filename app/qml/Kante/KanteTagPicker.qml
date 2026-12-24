@@ -55,15 +55,17 @@ Item {
     }
 
     // One sunken box with the Kante field edge around everything (Kante only).
-    Rectangle {
+    KanteCard.Box {
         anchors.fill: parent
         visible: KanteStyle.themed
-        color: combo.activeFocus ? KanteStyle.selectionColor : KanteStyle.sunkenColor
-        border.width: 1
-        border.color: combo.activeFocus ? KanteStyle.tint(KanteStyle.focusColor, 0.55) : KanteStyle.frameColor
+        fill: combo.activeFocus ? KanteStyle.selectionColor : KanteStyle.sunkenColor
+        lineWidth: 1
+        line: combo.activeFocus ? KanteStyle.tint(KanteStyle.focusColor, 0.55) : KanteStyle.frameColor
         Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
+            anchors.leftMargin: parent.reach
+            anchors.rightMargin: parent.reach
             anchors.bottom: parent.bottom
             height: 2
             color: combo.activeFocus ? KanteStyle.focusColor : KanteStyle.frameColor

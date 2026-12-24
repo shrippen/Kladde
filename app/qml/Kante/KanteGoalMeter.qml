@@ -16,7 +16,7 @@ Row {
     property real value: 0
     property int segments: 5
     property string label: ""
-    property string accessibleName: "Tagesziel"
+    property string accessibleName: qsTr("Daily goal")
     /** Height of the stack; the panel's thickness minus its margins. */
     property real stackHeight: KanteStyle.unit(22)
 
@@ -44,7 +44,7 @@ Row {
             }
         }
     }
-    Text {
+    KanteText {
         visible: goal.label.length > 0
         anchors.verticalCenter: parent.verticalCenter
         text: goal.label

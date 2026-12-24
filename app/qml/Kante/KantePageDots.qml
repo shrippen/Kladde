@@ -90,7 +90,7 @@ Item {
                 HoverHandler { id: hover }
                 TapHandler { onTapped: dots.activated(slot.index) }
                 QQC2.ToolTip.visible: hover.hovered && (dots.names ?? []).length > slot.index
-                QQC2.ToolTip.text: dots.nameOf(slot.index)
+                QQC2.ToolTip.text: KanteStyle.tipText(dots.nameOf(slot.index))
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
         }

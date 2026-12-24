@@ -84,18 +84,16 @@ QQC2.AbstractButton {
         // normal (45°: d·√2), none when the card has no cut corner (System).
         readonly property real e: Math.max(0, c - d * (2 - Math.SQRT2))
         anchors.fill: parent
-        antialiasing: true
+        antialiasing: !KanteOutline.stepped(e, 0)
         ShapePath {
             fillColor: "transparent"
             strokeColor: KanteStyle.focusColor
             strokeWidth: outline.lineWidth
             joinStyle: ShapePath.MiterJoin
-            startX: outline.d; startY: outline.d
-            PathLine { x: outline.width - outline.d - outline.e; y: outline.d }
-            PathLine { x: outline.width - outline.d; y: outline.d + outline.e }
-            PathLine { x: outline.width - outline.d; y: outline.height - outline.d }
-            PathLine { x: outline.d; y: outline.height - outline.d }
-            PathLine { x: outline.d; y: outline.d }
+            PathPolyline {
+                path: KanteOutline.points(outline.width, outline.height, outline.d, outline.e, 0,
+                                          KanteOutline.Stepped.All)
+            }
         }
     }
 
@@ -109,7 +107,7 @@ QQC2.AbstractButton {
             color: tile.checked ? KanteStyle.focusColor : KanteStyle.textColor
             visible: tile.glyph === "" && (tile.icon.name !== "" || tile.icon.source.toString() !== "")
         }
-        Text {
+        KanteText {
             visible: tile.glyph !== ""
             text: tile.glyph
             color: tile.checked ? KanteStyle.focusColor : KanteStyle.textColor
@@ -128,7 +126,7 @@ QQC2.AbstractButton {
         Item {
             Layout.fillHeight: true
         }
-        QQC2.Label {
+        KanteLabel {
             Layout.fillWidth: true
             text: tile.text
             font.weight: Font.DemiBold
@@ -137,7 +135,7 @@ QQC2.AbstractButton {
             maximumLineCount: 2
             elide: Text.ElideRight
         }
-        QQC2.Label {
+        KanteLabel {
             Layout.fillWidth: true
             visible: tile.hint.length > 0
             text: tile.hint

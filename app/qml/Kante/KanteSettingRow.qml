@@ -66,7 +66,7 @@ Item {
         y: KanteStyle.unit(6)
         width: parent.width
         spacing: KanteStyle.unit(10)
-        Text {
+        KanteText {
             text: KanteStyle.caps(row.section, font)
             Accessible.name: row.section
             color: KanteStyle.mutedTextColor
@@ -107,7 +107,7 @@ Item {
                 id: titleLine
                 Layout.fillWidth: true
                 spacing: KanteStyle.unit(8)
-                Text {
+                KanteText {
                     id: titleText
                     objectName: "settingTitle"
                     // As wide as its text, narrower where the column is (it wraps there): the mark
@@ -132,7 +132,7 @@ Item {
                     color: KanteStyle.focusColor
                 }
             }
-            Text {
+            KanteText {
                 visible: row.hint.length > 0
                 Layout.fillWidth: true
                 text: row.hint

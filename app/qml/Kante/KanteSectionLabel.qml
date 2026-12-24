@@ -41,7 +41,7 @@ Item {
     Accessible.role: Accessible.StaticText
     Accessible.name: text
 
-    QQC2.Label {
+    KanteLabel {
         id: shown
         anchors.fill: parent
         Accessible.ignored: true

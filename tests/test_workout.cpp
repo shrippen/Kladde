@@ -5,6 +5,8 @@
 #include <QTimeZone>
 #include <QUrlQuery>
 
+#include <cmath>
+
 using namespace kladde;
 
 class TestWorkout : public QObject
@@ -47,27 +49,58 @@ private Q_SLOTS:
     {
         const WorkoutDetail w = parseWorkoutDetail(read(R"({"id": "w1", "sportType": "running", "startedAt": "2001-03-05T06:30:00.000Z",
             "durationSec": 240, "elevationM": 31.5, "stepCount": 900, "pauseDurationSec": null,
-            "hrSeries": {"bucketSec": 60, "points": [{"tSec": 60, "mean": 90}, {"tSec": 120, "mean": 100}, {"tSec": 240, "mean": 120}]},
+            "hrSeries": {"bucketSec": 60, "points": [{"tSec": 60, "mean": 90}, {"tSec": 120, "mean": 100}, {"tSec": 180, "mean": 110},
+                {"tSec": 300, "mean": 130}, {"tSec": 600, "mean": 140}]},
             "zones": {"zones": [{"zone": 1, "lowBpm": 95, "highBpm": 113, "seconds": 120}, {"zone": 2, "lowBpm": 114, "highBpm": null, "seconds": 60}]}})"));
         QCOMPARE(w.workout.id, QStringLiteral("w1"));
         QCOMPARE(w.climb, std::optional(31.5));
         QCOMPARE(w.steps, std::optional(900));
         QVERIFY(!w.pause);
-        // From the start on; what is missing lies on the line.
-        QCOMPARE(w.pulse, QList<double>({90, 90, 100, 110, 120}));
+        // From the start on; a single step without a value lies on the line, a longer gap stays open.
+        QCOMPARE(w.pulse.size(), 11);
+        QCOMPARE(w.pulse.sliced(1, 5), QList<double>({90, 100, 110, 120, 130}));
+        QCOMPARE(w.pulse[10], 140.0);
+        for (const int gap : {0, 6, 7, 8, 9}) {
+            QVERIFY(qIsNaN(w.pulse[gap]));
+        }
         QCOMPARE(w.step, 60);
-        QVERIFY(w.pulseGaps);
         QCOMPARE(w.zones.size(), 2);
         QCOMPARE(w.zones[0].high, std::optional(113));
         QVERIFY(!w.zones[1].high);
         QCOMPARE(workoutPath(QStringLiteral("w1")), QStringLiteral("/api/workouts/w1?compact=1"));
     }
 
+    // A watch that writes a value a minute; HealthLog answers 45 minutes in steps of 12 s.
+    void aValueAMinuteIsOneLine()
+    {
+        QJsonArray points;
+        for (int minute = 0; minute < 45; ++minute) {
+            points << QJsonObject{{QStringLiteral("tSec"), minute * 60}, {QStringLiteral("mean"), 100 + minute}};
+        }
+        const QJsonObject series{{QStringLiteral("bucketSec"), 12}, {QStringLiteral("points"), points}};
+        const WorkoutDetail w = parseWorkoutDetail({{QStringLiteral("hrSeries"), series}});
+        QCOMPARE(w.pulse.size(), 221);
+        QVERIFY(std::none_of(w.pulse.begin(), w.pulse.end(), [](double value) { return qIsNaN(value); }));
+    }
+
+    // 32 minutes come in steps of 8 s: two values are 7 or 8 steps apart, 15 where one is missing.
+    void aMissingMinuteIsBridgedInWholeBeats()
+    {
+        QJsonArray points;
+        for (const int minute : {0, 1, 2, 3, 5, 6}) {
+            points << QJsonObject{{QStringLiteral("tSec"), minute * 60 / 8 * 8}, {QStringLiteral("mean"), 100 + minute}};
+        }
+        const QJsonObject series{{QStringLiteral("bucketSec"), 8}, {QStringLiteral("points"), points}};
+        const WorkoutDetail w = parseWorkoutDetail({{QStringLiteral("hrSeries"), series}});
+        for (const double value : w.pulse) {
+            QCOMPARE(value, std::round(value)); // a NaN is not equal either
+        }
+    }
+
     void withoutAPulse()
     {
         const WorkoutDetail w = parseWorkoutDetail(read(R"({"id": "w1", "startedAt": "2001-03-05T06:30:00.000Z", "hrSeries": null, "zones": null})"));
         QVERIFY(w.pulse.isEmpty());
-        QVERIFY(!w.pulseGaps);
         QVERIFY(w.zones.isEmpty());
     }
 };

@@ -7,8 +7,8 @@ Item {
     id: box
 
     property string text: ""
-    property string copyText: "Kopieren"
-    property string copiedText: "Kopiert"
+    property string copyText: qsTr("Copy")
+    property string copiedText: qsTr("Copied")
     property bool copied: false
     signal copiedToClipboard()
 
@@ -33,7 +33,7 @@ Item {
         anchors.fill: parent
         anchors.leftMargin: KanteStyle.unit(12)
         spacing: KanteStyle.unit(8)
-        Text {
+        KanteText {
             Layout.fillWidth: true
             text: box.text
             color: KanteStyle.focusColor

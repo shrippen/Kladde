@@ -7,6 +7,8 @@ import "."
  * opaque cut-corner card behind the content, hides the platform background
  * (it stays, so the popup keeps the platform's size) and hands the Kante
  * colors to the content (menu items). Nothing in Kante Light and System.
+ * On a stepped card a popup with little padding gets more above and below, so a full-width row
+ * (a combo's or menu's first and last) stays out of the notches.
  */
 Item {
     id: skin
@@ -31,6 +33,71 @@ Item {
             }
         }
         return w
+    }
+
+    // The padding the stair asks for; 0 leaves the popup's own.
+    property real topRoom: 0
+    property real bottomRoom: 0
+
+    // Read with the popup's own padding back in place, so no binding reads what it writes.
+    function fit() {
+        topRoom = 0
+        bottomRoom = 0
+        const p = skin.popup
+        if (!p || !KanteStyle.themed || !KanteOutline.stepped(KanteStyle.chamferSmall, 0)) {
+            return
+        }
+
+        // Rows one step in from the sides only need to clear one step, others the whole stair.
+        const s = KanteStyle.cornerStep
+        const need = Math.min(p.leftPadding, p.rightPadding) >= s ? s : 2 * s
+        topRoom = p.topPadding < need ? need : 0
+        bottomRoom = p.bottomPadding < need ? need : 0
+    }
+
+    Component.onCompleted: fit()
+    Connections {
+        target: skin.popup
+        function onAboutToShow() { skin.fit() }
+    }
+    Connections {
+        target: KanteStyle
+        function onCornersChanged() { skin.fit() }
+        function onThemedChanged() { skin.fit() }
+    }
+    Binding {
+        target: skin.popup
+        property: "topPadding"
+        value: skin.topRoom
+        when: skin.topRoom > 0
+        restoreMode: Binding.RestoreBindingOrValue
+    }
+    Binding {
+        target: skin.popup
+        property: "bottomPadding"
+        value: skin.bottomRoom
+        when: skin.bottomRoom > 0
+        restoreMode: Binding.RestoreBindingOrValue
+    }
+    // A menu sizes itself, and a height once written to it would stay.
+    readonly property bool comboList: !!popup && !!popup.parent && popup.parent.popup === popup
+    // Some styles size a combo's list from its rows alone: add the room, or the last row is cut.
+    Binding {
+        target: skin.popup
+        property: "height"
+        value: {
+            const p = skin.popup
+            const list = p ? p.contentItem : null
+            const win = list ? list.Window.window : null
+            if (!win) {
+                return 0
+            }
+            return Math.min(list.implicitHeight + p.topPadding + p.bottomPadding,
+                            win.height - Math.max(0, p.topMargin) - Math.max(0, p.bottomMargin))
+        }
+        when: skin.comboList && (skin.topRoom > 0 || skin.bottomRoom > 0)
+              && skin.popup.contentItem !== null && skin.popup.contentItem.Window.window !== null
+        restoreMode: Binding.RestoreBindingOrValue
     }
 
     // Not a replacement of `background`: Qt hides a background it replaces,

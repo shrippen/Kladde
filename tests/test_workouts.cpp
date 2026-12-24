@@ -89,7 +89,6 @@ private Q_SLOTS:
         QVERIFY(!f.workouts.chosenLoading());
         QCOMPARE(f.workouts.pulse().size(), 3);
         QCOMPARE(f.workouts.times(), QStringList({QStringLiteral("0:00"), QStringLiteral("30:00"), QStringLiteral("1:00:00")}));
-        QVERIFY(!f.workouts.pulseGaps());
         QCOMPARE(f.workouts.pulseFloor(), 85.0);
         const QVariantMap zone = f.workouts.zones().constFirst().toMap();
         QCOMPARE(zone.value(QStringLiteral("range")).toString(), QStringLiteral("114 – 132 bpm"));

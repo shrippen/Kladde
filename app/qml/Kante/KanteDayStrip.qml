@@ -74,7 +74,7 @@ Item {
                 height: KanteStyle.unit(4)
                 color: modelData.color !== undefined && modelData.color !== "" ? modelData.color : KanteStyle.focusColor
             }
-            Text {
+            KanteText {
                 anchors { left: parent.left; right: parent.right; leftMargin: KanteStyle.unit(10); rightMargin: KanteStyle.unit(10) }
                 y: (parent.height - KanteStyle.unit(4) - height) / 2
                 text: KanteStyle.caps(modelData.title || "", font)
@@ -187,7 +187,7 @@ Item {
 
     Repeater {
         model: Math.floor(strip.range / strip.tickStep) + 1
-        delegate: Text {
+        delegate: KanteText {
             required property int index
             readonly property real hours: strip.spanFrom + index * strip.tickStep
             x: Math.min(strip.width - width, Math.max(0, strip.xOf(hours) - width / 2))

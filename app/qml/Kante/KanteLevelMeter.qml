@@ -4,13 +4,19 @@ import "."
 /**
  * Input level (Kante 1.23, for Kontra): RMS as a bar, the peak as a tick, on a scale of
  * −rangeDb..0 dBFS with three zones: too quiet, good, too loud. The zone the peak is in
- * is named in words (its label bold and underlined) and in the read-out, so it never
- * hangs on colour; `clipped` lights the clip box with its word and a cross.
+ * is named in words (its label bold and underlined), so it never hangs on colour; `clipped` lights the clip box with its word and a cross.
+ * Narrow, zone labels that would overlap go (the peak's zone stays); the accessible name and the
+ * tooltip then list all zones. Right to left, title and value swap sides; the scale does not.
+ * The bar is not what counts: a tooltip on hover says so, and `showLegend` (1.87) puts a key for
+ * bar and tick under the zones.
  *
  *   peakDb, rmsDb   levels in dBFS (≤ 0; below −rangeDb is silence)
  *   clipped         the input clipped (the app holds it for a while)
  *   rangeDb         scale depth (default 60)
  *   quietDb, loudDb zone limits for the peak (default −36 and −6)
+ *   showLegend      the key under the meter (default false, it adds height): averageText for
+ *                   the bar, peakMarkText for the tick
+ *   hintText        the tooltip
  */
 Item {
     id: meter
@@ -21,12 +27,16 @@ Item {
     property real rangeDb: 60
     property real quietDb: -36
     property real loudDb: -6
-    property string title: "Eingang"
-    property string quietText: "zu leise"
-    property string goodText: "gut"
-    property string loudText: "zu laut"
-    property string clipText: "Übersteuert"
-    property string accessibleName: "Eingangspegel"
+    property string title: qsTr("Input")
+    property string quietText: qsTr("too quiet")
+    property string goodText: qsTr("good")
+    property string loudText: qsTr("too loud")
+    property string clipText: qsTr("Clipping")
+    property string accessibleName: qsTr("Input level")
+    property bool showLegend: false
+    property string averageText: qsTr("Average")
+    property string peakMarkText: qsTr("Peak, this counts")
+    property string hintText: qsTr("The bar shows the average, the line the peak; the peak counts.")
 
     /** "quiet", "good", "loud" or "clip". */
     readonly property string zone: clipped ? "clip" : peakDb > loudDb ? "loud" : peakDb < quietDb ? "quiet" : "good"
@@ -42,10 +52,22 @@ Item {
 
     implicitWidth: KanteStyle.unit(420)
     implicitHeight: head.height + trackHeight + zones.height + KanteStyle.unit(12)
+                    + (showLegend ? legend.height + KanteStyle.unit(6) : 0)
+
+    // "Zones: too quiet, good, too loud" while a label is missing, else empty.
+    readonly property string leftOutText: quietZone.shown && goodZone.shown && loudZone.shown ? ""
+        : qsTr("Zones: %1").arg([quietText, goodText, loudText].join(", "))
 
     Accessible.role: Accessible.ProgressBar
-    Accessible.name: accessibleName
-    Accessible.description: peakText + ", " + zoneText
+    Accessible.name: leftOutText === "" ? accessibleName : accessibleName + ". " + leftOutText
+    // The zone follows the peak, not the bar; clipping is no zone of the peak's level.
+    Accessible.description: zone === "clip" ? peakText + ", " + zoneText
+                            : qsTr("%1, %2 by the peak").arg(peakText).arg(zoneText)
+
+    KanteHoverTip {
+        objectName: "levelTip"
+        text: [meter.hintText, meter.leftOutText].filter(function (s) { return s !== "" }).join("\n")
+    }
 
     TextMetrics {
         id: clipMetrics
@@ -57,17 +79,20 @@ Item {
         id: head
         width: meter.width
         height: Math.max(titleText.height, valueText.height)
-        Text {
+        KanteText {
             id: titleText
+            // Anchored, so that it changes sides with the value when mirrored.
+            anchors.left: parent.left
             text: KanteStyle.caps(meter.title, font)
             Accessible.name: meter.title
             color: KanteStyle.mutedTextColor
             font: KanteStyle.labelFont()
         }
-        Text {
+        KanteText {
             id: valueText
             anchors.right: parent.right
-            text: meter.peakText + " · " + meter.zoneText
+            objectName: "levelValue"
+            text: meter.peakText
             color: KanteStyle.textColor
             font: KanteStyle.monoFont(KanteStyle.defaultFont.pointSize, true)
         }
@@ -134,7 +159,7 @@ Item {
                 noteState: "wrong"
                 color: KanteStyle.onStateColor
             }
-            Text {
+            KanteText {
                 text: KanteStyle.caps(meter.clipText, font)
                 Accessible.name: meter.clipText
                 color: meter.clipped ? KanteStyle.onStateColor : KanteStyle.disabledTextColor
@@ -143,46 +168,109 @@ Item {
         }
     }
 
-    // Zone labels under the track; the zone of the peak bold and underlined.
+    // One zone's label under its stretch of the track; bold and underlined when the peak is in it.
+    component ZoneLabel: Item {
+        id: zone
+        property real from
+        property real to
+        property alias text: word.text
+        property bool on: false
+        property bool shown: true
+
+        // Centred on the zone, kept inside the track (the loud zone is narrow); a word wider than
+        // the track may use the whole meter.
+        readonly property real start: {
+            const room = word.width > meter.trackWidth ? meter.width : meter.trackWidth
+            return Math.max(0, Math.min(room - word.width, (meter.xOf(from) + meter.xOf(to) - word.width) / 2))
+        }
+        readonly property real end: start + word.width
+
+        x: start
+        width: word.width
+        height: parent.height
+        visible: shown
+
+        KanteText {
+            id: word
+            color: zone.on ? KanteStyle.strongTextColor : KanteStyle.mutedTextColor
+            font.family: zoneMetrics.font.family
+            font.pointSize: zoneMetrics.font.pointSize
+            font.capitalization: zoneMetrics.font.capitalization
+            font.letterSpacing: zoneMetrics.font.letterSpacing
+            font.bold: zone.on
+        }
+        Rectangle {
+            visible: zone.on
+            y: word.height + 1
+            width: word.width
+            height: 2
+            color: KanteStyle.textColor
+        }
+    }
+
+    // Zone labels under the track. The peak's zone always shows; the others, from the left,
+    // only where they touch no label that shows.
     Item {
         id: zones
+        objectName: "levelZones"
         y: track.y + track.height + KanteStyle.unit(6)
         width: meter.trackWidth
         height: zoneMetrics.height + KanteStyle.unit(4)
-        TextMetrics { id: zoneMetrics; font: KanteStyle.labelFont(); text: "Ag" }
-        Repeater {
-            model: [
-                { key: "quiet", from: -meter.rangeDb, to: meter.quietDb, text: meter.quietText },
-                { key: "good", from: meter.quietDb, to: meter.loudDb, text: meter.goodText },
-                { key: "loud", from: meter.loudDb, to: 0, text: meter.loudText }
-            ]
-            delegate: Item {
-                required property var modelData
-                readonly property bool on: meter.zone === modelData.key || (meter.zone === "clip" && modelData.key === "loud")
-                x: meter.xOf(modelData.from)
-                width: meter.xOf(modelData.to) - x
-                height: zones.height
-                Text {
-                    id: zl
-                    // Centred on the zone, kept inside the track (the loud zone is narrow).
-                    x: Math.max(-parent.x, Math.min(meter.trackWidth - parent.x - width, (parent.width - width) / 2))
-                    text: parent.modelData.text
-                    color: parent.on ? KanteStyle.strongTextColor : KanteStyle.mutedTextColor
-                    font.family: zoneMetrics.font.family
-                    font.pointSize: zoneMetrics.font.pointSize
-                    font.capitalization: zoneMetrics.font.capitalization
-                    font.letterSpacing: zoneMetrics.font.letterSpacing
-                    font.bold: parent.on
+        // Which of quiet, good, loud show. One binding over zone and places: labels that read
+        // each other's `shown` looped while the zone changed.
+        readonly property var fits: {
+            const labels = [quietZone, goodZone, loudZone]
+            const peak = meter.zone === "quiet" ? 0 : meter.zone === "good" ? 1 : 2
+            const gap = KanteStyle.unit(6)
+            const taken = [labels[peak]]
+            return labels.map((label, i) => {
+                if (i === peak) {
+                    return true
                 }
-                Rectangle {
-                    visible: parent.on
-                    x: zl.x
-                    y: zl.height + 1
-                    width: zl.width
-                    height: 2
-                    color: KanteStyle.textColor
+                const clear = taken.every(o => label.end + gap <= o.start || o.end + gap <= label.start)
+                if (clear) {
+                    taken.push(label)
                 }
-            }
+                return clear
+            })
         }
+        TextMetrics { id: zoneMetrics; font: KanteStyle.labelFont(); text: "Ag" }
+        ZoneLabel {
+            id: quietZone
+            from: -meter.rangeDb
+            to: meter.quietDb
+            text: meter.quietText
+            on: meter.zone === "quiet"
+            shown: zones.fits[0]
+        }
+        ZoneLabel {
+            id: goodZone
+            from: meter.quietDb
+            to: meter.loudDb
+            text: meter.goodText
+            on: meter.zone === "good"
+            shown: zones.fits[1]
+        }
+        ZoneLabel {
+            id: loudZone
+            from: meter.loudDb
+            to: 0
+            text: meter.loudText
+            on: meter.zone === "loud" || meter.zone === "clip"
+            shown: zones.fits[2]
+        }
+    }
+
+    // Key to the two marks of the track, over the full width.
+    KanteLegend {
+        id: legend
+        objectName: "levelLegend"
+        visible: meter.showLegend
+        y: zones.y + zones.height + KanteStyle.unit(6)
+        width: meter.width
+        model: [
+            { color: KanteStyle.focusColor, text: meter.averageText, marker: "bar" },
+            { color: KanteStyle.strongTextColor, text: meter.peakMarkText, marker: "tick" }
+        ]
     }
 }

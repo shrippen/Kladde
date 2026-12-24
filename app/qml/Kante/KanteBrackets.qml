@@ -25,8 +25,9 @@ Item {
     Behavior on opacity { NumberAnimation { duration: KanteStyle.durationFast } }
     Behavior on inset { NumberAnimation { duration: KanteStyle.animate ? 220 : 0; easing.type: Easing.OutCubic } }
 
+    // Built for the target that has the focus, gone after the fade.
     Repeater {
-        model: 4
+        model: brk.active || brk.opacity > 0 ? 4 : 0
         delegate: Item {
             required property int index
             readonly property bool atRight: index % 2 === 1

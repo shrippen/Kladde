@@ -288,7 +288,12 @@ QVariantList Workouts::pulse() const
 
 double Workouts::pulseFloor() const
 {
-    return m_chosen ? kladde::scaleMin(QStringLiteral("pulse"), m_chosen->pulse) : 0;
+    if (!m_chosen) {
+        return 0;
+    }
+    QList<double> measured = m_chosen->pulse;
+    measured.removeIf([](double value) { return qIsNaN(value); });
+    return kladde::scaleMin(QStringLiteral("pulse"), measured);
 }
 
 QStringList Workouts::times() const

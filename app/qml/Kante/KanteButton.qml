@@ -204,7 +204,7 @@ QQC2.Button {
             visible: active
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            sourceComponent: QQC2.Label {
+            sourceComponent: KanteLabel {
                 text: KanteStyle.caps(control.text, font)
                 Accessible.name: control.text
                 font: control.font
@@ -232,6 +232,7 @@ QQC2.Button {
         when: KanteStyle.themed
         restoreMode: Binding.RestoreBindingOrValue
     }
+    KantePlatformText { owner: control }
     Binding {
         target: control.background
         property: "opacity"

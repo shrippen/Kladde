@@ -21,8 +21,11 @@ FocusScope {
     /** Shown and parsed first (Qt.formatDate), e.g. "dd.MM.yyyy" or "yyyy-MM-dd". */
     property string format: "dd.MM.yyyy"
     property string placeholderText: format.toUpperCase()
-    property var dayNames: ["MO", "DI", "MI", "DO", "FR", "SA", "SO"]
+    property var dayNames: [qsTr("MO"), qsTr("TU"), qsTr("WE"), qsTr("TH"), qsTr("FR"), qsTr("SA"), qsTr("SU")]
     property string todayText: qsTr("Today")
+    /** Screen-reader names of the popup's arrows. */
+    property string previousMonthText: qsTr("previous month")
+    property string nextMonthText: qsTr("next month")
     readonly property bool invalid: input.invalid
     readonly property alias popupOpen: monthPopup.visible
     /** Side of the popup: undefined = below, above when there is no room (true / false force it). */
@@ -123,60 +126,37 @@ FocusScope {
         }
     }
 
-    // The button sits inside the field's right end; the text keeps clear of it.
-    Item {
+    KanteTextFieldWithPopup {
+        id: input
         anchors.fill: parent
-
-        KanteTextField {
-            id: input
-            anchors.fill: parent
-            rightPadding: button.width + KanteStyle.unit(6)
-            focus: true
-            text: root.textOf(root.date)
-            placeholderText: root.placeholderText
-            inputMethodHints: Qt.ImhDate | Qt.ImhNoPredictiveText
-            font.family: KanteStyle.monoFamily
-            onAccepted: root.commit()
-            onActiveFocusChanged: {
-                if (!activeFocus) {
-                    root.commit()
-                }
-            }
-            Keys.onDownPressed: monthPopup.open()
-            // The field keeps the focus, so the popup never sees Escape itself.
-            Keys.onEscapePressed: function (event) {
-                event.accepted = monthPopup.visible
-                monthPopup.close()
+        focus: true
+        popup: monthPopup
+        text: root.textOf(root.date)
+        placeholderText: root.placeholderText
+        inputMethodHints: Qt.ImhDate | Qt.ImhNoPredictiveText
+        font.family: KanteStyle.monoFamily
+        onAccepted: root.commit()
+        onActiveFocusChanged: {
+            if (!activeFocus) {
+                root.commit()
             }
         }
-        KanteToolButton {
-            id: button
-            anchors.right: parent.right
-            anchors.rightMargin: KanteStyle.unit(2)
-            anchors.verticalCenter: parent.verticalCenter
-            height: Math.max(KanteStyle.unit(20), input.height - KanteStyle.unit(4))
-            width: height
-            padding: 0
-            display: QQC2.AbstractButton.IconOnly
-            checkable: false
-            focusPolicy: Qt.NoFocus
-            Accessible.name: root.placeholderText
-            onClicked: monthPopup.visible ? monthPopup.close() : monthPopup.open()
+        onOpenByKey: popup.open()
+        onOpenByButton: popup.open()
 
-            // Calendar glyph: a square with a heavy top edge, drawn in every kind.
+        // Calendar glyph: a square with a heavy top edge, drawn in every kind.
+        mark: Rectangle {
+            anchors.centerIn: parent
+            width: KanteStyle.unit(13)
+            height: KanteStyle.unit(12)
+            color: "transparent"
+            border.width: Math.max(1, KanteStyle.unit(1.5))
+            border.color: KanteStyle.textColor
+            Rectangle { width: parent.width; height: KanteStyle.unit(4); color: KanteStyle.textColor }
             Rectangle {
-                anchors.centerIn: parent
-                width: KanteStyle.unit(13)
-                height: KanteStyle.unit(12)
-                color: "transparent"
-                border.width: Math.max(1, KanteStyle.unit(1.5))
-                border.color: KanteStyle.textColor
-                Rectangle { width: parent.width; height: KanteStyle.unit(4); color: KanteStyle.textColor }
-                Rectangle {
-                    x: KanteStyle.unit(3); y: KanteStyle.unit(6)
-                    width: KanteStyle.unit(3); height: KanteStyle.unit(3)
-                    color: KanteStyle.accentTextColor
-                }
+                x: KanteStyle.unit(3); y: KanteStyle.unit(6)
+                width: KanteStyle.unit(3); height: KanteStyle.unit(3)
+                color: KanteStyle.accentTextColor
             }
         }
     }
@@ -185,8 +165,7 @@ FocusScope {
         id: monthPopup
         objectName: "popup"
         // Inside the window: shifted left at the right edge, above the field at the bottom.
-        readonly property var place: visible ? KanteStyle.popupPlace(root, width, implicitHeight, root.popupAbove)
-                                             : ({ x: 0, y: root.height + KanteStyle.unit(2), above: false })
+        readonly property var place: input.placeOf(monthPopup, root.popupAbove)
         x: place.x
         y: place.y
         width: KanteStyle.unit(292)
@@ -225,15 +204,15 @@ FocusScope {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        KanteToolButton { text: "‹"; focusPolicy: Qt.NoFocus; onClicked: monthPopup.step(-1); Accessible.name: "previous month" }
-                        QQC2.Label {
+                        KanteToolButton { text: "‹"; focusPolicy: Qt.NoFocus; onClicked: monthPopup.step(-1); Accessible.name: root.previousMonthText }
+                        KanteLabel {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             text: Qt.locale().standaloneMonthName(monthPopup.month - 1) + " " + monthPopup.year
                             color: KanteStyle.strongTextColor
                             font: KanteStyle.headingFont(Math.round(KanteStyle.defaultFont.pointSize * 1.1))
                         }
-                        KanteToolButton { text: "›"; focusPolicy: Qt.NoFocus; onClicked: monthPopup.step(1); Accessible.name: "next month" }
+                        KanteToolButton { text: "›"; focusPolicy: Qt.NoFocus; onClicked: monthPopup.step(1); Accessible.name: root.nextMonthText }
                     }
                     KanteCalendarGrid {
                         id: grid

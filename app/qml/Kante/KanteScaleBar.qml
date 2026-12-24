@@ -41,7 +41,6 @@ Item {
         }
         return best
     }
-    readonly property int maxDecimals: 6
     readonly property real barWidth: length * pixelsPerUnit
     readonly property string label: {
         if (length <= 0) {
@@ -52,10 +51,7 @@ Item {
         }
         // As many decimals as the length needs, so no trailing zeros appear in any locale:
         // 0.5 -> "0,5", 1 -> "1", 0.125 -> "0,125".
-        let decimals = 0
-        while (decimals < maxDecimals && Math.abs(Number(length.toFixed(decimals)) - length) > 1e-9) {
-            decimals++
-        }
+        const decimals = KanteAxisMath.decimalsOf(length)
         const n = Number(length).toLocaleString(locale, "f", decimals)
         return n + " " + unit
     }
@@ -69,7 +65,7 @@ Item {
     readonly property real tickHeight: KanteStyle.unit(6)
 
     // Figures in the mono face, not in capitals: "1 m" must not read "1 M".
-    QQC2.Label {
+    KanteLabel {
         id: text
         x: 0
         y: 0

@@ -19,6 +19,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTranslator>
 
 using kladde::ApiReply;
 using kladde::MemorySecretStore;
@@ -71,6 +72,14 @@ class TestLogView : public QObject
     QTemporaryDir m_settings;
 
 private Q_SLOTS:
+    // main.cpp loads them (check_resources.py: the app has the file); without them a German form says "Hour".
+    void theWordsOfKanteInGerman()
+    {
+        QTranslator words;
+        QVERIFY(words.load(QLocale(QLocale::German), QStringLiteral("kante"), QStringLiteral("_"), QStringLiteral(KLADDE_QML "/Kante/i18n")));
+        QCOMPARE(words.translate("KanteTimeField", "Hour"), QStringLiteral("Stunde"));
+    }
+
     // The settings of this test alone.
     void initTestCase()
     {

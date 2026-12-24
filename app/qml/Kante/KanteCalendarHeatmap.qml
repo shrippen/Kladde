@@ -106,7 +106,7 @@ Item {
 
     Repeater {
         model: heat.weekdayLabels()
-        delegate: Text {
+        delegate: KanteText {
             required property int index
             required property string modelData
             x: heat.lead(0, implicitWidth)
@@ -119,7 +119,7 @@ Item {
 
     Repeater {
         model: heat.monthLabels()
-        delegate: Text {
+        delegate: KanteText {
             required property var modelData
             // Kept inside the grid when a month begins in one of the last weeks.
             x: heat.lead(Math.min(heat.labelWidth + modelData.week * heat.step, heat.implicitWidth - implicitWidth), implicitWidth)
@@ -299,7 +299,7 @@ Item {
         y: heat.labelHeight + heat.tipDay % 7 * heat.step
         width: heat.cellSize
         height: heat.cellSize
-        QQC2.ToolTip.text: heat.cells[heat.tipDay] ? heat.tipOf(heat.dateOf(heat.cells[heat.tipDay])) : ""
+        QQC2.ToolTip.text: KanteStyle.tipText(heat.cells[heat.tipDay] ? heat.tipOf(heat.dateOf(heat.cells[heat.tipDay])) : "")
         QQC2.ToolTip.delay: 0
         QQC2.ToolTip.visible: heat.tappedIndex >= 0 || (heat.hoveredIndex >= 0 && heat.hoverWaited)
     }

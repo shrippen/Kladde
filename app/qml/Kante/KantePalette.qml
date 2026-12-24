@@ -8,7 +8,7 @@ import QtQuick
  * translucent or blurred platform ground shows through.
  */
 QtObject {
-    readonly property string version: "1.15.0"
+    readonly property string version: "1.87.0"
 
     readonly property QtObject dark: QtObject {
         readonly property color text: "#ebdbb2"
@@ -31,6 +31,28 @@ QtObject {
         readonly property color labelCyan: "#5ccfc4"
         readonly property color labelBlue: "#83a598"
         readonly property color labelPurple: "#d3869b"
+        readonly property color warning: "#fe8019"
+        readonly property color card: "#993c3836"
+        readonly property color sunken: "#80141312"
+        readonly property color frame: "#29ebdbb2"
+        readonly property color rule: "#24ebdbb2"
+        readonly property color dialog: "#f7282828"
+        readonly property color glass: "#ed282828"
+        readonly property color glassDense: "#f5282828"
+        readonly property color focus: "#5ccfc4"
+        readonly property color selection: "#1e2b2a"
+        readonly property color accentHover: "#fdc94a"
+        readonly property color accentPressed: "#e5a823"
+        readonly property color onState: "#141312"
+        readonly property color scrim: "#9e141312"
+        readonly property color stage: "#282828"
+        readonly property color stageText: "#ebdbb2"
+        readonly property color string0: "#d3869b"
+        readonly property color string1: "#5ccfc4"
+        readonly property color string2: "#fabd2f"
+        readonly property color string3: "#fbf1c7"
+        readonly property color string4: "#bdae93"
+        readonly property color string5: "#5ccfc4"
         readonly property color revisionWhite: "#f2efe6"
         readonly property color revisionBlue: "#6e9df0"
         readonly property color revisionPink: "#f58fb5"
@@ -57,28 +79,6 @@ QtObject {
         readonly property color exposureYellow: "#f5e22a"
         readonly property color exposureOrange: "#f08a24"
         readonly property color exposureRed: "#d81e1e"
-        readonly property color warning: "#fe8019"
-        readonly property color card: "#993c3836"
-        readonly property color sunken: "#80141312"
-        readonly property color frame: "#29ebdbb2"
-        readonly property color rule: "#24ebdbb2"
-        readonly property color dialog: "#f7282828"
-        readonly property color glass: "#ed282828"
-        readonly property color glassDense: "#f5282828"
-        readonly property color focus: "#5ccfc4"
-        readonly property color selection: "#1e2b2a"
-        readonly property color accentHover: "#fdc94a"
-        readonly property color accentPressed: "#e5a823"
-        readonly property color onState: "#141312"
-        readonly property color scrim: "#9e141312"
-        readonly property color stage: "#282828"
-        readonly property color stageText: "#ebdbb2"
-        readonly property color string0: "#d3869b"
-        readonly property color string1: "#5ccfc4"
-        readonly property color string2: "#fabd2f"
-        readonly property color string3: "#fbf1c7"
-        readonly property color string4: "#bdae93"
-        readonly property color string5: "#5ccfc4"
     }
 
     readonly property QtObject light: QtObject {
@@ -102,6 +102,28 @@ QtObject {
         readonly property color labelCyan: "#0f6b66"
         readonly property color labelBlue: "#076678"
         readonly property color labelPurple: "#8f3f71"
+        readonly property color warning: "#af3a03"
+        readonly property color card: "#b2fbf8ee"
+        readonly property color sunken: "#99e6dec6"
+        readonly property color frame: "#2e3c3836"
+        readonly property color rule: "#243c3836"
+        readonly property color dialog: "#faf7f2e4"
+        readonly property color glass: "#f0f7f2e4"
+        readonly property color glassDense: "#f7f7f2e4"
+        readonly property color focus: "#0f6b66"
+        readonly property color selection: "#d9ebe4"
+        readonly property color accentHover: "#fcc845"
+        readonly property color accentPressed: "#e5a823"
+        readonly property color onState: "#fbf8ee"
+        readonly property color scrim: "#80282828"
+        readonly property color stage: "#282828"
+        readonly property color stageText: "#ebdbb2"
+        readonly property color string0: "#bc2f6c"
+        readonly property color string1: "#076678"
+        readonly property color string2: "#8a5a00"
+        readonly property color string3: "#282828"
+        readonly property color string4: "#665c54"
+        readonly property color string5: "#0f6b66"
         readonly property color revisionWhite: "#717171"
         readonly property color revisionBlue: "#2b66c0"
         readonly property color revisionPink: "#c03d7c"
@@ -128,29 +150,12 @@ QtObject {
         readonly property color exposureYellow: "#f5e22a"
         readonly property color exposureOrange: "#f08a24"
         readonly property color exposureRed: "#d81e1e"
-        readonly property color warning: "#af3a03"
-        readonly property color card: "#b2fbf8ee"
-        readonly property color sunken: "#99e6dec6"
-        readonly property color frame: "#2e3c3836"
-        readonly property color rule: "#243c3836"
-        readonly property color dialog: "#faf7f2e4"
-        readonly property color glass: "#f0f7f2e4"
-        readonly property color glassDense: "#f7f7f2e4"
-        readonly property color focus: "#0f6b66"
-        readonly property color selection: "#d9ebe4"
-        readonly property color accentHover: "#fcc845"
-        readonly property color accentPressed: "#e5a823"
-        readonly property color onState: "#fbf8ee"
-        readonly property color scrim: "#80282828"
-        readonly property color stage: "#282828"
-        readonly property color stageText: "#ebdbb2"
-        readonly property color string0: "#bc2f6c"
-        readonly property color string1: "#076678"
-        readonly property color string2: "#8a5a00"
-        readonly property color string3: "#282828"
-        readonly property color string4: "#665c54"
-        readonly property color string5: "#0f6b66"
     }
+
+    // The names of the colour families, in their order; KanteStyle finds the roles by them.
+    readonly property var revisions: ["white", "blue", "pink", "yellow", "green", "goldenrod", "buff", "salmon", "cherry"]
+    readonly property var strips: ["int-day", "ext-day", "int-night", "ext-night"]
+    readonly property var exposures: ["purple", "blue", "teal", "green", "darkGrey", "lightGrey", "pink", "straw", "yellow", "orange", "red"]
 
     // Brand mark fill (icon, badges); not for controls.
     readonly property color brand: "#e8dcc4"
@@ -178,6 +183,12 @@ QtObject {
     readonly property real levelEdge: 0.4
     readonly property real levelDone: 0.6
     readonly property real levelDim: 0.5
+
+    // Motion: durations in ms, overshoot of Easing.OutBack.
+    readonly property int motionFast: 120
+    readonly property int motionBase: 200
+    readonly property int motionSlow: 450
+    readonly property real motionOvershoot: 1.5
 
     // Type
     readonly property string headingFamily: "Rajdhani"

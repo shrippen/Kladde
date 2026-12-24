@@ -206,7 +206,7 @@ Item {
         blurSource: header.flickable
         blurAllowed: header.blurAllowed
 
-        Text {
+        KanteText {
             id: titleText
             objectName: "headerTitle"
             x: header.sideMargin

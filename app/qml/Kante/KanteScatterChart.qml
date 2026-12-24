@@ -179,29 +179,18 @@ Item {
         const h = Math.max(1, plotHeight - 2 * inset)
         const tx = Math.max(2, Math.floor(w / KanteStyle.unit(70)))
         const ty = Math.max(2, Math.floor(h / KanteStyle.unit(40)))
-        const xs = axisOf(isFinite(xMin) ? xMin : bounds.x0, isFinite(xMax) ? xMax : bounds.x1,
-                          isFinite(xMin), isFinite(xMax), tx)
-        const ys = axisOf(isFinite(yMin) ? yMin : bounds.y0, isFinite(yMax) ? yMax : bounds.y1,
-                          isFinite(yMin), isFinite(yMax), ty)
+        const xs = KanteAxisMath.axis(xMin, xMax, bounds.x0, bounds.x1, tx)
+        const ys = KanteAxisMath.axis(yMin, yMax, bounds.y0, bounds.y1, ty)
         if (!equalAspect) {
             return { x0: xs.lo, x1: xs.hi, y0: ys.lo, y1: ys.hi, xStep: xs.step, yStep: ys.step }
         }
-        // Same units per pixel: the axis with fewer pixels per unit sets the scale.
-        const perPx = Math.max((xs.hi - xs.lo) / w, (ys.hi - ys.lo) / h)
-        const xc = (xs.lo + xs.hi) / 2
-        const yc = (ys.lo + ys.hi) / 2
-        const step = Math.max(KanteStyle.niceStep(perPx * w / tx), KanteStyle.niceStep(perPx * h / ty))
-        return {
-            x0: xc - perPx * w / 2, x1: xc + perPx * w / 2,
-            y0: yc - perPx * h / 2, y1: yc + perPx * h / 2,
-            xStep: step, yStep: step
-        }
+        return KanteAxisMath.equalUnits(xs, ys, w, h, tx, ty)
     }
-    readonly property var xTicks: ticksOf(axes.x0, axes.x1, axes.xStep)
-    readonly property var yTicks: ticksOf(axes.y0, axes.y1, axes.yStep)
+    readonly property var xTicks: KanteAxisMath.ticks(axes.x0, axes.x1, axes.xStep)
+    readonly property var yTicks: KanteAxisMath.ticks(axes.y0, axes.y1, axes.yStep)
     /** The ticks drawn: [{ value, label }], the own ones inside the axis or else the automatic ones. */
-    readonly property var xTickItems: tickItems(xTickMarks, xTicks, axes.x0, axes.x1, xDecimals)
-    readonly property var yTickItems: tickItems(yTickMarks, yTicks, axes.y0, axes.y1, yDecimals)
+    readonly property var xTickItems: KanteAxisMath.tickItems(xTickMarks, xTicks, axes.x0, axes.x1, xDecimals)
+    readonly property var yTickItems: KanteAxisMath.tickItems(yTickMarks, yTicks, axes.y0, axes.y1, yDecimals)
     readonly property int xDecimals: decimalsOf(axes.xStep)
     readonly property int yDecimals: decimalsOf(axes.yStep)
 
@@ -225,20 +214,20 @@ Item {
         // Integers from low to high; fewer than `levels` of them: one level each.
         const count = whole ? Math.max(1, Math.min(levels, high - low + 1)) : levels
         const wholeStep = st => whole ? Math.max(1, Math.ceil(st)) : st
-        let step = wholeStep(KanteStyle.niceStep(whole ? (high - low + 1) / count : (high - low) / levels))
+        let step = wholeStep(KanteAxisMath.niceStep(whole ? (high - low + 1) / count : (high - low) / levels))
         const startOf = st => exactLevelStart ? low : Math.floor(low / st) * st
         let start = startOf(step)
         // Whole numbers: the highest value is itself in the top level, so its bound lies above.
-        const short = () => whole ? start + count * step <= high : start + count * step < high
-        while (short()) {
-            step = wholeStep(KanteStyle.niceStep(step * 1.01))
+        const tooFew = () => whole ? start + count * step <= high : start + count * step < high
+        while (tooFew()) {
+            step = wholeStep(KanteAxisMath.niceStep(step * 1.01))
             start = startOf(step)
         }
         // An open top level starts at or below the highest value: it is never an empty "≥ n".
         // Exact start 3, top 60: step 20 would give "≥ 63", so step 10 gives "≥ 33".
         while (openTopLevel && high > low && step > (whole ? 1 : 0) && start + (count - 1) * step > high) {
             // Whole numbers round down (2.5 -> 2): rounding up could return the old step.
-            const smaller = niceStepBelow(step * 0.99)
+            const smaller = KanteAxisMath.niceStepBelow(step * 0.99)
             const next = whole ? Math.max(1, Math.floor(smaller)) : smaller
             if (!(next < step)) {
                 break
@@ -296,65 +285,9 @@ Item {
         }
         return title === "" ? u : title + " (" + u + ")"
     }
-    /** 1-2-2.5-5 step at most `raw`. */
-    function niceStepBelow(raw) {
-        const p10 = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10))
-        const f = raw / p10
-        return (f >= 5 ? 5 : f >= 2.5 ? 2.5 : f >= 2 ? 2 : 1) * p10
-    }
-    /**
-     * One axis: ends rounded out to its step unless fixed; an empty span (one value, or the
-     * points beyond a fixed end) grows by one on the free side, by ±0.5 when both are free
-     * or both fixed. A fixed end never moves.
-     */
-    function axisOf(lo, hi, fixedLo, fixedHi, ticks) {
-        if (!(hi > lo)) {
-            if (fixedLo !== fixedHi) {
-                hi = fixedLo ? lo + 1 : hi
-                lo = fixedLo ? lo : hi - 1
-            } else {
-                lo -= 0.5
-                hi += 0.5
-            }
-        }
-        const step = KanteStyle.niceStep((hi - lo) / ticks)
-        return {
-            lo: fixedLo ? lo : Math.floor(lo / step + 1e-9) * step,
-            hi: fixedHi ? hi : Math.ceil(hi / step - 1e-9) * step,
-            step: step
-        }
-    }
-    function ticksOf(lo, hi, step) {
-        const out = []
-        for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-9 && out.length < 100; v += step) {
-            out.push(Math.abs(v) < step * 1e-9 ? 0 : v)
-        }
-        return out
-    }
-    function tickItems(marks, values, lo, hi, digits) {
-        const out = []
-        if (marks && marks.length > 0) {
-            const slack = (hi - lo) * 1e-9
-            for (let i = 0; i < marks.length; i++) {
-                const m = marks[i]
-                if (m && isFinite(m.value) && m.value >= lo - slack && m.value <= hi + slack) {
-                    out.push({ value: Number(m.value), label: String(m.label) })
-                }
-            }
-            return out
-        }
-        for (let i = 0; i < values.length; i++) {
-            out.push({ value: values[i], label: Number(values[i]).toLocaleString(Qt.locale(), 'f', digits) })
-        }
-        return out
-    }
     /** Decimals a step needs: 2 → 0, 2.5 → 1, 0.25 → 2. */
     function decimalsOf(step) {
-        let d = 0
-        while (d < 6 && Math.abs(step * Math.pow(10, d) - Math.round(step * Math.pow(10, d))) > 1e-6) {
-            d++
-        }
-        return d
+        return KanteAxisMath.decimalsOf(step, KanteAxisMath.coarseTolerance)
     }
     function numberText(v, digits) {
         if (formatter) {
@@ -623,7 +556,7 @@ Item {
 
     // ── Drawing ─────────────────────────────────────────────────────────
 
-    Text {
+    KanteText {
         id: captionProbe
         visible: false
         text: "0"
@@ -671,7 +604,7 @@ Item {
     // Tick labels and captions.
     Repeater {
         model: chart.xTickItems
-        delegate: Text {
+        delegate: KanteText {
             required property var modelData
             objectName: "kanteScatterXTick"
             x: Math.max(0, Math.min(chart.width - width, chart.xOf(modelData.value) - width / 2))
@@ -683,7 +616,7 @@ Item {
     }
     Repeater {
         model: chart.yTickItems
-        delegate: Text {
+        delegate: KanteText {
             required property var modelData
             objectName: "kanteScatterYTick"
             x: chart.padLeft - width - KanteStyle.unit(6)
@@ -693,7 +626,7 @@ Item {
             font: captionProbe.font
         }
     }
-    Text {
+    KanteText {
         visible: text !== ""
         x: 0
         y: 0
@@ -701,7 +634,7 @@ Item {
         color: KanteStyle.mutedTextColor
         font: captionProbe.font
     }
-    Text {
+    KanteText {
         visible: text !== ""
         x: chart.padLeft + (chart.plotWidth - width) / 2
         y: chart.padTop + chart.plotHeight + chart.captionHeight + KanteStyle.unit(8)
@@ -795,7 +728,7 @@ Item {
         x: shown ? chart.xOf(spot.x) - size / 2 : 0
         y: shown ? chart.yOf(spot.y) - size / 2 : 0
 
-        QQC2.ToolTip.text: shown ? chart.tipOf(chart.shownIndex) : ""
+        QQC2.ToolTip.text: KanteStyle.tipText(shown ? chart.tipOf(chart.shownIndex) : "")
         QQC2.ToolTip.visible: shown
         QQC2.ToolTip.delay: chart.hoverIndex >= 0 ? 300 : 0
 

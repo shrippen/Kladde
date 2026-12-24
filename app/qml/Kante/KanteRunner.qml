@@ -15,11 +15,13 @@ Shape {
     property real cut: KanteStyle.chamfer
     property real lineWidth: 2
     property real dashOffset: 0
+    readonly property bool stepped: KanteOutline.stepped(cut, 0)
     // Perimeter and dash lengths in stroke widths (Qt scales dash patterns by the width).
-    readonly property real perimeter: (2 * (width + height) - 2 * cut + Math.SQRT2 * cut) / lineWidth
+    // A stair is as long as the corner it replaces.
+    readonly property real perimeter: (2 * (width + height) - (stepped ? 0 : 2 * cut - Math.SQRT2 * cut)) / lineWidth
 
     visible: KanteStyle.active
-    antialiasing: true
+    antialiasing: !stepped
 
     NumberAnimation on dashOffset {
         running: runner.running && KanteStyle.animate && runner.visible
@@ -38,12 +40,9 @@ Shape {
         dashOffset: runner.dashOffset
         capStyle: ShapePath.FlatCap
         joinStyle: ShapePath.MiterJoin
-        startX: runner.lineWidth / 2
-        startY: runner.lineWidth / 2
-        PathLine { x: runner.width - runner.lineWidth / 2 - runner.cut; y: runner.lineWidth / 2 }
-        PathLine { x: runner.width - runner.lineWidth / 2; y: runner.lineWidth / 2 + runner.cut }
-        PathLine { x: runner.width - runner.lineWidth / 2; y: runner.height - runner.lineWidth / 2 }
-        PathLine { x: runner.lineWidth / 2; y: runner.height - runner.lineWidth / 2 }
-        PathLine { x: runner.lineWidth / 2; y: runner.lineWidth / 2 }
+        PathPolyline {
+            path: KanteOutline.points(runner.width, runner.height, runner.lineWidth / 2, runner.cut, 0,
+                                      KanteOutline.Stepped.All)
+        }
     }
 }

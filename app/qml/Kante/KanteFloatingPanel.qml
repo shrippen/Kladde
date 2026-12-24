@@ -25,8 +25,8 @@ Item {
 
     property string title: ""
     property bool collapsed: false
-    property string collapseText: "Einklappen"
-    property string expandText: "Ausklappen"
+    property string collapseText: qsTr("Collapse")
+    property string expandText: qsTr("Expand")
     default property alias content: body.data
 
     readonly property real headerHeight: KanteStyle.heightMedium
@@ -54,7 +54,7 @@ Item {
         Accessible.name: panel.title
         Accessible.description: panel.collapsed ? panel.expandText : panel.collapseText
         Accessible.focusable: true
-        QQC2.ToolTip.text: panel.collapsed ? panel.expandText : panel.collapseText
+        QQC2.ToolTip.text: KanteStyle.tipText(panel.collapsed ? panel.expandText : panel.collapseText)
         QQC2.ToolTip.visible: hover.hovered
         QQC2.ToolTip.delay: Qt.styleHints.mousePressAndHoldInterval
         Accessible.onPressAction: panel.toggle()
@@ -115,14 +115,26 @@ Item {
             color: KanteStyle.ruleColor
         }
 
-        // Keyboard focus: a frame inside the head.
+        // Keyboard focus: a frame inside the head; on a stepped card along the stair.
         Rectangle {
-            visible: head.activeFocus
+            id: ring
+            readonly property bool stepped: KanteOutline.stepped(KanteStyle.chamferSmall, 0)
+            visible: head.activeFocus && !stepped
             anchors.fill: parent
             anchors.margins: 1
             color: "transparent"
             border.width: 2
             border.color: KanteStyle.focusColor
+        }
+        KantePolygon {
+            visible: head.activeFocus && ring.stepped
+            anchors.fill: parent
+            strokeColor: KanteStyle.focusColor
+            strokeWidth: 2
+            inset: 2
+            cutTopRight: KanteStyle.chamferSmall
+            // Open, the head's lower edge is mid-card and stays square.
+            steppedSides: panel.collapsed ? KanteOutline.Stepped.All : KanteOutline.Stepped.Upper
         }
     }
 

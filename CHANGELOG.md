@@ -24,13 +24,14 @@ Kladde now says when the sync stands still, and says it in plain words.
 - Mood has a history: tapping its tile on Home opens it.
 - The history shows the last 24 hours and everything there is, by the month when that is long, beside week, month, half a year and year. Steps, sleep and mood come by the day and start at a week.
 - The history draws the target ranges and limits HealthLog gives for a value as dashed lines.
-- Your trainings: a button on History lists them, a calendar shows them by month, and one shows its figures, and, where HealthLog has a course of the pulse, a chart of it and how long it was in which pulse zone. It is there while the module is on in HealthLog.
+- Your trainings: a button on History lists them, a calendar shows them by month, and one shows its figures, and, where HealthLog has a course of the pulse, a chart of it, open where nothing was measured for a while, and how long it was in which pulse zone. It is there while the module is on in HealthLog.
 - Values stand in the units you chose in HealthLog: kg or lb, cm or in, km or mi, °C or °F, mg/dL or mmol/L. You type them in these units too.
 - Workouts carry the active energy their own app wrote, if you allow active calories. Workouts already sent stay as they are.
 - Where a workout has no active energy, its total energy goes instead, if you allow both active and total calories. That figure is too high by about what your body burns at rest in that time.
 - Workouts carry the course of the pulse, so HealthLog can draw it and count the pulse zones. Workouts already sent get it as far back as Kladde reads when this version first runs.
 
 #### Fixed
+- The words in date and time fields are in the language of the app; some were always German, others always English.
 - After you sign in again, Kladde first compares with HealthLog. What you corrected there stays, what changed later on the phone arrives, and nights and workouts another app delivered since no longer stand twice.
 - A value, a mood, a pack or a side effect taken back after its answer from HealthLog got lost stayed there. Kladde now deletes it in HealthLog too, as soon as there is a connection.
 - A value entered right after deleting a wrong one of the same minute could be deleted with it, when HealthLog's answer to the deletion got lost. It now waits until the deletion is through.
@@ -42,6 +43,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 - What went wrong in a sync is a sentence in your language that says what to do, no longer a raw English text with the server's name.
 
 #### Improved
+- The strengths of a side effect that are not chosen have an edge that can be seen in daylight.
 - The limits of the sync settings are kept in one place. Sleep and workouts are read by shared code, and how each kind of value is translated on the phone is tested with values.
 
 #### Note
@@ -66,13 +68,14 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Die Stimmung hat einen Verlauf: Ein Tipp auf ihre Kachel auf Start öffnet ihn.
 - Der Verlauf zeigt auch die letzten 24 Stunden und alles, was es gibt, bei langer Zeit je Monat, neben Woche, Monat, halbem Jahr und Jahr. Schritte, Schlaf und Stimmung kommen je Tag und beginnen bei der Woche.
 - Der Verlauf zeigt die Zielbereiche und Grenzen, die HealthLog zu einem Wert nennt, als gestrichelte Linien.
-- Deine Trainings: Ein Knopf im Verlauf zeigt sie als Liste, ein Kalender je Monat, eines davon mit seinen Zahlen und, wo HealthLog einen Pulsverlauf hat, dessen Diagramm und der Zeit je Pulszone. Er ist da, solange das Modul in HealthLog an ist.
+- Deine Trainings: Ein Knopf im Verlauf zeigt sie als Liste, ein Kalender je Monat, eines davon mit seinen Zahlen und, wo HealthLog einen Pulsverlauf hat, dessen Diagramm, offen, wo eine Weile nichts gemessen wurde, und der Zeit je Pulszone. Er ist da, solange das Modul in HealthLog an ist.
 - Werte stehen in den Einheiten, die du in HealthLog gewählt hast: kg oder lb, cm oder in, km oder mi, °C oder °F, mg/dL oder mmol/L. So tippst du sie auch ein.
 - Trainings bringen die aktive Energie mit, die ihre eigene App geschrieben hat, wenn du aktive Kalorien erlaubst. Schon gesendete Trainings bleiben, wie sie sind.
 - Hat ein Training keine aktive Energie, geht seine Gesamtenergie mit, wenn du aktive und gesamte Kalorien erlaubst. Dieser Wert ist zu hoch, etwa um den Grundumsatz der Trainingszeit.
 - Trainings bringen den Verlauf des Pulses mit; HealthLog zeichnet ihn und zählt die Pulszonen. Schon gesendete Trainings bekommen ihn beim ersten Abgleich dieser Fassung, so weit der Rückblick reicht.
 
 #### Behoben
+- Die Wörter in Datums- und Zeitfeldern stehen in der Sprache der App; manche waren immer deutsch, andere immer englisch.
 - Nach einer neuen Anmeldung vergleicht Kladde zuerst mit HealthLog. Was du dort berichtigt hast, bleibt; was sich später auf dem Telefon geändert hat, kommt an; und Nächte und Trainings, die eine andere App inzwischen besser geliefert hat, stehen nicht mehr doppelt da.
 - Ging HealthLogs Antwort auf einen Messwert, eine Stimmung, eine Packung oder eine Nebenwirkung verloren und nahmst du den Eintrag zurück, blieb er dort stehen. Jetzt löscht Kladde ihn auch in HealthLog, sobald eine Verbindung da ist.
 - Ein Wert, der gleich nach dem Löschen eines falschen derselben Minute eingetragen wurde, konnte mit gelöscht werden, wenn HealthLogs Antwort auf das Löschen verloren ging. Er wartet jetzt, bis das Löschen durch ist.
@@ -84,6 +87,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Lehnt HealthLog eine Stimmung ab, weil ihre Minute belegt ist, auch durch eine gelöschte, sagt Kladde jetzt, was zu tun ist.
 
 #### Verbessert
+- Bei der Stärke einer Nebenwirkung haben die nicht gewählten Felder einen Rand, der auch bei Tageslicht zu sehen ist.
 - Die Grenzen der Sync-Einstellungen stehen an einer Stelle. Schlaf und Training liest gemeinsamer Code, und die Übersetzung jeder Art von Wert auf dem Telefon ist mit Werten getestet.
 
 #### Hinweis

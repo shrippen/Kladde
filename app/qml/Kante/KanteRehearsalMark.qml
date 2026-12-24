@@ -11,7 +11,7 @@ import "."
  *   pixelSize     size of the name (default: the platform font)
  *   maximumWidth  the room it has (default: none). A longer name is cut short with "…"
  *                 (`truncated`) instead of running into the next mark; screen readers hear
- *                 all of it ("Teil Refrain · B", KanteStyle.partText)
+ *                 all of it ("Part Refrain · B", KanteStyle.partText)
  *   groundColor   fill of the box, so bar lines behind it stop at the frame
  *
  *     ┌──────────┐◣
@@ -54,7 +54,7 @@ Item {
         strokeWidth: mark.stroke
         cutTopRight: mark.cut
     }
-    Text {
+    KanteText {
         id: label
         visible: mark.fits
         x: mark.padX

@@ -11,10 +11,15 @@ import "."
  *   active             a tone is heard; inactive the needle hides and the name shows "–"
  *   inTuneCents        |cents| up to this is in tune (default 3)
  *   hint               words for the player, e.g. "tune up" (the app knows the string)
+ *   centsEnd           read only (1.87): where the cents text ends, at its middle height, in the
+ *                      gauge's coordinates, e.g. for a "?" beside it. x is that of the widest
+ *                      value ("−50 ct"), so it holds still while tuning
  *
  * In tune shows by shape and text, not colour alone: the in-tune band on the scale,
  * a check mark beside the name, the name framed, and `inTuneText` when `hint` is empty.
  * Out of tune fills the triangle on the side the tone is off (flat left, sharp right).
+ * The name grows into the room under the scale (1.86), up to `maxNameGrow` times, so it reads
+ * from further away.
  * The needle follows `cents` with a short ease only when Kante motion is on.
  */
 Item {
@@ -26,8 +31,8 @@ Item {
     property bool active: false
     property real inTuneCents: 3
     property string hint: ""
-    property string inTuneText: "Gestimmt"
-    property string accessibleName: "Stimmgerät"
+    property string inTuneText: qsTr("In tune")
+    property string accessibleName: qsTr("Tuner")
 
     readonly property real shown: Math.max(-50, Math.min(50, cents))
     readonly property bool inTune: active && Math.abs(cents) <= inTuneCents
@@ -46,6 +51,20 @@ Item {
         var a = angleOf(c)
         return Qt.point(cx + r * Math.cos(a), cy + r * Math.sin(a))
     }
+
+    /** The note name grows up to this factor where the height leaves room (1.86). */
+    property real maxNameGrow: 4
+    readonly property font nameFont: KanteStyle.titleFont(KanteStyle.defaultFont.pointSize * 2.6)
+    readonly property real nameRoom: height - cy - KanteStyle.unit(14) - valueText.height - hintProbe.height - KanteStyle.unit(8)
+    readonly property real nameGrow: Math.max(1, Math.min(maxNameGrow, nameRoom / Math.max(1, nameProbe.height),
+        (width - KanteStyle.unit(70)) / Math.max(1, nameProbe.advanceWidth(noteName))))
+    FontMetrics { id: nameProbe; font: tuner.nameFont }
+    FontMetrics { id: hintProbe; font: KanteStyle.labelFont() }
+    FontMetrics { id: centsProbe; font: valueText.font }
+
+    // The end of the cents text; rounded up, as centring puts the text on whole pixels.
+    readonly property point centsEnd: Qt.point(Math.ceil(width / 2 + centsProbe.advanceWidth("−50 ct") / 2),
+        readout.y + valueText.y + valueText.height / 2)
 
     implicitWidth: KanteStyle.unit(340)
     implicitHeight: KanteStyle.unit(250)
@@ -100,7 +119,7 @@ Item {
     // Scale labels
     Repeater {
         model: [-50, 0, 50]
-        delegate: Text {
+        delegate: KanteText {
             required property var modelData
             readonly property point p: tuner.pointAt(modelData, tuner.radius + KanteStyle.unit(12))
             x: p.x - width / 2
@@ -163,6 +182,7 @@ Item {
 
     // Name, deviation, hint
     Column {
+        id: readout
         anchors.horizontalCenter: parent.horizontalCenter
         y: tuner.cy + KanteStyle.unit(10)
         spacing: KanteStyle.unit(2)
@@ -175,18 +195,21 @@ Item {
                 anchors.fill: parent
                 active: tuner.inTune
                 restInset: 0
+                // Lock on from no further out than the gap, or the travel crosses the cents line.
+                startInset: -readout.spacing
                 color: KanteStyle.positiveTextColor
             }
             Row {
                 id: nameRow
                 anchors.centerIn: parent
                 spacing: KanteStyle.unit(4)
-                Text {
+                KanteText {
+                    objectName: "noteName"
                     text: tuner.active && tuner.noteName !== "" ? tuner.noteName : "–"
                     color: tuner.active ? KanteStyle.strongTextColor : KanteStyle.mutedTextColor
-                    font: KanteStyle.titleFont(KanteStyle.defaultFont.pointSize * 2.6)
+                    font: KanteStyle.titleFont(KanteStyle.defaultFont.pointSize * 2.6 * tuner.nameGrow)
                 }
-                Text {
+                KanteText {
                     visible: tuner.active && tuner.octave >= 0
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: KanteStyle.unit(4)
@@ -203,13 +226,15 @@ Item {
                 }
             }
         }
-        Text {
+        KanteText {
+            id: valueText
+            objectName: "centsText"
             anchors.horizontalCenter: parent.horizontalCenter
             text: tuner.centsText
             color: tuner.active ? KanteStyle.textColor : KanteStyle.mutedTextColor
             font: KanteStyle.monoFont(KanteStyle.defaultFont.pointSize * 1.2, true)
         }
-        Text {
+        KanteText {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: text !== ""
             text: KanteStyle.caps(tuner.shownHint, font)

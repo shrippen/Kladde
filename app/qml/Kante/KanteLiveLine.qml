@@ -64,7 +64,7 @@ Item {
         width: age.implicitWidth + KanteStyle.unit(8)
         height: age.implicitHeight
         color: KanteStyle.dialogColor
-        Text {
+        KanteText {
             id: age
             anchors.centerIn: parent
             text: KanteStyle.caps(line.staleText, font)

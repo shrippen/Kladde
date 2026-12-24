@@ -18,8 +18,8 @@ Flow {
     /** In the Japanese family (Kante 1.34, KanteStyle.japaneseFont). */
     property font font: KanteStyle.japaneseFont()
     property color color: KanteStyle.textColor
-    property string removedWord: "gestrichen"
-    property string addedWord: "neu"
+    property string removedWord: qsTr("struck out")
+    property string addedWord: qsTr("new")
 
     readonly property var pieces: {
         var out = []
@@ -62,7 +62,7 @@ Flow {
                 anchors.fill: parent
                 color: KanteStyle.tintHighlightColor
             }
-            Text {
+            KanteText {
                 id: glyph
                 text: piece.modelData.text
                 font: diff.font

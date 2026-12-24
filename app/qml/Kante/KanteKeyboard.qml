@@ -26,7 +26,7 @@ import "."
  *                  jump to the ends, Enter / Space or a click fire activated(midi), e.g. to
  *                  pick the lowest key of a range
  *
- * Screen readers hear the markers ("Aktuell: E1; Nächste: G1"), in the words of
+ * Screen readers hear the markers ("Current: E1; Next: G1"), in the words of
  * `roleNames` (note states in KanteStyle.noteStateName) and `markerText`.
  * Key colours follow the theme's lightness: the lighter of ground and text colour for the
  * white keys, the darker for the black ones, so it reads as a piano in dark and light.
@@ -49,8 +49,8 @@ Item {
     property bool interactive: false
     /** The key with the focus ring (interactive). */
     property int focusKey: low
-    property string accessibleName: "Klaviatur"
-    property var roleNames: ({ current: "Aktuell", next: "Nächste", root: "Grundton", scale: "Tonleiter" })
+    property string accessibleName: qsTr("Keyboard")
+    property var roleNames: ({ current: qsTr("Current"), next: qsTr("Next"), root: qsTr("Root"), scale: qsTr("Scale") })
     /** Words of a marker for screen readers: %1 role, %2 key name. */
     property string markerText: "%1: %2"
 
@@ -164,7 +164,7 @@ Item {
             border.width: 1
             border.color: blackKey ? KanteStyle.frameColor : KanteStyle.tint(board.blackColor, 0.35)
 
-            Text {
+            KanteText {
                 visible: board.showsName(key.midi) && width <= key.width
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
@@ -239,7 +239,7 @@ Item {
                 cents: mk.modelData.cents !== undefined && mk.modelData.cents !== null ? Number(mk.modelData.cents) : NaN
                 color: mk.tone
             }
-            Text {
+            KanteText {
                 visible: !mk.stateSign
                 anchors.centerIn: parent
                 text: mk.modelData.label !== undefined ? mk.modelData.label : ""

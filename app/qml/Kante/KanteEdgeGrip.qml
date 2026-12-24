@@ -29,8 +29,8 @@ Item {
     property var iconSource: ""
     property string title: ""
     property bool expanded: false
-    property string expandText: "Ausklappen"
-    property string collapseText: "Einklappen"
+    property string expandText: qsTr("Expand")
+    property string collapseText: qsTr("Collapse")
     signal toggled()
 
     readonly property real pad: KanteStyle.unit(10)
@@ -55,7 +55,7 @@ Item {
     Accessible.focusable: true
     Accessible.onPressAction: grip.toggled()
 
-    QQC2.ToolTip.text: expanded ? collapseText : expandText
+    QQC2.ToolTip.text: KanteStyle.tipText(expanded ? collapseText : expandText)
     QQC2.ToolTip.visible: hover.hovered
     QQC2.ToolTip.delay: Qt.styleHints.mousePressAndHoldInterval
 

@@ -5,7 +5,7 @@ import "."
  * HUD line: small mono uppercase label, optionally typed in like a teleprinter
  * (`typing`, a yellow block cursor that blinks and goes). Prefix with "// ".
  */
-Text {
+KanteText {
     id: hud
 
     /** Type the text in when it appears (or when `replay()` is called). */

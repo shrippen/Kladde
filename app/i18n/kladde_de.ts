@@ -3165,11 +3165,6 @@
         <translation>HealthLog hat zu diesem Training keinen Pulsverlauf.</translation>
     </message>
     <message>
-        <location filename="../qml/WorkoutsPage.qml" line="216"/>
-        <source>The pulse was not measured throughout; the line goes straight on over the gaps.</source>
-        <translation>Der Puls ist nicht durchgehend gemessen; über die Lücken geht die Linie geradeaus.</translation>
-    </message>
-    <message>
         <location filename="../qml/WorkoutsPage.qml" line="231"/>
         <source>Pulse zones</source>
         <translation>Pulszonen</translation>

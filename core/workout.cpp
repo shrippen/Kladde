@@ -2,6 +2,9 @@
 
 #include "api.h"
 
+#include <algorithm>
+#include <cmath>
+
 namespace kladde {
 
 namespace {
@@ -31,20 +34,46 @@ Workout parseWorkout(const QJsonValue &w)
             whole(w[QLatin1String("maxHr")])};
 }
 
-// One value a step from the start on. Those missing in between lie on the line from the one
-// before to the one after, those before the first are as it:
-//   60 s: 90, 120 s: 100, 240 s: 120  ─►  90, 90, 100, 110, 120
+// How many steps lie between two values as a rule (the median): HealthLog's steps are often
+// shorter than the watch's, e.g. 12 s for a value a minute: 5.
+qsizetype usualDistance(const QList<qsizetype> &places)
+{
+    QList<qsizetype> distances;
+    for (qsizetype i = 1; i < places.size(); ++i) {
+        distances << places[i] - places[i - 1];
+    }
+    std::sort(distances.begin(), distances.end());
+    return distances.isEmpty() ? 1 : distances[(distances.size() - 1) / 2];
+}
+
+// One value a step from the start on. Up to about twice the usual distance between two values
+// the steps lie on the line; a longer gap was not measured and holds no number (NaN):
+//   60 s: 90, 120 s: 100, 180 s: 110, 300 s: 130, 600 s: 140
+//   ─►  NaN, 90, 100, 110, 120, 130, NaN, NaN, NaN, NaN, 140
 QList<double> evenPulse(const QJsonArray &points, int step)
 {
-    QList<double> out;
+    QList<qsizetype> places;
+    QList<double> values;
     for (const QJsonValue &p : points) {
-        const qsizetype at = p[QLatin1String("tSec")].toInt() / step;
-        const double value = p[QLatin1String("mean")].toDouble();
-        const qsizetype known = out.size();
-        const double before = known > 0 ? out.constLast() : value;
-        for (qsizetype i = known; i <= at; ++i) {
-            out << before + (value - before) * double(i - known + 1) / double(at - known + 1);
+        const qsizetype place = p[QLatin1String("tSec")].toInt() / step;
+        if (places.isEmpty() || place > places.constLast()) {
+            places << place;
+            values << p[QLatin1String("mean")].toDouble();
         }
+    }
+
+    // One more: a minute in steps of 8 s is 7 or 8 of them.
+    const qsizetype longest = 2 * usualDistance(places) + 1;
+    QList<double> out;
+    for (qsizetype i = 0; i < places.size(); ++i) {
+        const qsizetype distance = places[i] + 1 - out.size();
+        const bool measured = i > 0 && distance <= longest;
+        const double before = measured ? values[i - 1] : qQNaN();
+        for (qsizetype k = 1; k < distance; ++k) {
+            // Whole beats: the chart reads them out.
+            out << std::round(before + (values[i] - before) * double(k) / double(distance));
+        }
+        out << values[i];
     }
     return out;
 }
@@ -95,9 +124,7 @@ WorkoutDetail parseWorkoutDetail(const QJsonObject &data)
     const QJsonValue curve = data.value(QLatin1String("hrSeries"));
     out.step = curve[QLatin1String("bucketSec")].toInt();
     if (out.step > 0) {
-        const QJsonArray points = curve[QLatin1String("points")].toArray();
-        out.pulse = evenPulse(points, out.step);
-        out.pulseGaps = out.pulse.size() > points.size();
+        out.pulse = evenPulse(curve[QLatin1String("points")].toArray(), out.step);
     }
     const QJsonArray zones = data.value(QLatin1String("zones"))[QLatin1String("zones")].toArray();
     for (const QJsonValue &z : zones) {

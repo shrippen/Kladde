@@ -5,7 +5,8 @@ import QtQuick
  * `notes` list: how each note was played (state, cents) and how its technique was played.
  * KanteBassStaff, KanteTabStaff, KanteTabLane and KanteKeyLane each hold one and hand
  * `setNoteState`, `setTechniqueResult` and `resetStates` on, so a change reaches only that
- * note and no new layout. Has no look of its own.
+ * note and no new layout. For the two lanes it also finds the next note and words the
+ * screen-reader summary. Has no look of its own.
  *
  *   notes      the view's note list [{state, cents, techniqueResult, ...}]; set by the view in its
  *              `onNotesChanged`, not bound: a binding resets while the view's own bindings
@@ -13,6 +14,7 @@ import QtQuick
  *   revision   counts every change; bind to it to follow them
  *   stateCounts, techniqueCounts   notes per state / technique result, kept up to date
  *   hidden     the view shows no states (Marks Off): the shown* functions then give "pending" / ""
+ *   drawnNotes   the lanes' Repeater of KanteLaneNote: a change is put on its item
  *
  * Signals tell the view which items to touch: `stateSet`, `techniqueSet`, `reset`.
  */
@@ -22,6 +24,7 @@ QtObject {
     property var notes: []
     property int revision: 0
     property bool hidden: false
+    property Repeater drawnNotes: null
     // By note index (plain objects: no bindings depend on them, read through `revision`).
     property var changedStates: ({})
     property var changedCents: ({})
@@ -34,6 +37,9 @@ QtObject {
     signal techniqueSet(int index, string result)
     signal reset()
 
+    function _drawn(index) {
+        return drawnNotes ? drawnNotes.itemAt(index) : null
+    }
     function inRange(index) {
         return !!notes && index >= 0 && index < notes.length
     }
@@ -118,7 +124,7 @@ QtObject {
     function shownTechniqueResult(i, revision) {
         return hidden ? "" : techniqueResultOf(i)
     }
-    /** "Technik gespielt 3, Andere Technik 1" over all notes (screen readers); "" when hidden. */
+    /** "Technique played 3, Other technique 1" over all notes (screen readers); "" when hidden. */
     function techniqueSummary(revision) {
         return hidden ? "" : KanteStyle.techniqueCountsText(techniqueCounts)
     }
@@ -126,6 +132,75 @@ QtObject {
     function centsSuffix(i, revision) {
         const t = shownState(i, revision) === "offpitch" ? KanteStyle.centsText(centsOf(i)) : ""
         return t !== "" ? ", " + t : ""
+    }
+
+    /**
+     * Index of the first note of `list` with time ≥ t (sorted by time), -1 after the last. The
+     * list is the view's: `notes` here follows it only after the view's own bindings.
+     */
+    function firstAtOrAfter(list, t) {
+        let a = 0, b = list ? list.length : 0
+        while (a < b) {
+            const m = (a + b) >> 1
+            if (Number(list[m].time) < t) {
+                a = m + 1
+            } else {
+                b = m
+            }
+        }
+        return list && a < list.length ? a : -1
+    }
+    /**
+     * A lane for screen readers: "Part Intro, Pending: E 3, Hit 2". `upcoming` names the next
+     * note (null after the last), `techniques` and `part` are "" for none. Depends on
+     * `revision` as the caller passes it on.
+     */
+    function summary(upcoming, techniques, part) {
+        const parts = []
+        if (upcoming !== null) {
+            parts.push(KanteStyle.noteStateName("pending") + ": " + upcoming)
+        }
+        KanteStyle.noteStates.forEach(function (st) {
+            if (stateCounts[st]) {
+                parts.push(KanteStyle.noteStateName(st) + " " + stateCounts[st])
+            }
+        })
+        if (techniques !== "") {
+            parts.push(techniques)
+        }
+        // The part being played comes first (1.50).
+        if (part !== "") {
+            parts.unshift(KanteStyle.partText.arg(part))
+        }
+        return parts.join(", ")
+    }
+
+    // A change moves only the drawn note it is about.
+    onStateSet: function (index, state, cents) {
+        const it = _drawn(index)
+        if (!it) {
+            return
+        }
+        it.override = state
+        if (!isNaN(cents)) {
+            it.overrideCents = cents
+        }
+    }
+    onTechniqueSet: function (index, result) {
+        const it = _drawn(index)
+        if (it) {
+            it.techniqueOverride = result
+        }
+    }
+    onReset: {
+        for (let i = 0; drawnNotes && i < drawnNotes.count; i++) {
+            const it = drawnNotes.itemAt(i)
+            if (it) {
+                it.override = ""
+                it.overrideCents = NaN
+                it.techniqueOverride = "-"
+            }
+        }
     }
 
     onNotesChanged: resetStates()

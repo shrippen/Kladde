@@ -90,7 +90,7 @@ Item {
         border.width: KanteStyle.lineWidth
         border.color: KanteStyle.accentColor
     }
-    Text {
+    KanteText {
         objectName: "kanteFrameGuideLabel"
         visible: guide._shown && text !== ""
         x: guide.frame.x + guide.frame.width - width - KanteStyle.unit(6)

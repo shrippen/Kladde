@@ -73,7 +73,7 @@ QQC2.MenuItem {
             iconSource: item.icon.name !== "" ? item.icon.name : item.icon.source
             color: item.ink
         }
-        QQC2.Label {
+        KanteLabel {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
             text: item.text
@@ -81,7 +81,7 @@ QQC2.MenuItem {
             color: item.ink
             elide: Text.ElideRight
         }
-        QQC2.Label {
+        KanteLabel {
             id: valueLabel
             Layout.alignment: Qt.AlignVCenter
             visible: item.valueText.length > 0
@@ -103,7 +103,7 @@ QQC2.MenuItem {
             visible: KanteStyle.active && item.shownShortcut.length > 0
             text: item.shownShortcut
         }
-        QQC2.Label {
+        KanteLabel {
             Layout.alignment: Qt.AlignVCenter
             visible: !KanteStyle.active && item.shownShortcut.length > 0
             text: item.shownShortcut

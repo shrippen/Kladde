@@ -27,6 +27,8 @@ FocusScope {
     property int maxPoints: 12
     property string xUnit: ""
     property string yUnit: ""
+    /** Its decimal point is used in every number; the language of the system by default. */
+    property var locale: Qt.locale()
     property int current: -1
     property var markers: []
     signal edited(var points)
@@ -65,7 +67,10 @@ FocusScope {
         }
         return points[n - 1].y
     }
-    function label(v, unit) { return Math.round(v * 10) / 10 + unit }
+    function label(v, unit) { return KanteAxisMath.numberText(Math.round(v * 10) / 10, locale) + unit }
+    function _pointText(point, between) {
+        return KanteAxisMath.numberText(point.x, locale) + xUnit + between + KanteAxisMath.numberText(point.y, locale) + yUnit
+    }
     function copy() {
         var c = []
         for (var i = 0; i < points.length; i++) {
@@ -185,7 +190,7 @@ FocusScope {
     // Axis labels at every grid line.
     Repeater {
         model: 5
-        delegate: Text {
+        delegate: KanteText {
             required property int index
             x: ed.padLeft - width - KanteStyle.unit(6)
             y: ed.handle / 2 + ed.plotH - index * ed.plotH / 4 - height / 2
@@ -196,7 +201,7 @@ FocusScope {
     }
     Repeater {
         model: 5
-        delegate: Text {
+        delegate: KanteText {
             required property int index
             x: Math.max(0, Math.min(ed.width - width, ed.padLeft + index * ed.plotW / 4 - width / 2))
             y: ed.height - height
@@ -256,7 +261,7 @@ FocusScope {
                 color: mk.modelData.color
             }
             // The caption sits at the top of the plot, one line lower per marker, so it never covers the curve.
-            Text {
+            KanteText {
                 x: mk.mx + width + KanteStyle.unit(10) > ed.padLeft + ed.plotW ? mk.mx - width - KanteStyle.unit(6) : mk.mx + KanteStyle.unit(6)
                 y: ed.handle / 2 + KanteStyle.unit(4) + mk.index * (height + KanteStyle.unit(2))
                 text: mk.modelData.label ? mk.modelData.label : ""
@@ -307,7 +312,7 @@ FocusScope {
                 onDoubleTapped: ed.removePoint(dot.index)
             }
             Accessible.role: Accessible.Slider
-            Accessible.name: ed.points[index].x + ed.xUnit + " " + ed.points[index].y + ed.yUnit
+            Accessible.name: ed._pointText(ed.points[index], " ")
         }
     }
 
@@ -321,10 +326,10 @@ FocusScope {
         color: KanteStyle.dialogColor
         border.width: 1
         border.color: KanteStyle.frameColor
-        Text {
+        KanteText {
             id: readout
             anchors.centerIn: parent
-            text: ed.current >= 0 && ed.current < ed.points.length ? ed.points[ed.current].x + ed.xUnit + "  →  " + ed.points[ed.current].y + ed.yUnit : ""
+            text: ed.current >= 0 && ed.current < ed.points.length ? ed._pointText(ed.points[ed.current], "  →  ") : ""
             color: KanteStyle.textColor
             font: KanteStyle.monoFont(KanteStyle.labelFont().pointSize, false)
         }

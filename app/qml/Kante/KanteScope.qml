@@ -272,14 +272,15 @@ Item {
         }
     }
 
-    // Called with the item as `this`. The scope may go before the items (a popup torn down).
+    // Called with the item as `this`. The scope may go before the items (a popup torn down), and
+    // its functions before the scope itself (as for `sweepLater`).
     function itemEnabled() {
-        if (scope) {
+        if (scope && typeof scope.check === "function") {
             scope.check(this)
         }
     }
     function itemGrown() {
-        if (scope) {
+        if (scope && typeof scope.grown === "function") {
             scope.grown(this)
         }
     }

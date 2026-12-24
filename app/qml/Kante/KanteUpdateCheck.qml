@@ -5,7 +5,7 @@ import QtQuick
  * `project` exists and offers it as `available`, `latestVersion`, `latestUrl`. It never
  * downloads or installs anything; showing the hint (KanteCallout, a menu entry) is up to
  * the app. At most one request per `interval`, a plain GET without parameters or
- * cookies. Failures stay silent. Format and rules:
+ * cookies. Failures stay silent and count as a request. Format and rules:
  * shrippen.github.io/overview/VERSIONS.md.
  *
  * Only for builds nothing else updates (tarball, AppImage, own release); leave it out of
@@ -43,6 +43,10 @@ QtObject {
 
     property var _latest: null
     property var _request: null
+    // 1.2.0, v2.0.0-rc.1: apps show the version, so nothing else counts as one.
+    readonly property var _versionForm: /^v?\d+(\.\d+)*([-+][\w.+-]+)?$/
+    // 2026-12-23; anything else is no date
+    readonly property var _dateForm: /^\d{4}-\d{2}-\d{2}$/
     // start after every binding (memory above all) is in place, else a restart would ask again
     property bool _ready: false
     Component.onCompleted: _ready = true
@@ -70,15 +74,18 @@ QtObject {
         return 0
     }
 
-    /** Ask now; without `force` only when the last answer is older than `interval` or for another version. */
+    /** Ask now; without `force` only when the last request is older than `interval` or for another version. */
     function check(force) {
         if (!enabled || project === "" || version === "" || _request !== null)
             return
-        var saved = _read()
-        if (!force && saved.from === version && Date.now() - (saved.at || 0) < interval) {
-            _latest = saved.latest || null
+        const saved = _read()
+        // an older Kante stored it unchecked
+        _latest = saved.latest && _versionForm.test(saved.latest.version || "")
+            ? { version: saved.latest.version, date: _dateOf(saved.latest), url: saved.latest.url } : null
+        if (!force && saved.from === version && Date.now() - (saved.at || 0) < interval)
             return
-        }
+        // remember the request before it is sent: failed or cut off by a restart, it still counts for the interval
+        _write({ at: Date.now(), from: version, latest: _latest, dismissed: saved.dismissed })
         var xhr = new XMLHttpRequest()
         _request = xhr
         xhr.onreadystatechange = function () {
@@ -92,16 +99,16 @@ QtObject {
         xhr.send()
     }
 
-    /** Take a versions.json text (also for tests); anything unexpected counts as "no update". */
+    /** Take a versions.json text (also for tests); an unknown format or entry counts as "no update". */
     function receive(text) {
         var latest = null
         try {
             var data = JSON.parse(text)
             var entry = data && data.format === 1 && data.projects ? data.projects[project] : null
-            if (entry && entry.version && /^https:\/\//.test(entry.url || ""))
-                latest = { version: String(entry.version), date: String(entry.date || ""), url: String(entry.url) }
+            if (entry && _versionForm.test(entry.version || "") && /^https:\/\//.test(entry.url || ""))
+                latest = { version: String(entry.version), date: _dateOf(entry), url: String(entry.url) }
         } catch (e) {
-            latest = null
+            latest = _latest // unreadable: a failed request, what was known stays
         }
         _latest = latest
         _write({ at: Date.now(), from: version, latest: latest, dismissed: _read().dismissed })
@@ -114,6 +121,10 @@ QtObject {
         var saved = _read()
         saved.dismissed = _latest.version
         _write(saved)
+    }
+
+    function _dateOf(entry) {
+        return _dateForm.test(entry.date || "") ? String(entry.date) : ""
     }
 
     function _read() {

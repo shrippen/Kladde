@@ -119,24 +119,13 @@ QQC2.Popup {
         // Content changed just before (another item's settings, rows shown or hidden): the
         // column lays it out only on the next frame, measured now it has the size before.
         column.forceLayout()
-        // In scene coordinates, against the window: below the item, above when there is no
-        // room below and more above, shifted to stay inside.
-        const win = item.Window.window
-        const sceneW = win ? win.width : item.width
-        const sceneH = win ? win.height : item.height
-        const gap = KanteStyle.unit(2)
-        const margin = KanteStyle.unit(4)
+        // Below the item, above when there is no room, shifted to stay inside the window.
+        const place = KanteStyle.popupPlace(item, implicitWidth, implicitHeight)
+        // Through scene coordinates: popupPlace knows nothing of a scaled item. The overlay
+        // need not sit at the scene's origin yet, so the item is the parent.
         const p = item.mapToItem(null, 0, 0)
-        const w = implicitWidth
-        const h = implicitHeight
-        const below = sceneH - p.y - item.height - gap - margin
-        const above = p.y - gap - margin
-        const up = h > below && above > below
-        const sx = Math.max(margin, Math.min(p.x, sceneW - margin - w))
-        const sy = up ? Math.max(margin, p.y - gap - h) : p.y + item.height + gap
-        // Positioned relative to the item: the overlay need not sit at the scene's origin yet.
         parent = item
-        const local = item.mapFromItem(null, sx, sy)
+        const local = item.mapFromItem(null, p.x + place.x, p.y + place.y)
         x = local.x
         y = local.y
         open()

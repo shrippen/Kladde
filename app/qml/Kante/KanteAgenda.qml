@@ -29,7 +29,7 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: KanteStyle.unit(10)
-                Text {
+                KanteText {
                     text: day.d.label
                     color: day.d.today ? KanteStyle.accentTextColor : KanteStyle.mutedTextColor
                     font: KanteStyle.monoFont(KanteStyle.labelFont().pointSize, day.d.today)
@@ -40,7 +40,7 @@ ColumnLayout {
                     color: day.d.today ? KanteStyle.accentColor : KanteStyle.ruleColor
                 }
             }
-            Text {
+            KanteText {
                 visible: day.d.entries.length === 0
                 Layout.topMargin: KanteStyle.unit(6)
                 text: KanteStyle.caps(agenda.emptyText, font)
@@ -70,7 +70,7 @@ ColumnLayout {
                             }
                         }
                     }
-                    Text {
+                    KanteText {
                         x: KanteStyle.unit(14)
                         width: KanteStyle.unit(70)
                         anchors.verticalCenter: parent.verticalCenter
@@ -78,7 +78,7 @@ ColumnLayout {
                         color: KanteStyle.mutedTextColor
                         font: KanteStyle.monoFont(KanteStyle.labelFont().pointSize, false)
                     }
-                    Text {
+                    KanteText {
                         x: KanteStyle.unit(90)
                         width: parent.width - x
                         anchors.verticalCenter: parent.verticalCenter

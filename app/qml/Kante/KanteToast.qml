@@ -106,7 +106,7 @@ Item {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 0
-            Text {
+            KanteText {
                 visible: toast.title.length > 0
                 Layout.fillWidth: true
                 text: KanteStyle.caps(toast.title, font)
@@ -115,7 +115,7 @@ Item {
                 font: KanteStyle.headingFont(KanteStyle.defaultFont.pointSize)
                 elide: Text.ElideRight
             }
-            Text {
+            KanteText {
                 Layout.fillWidth: true
                 text: toast.text
                 color: KanteStyle.textColor
@@ -151,7 +151,9 @@ Item {
         anchors.bottom: parent.bottom
         height: 2
         color: toast.tone
-        width: parent.width
+        readonly property real stair: KanteOutline.reach(toast.width, toast.height, KanteStyle.unit(12))
+        x: stair
+        width: parent.width - 2 * stair
         visible: toast.life > 0 && KanteStyle.animate
         transformOrigin: Item.Left
         NumberAnimation on scale {

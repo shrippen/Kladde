@@ -72,7 +72,7 @@ Item {
 
     readonly property real stroke: Math.max(1, Math.round(height * 0.09))
 
-    Text {
+    KanteText {
         id: label
         anchors.centerIn: parent
         text: mark.sign

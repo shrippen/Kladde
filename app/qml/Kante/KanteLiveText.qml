@@ -79,7 +79,7 @@ Item {
     }
     NumberAnimation { id: flash; target: strip; property: "opacity"; from: 1; to: 0; duration: 1100; easing.type: Easing.OutCubic }
 
-    Text {
+    KanteText {
         id: label
         anchors.verticalCenter: parent.verticalCenter
         x: KanteStyle.unit(6)

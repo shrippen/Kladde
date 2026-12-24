@@ -29,17 +29,17 @@ import "."
  * until `foldedOpen`. One row after the nodes toggles `foldedOpen`: it reads `foldedText`
  * ("+ 6 gesperrt: …") while closed and `foldedOpenText` ("Weniger anzeigen") while open, stays
  * where it is (so focus stays) and tells a screen reader that it expands and whether it is
- * open. Without `foldedText` nothing folds. Defaults draw as before.
+ * open (not on Qt 6.10). Without `foldedText` nothing folds. Defaults draw as before.
  */
 Column {
     id: path
 
     property var model: []
-    property string lockedText: "gesperrt"
-    property string doneText: "erledigt"
-    property string reviewText: "Wiederholung"
-    property string currentText: "aktuell"
-    property string openText: "offen"
+    property string lockedText: qsTr("locked")
+    property string doneText: qsTr("done")
+    property string reviewText: qsTr("review")
+    property string currentText: qsTr("current")
+    property string openText: qsTr("open")
 
     /** Join the bars of the nodes into one line. */
     property bool connected: false
@@ -157,7 +157,7 @@ Column {
                 y: node.rich ? KanteStyle.unit(7) : (parent.height - height) / 2
                 width: parent.width - x - KanteStyle.unit(12) - (pic.visible ? pic.width + KanteStyle.unit(12) : 0)
                 spacing: KanteStyle.unit(2)
-                Text {
+                KanteText {
                     width: parent.width
                     text: KanteStyle.caps(node.modelData.title || "", font)
                     Accessible.name: node.modelData.title || ""
@@ -165,7 +165,7 @@ Column {
                     font: KanteStyle.titleFont(KanteStyle.defaultFont.pointSize)
                     elide: Text.ElideRight
                 }
-                Text {
+                KanteText {
                     width: parent.width
                     text: KanteStyle.caps([node.modelData.meta || "", node.locked ? path.lockedText : ""].filter(s => s.length > 0).join(" · "), font)
                     Accessible.name: [node.modelData.meta || "", node.locked ? path.lockedText : ""].filter(s => s.length > 0).join(" · ")
@@ -174,7 +174,7 @@ Column {
                     font: KanteStyle.labelFont()
                     elide: Text.ElideRight
                 }
-                Text {
+                KanteText {
                     width: parent.width
                     text: node.modelData.text || ""
                     visible: text.length > 0
@@ -186,7 +186,7 @@ Column {
                     visible: node.badge.length > 0
                     status: KantePill.State.Review
                     text: node.badge
-                    Accessible.ignored: true
+                    decorative: true
                 }
             }
             // Under the texts, the full width of the node: the node's buttons.
@@ -270,9 +270,17 @@ Column {
 
         Accessible.role: Accessible.Button
         Accessible.name: foldLabel.text
-        Accessible.expandable: true
-        Accessible.expanded: path.foldedOpen
         Accessible.onPressAction: path.foldedOpen = !path.foldedOpen
+        // `expandable` and `expanded` came after Qt 6.10; bound, the whole type would not load there.
+        readonly property bool opened: path.foldedOpen
+        function tellOpened() {
+            if (Accessible.expanded !== undefined) {
+                Accessible.expandable = true
+                Accessible.expanded = opened
+            }
+        }
+        onOpenedChanged: tellOpened()
+        Component.onCompleted: tellOpened()
         Keys.onReturnPressed: path.foldedOpen = !path.foldedOpen
         Keys.onSpacePressed: path.foldedOpen = !path.foldedOpen
 
@@ -290,7 +298,7 @@ Column {
             height: parent.height + (path.connected && path.foldedOpen ? path.spacing : 0)
             color: KanteStyle.frameColor
         }
-        Text {
+        KanteText {
             id: foldLabel
             x: KanteStyle.unit(40)
             anchors.verticalCenter: parent.verticalCenter
