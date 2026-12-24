@@ -30,8 +30,11 @@ app; where two saw the same night, the first in Kladde's order wins (Pebble app,
 
 - **Sign-in** like the iOS app: the server is checked first, then password with a second factor (TOTP or recovery code)
   or single sign-on in the browser. Kladde keeps only a renewable sign-in, encrypted with a key in the Android Keystore.
-- **Background sync** every 60 minutes (from 15 on), 30 days back on the first run, then only what changed;
+- **Background sync** every 60 minutes (from 15 on), 30 days back on the first run (adjustable), then only what changed;
   "Sync now" and "Read everything again" by hand.
+- **Medication** (with HealthLog's module on): doses due, taken or skipped, also offline; plans, supply, side effects
+  and a calendar.
+- **Units and targets** as set in HealthLog; the history draws its target ranges and limits.
 - **Queue:** what could not be sent waits and goes out later, strictly in order and without duplicates.
 - **Status:** last run, entries waiting, errors, a warning when a kind of data has been silent for two days;
   a notification when the sync stands still (if allowed).

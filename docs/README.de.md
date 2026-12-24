@@ -31,8 +31,11 @@ App; sahen zwei dieselbe Nacht, gilt die erste in Kladdes Reihenfolge (Pebble-Ap
 - **Anmeldung** wie mit der iOS-App: erst wird der Server geprüft, dann Passwort mit zweitem Faktor (TOTP oder
   Wiederherstellungscode) oder Single Sign-on im Browser. Kladde behält nur eine erneuerbare Anmeldung, verschlüsselt
   mit einem Schlüssel im Android Keystore.
-- **Abgleich im Hintergrund** alle 60 Minuten (ab 15), beim ersten Lauf 30 Tage zurück, danach nur, was sich geändert
-  hat; „Jetzt abgleichen“ und „Alles neu lesen“ von Hand.
+- **Abgleich im Hintergrund** alle 60 Minuten (ab 15), beim ersten Lauf 30 Tage zurück (einstellbar), danach nur, was
+  sich geändert hat; „Jetzt abgleichen“ und „Alles neu lesen“ von Hand.
+- **Medikamente** (mit eingeschaltetem Modul in HealthLog): fällige Dosen, genommen oder ausgelassen, auch ohne Netz;
+  Pläne, Vorrat, Nebenwirkungen und ein Kalender.
+- **Einheiten und Zielbereiche** wie in HealthLog eingestellt; der Verlauf zeichnet Zielbereiche und Grenzen.
 - **Warteschlange:** was nicht gesendet werden konnte, wartet und geht später raus, streng der Reihe nach und ohne
   Duplikate.
 - **Status:** letzter Lauf, wartende Einträge, Fehler, eine Warnung, wenn eine Art Daten seit zwei Tagen fehlt;
