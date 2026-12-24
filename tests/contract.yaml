@@ -90,6 +90,12 @@
 - {method: patch, path: "/api/medications/{id}/inventory/{itemId}", sends: [unitsRemaining]}
 - {method: delete, path: "/api/medications/{id}/inventory/{itemId}"}
 
+- method: get
+  path: "/api/medications/{id}/dose-history"
+  query: [from, to]
+  reads: [data.rows.*.kind, data.rows.*.at, data.rows.*.state, data.rows.*.takenLate, data.rows.*.intake.id, data.rows.*.intake.takenAt,
+          data.rows.*.intake.skipped, data.rows.*.intake.autoMissed]
+
 # Side effects (core/sideeffect)
 - method: get
   path: "/api/medications/{id}/side-effects"

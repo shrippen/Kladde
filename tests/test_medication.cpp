@@ -110,6 +110,59 @@ private Q_SLOTS:
         QVERIFY(!list[2].perDose);
     }
 
+    void aMonthOfDosesIsRead()
+    {
+        QCOMPARE(doseHistoryPath(QStringLiteral("m"), QDate(2001, 2, 17)),
+                 QStringLiteral("/api/medications/m/dose-history?from=%1&to=%2").arg(utc(QDate(2001, 2, 1).startOfDay()), utc(QDate(2001, 2, 28).endOfDay())));
+        const QList<PastDose> doses = parseDoseHistory(json(R"({"rows": [
+            {"kind": "slot", "at": "2001-02-05T08:00:00.000Z", "state": "taken", "takenLate": true, "intake": {"id": "i1", "takenAt": "2001-02-05T10:00:00.000Z"}},
+            {"kind": "slot", "at": "2001-02-06T08:00:00.000Z", "state": "missed", "takenLate": false, "intake": null},
+            {"kind": "ad_hoc", "at": "2001-02-07T09:00:00.000Z", "state": null, "takenLate": false, "intake": {"id": "i2", "takenAt": "2001-02-07T09:00:00.000Z"}},
+            {"kind": "ad_hoc", "at": "2001-02-08T09:00:00.000Z", "state": null, "takenLate": false, "intake": {"id": "i3", "takenAt": null, "skipped": true, "autoMissed": false}},
+            {"kind": "ad_hoc", "at": "2001-02-09T09:00:00.000Z", "state": null, "takenLate": false, "intake": {"id": "i4", "takenAt": null, "skipped": false, "autoMissed": true}},
+            {"kind": "slot", "at": "2001-02-10T08:00:00.000Z", "state": "taken", "takenLate": true, "intake": {"id": "i5", "takenAt": "2001-02-10T05:00:00.000Z"}}]})").object());
+        QCOMPARE(doses.size(), 6);
+        QCOMPARE(doses[0].id, QStringLiteral("i1"));
+        QVERIFY(doses[0].late && doses[0].planned && doses[0].takenAt.isValid());
+        QCOMPARE(doses[1].state, DoseState::Missed);
+        QVERIFY(doses[1].id.isEmpty() && !doses[1].takenAt.isValid());
+        QVERIFY(!doses[2].planned);
+        QCOMPARE(doses[2].state, DoseState::Taken);
+        QCOMPARE(doses[3].state, DoseState::Skipped);
+        QCOMPARE(doses[4].state, DoseState::Missed);
+        QVERIFY(!doses[5].late); // before its time: HealthLog says late of that too
+    }
+
+    void aTimeReachesTheDosesAroundIt_data()
+    {
+        QTest::addColumn<QStringList>("planned");
+        QTest::addColumn<QString>("time");
+        QTest::addColumn<QList<qsizetype>>("could");
+        const QStringList daily{QStringLiteral("05T08:00"), QStringLiteral("05T20:00"), QStringLiteral("06T08:00")};
+        const QStringList weekly{QStringLiteral("01T08:00"), QStringLiteral("08T08:00")};
+        QTest::newRow("daily, between two") << daily << "05T19:00" << QList<qsizetype>{0, 1};
+        QTest::newRow("daily, not the next day's") << daily << "05T21:00" << QList<qsizetype>{1};
+        QTest::newRow("daily, past midnight") << daily << "06T02:59" << QList<qsizetype>{1, 2};
+        QTest::newRow("daily, over") << daily << "07T03:01" << QList<qsizetype>{};
+        QTest::newRow("weekly, a day early") << weekly << "07T07:00" << QList<qsizetype>{0, 1};
+        QTest::newRow("weekly, earlier") << weekly << "07T06:59" << QList<qsizetype>{0};
+        QTest::newRow("weekly, late") << weekly << "14T08:00" << QList<qsizetype>{1};
+        QTest::newRow("weekly, over") << weekly << "14T08:01" << QList<qsizetype>{};
+        QTest::newRow("a single one") << QStringList{QStringLiteral("08T20:00")} << "08T00:00" << QList<qsizetype>{0};
+    }
+    void aTimeReachesTheDosesAroundIt()
+    {
+        QFETCH(QStringList, planned);
+        QFETCH(QString, time);
+        const auto when = [](const QString &t) { return QDateTime::fromString(QStringLiteral("2001-03-%1").arg(t), Qt::ISODate); };
+        QList<PastDose> doses;
+        for (const QString &t : planned) {
+            doses << PastDose{{}, when(t)};
+        }
+        doses << PastDose{{}, when(time), false}; // beside the plan: never one of them
+        QTEST(dosesAround(doses, when(time)), "could");
+    }
+
     void dosesStandByTime()
     {
         const QList<Dose> doses = parseDoses(json(R"({"medications": [
@@ -123,6 +176,15 @@ private Q_SLOTS:
         QVERIFY(doses[0].takenLate);
         QVERIFY(doses[0].takenAt.isValid());
         QCOMPARE(doses[1].medication, QStringLiteral("a"));
+    }
+
+    // HealthLog says late of a dose taken long before its time too.
+    void anEarlyDoseIsNotLate()
+    {
+        const QList<Dose> doses = parseDoses(json(R"({"medications": [{"medicationId": "b", "slots": [
+            {"slotInstant": "2001-03-05T08:00:00.000Z", "state": "taken", "takenLate": true, "takenAt": "2001-03-05T05:00:00.000Z"}]}]})").object()).doses;
+        QCOMPARE(doses.size(), 1);
+        QVERIFY(!doses[0].takenLate);
     }
 
     void anOpenDoseMovesWithTheClock_data()

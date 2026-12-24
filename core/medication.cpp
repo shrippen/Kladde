@@ -72,7 +72,7 @@ std::optional<Dose> doseOf(const QJsonObject &o, const QString &medication)
     d.overdueSince = moment(o.value(QLatin1String("overdueSince")));
     d.missedAfter = moment(o.value(QLatin1String("missedAfter")));
     d.takenAt = moment(o.value(QLatin1String("takenAt")));
-    d.takenLate = o.value(QLatin1String("takenLate")).toBool();
+    d.takenLate = o.value(QLatin1String("takenLate")).toBool() && d.takenAt > d.at;
     d.state = *state;
     return d;
 }
@@ -447,6 +447,99 @@ QHash<QString, Adherence> parseAdherence(const QJsonArray &data)
         }
         out.insert(o.value(QLatin1String("medicationId")).toString(),
                    {rateOf(o.value(QLatin1String("compliance7"))), rateOf(o.value(QLatin1String("compliance30")))});
+    }
+    return out;
+}
+
+// Beside the plan HealthLog names no state. Most were taken; skipped or missed is one whose dose
+// left the plan.
+static DoseState stateBeside(const QJsonValue &intake)
+{
+    if (intake[QLatin1String("skipped")].toBool()) {
+        return DoseState::Skipped;
+    }
+    return intake[QLatin1String("autoMissed")].toBool() ? DoseState::Missed : DoseState::Taken;
+}
+
+// How far apart the doses of a plan are, by the two closest. HealthLog's windows are hours long
+// below 36 hours, days long from there on.
+enum class Pace { Daily, Sparse };
+
+static Pace paceOf(QList<QDateTime> times)
+{
+    constexpr qint64 SparseSeconds = 36 * 3600;
+    std::sort(times.begin(), times.end());
+    const auto close = [](const QDateTime &a, const QDateTime &b) { return a != b && a.secsTo(b) < SparseSeconds; };
+    return std::adjacent_find(times.begin(), times.end(), close) == times.end() ? Pace::Sparse : Pace::Daily;
+}
+
+// Whether a dose planned at `at` can hold one taken at `time`. A window the user set may span the
+// whole day of the dose; without one it is an hour around it, or a day.
+//
+//   daily    1 h early ├─ day of the dose ─┤ 3 h late
+//   sparse   1 h early ├─ 1 day ─ at ─ 1 day ─┤ 4 days late
+static bool reaches(const QDateTime &at, Pace pace, const QDateTime &time)
+{
+    constexpr qint64 Hour = 3600;
+    if (pace == Pace::Sparse) {
+        return time >= at.addDays(-1).addSecs(-EarlySeconds) && time <= at.addDays(6);
+    }
+    const QDate day = at.toLocalTime().date();
+    const QDateTime from = std::min(day.startOfDay(), at.addSecs(-Hour));
+    const QDateTime to = std::max(day.addDays(1).startOfDay(), at.addSecs(Hour));
+    return time >= from.addSecs(-EarlySeconds) && time <= to.addSecs(3 * Hour);
+}
+
+QList<qsizetype> dosesAround(const QList<PastDose> &doses, const QDateTime &time)
+{
+    QList<QDateTime> times;
+    qsizetype before = -1;
+    qsizetype after = -1;
+    for (qsizetype i = 0; i < doses.size(); ++i) {
+        const QDateTime &at = doses[i].at;
+        if (!doses[i].planned) {
+            continue;
+        }
+        times << at;
+        if (at <= time && (before < 0 || at > doses[before].at)) {
+            before = i;
+        }
+        if (at > time && (after < 0 || at < doses[after].at)) {
+            after = i;
+        }
+    }
+
+    const Pace pace = paceOf(times);
+    QList<qsizetype> out;
+    for (const qsizetype i : {before, after}) {
+        if (i >= 0 && reaches(doses[i].at, pace, time)) {
+            out << i;
+        }
+    }
+    return out;
+}
+
+QString doseHistoryPath(const QString &medication, const QDate &day)
+{
+    const QDate first(day.year(), day.month(), 1);
+    const QDateTime last = first.addMonths(1).startOfDay().addMSecs(-1);
+    return QStringLiteral("/api/medications/%1/dose-history?from=%2&to=%3").arg(medication, utc(first.startOfDay()), utc(last));
+}
+
+QList<PastDose> parseDoseHistory(const QJsonObject &data)
+{
+    QList<PastDose> out;
+    const QJsonArray rows = data.value(QLatin1String("rows")).toArray();
+    for (const QJsonValue &row : rows) {
+        const QJsonValue intake = row[QLatin1String("intake")];
+        PastDose d;
+        d.id = intake[QLatin1String("id")].toString();
+        d.at = moment(row[QLatin1String("at")]);
+        d.planned = row[QLatin1String("kind")] == QLatin1String("slot");
+        d.state = d.planned ? stateOf(row[QLatin1String("state")].toString()).value_or(DoseState::Upcoming) : stateBeside(intake);
+        d.takenAt = moment(intake[QLatin1String("takenAt")]);
+        d.late = row[QLatin1String("takenLate")].toBool() && d.takenAt > d.at;
+        out << d;
     }
     return out;
 }

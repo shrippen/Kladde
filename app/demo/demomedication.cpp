@@ -70,6 +70,9 @@ QJsonValue DemoMedication::answer(const QByteArray &verb, const QString &route, 
 
 QJsonValue DemoMedication::look(const QString &route) const
 {
+    if (route.endsWith(QLatin1String("/dose-history"))) {
+        return history(route.section(QLatin1Char('/'), 3, 3));
+    }
     if (route.endsWith(QLatin1String("/resolved-slots"))) {
         return doses();
     }
@@ -194,6 +197,23 @@ QJsonObject DemoMedication::takes(const QString &id) const
         }
     }
     return {{QStringLiteral("events"), events}, {QStringLiteral("meta"), QJsonObject{{QStringLiteral("total"), events.size()}}}};
+}
+
+// Today's alone, as takes().
+QJsonObject DemoMedication::history(const QString &id) const
+{
+    QJsonArray rows;
+    for (const QJsonValue &m : m_list) {
+        const QJsonArray today = m[QLatin1String("id")] == id ? m[QLatin1String("today")].toArray() : QJsonArray();
+        for (const QJsonValue &dose : today) {
+            const QJsonObject s = slot(id, dose.toObject());
+            const QJsonValue at = s.value(QLatin1String("slotInstant"));
+            rows << QJsonObject{{QStringLiteral("kind"), QStringLiteral("slot")}, {QStringLiteral("at"), at}, {QStringLiteral("state"), s.value(QLatin1String("state"))},
+                                {QStringLiteral("takenLate"), s.value(QLatin1String("takenLate"))},
+                                {QStringLiteral("intake"), QJsonObject{{QStringLiteral("id"), id + at.toString()}, {QStringLiteral("takenAt"), s.value(QLatin1String("takenAt"))}}}};
+        }
+    }
+    return {{QStringLiteral("rows"), rows}};
 }
 
 // One open pack with what the world says is left, and what is done to the packs in the demo.

@@ -77,6 +77,54 @@
     </message>
 </context>
 <context>
+    <name>DoseCalendarView</name>
+    <message>
+        <location filename="../qml/DoseCalendarView.qml" line="18"/>
+        <source>taken late</source>
+        <translation>verspätet genommen</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseCalendarView.qml" line="43"/>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseCalendarView.qml" line="50"/>
+        <source>Calendar</source>
+        <translation>Kalender</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseCalendarView.qml" line="58"/>
+        <source>Month before</source>
+        <translation>Monat davor</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseCalendarView.qml" line="71"/>
+        <source>Month after</source>
+        <translation>Monat danach</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseCalendarView.qml" line="111"/>
+        <source>No dose on this day.</source>
+        <translation>Keine Dosis an diesem Tag.</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseCalendarView.qml" line="123"/>
+        <source>open</source>
+        <translation>offen</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseCalendarView.qml" line="124"/>
+        <source>beside the plan</source>
+        <translation>außer der Reihe</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseCalendarView.qml" line="125"/>
+        <source>waits</source>
+        <translation>wartet</translation>
+    </message>
+</context>
+<context>
     <name>DoseForm</name>
     <message>
         <location filename="../qml/DoseForm.qml" line="40"/>
@@ -108,58 +156,61 @@
     <name>DoseRow</name>
     <message>
         <location filename="../qml/DoseRow.qml" line="29"/>
-        <source>due</source>
-        <translation>fällig</translation>
-    </message>
-    <message>
-        <location filename="../qml/DoseRow.qml" line="30"/>
-        <source>late</source>
-        <translation>überfällig</translation>
-    </message>
-    <message>
-        <location filename="../qml/DoseRow.qml" line="31"/>
-        <source>taken</source>
-        <translation>genommen</translation>
-    </message>
-    <message>
-        <location filename="../qml/DoseRow.qml" line="32"/>
-        <source>skipped</source>
-        <translation>ausgelassen</translation>
-    </message>
-    <message>
-        <location filename="../qml/DoseRow.qml" line="33"/>
-        <source>missed</source>
-        <translation>verpasst</translation>
-    </message>
-    <message>
-        <location filename="../qml/DoseRow.qml" line="34"/>
-        <source>being corrected</source>
-        <translation>wird berichtigt</translation>
-    </message>
-    <message>
-        <location filename="../qml/DoseRow.qml" line="36"/>
-        <source>later</source>
-        <translation>später</translation>
-    </message>
-    <message>
-        <location filename="../qml/DoseRow.qml" line="39"/>
-        <source>taken late, %1</source>
-        <translation>verspätet genommen, %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/DoseRow.qml" line="39"/>
-        <source>taken %1</source>
-        <translation>genommen %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/DoseRow.qml" line="40"/>
         <source>waits</source>
         <translation>wartet</translation>
     </message>
     <message>
-        <location filename="../qml/DoseRow.qml" line="60"/>
+        <location filename="../qml/DoseRow.qml" line="49"/>
         <source>Taken now</source>
         <translation>Jetzt genommen</translation>
+    </message>
+</context>
+<context>
+    <name>DoseWords</name>
+    <message>
+        <location filename="../qml/DoseWords.qml" line="8"/>
+        <source>due</source>
+        <translation>fällig</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseWords.qml" line="9"/>
+        <source>late</source>
+        <translation>überfällig</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseWords.qml" line="10"/>
+        <source>taken</source>
+        <translation>genommen</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseWords.qml" line="11"/>
+        <source>skipped</source>
+        <translation>ausgelassen</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseWords.qml" line="12"/>
+        <source>missed</source>
+        <translation>verpasst</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseWords.qml" line="13"/>
+        <source>being corrected</source>
+        <translation>wird berichtigt</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseWords.qml" line="15"/>
+        <source>later</source>
+        <translation>später</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseWords.qml" line="19"/>
+        <source>taken late, %1</source>
+        <translation>verspätet genommen, %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/DoseWords.qml" line="19"/>
+        <source>taken %1</source>
+        <translation>genommen %1</translation>
     </message>
 </context>
 <context>
@@ -2205,22 +2256,22 @@
 <context>
     <name>SideEffects</name>
     <message>
-        <location filename="../sideeffects.cpp" line="155"/>
+        <location filename="../sideeffects.cpp" line="147"/>
         <source>Choose what you noticed.</source>
         <translation>Wähle aus, was du bemerkt hast.</translation>
     </message>
     <message>
-        <location filename="../sideeffects.cpp" line="157"/>
+        <location filename="../sideeffects.cpp" line="149"/>
         <source>Choose how strong it was.</source>
         <translation>Wähle aus, wie stark es war.</translation>
     </message>
     <message>
-        <location filename="../sideeffects.cpp" line="159"/>
+        <location filename="../sideeffects.cpp" line="151"/>
         <source>HealthLog takes at most %1 characters as a note.</source>
         <translation>HealthLog nimmt höchstens %1 Zeichen als Notiz.</translation>
     </message>
     <message>
-        <location filename="../sideeffects.cpp" line="163"/>
+        <location filename="../sideeffects.cpp" line="155"/>
         <source>This time has not come yet.</source>
         <translation>Diese Zeit liegt in der Zukunft.</translation>
     </message>
@@ -2228,37 +2279,37 @@
 <context>
     <name>SideEffectsView</name>
     <message>
-        <location filename="../qml/SideEffectsView.qml" line="44"/>
+        <location filename="../qml/SideEffectsView.qml" line="48"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/SideEffectsView.qml" line="51"/>
+        <location filename="../qml/SideEffectsView.qml" line="55"/>
         <source>Side effects</source>
         <translation>Nebenwirkungen</translation>
     </message>
     <message>
-        <location filename="../qml/SideEffectsView.qml" line="63"/>
+        <location filename="../qml/SideEffectsView.qml" line="67"/>
         <source>No side effects noted</source>
         <translation>Keine Nebenwirkungen festgehalten</translation>
     </message>
     <message>
-        <location filename="../qml/SideEffectsView.qml" line="64"/>
+        <location filename="../qml/SideEffectsView.qml" line="68"/>
         <source>What you note here you can show at your next visit to the doctor.</source>
         <translation>Was du hier festhältst, kannst du beim nächsten Arztbesuch zeigen.</translation>
     </message>
     <message>
-        <location filename="../qml/SideEffectsView.qml" line="70"/>
+        <location filename="../qml/SideEffectsView.qml" line="74"/>
         <source>Note a side effect</source>
         <translation>Nebenwirkung festhalten</translation>
     </message>
     <message>
-        <location filename="../qml/SideEffectsView.qml" line="78"/>
+        <location filename="../qml/SideEffectsView.qml" line="82"/>
         <source>waits</source>
         <translation>wartet</translation>
     </message>
     <message>
-        <location filename="../qml/SideEffectsView.qml" line="98"/>
+        <location filename="../qml/SideEffectsView.qml" line="102"/>
         <source>The latest %1 are shown.</source>
         <translation>Gezeigt sind die neuesten %1.</translation>
     </message>
@@ -2545,112 +2596,117 @@
 <context>
     <name>TakesPage</name>
     <message>
-        <location filename="../qml/TakesPage.qml" line="72"/>
+        <location filename="../qml/TakesPage.qml" line="65"/>
         <source>skipped</source>
         <translation>ausgelassen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="72"/>
+        <location filename="../qml/TakesPage.qml" line="65"/>
         <source>taken</source>
         <translation>genommen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="73"/>
+        <location filename="../qml/TakesPage.qml" line="66"/>
         <source>planned: %1</source>
         <translation>geplant: %1</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="74"/>
+        <location filename="../qml/TakesPage.qml" line="67"/>
         <source>recorded automatically</source>
         <translation>automatisch eingetragen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="74"/>
+        <location filename="../qml/TakesPage.qml" line="67"/>
         <source>waits</source>
         <translation>wartet</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="101"/>
+        <location filename="../qml/TakesPage.qml" line="94"/>
         <source>Change the medication</source>
         <translation>Medikament ändern</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="106"/>
+        <location filename="../qml/TakesPage.qml" line="99"/>
+        <source>Calendar</source>
+        <translation>Kalender</translation>
+    </message>
+    <message>
+        <location filename="../qml/TakesPage.qml" line="107"/>
         <source>Supply</source>
         <translation>Vorrat</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="114"/>
+        <location filename="../qml/TakesPage.qml" line="115"/>
         <source>Side effects</source>
         <translation>Nebenwirkungen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="141"/>
+        <location filename="../qml/TakesPage.qml" line="142"/>
         <source>No doses recorded yet</source>
         <translation>Noch keine Dosen eingetragen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="166"/>
+        <location filename="../qml/TakesPage.qml" line="167"/>
         <source>Older doses</source>
         <translation>Ältere Dosen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="219"/>
+        <location filename="../qml/TakesPage.qml" line="223"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="226"/>
+        <location filename="../qml/TakesPage.qml" line="230"/>
         <source>Correct the dose</source>
         <translation>Dosis berichtigen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="240"/>
+        <location filename="../qml/TakesPage.qml" line="244"/>
         <source>This dose has changed meanwhile. Nothing was saved; open it again.</source>
         <translation>Diese Dosis hat sich inzwischen geändert. Nichts wurde gespeichert; öffne sie noch einmal.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="242"/>
+        <location filename="../qml/TakesPage.qml" line="246"/>
         <source>Taken at</source>
         <translation>Genommen um</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="257"/>
+        <location filename="../qml/TakesPage.qml" line="261"/>
         <source>It stays with its planned dose.</source>
         <translation>Sie bleibt bei ihrer geplanten Dosis.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="258"/>
+        <location filename="../qml/TakesPage.qml" line="262"/>
         <source>HealthLog looks which planned dose this time belongs to.</source>
         <translation>HealthLog ordnet die Zeit der passenden geplanten Dosis zu.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="256"/>
+        <location filename="../qml/TakesPage.qml" line="260"/>
         <source>This time has not come yet.</source>
         <translation>Diese Zeit liegt in der Zukunft.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="130"/>
+        <location filename="../qml/TakesPage.qml" line="131"/>
         <source>HealthLog has yet to say to which dose a correction belongs. Until then no other dose here can be changed.</source>
         <translation>HealthLog hat noch nicht gesagt, zu welcher Dosis eine Berichtigung gehört. Bis dahin lässt sich hier keine andere Dosis ändern.</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="135"/>
+        <location filename="../qml/TakesPage.qml" line="136"/>
         <source>Try again</source>
         <translation>Erneut versuchen</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="263"/>
+        <location filename="../qml/TakesPage.qml" line="267"/>
         <source>Save as taken</source>
         <translation>Als genommen speichern</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="263"/>
+        <location filename="../qml/TakesPage.qml" line="267"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../qml/TakesPage.qml" line="271"/>
+        <location filename="../qml/TakesPage.qml" line="275"/>
         <source>Delete</source>
         <translation>Löschen</translation>
     </message>

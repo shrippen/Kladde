@@ -1,4 +1,5 @@
 #include "homepage.h"
+#include "dosecalendar.h"
 #include "packs.h"
 #include "sideeffects.h"
 #include "takes.h"
@@ -339,6 +340,46 @@ private Q_SLOTS:
         QVERIFY(sideEffects.remove(QStringLiteral("e30")));
         QTest::qWait(50);
         QCOMPARE(list->property("contentY").toReal(), 1000);
+    }
+
+    // LF-56: a dot for how a day's doses stand; the day tapped has its doses below.
+    void theCalendarShowsADay()
+    {
+        Page page(Noon);
+        QTRY_COMPARE(page.asked.size(), 3);
+        page.answerTwo();
+        Takes takes(&page.session, &page.cache, &page.outbox);
+        DoseCalendar calendar(&page.session, &page.cache, &page.outbox);
+        calendar.setClock([] { return QDateTime(QDate(2001, 3, 15), QTime(12, 0)); });
+        page.engine.rootContext()->setContextProperty(QStringLiteral("takes"), &takes);
+        page.engine.rootContext()->setContextProperty(QStringLiteral("doseCalendar"), &calendar);
+        const std::unique_ptr<QQuickItem> list(made(page.engine, "TakesPage.qml"));
+        QVERIFY(list);
+        takes.open(QStringLiteral("a"), QStringLiteral("Ramipril 5 mg"));
+        const auto named = [&list](const char *name) -> QQuickItem * {
+            const QList<QQuickItem *> below = itemsBelow(list.get());
+            const auto item = std::find_if(below.begin(), below.end(), [name](const QQuickItem *i) { return i->objectName() == QLatin1String(name) && i->isVisible(); });
+            return item == below.end() ? nullptr : *item;
+        };
+        QVERIFY(QMetaObject::invokeMethod(named("calendar"), "clicked"));
+        const QString path = kladde::doseHistoryPath(QStringLiteral("a"), QDate(2001, 3, 15));
+        QTRY_VERIFY(page.asked.contains(path));
+        const QDateTime at(QDate(2001, 3, 5), QTime(8, 0));
+        const QJsonObject missed{{QStringLiteral("kind"), QStringLiteral("slot")}, {QStringLiteral("at"), kladde::utc(at)}, {QStringLiteral("state"), QStringLiteral("missed")}};
+        page.asked.value(path)(answered({{QStringLiteral("rows"), QJsonArray{missed}}}));
+
+        QQuickItem *days = named("days");
+        QVERIFY(days);
+        QCOMPARE(days->property("dots").value<QJSValue>().property(QStringLiteral("5")).toVariant().toStringList(), QStringList{QStringLiteral("negative")});
+        QVERIFY(QMetaObject::invokeMethod(days, "dayClicked", Q_ARG(int, 5)));
+        QTRY_VERIFY(firstBelow(firstBelow(list.get(), "DoseCalendarView"), "KanteListRow"));
+        QCOMPARE(firstBelow(firstBelow(list.get(), "DoseCalendarView"), "KanteListRow")->property("text").toString(), QStringLiteral("missed"));
+        QVERIFY(!named("nextMonth")->isEnabled());
+        QVERIFY(QMetaObject::invokeMethod(named("previousMonth"), "clicked"));
+        QCOMPARE(days->property("month").toInt(), 2);
+        QVariant handled;
+        QMetaObject::invokeMethod(list.get(), "back", Q_RETURN_ARG(QVariant, handled));
+        QVERIFY(handled.toBool() && !named("days"));
     }
 
     // LF-54: the page of a medication opens its form, which saves only what was changed.

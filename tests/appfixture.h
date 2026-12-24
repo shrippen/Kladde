@@ -2,6 +2,7 @@
 
 #include "arrangement.h"
 #include "dashboard.h"
+#include "dosecalendar.h"
 #include "entries.h"
 #include "entry.h"
 #include "history.h"
@@ -91,6 +92,7 @@ struct Fixture {
     Takes takes{&session, &cache, &outbox};
     Packs packs{&session, &cache, &outbox};
     SideEffects sideEffects{&session, &cache, &outbox};
+    DoseCalendar doseCalendar{&session, &cache, &outbox};
 
     // Waits for the next call of this kind and takes it out.
     Call next(const QByteArray &verb, const QString &path)

@@ -3,6 +3,7 @@
 #include "arrangement.h"
 #include "cache.h"
 #include "dashboard.h"
+#include "dosecalendar.h"
 #include "entries.h"
 #include "entry.h"
 #include "history.h"
@@ -68,7 +69,7 @@ static void setupIdentity()
 
 // Makes the C++ objects QML's only way to the core.
 static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules &modules, Dashboard &dashboard,
-                        Arrangement &arrangement, History &history, Entry &entry, Entries &entries, Medications &medications, Takes &takes, Packs &packs, SideEffects &sideEffects, SyncBridge &sync)
+                        Arrangement &arrangement, History &history, Entry &entry, Entries &entries, Medications &medications, Takes &takes, Packs &packs, SideEffects &sideEffects, DoseCalendar &doseCalendar, SyncBridge &sync)
 {
     registerTypes();
 
@@ -83,6 +84,7 @@ static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules
     engine.rootContext()->setContextProperty(QStringLiteral("takes"), &takes);
     engine.rootContext()->setContextProperty(QStringLiteral("packs"), &packs);
     engine.rootContext()->setContextProperty(QStringLiteral("sideEffects"), &sideEffects);
+    engine.rootContext()->setContextProperty(QStringLiteral("doseCalendar"), &doseCalendar);
     engine.rootContext()->setContextProperty(QStringLiteral("sync"), &sync);
 }
 
@@ -219,9 +221,10 @@ int main(int argc, char **argv)
     Takes takes(account.session(), &cache, &outbox);
     Packs packs(account.session(), &cache, &outbox);
     SideEffects sideEffects(account.session(), &cache, &outbox);
+    DoseCalendar doseCalendar(account.session(), &cache, &outbox);
 
     QQmlApplicationEngine engine;
-    exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, entries, medications, takes, packs, sideEffects, sync);
+    exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, entries, medications, takes, packs, sideEffects, doseCalendar, sync);
 #ifdef KLADDE_DEMO
     startDemo(app, engine, account, dashboard, history, medications, takes, sync);
 #endif

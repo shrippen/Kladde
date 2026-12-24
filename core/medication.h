@@ -175,4 +175,25 @@ struct Adherence {
 // GET /api/medications/compliance, by the medication's id.
 QHash<QString, Adherence> parseAdherence(const QJsonArray &data);
 
+// One dose of a month as HealthLog accounts for it (Lastenheft LF-56): planned, whatever became of
+// it, or beside the plan.
+struct PastDose {
+    QString id; // of what is recorded; empty: nothing is
+    QDateTime at; // the time planned, else when taken
+    bool planned = true;
+    DoseState state = DoseState::Upcoming;
+    QDateTime takenAt; // invalid: not taken
+    bool late = false; // taken after its time; HealthLog says so of one long before it too
+    bool waits = false; // said here, not in HealthLog yet
+
+    QDate day() const { return at.toLocalTime().date(); }
+};
+
+// GET /api/medications/{id}/dose-history for the month this day is in, by the time here.
+QString doseHistoryPath(const QString &medication, const QDate &day);
+QList<PastDose> parseDoseHistory(const QJsonObject &data);
+// The planned doses one taken at this time could be: the one before and the one after, as far as
+// HealthLog's windows reach at most. It names none for a month.
+QList<qsizetype> dosesAround(const QList<PastDose> &doses, const QDateTime &time);
+
 } // namespace kladde
