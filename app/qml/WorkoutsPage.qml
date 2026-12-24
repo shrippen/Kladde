@@ -198,8 +198,6 @@ Kirigami.Page {
                     minValue: workouts.pulseFloor
                     unit: Metrics.unit("bpm")
                     axis: true
-                    // No value where none was measured.
-                    readout: !workouts.pulseGaps
                     yTitle: Metrics.title("pulse")
                     xTitle: qsTr("Time since the start")
                     xStart: workouts.times[0] ?? ""
@@ -213,14 +211,6 @@ Kirigami.Page {
                 wrapMode: Text.Wrap
                 color: KanteStyle.mutedTextColor
                 text: qsTr("HealthLog has no course of the pulse for this training.")
-            }
-            QQC2.Label {
-                objectName: "gaps"
-                Layout.fillWidth: true
-                visible: workouts.pulseGaps && workouts.pulse.length > 1
-                wrapMode: Text.Wrap
-                color: KanteStyle.mutedTextColor
-                text: qsTr("The pulse was not measured throughout; the line goes straight on over the gaps.")
             }
             Repeater {
                 model: workouts.figures

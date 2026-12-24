@@ -31,20 +31,18 @@ Workout parseWorkout(const QJsonValue &w)
             whole(w[QLatin1String("maxHr")])};
 }
 
-// One value a step from the start on. Those missing in between lie on the line from the one
-// before to the one after, those before the first are as it:
-//   60 s: 90, 120 s: 100, 240 s: 120  ─►  90, 90, 100, 110, 120
+// One value a step from the start on, no number (NaN) where nothing was measured:
+//   60 s: 90, 120 s: 100, 240 s: 120  ─►  NaN, 90, 100, NaN, 120
 QList<double> evenPulse(const QJsonArray &points, int step)
 {
     QList<double> out;
     for (const QJsonValue &p : points) {
         const qsizetype at = p[QLatin1String("tSec")].toInt() / step;
-        const double value = p[QLatin1String("mean")].toDouble();
-        const qsizetype known = out.size();
-        const double before = known > 0 ? out.constLast() : value;
-        for (qsizetype i = known; i <= at; ++i) {
-            out << before + (value - before) * double(i - known + 1) / double(at - known + 1);
+        if (at < out.size()) {
+            continue;
         }
+        out.resize(at, qQNaN());
+        out << p[QLatin1String("mean")].toDouble();
     }
     return out;
 }
@@ -95,9 +93,7 @@ WorkoutDetail parseWorkoutDetail(const QJsonObject &data)
     const QJsonValue curve = data.value(QLatin1String("hrSeries"));
     out.step = curve[QLatin1String("bucketSec")].toInt();
     if (out.step > 0) {
-        const QJsonArray points = curve[QLatin1String("points")].toArray();
-        out.pulse = evenPulse(points, out.step);
-        out.pulseGaps = out.pulse.size() > points.size();
+        out.pulse = evenPulse(curve[QLatin1String("points")].toArray(), out.step);
     }
     const QJsonArray zones = data.value(QLatin1String("zones"))[QLatin1String("zones")].toArray();
     for (const QJsonValue &z : zones) {

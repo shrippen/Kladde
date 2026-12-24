@@ -53,10 +53,13 @@ private Q_SLOTS:
         QCOMPARE(w.climb, std::optional(31.5));
         QCOMPARE(w.steps, std::optional(900));
         QVERIFY(!w.pause);
-        // From the start on; what is missing lies on the line.
-        QCOMPARE(w.pulse, QList<double>({90, 90, 100, 110, 120}));
+        // From the start on; what was not measured is no number.
+        QCOMPARE(w.pulse.size(), 5);
+        QVERIFY(qIsNaN(w.pulse[0]) && qIsNaN(w.pulse[3]));
+        QCOMPARE(w.pulse[1], 90.0);
+        QCOMPARE(w.pulse[2], 100.0);
+        QCOMPARE(w.pulse[4], 120.0);
         QCOMPARE(w.step, 60);
-        QVERIFY(w.pulseGaps);
         QCOMPARE(w.zones.size(), 2);
         QCOMPARE(w.zones[0].high, std::optional(113));
         QVERIFY(!w.zones[1].high);
@@ -67,7 +70,6 @@ private Q_SLOTS:
     {
         const WorkoutDetail w = parseWorkoutDetail(read(R"({"id": "w1", "startedAt": "2001-03-05T06:30:00.000Z", "hrSeries": null, "zones": null})"));
         QVERIFY(w.pulse.isEmpty());
-        QVERIFY(!w.pulseGaps);
         QVERIFY(w.zones.isEmpty());
     }
 };

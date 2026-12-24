@@ -101,7 +101,6 @@ private Q_SLOTS:
         QTRY_VERIFY(chart->isVisible());
         QCOMPARE(chart->property("labels").toStringList().constLast(), QStringLiteral("44:00"));
         QVERIFY(chart->property("readout").toBool());
-        QVERIFY(!page.named("gaps")->isVisible());
         QVERIFY(!page.named("noPulse")->isVisible());
 
         // Back leads to the list, and then away from the page.
@@ -114,19 +113,28 @@ private Q_SLOTS:
         QVERIFY(!chart->isVisible());
     }
 
-    // The page says what was not measured, and reads out no value there.
+    // The line stays open where nothing was measured, also at the start; the scale ignores it.
     void aPulseWithGapsOrNone()
     {
         Page page;
-        page.open(runWithPulse(10));
-        QTRY_VERIFY(page.named("gaps")->isVisible());
-        QVERIFY(!firstBelow(page.view.get(), "KanteLineChart")->property("readout").toBool());
+        for (const int missing : {0, 10}) {
+            page.open(runWithPulse(missing));
+            QQuickItem *chart = firstBelow(page.view.get(), "KanteLineChart");
+            QTRY_VERIFY(chart->isVisible());
+            const QVariantList pulse = page.workouts.pulse();
+            QCOMPARE(pulse.size(), 45);
+            QVERIFY(qIsNaN(pulse[missing].toDouble()));
+            QCOMPARE(page.workouts.pulseFloor(), 90.0);
+            QVERIFY(chart->property("readout").toBool());
+            QVariant text;
+            QMetaObject::invokeMethod(chart, "valueText", Q_RETURN_ARG(QVariant, text), Q_ARG(QVariant, pulse[missing]));
+            QCOMPARE(text.toString(), QStringLiteral("–"));
+        }
 
         page.workouts.choose(QStringLiteral("a"));
         QVERIFY(!page.named("noPulse")->isVisible()); // not known yet
         page.reply(workoutPath(QStringLiteral("a")), run());
         QTRY_VERIFY(page.named("noPulse")->isVisible());
-        QVERIFY(!page.named("gaps")->isVisible());
     }
 
     // Opened from the calendar Back leads there, then to the list.

@@ -30,10 +30,10 @@ class Workouts : public QObject
     Q_PROPERTY(QVariantMap chosen READ chosen NOTIFY chosenChanged)
     // Its figures, those HealthLog has: label, value.
     Q_PROPERTY(QVariantList figures READ figures NOTIFY chosenChanged)
-    // Its mean pulse in even steps, for KanteLineChart, and the time since the start of each.
+    // Its mean pulse in even steps, for KanteLineChart (NaN: not measured then), and the time
+    // since the start of each.
     Q_PROPERTY(QVariantList pulse READ pulse NOTIFY chosenChanged)
-    // Not measured throughout.
-    Q_PROPERTY(bool pulseGaps READ pulseGaps NOTIFY chosenChanged)
+    // The bottom of its scale.
     Q_PROPERTY(double pulseFloor READ pulseFloor NOTIFY chosenChanged)
     Q_PROPERTY(QStringList times READ times NOTIFY chosenChanged)
     // zone (1 to 5), range ("118 – 137 bpm"), time.
@@ -52,7 +52,6 @@ public:
     QVariantMap chosen() const;
     QVariantList figures() const;
     QVariantList pulse() const;
-    bool pulseGaps() const { return m_chosen && m_chosen->pulseGaps; }
     double pulseFloor() const;
     QStringList times() const;
     QVariantList zones() const;
