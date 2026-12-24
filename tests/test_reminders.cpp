@@ -1,0 +1,154 @@
+#include "appfixture.h"
+
+// The measurements and check-ups that are due (LF-40).
+class TestReminders : public QObject
+{
+    Q_OBJECT
+
+    const QString m_path = QStringLiteral("/api/measurement-reminders");
+    QDateTime m_now;
+
+    QJsonObject reminder(const char *id, const QJsonValue &type, int hours, int doneDaysAgo = 7) const
+    {
+        return {{QStringLiteral("id"), QLatin1String(id)}, {QStringLiteral("label"), QLatin1String("kladde-test-") + QLatin1String(id)}, {QStringLiteral("measurementType"), type},
+                {QStringLiteral("nextDueAt"), kladde::utc(m_now.addSecs(hours * 3600))}, {QStringLiteral("lastSatisfiedAt"), kladde::utc(m_now.addDays(-doneDaysAgo))},
+                {QStringLiteral("enabled"), true}};
+    }
+
+    static ApiReply list(const QJsonArray &all)
+    {
+        ApiReply r;
+        r.status = 200;
+        r.root = {{QStringLiteral("data"), all}};
+        return r;
+    }
+
+    void start(Fixture &f, const QJsonArray &all)
+    {
+        f.reminders.setClock([this] { return m_now; });
+        f.outbox.setClock([this] { return m_now.toUTC(); });
+        f.signIn();
+        f.name(QStringLiteral("anna"));
+        f.next("GET", m_path).done(list(all));
+    }
+
+    static QStringList due(const Fixture &f)
+    {
+        QStringList out;
+        for (const QVariant &row : f.reminders.due()) {
+            out << row.toMap().value(QStringLiteral("id")).toString();
+        }
+        return out;
+    }
+
+private Q_SLOTS:
+    void init() { m_now = QDateTime(QDate(2001, 3, 5), QTime(12, 0)); }
+
+    void onlyWhatIsDueShows()
+    {
+        Fixture f;
+        start(f, {reminder("a", QStringLiteral("WEIGHT"), -28), reminder("b", {}, -1), reminder("c", {}, 1), reminder("d", QStringLiteral("GAD7_SCORE"), -1)});
+        QCOMPARE(due(f), QStringList({QStringLiteral("a"), QStringLiteral("b")}));
+        const QVariantMap a = f.reminders.due().constFirst().toMap();
+        QCOMPARE(a.value(QStringLiteral("label")).toString(), QStringLiteral("kladde-test-a"));
+        QVERIFY(a.value(QStringLiteral("when")).toString().startsWith(QStringLiteral("yesterday")));
+        QCOMPARE(a.value(QStringLiteral("kind")).toInt(), int(EntryKind::Weight));
+        QCOMPARE(f.reminders.due().constLast().toMap().value(QStringLiteral("kind")).toInt(), -1);
+        m_now = m_now.addSecs(3600);
+        QCOMPARE(due(f).size(), 3);
+    }
+
+    void aModuleSwitchedOffTakesItsRemindersAlong()
+    {
+        Fixture f;
+        start(f, {reminder("a", QStringLiteral("BLOOD_GLUCOSE"), -1)});
+        QCOMPARE(due(f).size(), 1);
+        f.modules.turnOff(Module::Glucose);
+        f.next("PATCH", ModulesPath).done(moduleMap({{QStringLiteral("glucose"), false}}));
+        QVERIFY(due(f).isEmpty());
+    }
+
+    void doneCountsAtOnce()
+    {
+        Fixture f;
+        start(f, {reminder("a", {}, -1), reminder("b", {}, -1)});
+        f.reminders.done(QStringLiteral("a"));
+        QCOMPARE(due(f), QStringList{QStringLiteral("b")});
+        const QVariantMap open = f.entry.open().constFirst().toMap();
+        QCOMPARE(open.value(QStringLiteral("medication")).toString(), QStringLiteral("kladde-test-a"));
+        QCOMPARE(open.value(QStringLiteral("change")).toString(), QStringLiteral("done"));
+
+        f.next("POST", m_path + QStringLiteral("/a/complete")).done(answer({}));
+        QCOMPARE(due(f), QStringList{QStringLiteral("b")});
+        f.next("GET", m_path).done(list({reminder("b", {}, -1), reminder("a", {}, 7 * 24)}));
+        QCOMPARE(due(f), QStringList{QStringLiteral("b")});
+        // Twice: it is no longer there.
+        f.reminders.done(QStringLiteral("a"));
+        QVERIFY(f.outbox.items().isEmpty());
+    }
+
+    void laterIsADay()
+    {
+        Fixture f;
+        start(f, {reminder("a", {}, -1)});
+        f.reminders.later(QStringLiteral("a"), 1);
+        const Call call = f.next("POST", m_path + QStringLiteral("/a/snooze"));
+        QCOMPARE(call.body, QByteArray(R"({"until":"2001-03-06"})"));
+    }
+
+    // Refused: it is due as before.
+    void aNoBringsItBack()
+    {
+        Fixture f;
+        start(f, {reminder("a", {}, -1)});
+        f.reminders.skip(QStringLiteral("a"));
+        QVERIFY(due(f).isEmpty());
+        f.next("POST", m_path + QStringLiteral("/a/skip")).done({.status = 404, .root = {{QStringLiteral("error"), QStringLiteral("no")}}});
+        QCOMPARE(due(f), QStringList{QStringLiteral("a")});
+        QCOMPARE(f.entry.open().constFirst().toMap().value(QStringLiteral("note")).toString(), QStringLiteral("The reminder is no longer in HealthLog."));
+    }
+
+    // HealthLog counts from the moment it arrives: the next day the user decides.
+    void afterHalfADayItIsAskedFor()
+    {
+        Fixture f;
+        start(f, {reminder("a", {}, -1)});
+        f.reminders.done(QStringLiteral("a"));
+        ApiReply offline;
+        offline.neverSent = true;
+        f.next("POST", m_path + QStringLiteral("/a/complete")).done(offline);
+        m_now = m_now.addSecs(11 * 3600);
+        f.outbox.flush();
+        f.next("POST", m_path + QStringLiteral("/a/complete")).done(offline);
+        QVERIFY(due(f).isEmpty());
+        m_now = m_now.addSecs(2 * 3600);
+        QCOMPARE(f.entry.open().constFirst().toMap().value(QStringLiteral("state")).toInt(), int(Entry::Old));
+        QCOMPARE(due(f), QStringList{QStringLiteral("a")});
+    }
+
+    // A value of its kind does it, HealthLog works that out by itself; not one from before the last time.
+    void aValueDoesIt()
+    {
+        Fixture f;
+        start(f, {reminder("a", QStringLiteral("WEIGHT"), -1), reminder("b", QStringLiteral("PULSE"), -1)});
+        f.entry.save(EntryKind::Weight, {{QStringLiteral("value"), 72}}, m_now.addDays(-8), {});
+        QCOMPARE(due(f).size(), 2);
+        f.entry.save(EntryKind::Weight, {{QStringLiteral("value"), 72}}, m_now, {});
+        QCOMPARE(due(f), QStringList{QStringLiteral("b")});
+    }
+
+    void notAskedIsSaid()
+    {
+        Fixture f;
+        f.signIn();
+        QVERIFY(f.reminders.known());
+        f.next("GET", m_path).done(ApiReply());
+        QVERIFY(!f.reminders.known());
+        f.reminders.reload();
+        f.next("GET", m_path).done(list({}));
+        QVERIFY(f.reminders.known());
+    }
+};
+
+QTEST_GUILESS_MAIN(TestReminders)
+#include "test_reminders.moc"

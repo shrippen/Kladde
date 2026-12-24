@@ -67,6 +67,10 @@ Kirigami.Page {
             id: home
             onOpen: kind => main.showHistory(kind)
             onOpenLog: applicationWindow().tab = "log"
+            onEnter: kind => {
+                log.open(kind)
+                applicationWindow().tab = "log"
+            }
         }
         MedicineView {
             id: medicine

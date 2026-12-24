@@ -98,8 +98,8 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 
 | Id | Prio | Anforderung | Stand | Stufe |
 |---|---|---|---|---|
-| LF-30 | Muss | Startseite *(geändert)*: Satz zum Tag und Hinweise vom Server, darunter „Steht an“ (LF-40) und Kacheln mit letztem Wert und Trend, dazu die Ringe aus LF-42, sobald es sie gibt. Heute Kacheln und „Steht an“ mit Dosen. | ◐ | 3 |
-| LF-40 | Muss | „Steht an“: fällige und verpasste Dosen, Mess-Erinnerungen, Vorsorge, Termine, der Zeit nach; erledigen, verschieben oder auslassen direkt in der Zeile. Heute Dosen, ohne Verschieben. | ◐ | 2 |
+| LF-30 | Muss | Startseite *(geändert)*: Satz zum Tag und Hinweise vom Server, darunter „Steht an“ (LF-40) und Kacheln mit letztem Wert und Trend, dazu die Ringe aus LF-42, sobald es sie gibt. Heute Kacheln und „Steht an“ mit Dosen und Mess-Erinnerungen. | ◐ | 3 |
+| LF-40 | Muss | „Steht an“: fällige und verpasste Dosen, Mess-Erinnerungen, Vorsorge, Termine, der Zeit nach; erledigen, verschieben oder auslassen direkt in der Zeile. Heute Dosen, ohne Verschieben, und darunter Mess-Erinnerungen und Vorsorge ab ihrer Uhrzeit; Fragebögen folgen mit LF-68, Termine mit LF-72. Was der Nutzer zu einer Erinnerung sagt, datiert HealthLog auf den Moment, in dem es ankommt; nach zwölf Stunden fragt Kladde deshalb nach. | ◐ | 2 |
 | LF-41 | Soll | Auswahl und Reihenfolge der Kacheln, gemeinsam mit der Web-App gespeichert. | ✓ | 3 |
 
 ### 4.5 Medikamente
@@ -127,7 +127,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 | LF-64 | Soll | Wasser mit einem Tipp; Mahlzeiten ansehen. | ○ | 4 |
 | LF-65 | Soll | Eigene Messgrößen anlegen, erfassen, im Verlauf zeigen. | ○ | 4 |
 | LF-66 | Soll | Zyklus: Blutung, Symptome, Kalender mit Vorhersage. | ○ | 4 |
-| LF-67 | Soll | Mess-Erinnerungen und Vorsorge anlegen, ändern, erledigen. | ○ | 2 |
+| LF-67 | Soll | Mess-Erinnerungen und Vorsorge anlegen, ändern, erledigen. Heute erledigen (LF-40). | ◐ | 2 |
 | LF-68 | Kann | Training von Hand; Anfälle erfassen; Fragebögen zum Wohlbefinden. | ○ | – |
 
 ### 4.7 Verlauf und Einsichten

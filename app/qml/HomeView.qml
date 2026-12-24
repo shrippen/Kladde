@@ -12,22 +12,23 @@ ColumnLayout {
     id: view
     signal open(string kind)
     signal openLog()
+    signal enter(int kind)
 
     readonly property alias arranging: grid.picking
     spacing: 0
 
     Component.onCompleted: dashboard.reload()
-    onArrangingChanged: if (arranging) due.choice.close()
+    onArrangingChanged: if (arranging) due.close()
     onVisibleChanged: {
         if (!visible) {
-            due.choice.close()
+            due.close()
             settle()
         }
     }
 
-    // Closes a dose's form, or ends arranging; false: neither was on.
+    // Closes what is open below a dose or reminder, or ends arranging; false: neither was on.
     function back() {
-        return due.choice.close() || settle()
+        return due.close() || settle()
     }
     // Ends arranging and saves; false: that was not on.
     function settle() {
@@ -54,6 +55,7 @@ ColumnLayout {
             onRefreshRequested: {
                 dashboard.reload()
                 medications.reload()
+                reminders.reload()
                 modules.reload()
                 arrangement.reload()
             }
@@ -123,6 +125,7 @@ ColumnLayout {
                 Layout.leftMargin: Kirigami.Units.largeSpacing
                 Layout.rightMargin: Kirigami.Units.largeSpacing
                 enabled: !view.arranging
+                onEnter: kind => view.enter(kind)
             }
 
             // The first load: say it is coming (the summary can take seconds on a large account).

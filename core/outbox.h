@@ -25,6 +25,7 @@ struct OutboxCall {
         Always, // HealthLog knows it again by the entry itself
         ForADay, // only by the Idempotency-Key, which HealthLog forgets after 24 hours
         Shortly, // it says how much there is now: HealthLog changes that too
+        HalfADay, // HealthLog takes the moment it arrives: later it would be about another day
     };
 
     Verb verb = Verb::Post;
@@ -45,7 +46,7 @@ struct OutboxItem {
         Foreign, // entered in another account, never sent to this one
         Unassigned, // entered in an earlier sign-in that never got a name: the user decides
         Unsure, // HealthLog may have it, and would add it twice by now: the user decides
-        Old, // no longer sure to be true (OutboxCall::Known::Shortly): the user decides
+        Old, // no longer sure to be true (OutboxCall::Known::Shortly, HalfADay): the user decides
     };
 
     QByteArray id; // also its Idempotency-Key: sent twice, HealthLog keeps it once (OutboxCall::Known)
@@ -93,7 +94,7 @@ private:
 //
 //          retry ◄── Unsure ──► discard
 //
-// What is only true for a while (Known::Shortly), after ten minutes here:
+// What is only true for a while, after ten minutes (Known::Shortly) or twelve hours (HalfADay) here:
 //
 //          retry ◄── Old ──► discard
 //
@@ -187,7 +188,7 @@ private:
     bool isHeld(const OutboxItem &item) const;
     // It may be in HealthLog, which no longer knows it again (OutboxCall::Known).
     bool isUnsure(const OutboxItem &item) const;
-    // It says how something stood a while ago (OutboxCall::Known::Shortly).
+    // It says how something stood a while ago (OutboxCall::Known::Shortly, HalfADay).
     bool isOld(const OutboxItem &item) const;
     // Either: it does not go before the user has said so.
     bool hasAged(const OutboxItem &item) const { return isUnsure(item) || isOld(item); }

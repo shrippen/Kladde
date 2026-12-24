@@ -29,6 +29,7 @@ const auto UntilKey = QStringLiteral("until");
 const auto SideEffectKey = QStringLiteral("sideEffect");
 const auto SymptomKey = QStringLiteral("symptom");
 const auto SeverityKey = QStringLiteral("severity");
+const auto ReminderKey = QStringLiteral("reminder");
 
 const QHash<Entered::What, QString> &whatNames()
 {
@@ -42,6 +43,13 @@ const QHash<kladde::PackChange::What, QString> &packNames()
 {
     using What = kladde::PackChange::What;
     static const QHash<What, QString> names{{What::Count, QStringLiteral("count")}, {What::Deletion, QStringLiteral("delete")}};
+    return names;
+}
+
+const QHash<kladde::ReminderChange::What, QString> &reminderNames()
+{
+    using What = kladde::ReminderChange::What;
+    static const QHash<What, QString> names{{What::Done, QStringLiteral("done")}, {What::Skipped, QStringLiteral("skipped")}, {What::Later, QStringLiteral("later")}};
     return names;
 }
 
@@ -201,6 +209,21 @@ QJsonObject EnteredSideEffect::toJson() const
     return out;
 }
 
+std::optional<EnteredReminder> EnteredReminder::fromJson(const QJsonObject &about)
+{
+    if (!about.contains(ReminderKey)) {
+        return {};
+    }
+    const auto what = reminderNames().key(about.value(WhatKey).toString(), kladde::ReminderChange::What::Done);
+    return EnteredReminder{{about.value(ReminderKey).toString(), what, QDate::fromString(about.value(UntilKey).toString(), Qt::ISODate)},
+                           about.value(NameKey).toString(), moment(about.value(AtKey))};
+}
+
+QJsonObject EnteredReminder::toJson() const
+{
+    return {{ReminderKey, change.reminder}, {NameKey, name}, {WhatKey, reminderNames().value(change.what)}, {UntilKey, change.until.toString(Qt::ISODate)}, {AtKey, kladde::utc(at)}};
+}
+
 QList<Pending::About> Pending::abouts(quint64 asked) const
 {
     QList<About> out;
@@ -274,6 +297,18 @@ QList<Pending::SideEffect> Pending::sideEffects(quint64 asked) const
     for (const About &a : all) {
         if (const auto entered = EnteredSideEffect::fromJson(a.about)) {
             out << SideEffect{*entered, a.state};
+        }
+    }
+    return out;
+}
+
+QList<kladde::ReminderChange> Pending::reminders(quint64 asked) const
+{
+    QList<kladde::ReminderChange> out;
+    const QList<About> all = abouts(asked);
+    for (const About &a : all) {
+        if (const auto entered = EnteredReminder::fromJson(a.about)) {
+            out << entered->change;
         }
     }
     return out;

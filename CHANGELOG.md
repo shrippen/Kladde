@@ -20,6 +20,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 - Note side effects of a medication: what you noticed, how strong and when.
 - See the doses of a medication on a calendar: taken, late, skipped or missed, a month at a time.
 - Home lists the doses that are due, late or missed; a tap records them there.
+- Below them stand the measurements and check-ups HealthLog says are due. Enter the value, or mark one done, put it off or skip it, right in its row.
 - Mood has a history: tapping its tile on Home opens it.
 - The history draws the target ranges and limits HealthLog gives for a value as dashed lines.
 - Values stand in the units you chose in HealthLog: kg or lb, cm or in, °C or °F, mg/dL or mmol/L. You type them in these units too.
@@ -53,6 +54,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Halte Nebenwirkungen eines Medikaments fest: was, wie stark und wann.
 - Sieh die Dosen eines Medikaments im Kalender: genommen, verspätet, ausgelassen oder verpasst, Monat für Monat.
 - Die Startseite nennt unter „Steht an“ fällige, überfällige und verpasste Dosen; ein Tipp trägt sie dort ein.
+- Darunter stehen die Messungen und Vorsorgen, die laut HealthLog fällig sind. Trage den Wert ein oder hake sie ab, verschiebe sie oder lass sie aus, direkt in der Zeile.
 - Die Stimmung hat einen Verlauf: Ein Tipp auf ihre Kachel auf Start öffnet ihn.
 - Der Verlauf zeigt die Zielbereiche und Grenzen, die HealthLog zu einem Wert nennt, als gestrichelte Linien.
 - Werte stehen in den Einheiten, die du in HealthLog gewählt hast: kg oder lb, cm oder in, °C oder °F, mg/dL oder mmol/L. So tippst du sie auch ein.

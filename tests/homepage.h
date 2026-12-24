@@ -5,6 +5,7 @@
 #include "entry.h"
 #include "medications.h"
 #include "modules.h"
+#include "reminders.h"
 #include "secretstore.h"
 #include "viewfixture.h"
 
@@ -32,12 +33,16 @@ struct HomePage {
     Arrangement arrangement{&session, &cache};
     Entry entry{&outbox, &modules, &units, &cache};
     Medications medications{&session, &cache, &modules, &outbox};
+    Reminders reminders{&session, &cache, &modules, &outbox};
     QMap<QString, kladde::Session::Callback> doses; // the calls of medications
     QQmlEngine engine;
     std::unique_ptr<QQuickItem> view;
 
-    explicit HomePage(const QJsonArray &arranged = {})
+    QJsonArray checkUps; // what HealthLog reminds of; empty: it does not answer
+
+    explicit HomePage(const QJsonArray &arranged = {}, const QJsonArray &reminding = {})
         : widgets(arranged)
+        , checkUps(reminding)
     {
         session.setTransport([this](const QByteArray &verb, const QString &path, const QByteArray &body, kladde::Session::Callback done) {
             serve(verb, path, body, done);
@@ -48,6 +53,7 @@ struct HomePage {
         engine.rootContext()->setContextProperty(QStringLiteral("arrangement"), &arrangement);
         engine.rootContext()->setContextProperty(QStringLiteral("entry"), &entry);
         engine.rootContext()->setContextProperty(QStringLiteral("medications"), &medications);
+        engine.rootContext()->setContextProperty(QStringLiteral("reminders"), &reminders);
         qmlRegisterUncreatableMetaObject(kladde::staticMetaObject, "Kladde.Core", 1, 0, "EntryKind", QStringLiteral("test"));
         view.reset(made(engine, "HomeView.qml"));
     }
@@ -69,6 +75,12 @@ private:
         }
         if (path.startsWith(QLatin1String("/api/medications"))) {
             doses[path] = done;
+            return;
+        }
+        if (path == kladde::remindersPath() && !checkUps.isEmpty()) {
+            kladde::ApiReply r = answered({});
+            r.root = {{QStringLiteral("data"), checkUps}};
+            done(r);
             return;
         }
         if (path == QLatin1String("/api/auth/login")) {

@@ -9,6 +9,7 @@
 #include "medications.h"
 #include "modules.h"
 #include "packs.h"
+#include "reminders.h"
 #include "sideeffects.h"
 #include "secretstore.h"
 #include "takes.h"
@@ -92,6 +93,7 @@ struct Fixture {
     Takes takes{&session, &cache, &outbox};
     Packs packs{&session, &cache, &outbox};
     SideEffects sideEffects{&session, &cache, &outbox};
+    Reminders reminders{&session, &cache, &modules, &outbox};
     DoseCalendar doseCalendar{&session, &cache, &outbox};
 
     // Waits for the next call of this kind and takes it out.

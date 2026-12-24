@@ -104,6 +104,14 @@
 - {method: post, path: "/api/medications/{id}/side-effects", sends: [entry, severity, occurredAt, notes]}
 - {method: delete, path: "/api/medications/{id}/side-effects/{logId}"}
 
+# Reminders (core/reminder)
+- method: get
+  path: /api/measurement-reminders
+  reads: [data.*.id, data.*.label, data.*.measurementType, data.*.nextDueAt, data.*.lastSatisfiedAt, data.*.enabled]
+- {method: post, path: "/api/measurement-reminders/{id}/complete"}
+- {method: post, path: "/api/measurement-reminders/{id}/skip"}
+- {method: post, path: "/api/measurement-reminders/{id}/snooze", sends: [until]}
+
 # Units (app/accountunits)
 - {method: get, path: /api/auth/me/unit-preference, reads: [data.unitPreference]}
 - {method: get, path: /api/auth/me/glucose-unit, reads: [data.glucoseUnit]}

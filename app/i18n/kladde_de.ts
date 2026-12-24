@@ -216,19 +216,24 @@
 <context>
     <name>DueList</name>
     <message>
-        <location filename="../qml/DueList.qml" line="21"/>
+        <location filename="../qml/DueList.qml" line="34"/>
         <source>Due</source>
         <translation>Steht an</translation>
     </message>
     <message>
-        <location filename="../qml/DueList.qml" line="27"/>
+        <location filename="../qml/DueList.qml" line="40"/>
         <source>Kladde does not have all of today&apos;s doses.</source>
         <translation>Kladde kennt nicht alle Dosen von heute.</translation>
     </message>
     <message>
-        <location filename="../qml/DueList.qml" line="43"/>
+        <location filename="../qml/DueList.qml" line="56"/>
         <source>Outside the daily plan, due by today: %1. See Medication.</source>
         <translation>Außerhalb des Tagesplans, bis heute fällig: %1. Siehe Medikamente.</translation>
+    </message>
+    <message>
+        <location filename="../qml/DueList.qml" line="63"/>
+        <source>Kladde could not ask HealthLog which measurements are due.</source>
+        <translation>Kladde konnte HealthLog nicht fragen, welche Messungen fällig sind.</translation>
     </message>
 </context>
 <context>
@@ -378,56 +383,76 @@
     </message>
     <message>
         <location filename="../entry.cpp" line="112"/>
+        <source>done</source>
+        <translation>erledigt</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="114"/>
+        <source>skipped</source>
+        <translation>ausgelassen</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="118"/>
+        <source>later: %1</source>
+        <translation>später: %1</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="126"/>
         <source>new name: %1</source>
         <translation>neuer Name: %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="115"/>
+        <location filename="../entry.cpp" line="129"/>
         <source>new dose: %1</source>
         <translation>neue Dosis: %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="118"/>
+        <location filename="../entry.cpp" line="132"/>
         <source>pause</source>
         <translation>pausieren</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="118"/>
+        <location filename="../entry.cpp" line="132"/>
         <source>resume</source>
         <translation>fortsetzen</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="121"/>
+        <location filename="../entry.cpp" line="135"/>
         <source>last day: %1</source>
         <translation>letzter Tag: %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="121"/>
+        <location filename="../entry.cpp" line="135"/>
         <source>no last day</source>
         <translation>kein letzter Tag</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="124"/>
+        <location filename="../entry.cpp" line="138"/>
         <source>new plan</source>
         <translation>neuer Zeitplan</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="142"/>
+        <location filename="../entry.cpp" line="158"/>
+        <source>The reminder is no longer in HealthLog.</source>
+        <translation>Die Erinnerung gibt es in HealthLog nicht mehr.</translation>
+    </message>
+    <message>
+        <location filename="../entry.cpp" line="163"/>
         <source>new, %1</source>
         <translation>neu, %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="241"/>
+        <location filename="../entry.cpp" line="262"/>
         <source>Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.</source>
         <translation>Frühere Einträge lassen sich nicht lesen: Der Schlüsselbund des Systems gibt keinen Schlüssel dafür her. Kladde versucht es bei jedem Start wieder.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="244"/>
+        <location filename="../entry.cpp" line="265"/>
         <source>Entries of an earlier start wait here, but the system keychain does not give their key right now. Kladde keeps asking.</source>
         <translation>Hier warten Einträge von einem früheren Start, aber der Schlüsselbund des Systems gibt ihren Schlüssel gerade nicht her. Kladde fragt weiter nach.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="238"/>
+        <location filename="../entry.cpp" line="259"/>
         <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.</source>
         <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht, oder Kladde läuft doppelt.</translation>
     </message>
@@ -743,112 +768,112 @@
 <context>
     <name>HomeView</name>
     <message>
-        <location filename="../qml/HomeView.qml" line="84"/>
+        <location filename="../qml/HomeView.qml" line="86"/>
         <source>Try again</source>
         <translation>Erneut versuchen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="96"/>
+        <location filename="../qml/HomeView.qml" line="98"/>
         <source>An entry was not accepted.</source>
         <translation>Ein Eintrag wurde nicht angenommen.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="97"/>
+        <location filename="../qml/HomeView.qml" line="99"/>
         <source>%1 entries were not accepted.</source>
         <translation>%1 Einträge wurden nicht angenommen.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="98"/>
+        <location filename="../qml/HomeView.qml" line="100"/>
         <source>An entry needs your decision.</source>
         <translation>Ein Eintrag wartet auf deine Entscheidung.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="99"/>
+        <location filename="../qml/HomeView.qml" line="101"/>
         <source>%1 entries need your decision.</source>
         <translation>%1 Einträge warten auf deine Entscheidung.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="100"/>
+        <location filename="../qml/HomeView.qml" line="102"/>
         <source>An entry waits for the server.</source>
         <translation>Ein Eintrag wartet auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="101"/>
+        <location filename="../qml/HomeView.qml" line="103"/>
         <source>%1 entries wait for the server.</source>
         <translation>%1 Einträge warten auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="103"/>
+        <location filename="../qml/HomeView.qml" line="105"/>
         <source>Show</source>
         <translation>Anzeigen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="115"/>
+        <location filename="../qml/HomeView.qml" line="117"/>
         <source>Delete the earlier entries</source>
         <translation>Frühere Einträge löschen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="139"/>
+        <location filename="../qml/HomeView.qml" line="142"/>
         <source>No measurements yet</source>
         <translation>Noch keine Messwerte</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="140"/>
+        <location filename="../qml/HomeView.qml" line="143"/>
         <source>Values arrive here from the watch and from the Log tab.</source>
         <translation>Werte kommen von der Uhr und aus „Erfassen“ hierher.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="149"/>
+        <location filename="../qml/HomeView.qml" line="152"/>
         <source>No tile is shown</source>
         <translation>Keine Kachel eingeblendet</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="150"/>
+        <location filename="../qml/HomeView.qml" line="153"/>
         <source>Arrange brings hidden tiles back.</source>
         <translation>„Anordnen“ holt ausgeblendete Kacheln zurück.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="198"/>
+        <location filename="../qml/HomeView.qml" line="201"/>
         <source>%1 days</source>
         <translation>%1 Tage</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="219"/>
+        <location filename="../qml/HomeView.qml" line="222"/>
         <source>Arrange</source>
         <translation>Anordnen</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="229"/>
+        <location filename="../qml/HomeView.qml" line="232"/>
         <source>Small</source>
         <translation>Klein</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="229"/>
+        <location filename="../qml/HomeView.qml" line="232"/>
         <source>Wide</source>
         <translation>Breit</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="229"/>
+        <location filename="../qml/HomeView.qml" line="232"/>
         <source>Big</source>
         <translation>Groß</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="230"/>
+        <location filename="../qml/HomeView.qml" line="233"/>
         <source>Tap a tile, then its new place. Or hold and drag it.</source>
         <translation>Tippe auf eine Kachel, dann auf ihren neuen Platz. Oder halte und ziehe sie.</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="231"/>
+        <location filename="../qml/HomeView.qml" line="234"/>
         <source>Hide</source>
         <translation>Ausblenden</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="232"/>
+        <location filename="../qml/HomeView.qml" line="235"/>
         <source>Hidden</source>
         <translation>Ausgeblendet</translation>
     </message>
     <message>
-        <location filename="../qml/HomeView.qml" line="241"/>
+        <location filename="../qml/HomeView.qml" line="244"/>
         <source>Done</source>
         <translation>Fertig</translation>
     </message>
@@ -1774,62 +1799,67 @@
         <translation>HealthLog hat es vielleicht schon, die Antwort ging verloren. Sieh dort nach: Sende es nur erneut, wenn es fehlt.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="52"/>
+        <location filename="../qml/OpenEntries.qml" line="53"/>
+        <source>Said a while ago, and HealthLog counts from the moment it arrives. Send it only if that is still right.</source>
+        <translation>Schon eine Weile her, und HealthLog zählt ab dem Moment, in dem es ankommt. Nur senden, wenn es noch stimmt.</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="55"/>
         <source>Counted a while ago. Send it only if no dose was taken since, else count again.</source>
         <translation>Vor einer Weile gezählt. Sende es nur, wenn seitdem keine Dosis genommen wurde, sonst zähle neu.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="54"/>
+        <location filename="../qml/OpenEntries.qml" line="57"/>
         <source>Waits: %1</source>
         <translation>Wartet: %1</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="54"/>
+        <location filename="../qml/OpenEntries.qml" line="57"/>
         <source>Waits for the server.</source>
         <translation>Wartet auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="58"/>
+        <location filename="../qml/OpenEntries.qml" line="61"/>
         <source>It may have arrived already; taking it back deletes it there too.</source>
         <translation>Er ist vielleicht schon angekommen; zurücknehmen löscht ihn auch dort.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="59"/>
+        <location filename="../qml/OpenEntries.qml" line="62"/>
         <source>It may have arrived already; taking it back here does not undo it there.</source>
         <translation>Er ist vielleicht schon angekommen; hier zurücknehmen macht ihn dort nicht rückgängig.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="64"/>
+        <location filename="../qml/OpenEntries.qml" line="67"/>
         <source>Not in HealthLog yet</source>
         <translation>Noch nicht in HealthLog</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="73"/>
+        <location filename="../qml/OpenEntries.qml" line="76"/>
         <source>Delete the earlier entries</source>
         <translation>Frühere Einträge löschen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="97"/>
+        <location filename="../qml/OpenEntries.qml" line="100"/>
         <source>Send again</source>
         <translation>Noch einmal senden</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="97"/>
+        <location filename="../qml/OpenEntries.qml" line="100"/>
         <source>Send</source>
         <translation>Senden</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="104"/>
+        <location filename="../qml/OpenEntries.qml" line="107"/>
         <source>Remove only here</source>
         <translation>Nur hier entfernen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="105"/>
+        <location filename="../qml/OpenEntries.qml" line="108"/>
         <source>Take back</source>
         <translation>Zurücknehmen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="105"/>
+        <location filename="../qml/OpenEntries.qml" line="108"/>
         <source>Discard</source>
         <translation>Verwerfen</translation>
     </message>
@@ -2045,6 +2075,40 @@
         <location filename="../qml/PlanFields.qml" line="222"/>
         <source>Another time</source>
         <translation>Weitere Uhrzeit</translation>
+    </message>
+</context>
+<context>
+    <name>ReminderRow</name>
+    <message>
+        <location filename="../qml/ReminderRow.qml" line="22"/>
+        <source>due %1</source>
+        <translation>fällig %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReminderRow.qml" line="29"/>
+        <source>Enter a value</source>
+        <translation>Wert eintragen</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReminderRow.qml" line="29"/>
+        <location filename="../qml/ReminderRow.qml" line="42"/>
+        <source>Done</source>
+        <translation>Erledigt</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReminderRow.qml" line="46"/>
+        <source>Tomorrow</source>
+        <translation>Morgen</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReminderRow.qml" line="50"/>
+        <source>In a week</source>
+        <translation>In einer Woche</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReminderRow.qml" line="54"/>
+        <source>Skip</source>
+        <translation>Auslassen</translation>
     </message>
 </context>
 <context>

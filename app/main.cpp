@@ -9,6 +9,7 @@
 #include "history.h"
 #include "medications.h"
 #include "packs.h"
+#include "reminders.h"
 #include "sideeffects.h"
 #include "takes.h"
 #include "modules.h"
@@ -69,7 +70,7 @@ static void setupIdentity()
 
 // Makes the C++ objects QML's only way to the core.
 static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules &modules, Dashboard &dashboard,
-                        Arrangement &arrangement, History &history, Entry &entry, Entries &entries, Medications &medications, Takes &takes, Packs &packs, SideEffects &sideEffects, DoseCalendar &doseCalendar, SyncBridge &sync)
+                        Arrangement &arrangement, History &history, Entry &entry, Entries &entries, Medications &medications, Takes &takes, Packs &packs, SideEffects &sideEffects, DoseCalendar &doseCalendar, Reminders &reminders, SyncBridge &sync)
 {
     registerTypes();
 
@@ -85,6 +86,7 @@ static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules
     engine.rootContext()->setContextProperty(QStringLiteral("packs"), &packs);
     engine.rootContext()->setContextProperty(QStringLiteral("sideEffects"), &sideEffects);
     engine.rootContext()->setContextProperty(QStringLiteral("doseCalendar"), &doseCalendar);
+    engine.rootContext()->setContextProperty(QStringLiteral("reminders"), &reminders);
     engine.rootContext()->setContextProperty(QStringLiteral("sync"), &sync);
 }
 
@@ -111,7 +113,7 @@ static QString dataFile(const QString &name)
 // Coming back to the app sends what waits (Android stops its timers in the background) and
 // brings Home and History up to date.
 static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dashboard &dashboard, Arrangement &arrangement,
-                              History &history, Modules &modules, AccountUnits &units, Medications &medications)
+                              History &history, Modules &modules, AccountUnits &units, Medications &medications, Reminders &reminders)
 {
     QObject::connect(&app, &QGuiApplication::applicationStateChanged, &dashboard, [&](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive) {
@@ -122,12 +124,16 @@ static void refreshWhenOpened(QGuiApplication &app, kladde::Outbox &outbox, Dash
                 modules.reload();
                 units.reload();
                 medications.reload();
+                reminders.reload();
                 return;
             }
             // Home is fresh; what failed beside it is asked again.
             units.resume();
             if (!medications.error().isEmpty()) {
                 medications.reload();
+            }
+            if (!reminders.known()) {
+                reminders.reload();
             }
             if (!history.error().isEmpty()) {
                 history.reload();
@@ -215,7 +221,8 @@ int main(int argc, char **argv)
     Arrangement arrangement(account.session(), &cache);
     History history(account.session(), &cache, &modules, &units, &outbox);
     Medications medications(account.session(), &cache, &modules, &outbox);
-    refreshWhenOpened(app, outbox, dashboard, arrangement, history, modules, units, medications);
+    Reminders reminders(account.session(), &cache, &modules, &outbox);
+    refreshWhenOpened(app, outbox, dashboard, arrangement, history, modules, units, medications, reminders);
     Entry entry(&outbox, &modules, &units, &cache);
     Entries entries(account.session(), &cache, &units, &outbox);
     Takes takes(account.session(), &cache, &outbox);
@@ -224,7 +231,7 @@ int main(int argc, char **argv)
     DoseCalendar doseCalendar(account.session(), &cache, &outbox);
 
     QQmlApplicationEngine engine;
-    exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, entries, medications, takes, packs, sideEffects, doseCalendar, sync);
+    exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, entries, medications, takes, packs, sideEffects, doseCalendar, reminders, sync);
 #ifdef KLADDE_DEMO
     startDemo(app, engine, account, dashboard, history, medications, takes, sync);
 #endif
