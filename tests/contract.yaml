@@ -179,8 +179,8 @@
   path: /api/workouts/batch
   sends: [workouts.*.sportType, workouts.*.startedAt, workouts.*.endedAt, workouts.*.source, workouts.*.externalId,
           workouts.*.metadata, workouts.*.pauseDurationSec, workouts.*.avgHeartRate, workouts.*.minHeartRate,
-          workouts.*.maxHeartRate, workouts.*.stepCount, workouts.*.totalDistanceM, workouts.*.samples.*.t,
-          workouts.*.samples.*.hr]
+          workouts.*.maxHeartRate, workouts.*.stepCount, workouts.*.totalDistanceM, workouts.*.totalEnergyKcal,
+          workouts.*.samples.*.t, workouts.*.samples.*.hr]
   reads: [data.entries.*.status, data.entries.*.index]
   refuses: {422: [details.issues.*.path]}
 - method: delete

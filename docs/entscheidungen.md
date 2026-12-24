@@ -66,8 +66,9 @@ Wie `Revisions.kt` vorgeht:
 - Ein korrigiertes Training verliert, was in HealthLog daran hängt (Strecke, Pulsverlauf
   aus einer anderen Quelle). Später gelieferter Puls, Schritte, Strecke und Energie gelten
   darum nicht als Korrektur.
-- Der Verlauf des Pulses geht mit, höchstens 600 Werte: 100 Trainings müssen in die 5 MB
-  passen, die HealthLog je Anfrage annimmt. Einem Training ohne Verlauf fügt HealthLog ihn
+- Der Verlauf des Pulses geht mit, höchstens 600 Werte und 20 Trainings je Anfrage: Eine
+  Anfrage wartet verschlüsselt in einer Zeile der Datenbank, und Android liest keine über
+  2 MB. Einem Training ohne Verlauf fügt HealthLog ihn
   beim erneuten Lesen des Rückblicks hinzu; einen vorhandenen ersetzt es nie.
 
 ## Doppelte Einzelwerte und späte Nächte (LF-15)

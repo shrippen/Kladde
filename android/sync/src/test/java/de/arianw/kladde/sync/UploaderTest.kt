@@ -42,10 +42,10 @@ class UploaderTest {
 
     @Test
     fun workoutBatchesGoToTheirEndpoint() {
-        val batches = Batches.make(entries(150), Trigger.BACKGROUND, Target.WORKOUTS)
-        assertEquals(listOf(100, 50), batches.map { it.size })
+        val batches = Batches.make(entries(30), Trigger.BACKGROUND, Target.WORKOUTS)
+        assertEquals(listOf(20, 10), batches.map { it.size })
         val body = JSONObject(batches[0].body)
-        assertEquals(100, body.getJSONArray("workouts").length())
+        assertEquals(20, body.getJSONArray("workouts").length())
         assertFalse(body.has("syncTrigger"))
 
         val store = emptyStore()

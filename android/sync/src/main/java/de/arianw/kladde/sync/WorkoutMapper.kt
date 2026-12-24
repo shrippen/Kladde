@@ -27,7 +27,7 @@ object WorkoutMapper {
     private const val SERIES = "samples"
 
     /**
-     * Of the pulse's course; HealthLog takes 30,000, but 5 MB a request for up to 100 trainings.
+     * Of the pulse's course; HealthLog takes 30,000, but a batch has to fit into a row (Target).
      * For 45 minutes that is a value every 5 s, finer than HealthLog draws it.
      */
     private const val MAX_SERIES = 600
