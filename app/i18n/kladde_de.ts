@@ -647,7 +647,7 @@
 <context>
     <name>History</name>
     <message>
-        <location filename="../history.cpp" line="266"/>
+        <location filename="../history.cpp" line="284"/>
         <source>As of %1</source>
         <translation>Stand: %1</translation>
     </message>
@@ -660,82 +660,102 @@
         <translation>Messwert</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="35"/>
+        <location filename="../qml/HistoryView.qml" line="16"/>
         <source>Week</source>
         <translation>Woche</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="35"/>
+        <location filename="../qml/HistoryView.qml" line="16"/>
         <source>Month</source>
         <translation>Monat</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="35"/>
-        <source>6 months</source>
-        <translation>6 Monate</translation>
-    </message>
-    <message>
-        <location filename="../qml/HistoryView.qml" line="35"/>
+        <location filename="../qml/HistoryView.qml" line="16"/>
         <source>Year</source>
         <translation>Jahr</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="110"/>
+        <location filename="../qml/HistoryView.qml" line="16"/>
+        <source>6 m.</source>
+        <translation>6 M.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HistoryView.qml" line="49"/>
+        <source>Range</source>
+        <translation>Zeitraum</translation>
+    </message>
+    <message>
+        <location filename="../qml/HistoryView.qml" line="122"/>
+        <source>Each point is the mean of a month.</source>
+        <translation>Jeder Punkt ist das Mittel eines Monats.</translation>
+    </message>
+    <message>
+        <location filename="../qml/HistoryView.qml" line="130"/>
         <source>With an entry HealthLog does not count in the figures below yet.</source>
         <translation>Mit einem Eintrag, den HealthLog in den Zahlen darunter noch nicht zählt.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="111"/>
+        <location filename="../qml/HistoryView.qml" line="131"/>
         <source>With %1 entries HealthLog does not count in the figures below yet.</source>
         <translation>Mit %1 Einträgen, die HealthLog in den Zahlen darunter noch nicht zählt.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="121"/>
+        <location filename="../qml/HistoryView.qml" line="141"/>
         <source>Systolic</source>
         <translation>Systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="121"/>
+        <location filename="../qml/HistoryView.qml" line="141"/>
         <source>Diastolic</source>
         <translation>Diastolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="167"/>
+        <location filename="../qml/HistoryView.qml" line="187"/>
         <source>Single entries</source>
         <translation>Einzelne Einträge</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="47"/>
+        <location filename="../qml/HistoryView.qml" line="59"/>
         <source>Nothing in this range</source>
         <translation>Nichts in diesem Zeitraum</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="48"/>
+        <location filename="../qml/HistoryView.qml" line="16"/>
+        <source>Day</source>
+        <translation>Tag</translation>
+    </message>
+    <message>
+        <location filename="../qml/HistoryView.qml" line="38"/>
+        <source>All</source>
+        <translation>Alles</translation>
+    </message>
+    <message>
+        <location filename="../qml/HistoryView.qml" line="60"/>
         <source>Choose a longer range or another metric.</source>
         <translation>Einen längeren Zeitraum oder einen anderen Messwert wählen.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="141"/>
+        <location filename="../qml/HistoryView.qml" line="161"/>
         <source>Average</source>
         <translation>Durchschnitt</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="147"/>
+        <location filename="../qml/HistoryView.qml" line="167"/>
         <source>Change</source>
         <translation>Veränderung</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="147"/>
+        <location filename="../qml/HistoryView.qml" line="167"/>
         <source>Change, systolic</source>
         <translation>Veränderung, systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="154"/>
+        <location filename="../qml/HistoryView.qml" line="174"/>
         <source>Lowest</source>
         <translation>Niedrigster</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="159"/>
+        <location filename="../qml/HistoryView.qml" line="179"/>
         <source>Highest</source>
         <translation>Höchster</translation>
     </message>

@@ -134,7 +134,7 @@ behalten ihre Bedeutung; *(geändert)* heißt: neuer Inhalt.
 
 | Id | Prio | Anforderung | Stand | Stufe |
 |---|---|---|---|---|
-| LF-31 | Muss | Verlauf je Messgröße *(geändert)*: jede, zu der es Daten gibt, von Tag bis „alles“; Achsen, Legende, Wert beim Antippen, Zielbereich des Servers. Heute dreizehn Messgrößen, Woche bis Jahr; der Zielbereich steht. | ◐ | 3 |
+| LF-31 | Muss | Verlauf je Messgröße *(geändert)*: jede, zu der es Daten gibt, von Tag bis „alles“; Achsen, Legende, Wert beim Antippen, Zielbereich des Servers. Heute dreizehn Messgrößen, von den letzten 24 Stunden bis „alles“ (zehn Jahre, die Stimmung fünf); der Zielbereich steht. | ◐ | 3 |
 | LF-32 | Muss | Schlaf der Nacht als Hypnogramm (Wach, REM, Leicht, Tief) mit Dauer je Phase; Schlafrhythmus. | ○ | 3 |
 | LF-42 | Soll | Werte des Servers (Gesundheit, Schlaf, Bereitschaft, Erholung, Belastung) als Ring, je mit einer Seite: Bestandteile und Verlauf. | ○ | 3 |
 | LF-43 | Soll | Trainings: Liste, Kalender, Einzelansicht mit Pulsverlauf. | ○ | 3 |

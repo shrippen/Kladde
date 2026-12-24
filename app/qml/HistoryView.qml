@@ -5,7 +5,7 @@ import org.kde.kirigami as Kirigami
 import Kante
 import "Metrics.js" as Metrics
 
-// History (Lastenheft LF-31): one metric over a week, a month, half a year or a year,
+// History (Lastenheft LF-31): one metric over a time from a day to all there is,
 // as a bento of a line chart with its scale, average, change and range.
 QQC2.ScrollView {
     id: view
@@ -13,7 +13,7 @@ QQC2.ScrollView {
 
     contentWidth: availableWidth
 
-    readonly property var ranges: [7, 30, 182, 365]
+    readonly property var rangeNames: ({ 1: qsTr("Day"), 7: qsTr("Week"), 30: qsTr("Month"), 182: qsTr("6 m."), 365: qsTr("Year") })
     Component.onCompleted: history.reload()
 
     ColumnLayout {
@@ -31,10 +31,22 @@ QQC2.ScrollView {
             Accessible.name: qsTr("Metric")
         }
         KanteSegmented {
+            id: ranges
             Layout.fillWidth: true
-            model: [qsTr("Week"), qsTr("Month"), qsTr("6 months"), qsTr("Year")]
-            currentIndex: view.ranges.indexOf(history.days)
-            onActivated: index => history.days = view.ranges[index]
+            Layout.preferredWidth: 0
+            visible: implicitWidth <= parent.width
+            model: history.ranges.map(days => view.rangeNames[days] || qsTr("All"))
+            currentIndex: history.ranges.indexOf(history.days)
+            onActivated: index => history.days = history.ranges[index]
+        }
+        // Six names do not fit beside each other everywhere, e.g. with large letters.
+        KanteComboBox {
+            Layout.fillWidth: true
+            visible: !ranges.visible
+            model: ranges.model
+            currentIndex: history.ranges.indexOf(history.days)
+            onActivated: index => history.days = history.ranges[index]
+            Accessible.name: qsTr("Range")
         }
 
         KanteLoader {
@@ -103,6 +115,14 @@ QQC2.ScrollView {
                             font: KanteStyle.smallFont
                             color: KanteStyle.mutedTextColor
                         }
+                    }
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        visible: history.monthly
+                        text: qsTr("Each point is the mean of a month.")
+                        font: KanteStyle.smallFont
+                        color: KanteStyle.mutedTextColor
+                        wrapMode: Text.Wrap
                     }
                     QQC2.Label {
                         Layout.fillWidth: true

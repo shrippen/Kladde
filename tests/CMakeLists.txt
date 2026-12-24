@@ -23,7 +23,7 @@ if(KLADDE_APP)
     add_test(NAME test_entry COMMAND test_entry)
 
     # Every model of the app, with a server the test answers for.
-    foreach(name test_modules test_pending test_entries test_medications test_takes test_packs test_sideeffects test_dosecalendar)
+    foreach(name test_modules test_pending test_entries test_medications test_takes test_packs test_sideeffects test_dosecalendar test_history)
         qt_add_executable(${name} ${name}.cpp appfixture.h ${app}/modules.cpp ${app}/accountunits.cpp ${app}/dashboard.cpp ${app}/medications.cpp ${app}/takes.cpp ${app}/packs.cpp ${app}/sideeffects.cpp ${app}/dosecalendar.cpp ${app}/symptoms.cpp ${app}/moments.cpp ${app}/arrangement.cpp
             ${app}/history.cpp ${app}/entry.cpp ${app}/entries.cpp ${app}/pending.cpp ${app}/errors.cpp)
         target_include_directories(${name} PRIVATE ${app})

@@ -110,6 +110,10 @@ Series parseMoodDays(const QJsonObject &data, const QDate &from);
 QString formatValue(const QString &kind, double value, std::optional<double> secondary = {},
                     const QLocale &locale = QLocale());
 
+// One point a month, stamped with its first day: the mean of its points. Ten years of days are
+// no line on a phone. `points` by time.
+QList<SeriesPoint> monthMeans(const QList<SeriesPoint> &points);
+
 // Whether a value stands for a whole day, stamped with its start: the hour says nothing.
 bool isDayValue(const QString &kind);
 

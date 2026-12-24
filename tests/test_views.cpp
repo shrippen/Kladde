@@ -187,6 +187,15 @@ private Q_SLOTS:
 
         QVERIFY(history.loading());
         QVERIFY(showsLoader(view.get()));
+
+        // Its ranges stand beside each other, or in a list where they do not fit.
+        history.setKind(QStringLiteral("weight"));
+        QQuickItem *ranges = firstBelow(view.get(), "KanteSegmented");
+        QVERIFY(ranges);
+        view->setWidth(600);
+        QTRY_VERIFY(ranges->isVisible());
+        view->setWidth(200);
+        QTRY_VERIFY(!ranges->isVisible());
     }
 
     // Seen in 0.2.2: the Mood tile opened the history of the metric chosen before.
