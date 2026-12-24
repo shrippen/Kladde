@@ -314,6 +314,33 @@ private Q_SLOTS:
         QCOMPARE(f.tiles(), QStringList{QStringLiteral("boneMass")});
     }
 
+    // Its answer got lost, then it was taken back: neither while that waits nor after.
+    void whatIsTakenBackIsNotShown()
+    {
+        Fixture f;
+        const auto entries = QStringLiteral("/api/measurements");
+        const auto summary = QStringLiteral("/api/dashboard/summary");
+        const auto weight = [&f] { return f.dashboard.metrics().value(0).toMap().value(QStringLiteral("value")).toString(); };
+        const auto done = answer({{QStringLiteral("metrics"), QJsonArray{
+            QJsonObject{{QStringLiteral("kind"), QStringLiteral("weight")}, {QStringLiteral("latestValue"), 72},
+                        {QStringLiteral("updatedAt"), QStringLiteral("2001-03-05T12:00:00Z")}}}}});
+        f.signIn();
+        f.dashboard.reload();
+        f.next("GET", summary).done(done);
+        f.name(QStringLiteral("weber"));
+        f.entry.save(EntryKind::Weight, {{QStringLiteral("value"), 171}}, QDateTime::currentDateTime(), {});
+        f.next("POST", entries).done(ApiReply());
+        QCOMPARE(weight(), QStringLiteral("171"));
+
+        f.entry.discard(f.entry.open().constFirst().toMap().value(QStringLiteral("id")).toString());
+        QCOMPARE(weight(), QStringLiteral("72"));
+        QVERIFY(f.entry.open().constFirst().toMap().value(QStringLiteral("takingBack")).toBool());
+        f.next("POST", entries).done(answer({{QStringLiteral("id"), QStringLiteral("m1")}}, 201));
+        f.next("DELETE", QStringLiteral("/api/measurements/m1")).done(answer({}));
+        QVERIFY(f.entry.open().isEmpty());
+        QCOMPARE(weight(), QStringLiteral("72"));
+    }
+
     // Between HealthLog's yes and its next answer the value does not jump back.
     void whatWasSentStaysUntilTheAnswer()
     {

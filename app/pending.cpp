@@ -212,7 +212,7 @@ QList<Pending::About> Pending::abouts(quint64 asked) const
     const QList<OutboxItem> items = m_outbox->items();
     for (const OutboxItem &item : items) {
         const bool goes = item.state == OutboxItem::State::Waiting || item.state == OutboxItem::State::Sending;
-        if (goes && item.ours) {
+        if (goes && item.ours && !item.takingBack) {
             out << About{item.about, State::Waits};
         }
     }

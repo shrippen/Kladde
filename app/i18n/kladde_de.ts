@@ -330,104 +330,104 @@
 <context>
     <name>Entry</name>
     <message>
-        <location filename="../entry.cpp" line="48"/>
-        <location filename="../entry.cpp" line="60"/>
+        <location filename="../entry.cpp" line="50"/>
+        <location filename="../entry.cpp" line="62"/>
         <source>The entry is no longer in HealthLog.</source>
         <translation>Den Eintrag gibt es in HealthLog nicht mehr.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="57"/>
+        <location filename="../entry.cpp" line="59"/>
         <source>HealthLog may have it already: look at the recorded doses, then discard this.</source>
         <translation>HealthLog hat sie vielleicht schon: Sieh bei den eingetragenen Dosen nach und verwirf dies dann.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="63"/>
-        <location filename="../entry.cpp" line="70"/>
+        <location filename="../entry.cpp" line="65"/>
+        <location filename="../entry.cpp" line="72"/>
         <source>The medication is no longer in HealthLog.</source>
         <translation>Das Medikament ist nicht mehr in HealthLog.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="76"/>
+        <location filename="../entry.cpp" line="78"/>
         <source>The pack is no longer in HealthLog.</source>
         <translation>Die Packung ist nicht mehr in HealthLog.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="86"/>
+        <location filename="../entry.cpp" line="88"/>
         <source>new pack of %1</source>
         <translation>neue Packung mit %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="88"/>
+        <location filename="../entry.cpp" line="90"/>
         <source>%1 left in the pack</source>
         <translation>noch %1 in der Packung</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="92"/>
+        <location filename="../entry.cpp" line="94"/>
         <source>delete a pack</source>
         <translation>Packung löschen</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="100"/>
+        <location filename="../entry.cpp" line="102"/>
         <source>delete the side effect: %1</source>
         <translation>Nebenwirkung löschen: %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="102"/>
+        <location filename="../entry.cpp" line="104"/>
         <source>side effect: %1, %2</source>
         <translation>Nebenwirkung: %1, %2</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="110"/>
+        <location filename="../entry.cpp" line="112"/>
         <source>new name: %1</source>
         <translation>neuer Name: %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="113"/>
+        <location filename="../entry.cpp" line="115"/>
         <source>new dose: %1</source>
         <translation>neue Dosis: %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="116"/>
+        <location filename="../entry.cpp" line="118"/>
         <source>pause</source>
         <translation>pausieren</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="116"/>
+        <location filename="../entry.cpp" line="118"/>
         <source>resume</source>
         <translation>fortsetzen</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="119"/>
+        <location filename="../entry.cpp" line="121"/>
         <source>last day: %1</source>
         <translation>letzter Tag: %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="119"/>
+        <location filename="../entry.cpp" line="121"/>
         <source>no last day</source>
         <translation>kein letzter Tag</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="122"/>
+        <location filename="../entry.cpp" line="124"/>
         <source>new plan</source>
         <translation>neuer Zeitplan</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="140"/>
+        <location filename="../entry.cpp" line="142"/>
         <source>new, %1</source>
         <translation>neu, %1</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="237"/>
+        <location filename="../entry.cpp" line="241"/>
         <source>Entries of an earlier start cannot be read: the system keychain has no key for them. Kladde tries again at every start.</source>
         <translation>Frühere Einträge lassen sich nicht lesen: Der Schlüsselbund des Systems gibt keinen Schlüssel dafür her. Kladde versucht es bei jedem Start wieder.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="240"/>
+        <location filename="../entry.cpp" line="244"/>
         <source>Entries of an earlier start wait here, but the system keychain does not give their key right now. Kladde keeps asking.</source>
         <translation>Hier warten Einträge von einem früheren Start, aber der Schlüsselbund des Systems gibt ihren Schlüssel gerade nicht her. Kladde fragt weiter nach.</translation>
     </message>
     <message>
-        <location filename="../entry.cpp" line="234"/>
+        <location filename="../entry.cpp" line="238"/>
         <source>What waits here is lost when Kladde closes: the system keychain or the storage did not answer, or Kladde runs twice.</source>
         <translation>Was hier wartet, geht verloren, wenn Kladde beendet wird: Schlüsselbund oder Speicher des Systems antworten nicht, oder Kladde läuft doppelt.</translation>
     </message>
@@ -1740,76 +1740,96 @@
     </message>
     <message>
         <location filename="../qml/OpenEntries.qml" line="37"/>
+        <source>Not taken back: %1 Look for it in HealthLog.</source>
+        <translation>Nicht zurückgenommen: %1 Bitte in HealthLog nachsehen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="38"/>
+        <source>Is taken back as soon as HealthLog answers. It may have arrived already.</source>
+        <translation>Wird zurückgenommen, sobald HealthLog antwortet. Der Eintrag ist vielleicht schon angekommen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="42"/>
         <source>Being sent …</source>
         <translation>Wird gesendet …</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="39"/>
+        <location filename="../qml/OpenEntries.qml" line="44"/>
         <source>Not accepted: %1</source>
         <translation>Nicht angenommen: %1</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="41"/>
+        <location filename="../qml/OpenEntries.qml" line="46"/>
         <source>Entered in another account.</source>
         <translation>In einem anderen Konto eingegeben.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="43"/>
+        <location filename="../qml/OpenEntries.qml" line="48"/>
         <source>Entered before Kladde knew the account. Send it to the one signed in now?</source>
         <translation>Eingegeben, bevor Kladde das Konto kannte. An das jetzt angemeldete senden?</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="45"/>
+        <location filename="../qml/OpenEntries.qml" line="50"/>
         <source>HealthLog may have it already, its answer got lost. Look there: send it again only if it is missing.</source>
         <translation>HealthLog hat es vielleicht schon, die Antwort ging verloren. Sieh dort nach: Sende es nur erneut, wenn es fehlt.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="47"/>
+        <location filename="../qml/OpenEntries.qml" line="52"/>
         <source>Counted a while ago. Send it only if no dose was taken since, else count again.</source>
         <translation>Vor einer Weile gezählt. Sende es nur, wenn seitdem keine Dosis genommen wurde, sonst zähle neu.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="49"/>
+        <location filename="../qml/OpenEntries.qml" line="54"/>
         <source>Waits: %1</source>
         <translation>Wartet: %1</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="49"/>
+        <location filename="../qml/OpenEntries.qml" line="54"/>
         <source>Waits for the server.</source>
         <translation>Wartet auf den Server.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="50"/>
+        <location filename="../qml/OpenEntries.qml" line="58"/>
+        <source>It may have arrived already; taking it back deletes it there too.</source>
+        <translation>Er ist vielleicht schon angekommen; zurücknehmen löscht ihn auch dort.</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="59"/>
         <source>It may have arrived already; taking it back here does not undo it there.</source>
         <translation>Er ist vielleicht schon angekommen; hier zurücknehmen macht ihn dort nicht rückgängig.</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="55"/>
+        <location filename="../qml/OpenEntries.qml" line="64"/>
         <source>Not in HealthLog yet</source>
         <translation>Noch nicht in HealthLog</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="64"/>
+        <location filename="../qml/OpenEntries.qml" line="73"/>
         <source>Delete the earlier entries</source>
         <translation>Frühere Einträge löschen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="88"/>
+        <location filename="../qml/OpenEntries.qml" line="97"/>
         <source>Send again</source>
         <translation>Noch einmal senden</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="88"/>
+        <location filename="../qml/OpenEntries.qml" line="97"/>
         <source>Send</source>
         <translation>Senden</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="95"/>
+        <location filename="../qml/OpenEntries.qml" line="104"/>
+        <source>Remove only here</source>
+        <translation>Nur hier entfernen</translation>
+    </message>
+    <message>
+        <location filename="../qml/OpenEntries.qml" line="105"/>
         <source>Take back</source>
         <translation>Zurücknehmen</translation>
     </message>
     <message>
-        <location filename="../qml/OpenEntries.qml" line="95"/>
+        <location filename="../qml/OpenEntries.qml" line="105"/>
         <source>Discard</source>
         <translation>Verwerfen</translation>
     </message>
