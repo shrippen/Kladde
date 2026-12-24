@@ -59,6 +59,8 @@ public:
     bool lost() const { return m_outbox->lost(); }
     bool locked() const { return m_outbox->locked(); }
 
+    // The names of the fields to type: value, or systolic, diastolic and pulse. A mood has none.
+    Q_INVOKABLE QStringList typedFields(kladde::EntryKind kind) const;
     // The field names (value, systolic, diastolic, pulse) that are missing or out of range.
     Q_INVOKABLE QStringList invalidFields(kladde::EntryKind kind, const QVariantMap &values) const;
     Q_INVOKABLE QString metric(kladde::EntryKind kind) const { return kladde::metricOf(kind); }

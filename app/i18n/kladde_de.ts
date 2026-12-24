@@ -901,17 +901,17 @@
         <translation>Vor dem Schlafen</translation>
     </message>
     <message>
-        <location filename="../qml/KindWords.qml" line="23"/>
+        <location filename="../qml/KindWords.qml" line="21"/>
         <source>Systolic</source>
         <translation>Systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/KindWords.qml" line="24"/>
+        <location filename="../qml/KindWords.qml" line="22"/>
         <source>Diastolic</source>
         <translation>Diastolisch</translation>
     </message>
     <message>
-        <location filename="../qml/KindWords.qml" line="25"/>
+        <location filename="../qml/KindWords.qml" line="23"/>
         <source>Pulse (optional)</source>
         <translation>Puls (optional)</translation>
     </message>

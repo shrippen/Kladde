@@ -116,6 +116,25 @@ private Q_SLOTS:
         QVERIFY(!log.tile("mood"));
     }
 
+    // What the form asks for is what is checked: a field it left out would keep every entry back.
+    void theFormHasTheFieldsThatAreChecked()
+    {
+        LogPage log;
+        QVERIFY(log.view);
+        QMetaObject::invokeMethod(log.tile("weight"), "clicked");
+        QQuickItem *form = firstBelow(log.view.get(), "EntryForm");
+        QVERIFY(form);
+        for (const kladde::EntryKind kind : kladde::entryKinds()) {
+            form->setProperty("kind", int(kind));
+            const QJSValue fields = form->property("about").value<QJSValue>().property(QStringLiteral("fields"));
+            QStringList asked;
+            for (int i = 0; i < fields.property(QStringLiteral("length")).toInt(); ++i) {
+                asked << fields.property(quint32(i)).property(QStringLiteral("name")).toString();
+            }
+            QCOMPARE(asked, log.entry.typedFields(kind));
+        }
+    }
+
     // The answer comes while a number stands in the form: 82 for kg is none for lb.
     void theFormFollowsTheAccountsUnits()
     {
