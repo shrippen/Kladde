@@ -8,6 +8,13 @@
 using kladde::Reminder;
 using kladde::ReminderChange;
 
+namespace {
+
+// HealthLog waits five seconds for more values, then it matches them.
+constexpr qint64 MatchSeconds = 60;
+
+} // namespace
+
 Reminders::Reminders(kladde::Session *session, kladde::Cache *cache, const Modules *modules, kladde::Outbox *outbox, QObject *parent)
     : QObject(parent)
     , m_cache(cache)
@@ -23,8 +30,12 @@ Reminders::Reminders(kladde::Session *session, kladde::Cache *cache, const Modul
     connect(outbox, &kladde::Outbox::changed, this, &Reminders::changed);
     connect(outbox, &kladde::Outbox::sent, this, [this](const kladde::OutboxItem &item) {
         const bool said = EnteredReminder::fromJson(item.about).has_value();
-        if (said || Entered::fromJson(item.about)) {
+        const bool value = Entered::fromJson(item.about).has_value();
+        if (said || value) {
             m_pending.sent(item);
+        }
+        if (value) {
+            m_valueSent = m_clock();
         }
         if (said) {
             reload();
@@ -51,6 +62,8 @@ void Reminders::clear()
     m_pending.clear();
     m_all.clear();
     m_asked = 0;
+    m_matched = 0;
+    m_valueSent = {};
     m_loadedAt = {};
     m_failed = false;
     m_minute.stop();
@@ -59,17 +72,23 @@ void Reminders::clear()
 
 void Reminders::reload()
 {
-    m_cache->get(kladde::remindersPath(), [this, request = ++m_request](const kladde::Cache::Answer &answer) {
-        if (request == m_request) {
-            take(answer);
+    const bool matched = !m_valueSent.isValid() || m_valueSent.secsTo(m_clock()) > MatchSeconds;
+    m_cache->get(kladde::remindersPath(), [this, matched, request = ++m_request](const kladde::Cache::Answer &answer) {
+        if (request != m_request) {
+            return;
         }
+        if (matched && answer.reply.ok()) {
+            m_matched = answer.asked;
+        }
+        take(answer);
     });
 }
 
 void Reminders::take(const kladde::Cache::Answer &answer)
 {
-    m_failed = !answer.reply.ok();
-    if (!m_failed) {
+    // The kept one can come after a failure: that still holds.
+    m_failed = answer.keptAt.isValid() ? m_failed : !answer.reply.ok();
+    if (answer.reply.ok()) {
         m_loadedAt = answer.keptAt.isValid() ? answer.keptAt : m_clock();
         m_all = kladde::parseReminders(answer.reply.data().toArray());
         m_asked = answer.asked;
@@ -101,9 +120,7 @@ QList<Reminder> Reminders::current() const
     for (const ReminderChange &change : said) {
         out.removeIf([&change](const Reminder &r) { return r.id == change.reminder; });
     }
-    // HealthLog matches a value some seconds after it came: its answer may not know it yet, so
-    // all since the start count, until its last time is not before theirs.
-    const QList<Pending::Value> entered = m_pending.values(0);
+    const QList<Pending::Value> entered = m_pending.values(m_matched);
     for (const Pending::Value &value : entered) {
         out.removeIf([&value](const Reminder &r) {
             const auto kind = r.kind();

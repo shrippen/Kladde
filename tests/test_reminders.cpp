@@ -165,6 +165,21 @@ private Q_SLOTS:
         QCOMPARE(due(f), QStringList{QStringLiteral("a")});
     }
 
+    // Set up on the web after the value of the morning, it asks for the next one.
+    void aValueFromBeforeTheReminderDoesNotCount()
+    {
+        Fixture f;
+        start(f, {});
+        f.entry.save(EntryKind::BloodPressure, {{QStringLiteral("systolic"), 120}, {QStringLiteral("diastolic"), 80}}, m_now, {});
+        f.next("POST", QStringLiteral("/api/measurements")).done(answer({}, 201));
+        m_now = m_now.addSecs(7 * 3600);
+        QJsonObject fresh = reminder("a", QStringLiteral("BLOOD_PRESSURE_SYS"), 0);
+        fresh.insert(QStringLiteral("lastSatisfiedAt"), QJsonValue());
+        f.reminders.reload();
+        f.next("GET", m_path).done(list({fresh}));
+        QCOMPARE(due(f), QStringList{QStringLiteral("a")});
+    }
+
     void thePulseOfABloodPressureCounts()
     {
         Fixture f;

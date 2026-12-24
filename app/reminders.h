@@ -58,6 +58,10 @@ private:
     std::function<QDateTime()> m_clock = [] { return QDateTime::currentDateTime(); };
     QList<kladde::Reminder> m_all;
     quint64 m_asked = 0; // which moment they know (Cache::moment)
+    // The same for values, which HealthLog matches some seconds after they came: an answer asked
+    // for sooner may not know the last one.
+    quint64 m_matched = 0;
+    QDateTime m_valueSent; // the last one
     QDateTime m_loadedAt; // when HealthLog said so; invalid: never
     bool m_failed = false;
     int m_request = 0; // the newest; an answer to an older one is dropped
