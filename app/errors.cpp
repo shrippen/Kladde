@@ -71,6 +71,17 @@ QString describeUpload(int status, const QString &code)
     return tr("The server refused the upload. Something other than HealthLog may have answered (HTTP %1).").arg(status);
 }
 
+// measurement.duplicate_timestamp, mood.duplicate_timestamp
+QString describeTaken(const QString &code)
+{
+    auto tr = [](const char *text) { return QCoreApplication::translate("Errors", text); };
+    // A deleted mood holds its minute there until HealthLog clears it away for good. It can also be this one, sent again after a lost answer.
+    if (code == QLatin1String("mood.duplicate_timestamp")) {
+        return tr("HealthLog already has a mood for this minute: maybe this very one, maybe another or a deleted one. If this one is not under “Earlier entries”, choose another minute.");
+    }
+    return tr("HealthLog already has a value for this time, maybe this very one.");
+}
+
 } // namespace
 
 QString describe(int status, const QString &code)
@@ -88,9 +99,9 @@ QString describe(int status, const QString &code)
         return tr("No connection to the server.");
     if (code.startsWith(QLatin1String("auth.mfa")))
         return tr("The code is not right or has expired.");
-    // measurement.duplicate_timestamp, mood.duplicate_timestamp
-    if (code.endsWith(QLatin1String("duplicate_timestamp")))
-        return tr("HealthLog already has a value for this time, maybe this very one.");
+    if (code.endsWith(QLatin1String("duplicate_timestamp"))) {
+        return describeTaken(code);
+    }
     if (code.startsWith(QLatin1String("auth.refresh")))
         return tr("The sign-in has ended. Please sign in again.");
     switch (status) {
