@@ -20,7 +20,6 @@ QJsonObject run()
             {QStringLiteral("distanceM"), 7500}, {QStringLiteral("activeEnergyKcal"), 420}, {QStringLiteral("avgHr"), 142}, {QStringLiteral("maxHr"), 171}};
 }
 
-// A value a minute, without the one at `missing`.
 // One value a minute; none in the five minutes from [gap] on.
 QJsonObject runWithPulse(int gap = -5)
 {

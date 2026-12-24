@@ -3,6 +3,7 @@
 #include "api.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace kladde {
 
@@ -45,8 +46,8 @@ qsizetype usualDistance(const QList<qsizetype> &places)
     return distances.isEmpty() ? 1 : distances[(distances.size() - 1) / 2];
 }
 
-// One value a step from the start on. Up to twice the usual distance between two values the
-// steps lie on the line; a longer gap was not measured and holds no number (NaN):
+// One value a step from the start on. Up to about twice the usual distance between two values
+// the steps lie on the line; a longer gap was not measured and holds no number (NaN):
 //   60 s: 90, 120 s: 100, 180 s: 110, 300 s: 130, 600 s: 140
 //   ─►  NaN, 90, 100, 110, 120, 130, NaN, NaN, NaN, NaN, 140
 QList<double> evenPulse(const QJsonArray &points, int step)
@@ -61,14 +62,16 @@ QList<double> evenPulse(const QJsonArray &points, int step)
         }
     }
 
-    const qsizetype longest = 2 * usualDistance(places);
+    // One more: a minute in steps of 8 s is 7 or 8 of them.
+    const qsizetype longest = 2 * usualDistance(places) + 1;
     QList<double> out;
     for (qsizetype i = 0; i < places.size(); ++i) {
         const qsizetype distance = places[i] + 1 - out.size();
         const bool measured = i > 0 && distance <= longest;
         const double before = measured ? values[i - 1] : qQNaN();
         for (qsizetype k = 1; k < distance; ++k) {
-            out << before + (values[i] - before) * double(k) / double(distance);
+            // Whole beats: the chart reads them out.
+            out << std::round(before + (values[i] - before) * double(k) / double(distance));
         }
         out << values[i];
     }

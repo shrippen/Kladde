@@ -5,6 +5,8 @@
 #include <QTimeZone>
 #include <QUrlQuery>
 
+#include <cmath>
+
 using namespace kladde;
 
 class TestWorkout : public QObject
@@ -79,6 +81,20 @@ private Q_SLOTS:
         const WorkoutDetail w = parseWorkoutDetail({{QStringLiteral("hrSeries"), series}});
         QCOMPARE(w.pulse.size(), 221);
         QVERIFY(std::none_of(w.pulse.begin(), w.pulse.end(), [](double value) { return qIsNaN(value); }));
+    }
+
+    // 32 minutes come in steps of 8 s: two values are 7 or 8 steps apart, 15 where one is missing.
+    void aMissingMinuteIsBridgedInWholeBeats()
+    {
+        QJsonArray points;
+        for (const int minute : {0, 1, 2, 3, 5, 6}) {
+            points << QJsonObject{{QStringLiteral("tSec"), minute * 60 / 8 * 8}, {QStringLiteral("mean"), 100 + minute}};
+        }
+        const QJsonObject series{{QStringLiteral("bucketSec"), 8}, {QStringLiteral("points"), points}};
+        const WorkoutDetail w = parseWorkoutDetail({{QStringLiteral("hrSeries"), series}});
+        for (const double value : w.pulse) {
+            QCOMPARE(value, std::round(value)); // a NaN is not equal either
+        }
     }
 
     void withoutAPulse()
