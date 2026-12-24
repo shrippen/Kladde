@@ -521,49 +521,54 @@
     </message>
     <message>
         <location filename="../errors.cpp" line="93"/>
+        <source>HealthLog already has a mood for this minute, maybe a deleted one. Choose another minute.</source>
+        <translation>HealthLog hat zu dieser Minute schon eine Stimmung, vielleicht eine gelöschte. Eine andere Minute wählen.</translation>
+    </message>
+    <message>
+        <location filename="../errors.cpp" line="97"/>
         <source>HealthLog already has a value for this time, maybe this very one.</source>
         <translation>HealthLog hat zu dieser Zeit schon einen Wert, vielleicht genau diesen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="95"/>
         <location filename="../errors.cpp" line="99"/>
+        <location filename="../errors.cpp" line="103"/>
         <source>The sign-in has ended. Please sign in again.</source>
         <translation>Die Anmeldung ist abgelaufen. Bitte neu anmelden.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="162"/>
+        <location filename="../errors.cpp" line="166"/>
         <source>%1 As of %2.</source>
         <extracomment>%1: &quot;No connection to the server.&quot;, %2: date and time</extracomment>
         <translation>%1 Stand: %2.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="174"/>
+        <location filename="../errors.cpp" line="178"/>
         <source>Not accepted: the e-mail, user name or password is not right.</source>
         <translation>Nicht angenommen: E-Mail, Benutzername oder Passwort stimmen nicht.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="101"/>
+        <location filename="../errors.cpp" line="105"/>
         <source>This account may not do that (%1).</source>
         <translation>Dieses Konto darf das nicht (%1).</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="103"/>
+        <location filename="../errors.cpp" line="107"/>
         <source>Not found at this address. Is it a HealthLog?</source>
         <translation>Unter dieser Adresse nicht gefunden. Ist es ein HealthLog?</translation>
     </message>
     <message>
         <location filename="../errors.cpp" line="27"/>
-        <location filename="../errors.cpp" line="105"/>
+        <location filename="../errors.cpp" line="109"/>
         <source>Too many attempts. Please wait a moment.</source>
         <translation>Zu viele Versuche. Bitte einen Moment warten.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="110"/>
+        <location filename="../errors.cpp" line="114"/>
         <source>The server has a problem (HTTP %1). Please try again later.</source>
         <translation>Der Server hat ein Problem (HTTP %1). Bitte später noch einmal versuchen.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="111"/>
+        <location filename="../errors.cpp" line="115"/>
         <source>Error: %1</source>
         <translation>Fehler: %1</translation>
     </message>
@@ -598,48 +603,48 @@
         <translation>Der Server hat das Hochladen abgelehnt. Vielleicht hat etwas anderes als HealthLog geantwortet (HTTP %1).</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="127"/>
+        <location filename="../errors.cpp" line="131"/>
         <source>The server&apos;s certificate is not accepted. Check whether it has expired or is not trusted by this phone.</source>
         <translation>Das Zertifikat des Servers wird nicht angenommen. Prüfe, ob es abgelaufen ist oder dieses Telefon ihm nicht vertraut.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="124"/>
+        <location filename="../errors.cpp" line="128"/>
         <source>No connection to the server. Kladde tries again by itself.</source>
         <translation>Keine Verbindung zum Server. Kladde versucht es von selbst erneut.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="133"/>
+        <location filename="../errors.cpp" line="137"/>
         <source>Kladde may not read everything it needs from Health Connect. Allow it in Health Connect&apos;s settings.</source>
         <translation>Kladde darf nicht alles Nötige aus Health Connect lesen. Erlaube es in den Einstellungen von Health Connect.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="136"/>
+        <location filename="../errors.cpp" line="140"/>
         <source>Health Connect could not be read. Kladde tries again at the next sync. (%1)</source>
         <translation>Health Connect ließ sich nicht lesen. Kladde versucht es beim nächsten Abgleich erneut. (%1)</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="139"/>
+        <location filename="../errors.cpp" line="143"/>
         <source>Android&apos;s key store did not work. Kladde tries again at the next sync; if this stays, restart the phone. (%1)</source>
         <translation>Der Schlüsselspeicher von Android hat nicht funktioniert. Kladde versucht es beim nächsten Abgleich erneut; bleibt das so, starte das Telefon neu. (%1)</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="143"/>
+        <location filename="../errors.cpp" line="147"/>
         <source>Android lost the key of the waiting values. The next sync reads the last days again; older waiting values are lost.</source>
         <translation>Android hat den Schlüssel der wartenden Werte verloren. Der nächste Abgleich liest die letzten Tage erneut; ältere wartende Werte sind verloren.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="147"/>
+        <location filename="../errors.cpp" line="151"/>
         <source>HealthLog %1 is too old. Update the server to %2 or newer; what was read waits here.</source>
         <extracomment>%1: the server&apos;s version, %2: the oldest one Kladde works with</extracomment>
         <translation>HealthLog %1 ist zu alt. Aktualisiere den Server auf %2 oder neuer; das Gelesene wartet hier.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="151"/>
+        <location filename="../errors.cpp" line="155"/>
         <source>The upload is waiting to be tried again. Kladde does that by itself.</source>
         <translation>Das Hochladen wartet auf einen neuen Versuch. Kladde macht das von selbst.</translation>
     </message>
     <message>
-        <location filename="../errors.cpp" line="154"/>
+        <location filename="../errors.cpp" line="158"/>
         <source>Values HealthLog could not save: %1. Kladde sends them again by itself.</source>
         <translation>Werte, die HealthLog nicht speichern konnte: %1. Kladde schickt sie von selbst erneut.</translation>
     </message>

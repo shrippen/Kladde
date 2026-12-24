@@ -88,7 +88,11 @@ QString describe(int status, const QString &code)
         return tr("No connection to the server.");
     if (code.startsWith(QLatin1String("auth.mfa")))
         return tr("The code is not right or has expired.");
-    // measurement.duplicate_timestamp, mood.duplicate_timestamp
+    // One deleted there still counts and never makes room.
+    if (code == QLatin1String("mood.duplicate_timestamp")) {
+        return tr("HealthLog already has a mood for this minute, maybe a deleted one. Choose another minute.");
+    }
+    // measurement.duplicate_timestamp
     if (code.endsWith(QLatin1String("duplicate_timestamp")))
         return tr("HealthLog already has a value for this time, maybe this very one.");
     if (code.startsWith(QLatin1String("auth.refresh")))

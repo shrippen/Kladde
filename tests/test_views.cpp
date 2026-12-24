@@ -301,6 +301,14 @@ private Q_SLOTS:
         QVERIFY2(lefts[0] != lefts[1], "up and down on top of each other");
     }
 
+    // A mood deleted in HealthLog still holds its minute: the way out is another one.
+    void aTakenMinuteOfAMood()
+    {
+        const auto said = [](const char *code) { return Errors::describe(409, QString::fromLatin1(code)); };
+        QVERIFY2(said("mood.duplicate_timestamp").contains(QStringLiteral("another minute")), qPrintable(said("mood.duplicate_timestamp")));
+        QVERIFY(!said("measurement.duplicate_timestamp").contains(QStringLiteral("another minute")));
+    }
+
     // The longest sentence the sync has, longer than a phone is wide.
     void moreShowsASyncErrorInFull()
     {
