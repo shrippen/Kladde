@@ -50,58 +50,11 @@ QQC2.ScrollView {
                 text: qsTr("Calendar")
             }
         }
-        RowLayout {
+        MonthGrid {
             Layout.fillWidth: true
-            KanteToolButton {
-                objectName: "previousMonth"
-                icon.name: "go-previous"
-                text: qsTr("Month before")
-                display: QQC2.AbstractButton.IconOnly
-                onClicked: doseCalendar.previous()
-            }
-            QQC2.Label {
-                objectName: "month"
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                text: doseCalendar.title
-            }
-            KanteToolButton {
-                objectName: "nextMonth"
-                icon.name: "go-next"
-                text: qsTr("Month after")
-                display: QQC2.AbstractButton.IconOnly
-                enabled: doseCalendar.hasNext
-                onClicked: doseCalendar.next()
-            }
-        }
-        Kirigami.InlineMessage {
-            Layout.fillWidth: true
-            type: Kirigami.MessageType.Warning
-            visible: doseCalendar.error.length > 0
-            text: doseCalendar.error
-        }
-        KanteCalendarGrid {
-            objectName: "days"
-            Layout.fillWidth: true
-            year: doseCalendar.year
-            month: doseCalendar.month
-            today: doseCalendar.today
-            selectedDay: doseCalendar.day
-            dayNames: [1, 2, 3, 4, 5, 6, 0].map(day => Qt.locale().dayName(day, Locale.ShortFormat))
+            pages: doseCalendar
             dots: view.dots
-            onDayClicked: day => doseCalendar.choose(day)
-        }
-        KanteLegend {
-            Layout.fillWidth: true
-            model: view.looks
-        }
-        KanteLoader {
-            Layout.alignment: Qt.AlignHCenter
-            visible: doseCalendar.loading
-        }
-        KanteSectionLabel {
-            visible: doseCalendar.day > 0
-            text: new Date(doseCalendar.year, doseCalendar.month - 1, Math.max(1, doseCalendar.day)).toLocaleDateString(Qt.locale(), Locale.LongFormat)
+            legend: view.looks
         }
         QQC2.Label {
             Layout.fillWidth: true

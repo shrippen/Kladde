@@ -5,15 +5,16 @@ import org.kde.kirigami as Kirigami
 import Kante
 import "Metrics.js" as Metrics
 
-// History (Lastenheft LF-31): one metric over a week, a month, half a year or a year,
+// History (Lastenheft LF-31): one metric over a time from a day to all there is,
 // as a bento of a line chart with its scale, average, change and range.
 QQC2.ScrollView {
     id: view
     signal openEntries(int kind)
+    signal openWorkouts()
 
     contentWidth: availableWidth
 
-    readonly property var ranges: [7, 30, 182, 365]
+    readonly property var rangeNames: ({ 1: qsTr("Day"), 7: qsTr("Week"), 30: qsTr("Month"), 182: qsTr("6 m."), 365: qsTr("Year") })
     Component.onCompleted: history.reload()
 
     ColumnLayout {
@@ -31,10 +32,27 @@ QQC2.ScrollView {
             Accessible.name: qsTr("Metric")
         }
         KanteSegmented {
+            id: ranges
             Layout.fillWidth: true
-            model: [qsTr("Week"), qsTr("Month"), qsTr("6 months"), qsTr("Year")]
-            currentIndex: view.ranges.indexOf(history.days)
-            onActivated: index => history.days = view.ranges[index]
+            Layout.preferredWidth: 0
+            visible: implicitWidth <= parent.width
+            model: history.ranges.map(days => view.rangeNames[days] || qsTr("All"))
+            onActivated: index => history.days = history.ranges[index]
+        }
+        // A tap sets the index itself and would end a plain binding; another metric has other ranges.
+        Binding {
+            target: ranges
+            property: "currentIndex"
+            value: history.ranges.indexOf(history.days)
+        }
+        // Six names do not fit beside each other everywhere, e.g. with large letters.
+        KanteComboBox {
+            Layout.fillWidth: true
+            visible: !ranges.visible
+            model: ranges.model
+            currentIndex: history.ranges.indexOf(history.days)
+            onActivated: index => history.days = history.ranges[index]
+            Accessible.name: qsTr("Range")
         }
 
         KanteLoader {
@@ -45,7 +63,8 @@ QQC2.ScrollView {
             Layout.fillWidth: true
             visible: !history.loading && history.count === 0 && history.error.length === 0
             title: qsTr("Nothing in this range")
-            text: qsTr("Choose a longer range or another metric.")
+            text: history.days < history.ranges[history.ranges.length - 1]
+                ? qsTr("Choose a longer range or another metric.") : qsTr("Choose another metric.")
         }
         Kirigami.InlineMessage {
             Layout.fillWidth: true
@@ -106,6 +125,14 @@ QQC2.ScrollView {
                     }
                     QQC2.Label {
                         Layout.fillWidth: true
+                        visible: history.monthly
+                        text: qsTr("Each point is the mean of a month.")
+                        font: KanteStyle.smallFont
+                        color: KanteStyle.mutedTextColor
+                        wrapMode: Text.Wrap
+                    }
+                    QQC2.Label {
+                        Layout.fillWidth: true
                         visible: history.waiting > 0
                         text: history.waiting === 1 ? qsTr("With an entry HealthLog does not count in the figures below yet.")
                             : qsTr("With %1 entries HealthLog does not count in the figures below yet.").arg(history.waiting)
@@ -160,12 +187,22 @@ QQC2.ScrollView {
                 value: history.high
             }
         }
-        KanteButton {
+        Flow {
             Layout.alignment: Qt.AlignHCenter
+            Layout.maximumWidth: parent.width
             Layout.bottomMargin: Kirigami.Units.largeSpacing
-            visible: entries.lists(history.kind)
-            text: qsTr("Single entries")
-            onClicked: view.openEntries(entries.kindOf(history.kind))
+            spacing: Kirigami.Units.smallSpacing
+            KanteButton {
+                visible: entries.lists(history.kind)
+                text: qsTr("Single entries")
+                onClicked: view.openEntries(entries.kindOf(history.kind))
+            }
+            KanteButton {
+                objectName: "workouts"
+                visible: workouts.available
+                text: Metrics.title("workouts")
+                onClicked: view.openWorkouts()
+            }
         }
     }
 }

@@ -120,14 +120,13 @@ void DoseCalendar::clear()
 void DoseCalendar::open(const QString &medication)
 {
     m_medication = medication;
-    const QDate today = m_clock().date();
-    show({today.year(), today.month(), 1});
+    show(MonthPage(m_clock().date()));
 }
 
-void DoseCalendar::show(const QDate &first)
+void DoseCalendar::show(const MonthPage &page)
 {
     clear();
-    m_first = first;
+    m_page = page;
     m_day = today();
     fetch();
 }
@@ -140,37 +139,21 @@ void DoseCalendar::choose(int day)
 
 void DoseCalendar::previous()
 {
-    show(m_first.addMonths(-1));
+    show(m_page.previous());
 }
 
 void DoseCalendar::next()
 {
     if (hasNext()) {
-        show(m_first.addMonths(1));
+        show(m_page.next());
     }
-}
-
-bool DoseCalendar::hasNext() const
-{
-    return m_first.isValid() && m_first.addMonths(1) <= m_clock().date();
-}
-
-int DoseCalendar::today() const
-{
-    const QDate today = m_clock().date();
-    return today.year() == m_first.year() && today.month() == m_first.month() ? today.day() : 0;
-}
-
-QString DoseCalendar::title() const
-{
-    return QLocale().standaloneMonthName(m_first.month()) + QLatin1Char(' ') + QString::number(m_first.year());
 }
 
 void DoseCalendar::fetch()
 {
     m_loading = true;
     Q_EMIT changed();
-    m_cache->get(kladde::doseHistoryPath(m_medication, m_first), [this, request = ++m_request](const kladde::Cache::Answer &answer) {
+    m_cache->get(kladde::doseHistoryPath(m_medication, m_page.first()), [this, request = ++m_request](const kladde::Cache::Answer &answer) {
         if (request == m_request) {
             take(answer);
         }
@@ -217,7 +200,7 @@ QList<PastDose> DoseCalendar::current() const
             }
         }
     }
-    out.removeIf([this](const PastDose &d) { return d.day().year() != m_first.year() || d.day().month() != m_first.month(); });
+    out.removeIf([this](const PastDose &d) { return !m_page.holds(d.day()); });
     std::stable_sort(out.begin(), out.end(), [](const PastDose &a, const PastDose &b) { return a.at < b.at; });
     return out;
 }

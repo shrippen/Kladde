@@ -5,6 +5,7 @@
 
 #include <QCoreApplication>
 #include <QFile>
+#include <QJsonObject>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -163,6 +164,42 @@ private Q_SLOTS:
 
         entry.discard(item.value(QStringLiteral("id")).toString());
         QCOMPARE(entry.waiting(), 0);
+    }
+
+    // One the user no longer wants: no advice to enter it at another minute.
+    void aTakenMinuteOfAMoodTakenBack()
+    {
+        kladde::MemorySecretStore secrets;
+        kladde::Session session(&secrets);
+        kladde::ApiReply next; // lost at first
+        session.setTransport([&next](const QByteArray &, const QString &path, const QByteArray &, kladde::Session::Callback done) {
+            kladde::ApiReply in;
+            in.status = 200;
+            in.root = {{QStringLiteral("data"), QJsonObject{{QStringLiteral("token"), QStringLiteral("a")}, {QStringLiteral("refreshToken"), QStringLiteral("r")},
+                                                            {QStringLiteral("user"), QJsonObject{{QStringLiteral("id"), QStringLiteral("u1")}}}}}};
+            done(path == QLatin1String("/api/auth/login") ? in : next);
+        });
+        session.setServer(QUrl(QStringLiteral("https://hl.example")));
+        kladde::Cache cache(&session, &secrets, {});
+        Modules modules(&session, &cache);
+        AccountUnits units(&session, &cache);
+        kladde::Outbox outbox(&session, &secrets, {});
+        Entry entry(&outbox, &modules, &units, &cache);
+        session.login(QStringLiteral("weber"), QStringLiteral("x"));
+        QTRY_COMPARE(session.state(), kladde::Session::State::SignedIn);
+
+        entry.save(kladde::EntryKind::Mood, {{QStringLiteral("value"), 3}}, QDateTime(QDate(2001, 3, 4), QTime(7, 30)), {});
+        const auto row = [&entry] { return entry.open().value(0).toMap(); };
+        QTRY_VERIFY(row().value(QStringLiteral("undoneThere")).toBool());
+        next.status = 409;
+        next.root = {{QStringLiteral("error"), QStringLiteral("taken")},
+                     {QStringLiteral("meta"), QJsonObject{{QStringLiteral("errorCode"), QStringLiteral("mood.duplicate_timestamp")}}}};
+        entry.discard(row().value(QStringLiteral("id")).toString());
+        outbox.flush();
+        QTRY_COMPARE(row().value(QStringLiteral("state")).toInt(), int(Entry::Refused));
+        const QString note = row().value(QStringLiteral("note")).toString();
+        QVERIFY2(note.contains(QStringLiteral("maybe this very one")), qPrintable(note));
+        QVERIFY2(!note.contains(QStringLiteral("another minute")), qPrintable(note));
     }
 
     void rangeByKind()

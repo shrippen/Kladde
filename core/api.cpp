@@ -43,7 +43,7 @@ ServerInfo parseVersion(const QJsonObject &data)
 
 QList<Module> allModules()
 {
-    return {Module::Sleep, Module::Recovery, Module::Glucose, Module::Mood, Module::Medications};
+    return {Module::Sleep, Module::Recovery, Module::Glucose, Module::Mood, Module::Medications, Module::Workouts};
 }
 
 QString moduleKey(Module module)
@@ -59,6 +59,8 @@ QString moduleKey(Module module)
         return QStringLiteral("mood");
     case Module::Medications:
         return QStringLiteral("medications");
+    case Module::Workouts:
+        return QStringLiteral("workouts");
     }
     Q_UNREACHABLE_RETURN({});
 }
@@ -263,6 +265,31 @@ double scaleMin(const QString &kind, const QList<double> &values)
         return 0;
     }
     return std::floor(*std::min_element(values.begin(), values.end()) * 0.9);
+}
+
+QList<SeriesPoint> monthMeans(const QList<SeriesPoint> &points)
+{
+    QList<SeriesPoint> out;
+    int n = 0; // points in the last month so far
+    int pairs = 0; // of them with a second value
+    for (const SeriesPoint &p : points) {
+        const QDate day = p.at.toLocalTime().date();
+        const QDateTime first = QDate(day.year(), day.month(), 1).startOfDay();
+        if (out.isEmpty() || out.constLast().at != first) {
+            SeriesPoint month;
+            month.at = first;
+            out << month;
+            n = 0;
+            pairs = 0;
+        }
+        SeriesPoint &month = out.last();
+        month.value += (p.value - month.value) / ++n;
+        if (p.secondary) {
+            const double before = month.secondary.value_or(0);
+            month.secondary = before + (*p.secondary - before) / ++pairs;
+        }
+    }
+    return out;
 }
 
 bool isDayValue(const QString &kind)

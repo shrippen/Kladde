@@ -23,6 +23,7 @@ namespace {
 const auto RecentKey = QStringLiteral("entry/recent");
 const auto KindsKey = QStringLiteral("kinds");
 constexpr int HttpNotFound = 404;
+constexpr int HttpConflict = 409;
 
 Entry::State shown(OutboxItem::State state)
 {
@@ -49,6 +50,10 @@ QString problem(const Entered &entered, const OutboxItem &item)
 {
     if (entered.what != Entered::What::New && item.problemStatus == HttpNotFound) {
         return Entry::tr("The entry is no longer in HealthLog.");
+    }
+    // One taken back is not to be entered at another minute.
+    if (item.takingBack && item.problemStatus == HttpConflict) {
+        return Entry::tr("It already has an entry for this time, maybe this very one.");
     }
     return Errors::describe(item.problemStatus, item.problem);
 }

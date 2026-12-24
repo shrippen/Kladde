@@ -86,7 +86,7 @@
   path: "/api/medications/{id}/inventory"
   reads: [data.items.*.id, data.items.*.containerType, data.items.*.state, data.items.*.unitsRemaining, data.items.*.unitsTotal,
           data.items.*.expiresAt]
-- {method: post, path: "/api/medications/{id}/inventory", sends: [unitsTotal, containerType, printedExpiry]}
+- {method: post, path: "/api/medications/{id}/inventory", sends: [unitsTotal, containerType, printedExpiry], reads: [data.id]}
 - {method: patch, path: "/api/medications/{id}/inventory/{itemId}", sends: [unitsRemaining]}
 - {method: delete, path: "/api/medications/{id}/inventory/{itemId}"}
 
@@ -101,8 +101,23 @@
   path: "/api/medications/{id}/side-effects"
   query: [limit]
   reads: [data.items.*.id, data.items.*.entry, data.items.*.severity, data.items.*.occurredAt, data.items.*.notes]
-- {method: post, path: "/api/medications/{id}/side-effects", sends: [entry, severity, occurredAt, notes]}
+- {method: post, path: "/api/medications/{id}/side-effects", sends: [entry, severity, occurredAt, notes], reads: [data.id]}
 - {method: delete, path: "/api/medications/{id}/side-effects/{logId}"}
+
+# Trainings (core/workout)
+- method: get
+  path: /api/workouts
+  query: [limit, offset, since, until]
+  reads: [data.workouts.*.id, data.workouts.*.sportType, data.workouts.*.startedAt, data.workouts.*.durationSec,
+          data.workouts.*.distanceM, data.workouts.*.activeEnergyKcal, data.workouts.*.avgHr, data.workouts.*.maxHr,
+          data.meta.total]
+- method: get
+  path: "/api/workouts/{id}"
+  query: [compact]
+  reads: [data.id, data.sportType, data.startedAt, data.durationSec, data.distanceM, data.activeEnergyKcal, data.avgHr,
+          data.maxHr, data.elevationM, data.stepCount, data.pauseDurationSec, data.hrSeries.bucketSec,
+          data.hrSeries.points.*.tSec, data.hrSeries.points.*.mean, data.zones.zones.*.zone, data.zones.zones.*.lowBpm,
+          data.zones.zones.*.highBpm, data.zones.zones.*.seconds]
 
 # Units (app/accountunits)
 - {method: get, path: /api/auth/me/unit-preference, reads: [data.unitPreference]}
@@ -164,7 +179,8 @@
   path: /api/workouts/batch
   sends: [workouts.*.sportType, workouts.*.startedAt, workouts.*.endedAt, workouts.*.source, workouts.*.externalId,
           workouts.*.metadata, workouts.*.pauseDurationSec, workouts.*.avgHeartRate, workouts.*.minHeartRate,
-          workouts.*.maxHeartRate, workouts.*.stepCount, workouts.*.totalDistanceM]
+          workouts.*.maxHeartRate, workouts.*.stepCount, workouts.*.totalDistanceM, workouts.*.totalEnergyKcal,
+          workouts.*.samples.*.t, workouts.*.samples.*.hr]
   reads: [data.entries.*.status, data.entries.*.index]
   refuses: {422: [details.issues.*.path]}
 - method: delete

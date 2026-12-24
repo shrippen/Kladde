@@ -2,6 +2,7 @@ package de.arianw.kladde.sync
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import androidx.health.connect.client.records.ExerciseSessionRecord as Ex
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -42,6 +43,25 @@ class SqliteQueueStoreTest {
             it.replace("a", Batch(SECRET, "b", 1))
         }
         assertFalse(filesContain(SECRET))
+    }
+
+    /** Android reads no row above 2 MB; one it cannot read would hold up everything behind it. */
+    @Test
+    fun trainingsWithTheirPulseFitIntoARow() {
+        val run = Session("a", "org.example.gym", Ex.EXERCISE_TYPE_RUNNING, null, now.minusSeconds(3600), now)
+        val pulse = List(3600) { s -> run.start.plusMillis(s * 1000L + 123).let { Sample(Kind.HEART_RATE, "h", run.app, it, it, 142.0) } }
+        val training = WorkoutMapper.entry(SessionGroup(listOf(run)), pulse)
+        val trainings = List(100) { JSONObject(training.toString()).put("externalId", "hc:$it") }
+        SqliteQueueStore(context, testSeal()).use { store ->
+            store.enqueue(Batches.make(trainings, Trigger.MANUAL, Target.WORKOUTS), "cursor", emptyMap(), emptyMap())
+            var read = 0
+            while (true) {
+                val batch = store.next(now)?.batch ?: break
+                read += batch.size
+                store.done(batch.key)
+            }
+            assertEquals(100, read)
+        }
     }
 
     @Test

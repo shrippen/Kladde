@@ -135,6 +135,24 @@ private Q_SLOTS:
         }
     }
 
+    // After a day without an answer HealthLog can no longer say which entry it was.
+    void whatIsNotTakenBackIsToBeDeletedThere()
+    {
+        LogPage log;
+        QQuickItem *open = firstBelow(log.view.get(), "OpenEntries");
+        QVERIFY(open);
+        const auto status = [open](Entry::State state) {
+            QVariant text;
+            QMetaObject::invokeMethod(open, "status", Q_RETURN_ARG(QVariant, text),
+                                      Q_ARG(QVariant, QVariantMap({{QStringLiteral("takingBack"), true}, {QStringLiteral("state"), int(state)},
+                                                                   {QStringLiteral("note"), QStringLiteral("The medication is gone.")}})));
+            return text.toString();
+        };
+        QCOMPARE(status(Entry::Unsure), QStringLiteral("Not taken back in time: HealthLog may have it. Delete it there."));
+        QCOMPARE(status(Entry::Refused), QStringLiteral("Not taken back: The medication is gone. Look for it in HealthLog."));
+        QVERIFY(status(Entry::Waiting).startsWith(QStringLiteral("Is taken back")));
+    }
+
     // The answer comes while a number stands in the form: 82 for kg is none for lb.
     void theFormFollowsTheAccountsUnits()
     {

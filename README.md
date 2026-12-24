@@ -24,7 +24,7 @@ app; where two saw the same night, the first in Kladde's order wins (Pebble app,
 | Heart rate | Pulse | 10-minute blocks with average, minimum and maximum |
 | Resting heart rate, weight, body fat, lean body mass, blood pressure, blood glucose, oxygen saturation, HRV (RMSSD), respiratory rate, VO₂ max, body temperature | the same | one entry per reading, from every app |
 | Sleep session with stages | Sleep | minutes per stage (awake, core, deep, REM); sent four hours after the night ended, so the watch's night is in |
-| Exercise session (Freeletics, Pebble app, Google Fit …) | Workout | sport, time, pause, heart rate, steps, distance, active energy (if allowed); sections of one training (Freeletics) as one; on overlap the app first in the order wins (Freeletics, Pebble app, Google Fit; changeable under More); sent two hours after it ended |
+| Exercise session (Freeletics, Pebble app, Google Fit …) | Workout | sport, time, pause, heart rate with its course, steps, distance, active energy (if allowed); sections of one training (Freeletics) as one; on overlap the app first in the order wins (Freeletics, Pebble app, Google Fit; changeable under More); sent two hours after it ended |
 
 ## The app
 
@@ -35,7 +35,7 @@ app; where two saw the same night, the first in Kladde's order wins (Pebble app,
 - **Queue:** what could not be sent waits and goes out later, strictly in order and without duplicates.
 - **Status:** last run, entries waiting, errors, a warning when a kind of data has been silent for two days;
   a notification when the sync stands still (if allowed).
-- **Home** (latest value and last seven days per metric), **History** (a week to a year, with scale, legend and figures),
+- **Home** (latest value and last seven days per metric), **History** (from a day to all there is, with scale, legend and figures),
   **Log** (every kind HealthLog takes by hand, the last used first), single entries to change, delete and bring back. English and German.
 
 ## How it works (short)

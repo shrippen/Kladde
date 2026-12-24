@@ -540,6 +540,10 @@ void Outbox::retry(const QByteArray &id)
         item->account = account();
         item->signIn = m_signIn;
     }
+    // The answer to the new key says nothing of the first try: nothing to delete that one by.
+    if (item->uncertain && item->calls.value(0).known == OutboxCall::Known::ForADay) {
+        item->calls.first().undo = OutboxCall::Undo::None;
+    }
     item->id = newId();
     item->triedAt = {};
     item->addedAt = m_clock();

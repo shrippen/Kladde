@@ -8,6 +8,7 @@
 #include "syncbridge.h"
 #include "syncbridge_fake.h"
 #include "viewfixture.h"
+#include "workouts.h"
 
 #include <QQmlComponent>
 #include <QQmlContext>
@@ -39,6 +40,7 @@ struct OpenApp {
         context->setContextProperty(QStringLiteral("modules"), &home.modules);
         context->setContextProperty(QStringLiteral("history"), new History(&home.session, &home.cache, &home.modules, &home.units, &home.outbox, &home.engine));
         context->setContextProperty(QStringLiteral("entries"), new Entries(&home.session, &home.cache, &home.units, &home.outbox, &home.engine));
+        context->setContextProperty(QStringLiteral("workouts"), new Workouts(&home.session, &home.cache, &home.modules, &home.units, &home.engine));
         QQmlComponent component(&home.engine, page("Main.qml"));
         window.reset(component.create());
         if (!window) {

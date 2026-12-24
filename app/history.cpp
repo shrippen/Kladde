@@ -13,6 +13,9 @@
 
 namespace {
 
+constexpr int AllDays = 3650; // the most HealthLog gives
+constexpr int MostPoints = 366; // a year of days; more are no line on a phone
+
 // The point a change or deletion replaces: over a long time HealthLog gives the mean of each
 // day, which stays until its next answer. `means`: what of the line are such days.
 enum class Old { None, Taken, InMean };
@@ -79,13 +82,14 @@ void History::setKind(const QString &kind)
     if (kind == m_kind || !kinds().contains(kind))
         return;
     m_kind = kind;
+    m_days = std::max(m_days, ranges().constFirst());
     Q_EMIT kindChanged();
     reload();
 }
 
 void History::setDays(int days)
 {
-    days = std::clamp(days, 1, 3650);
+    days = std::clamp(days, ranges().constFirst(), AllDays);
     if (days == m_days)
         return;
     m_days = days;
@@ -93,10 +97,22 @@ void History::setDays(int days)
     reload();
 }
 
+QList<int> History::ranges() const
+{
+    // A day of steps, sleep or mood is one point.
+    const bool byTheDay = kladde::isDayValue(m_kind) || m_kind == QLatin1String("sleep");
+    QList<int> out{7, 30, 182, 365, AllDays};
+    if (!byTheDay) {
+        out.prepend(1);
+    }
+    return out;
+}
+
 void History::clear()
 {
     m_series.clear();
     m_labels.clear();
+    m_monthly = false;
     m_limits.clear();
     m_unit.clear();
     m_min = 0;
@@ -214,16 +230,21 @@ void History::show()
 {
     const kladde::Series s = kladde::shownSeries(m_answer, m_units->current());
     const QLocale locale;
-    const QString dateFormat = m_days <= 31 ? QStringLiteral("d.M.") : QStringLiteral("d.M.yy");
+    const QString dateFormat = m_days == 1 ? QStringLiteral("d.M. ") + locale.timeFormat(QLocale::ShortFormat)
+                             : m_days <= 31 ? QStringLiteral("d.M.") : QStringLiteral("d.M.yy");
 
     const kladde::SeriesSummary sum = kladde::summarize(m_kind, s);
-    const Line shown = this->line();
-    kladde::Series all = m_answer;
-    all.points = shown.points;
-    const kladde::SeriesSummary line = kladde::summarize(m_kind, kladde::shownSeries(all, m_units->current()));
-
     // Blood pressure is drawn as a pair of lines.
     const bool pairs = m_kind == QLatin1String("bloodPressure");
+    Line shown = this->line();
+    if (pairs) {
+        shown.points.removeIf([](const kladde::SeriesPoint &p) { return !p.secondary; });
+    }
+    kladde::Series all = m_answer;
+    m_monthly = m_days == AllDays && shown.points.size() > MostPoints;
+    all.points = m_monthly ? kladde::monthMeans(shown.points) : shown.points;
+    const kladde::SeriesSummary line = kladde::summarize(m_kind, kladde::shownSeries(all, m_units->current()));
+
     QVariantList first;
     QVariantList second;
     m_labels.clear();
