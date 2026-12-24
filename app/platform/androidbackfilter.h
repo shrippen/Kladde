@@ -3,6 +3,8 @@
 // AndroidBackFilter: Back on the first page leaves the app. Android only; taken from
 // Plasmai (app/platform/androidbackfilter.h).
 
+#include "backaction.h"
+
 #include <QEvent>
 #include <QQmlApplicationEngine>
 #include <QKeyEvent>
@@ -11,8 +13,8 @@
 
 // Qt 6.11 turns Android's Back key into the StandardKey.Back shortcut, which Kirigami's
 // PageRow takes even on the first page (Back did nothing there), while a Back nothing takes
-// finishes the activity (with the drawer open, Back quit the app). Main.qml's androidBack()
-// decides per press: "pass" leaves it to Qt/Kirigami (subpages, dialogs), "handled" means it
+// finishes the activity (with the drawer open, Back quit the app). BackAction
+// decides per press: "pass" leaves it to Qt/Kirigami (subpages), "handled" means it
 // closed something itself, "leave" sends the app to the background, as Android does for
 // launcher activities since 12. One decision per press, at its first event.
 class AndroidBackFilter : public QObject {
@@ -30,7 +32,7 @@ protected:
             if (type == QEvent::KeyRelease) {
                 return QObject::eventFilter(watched, event); // a press we did not see
             }
-            m_action = decide();
+            m_action = BackAction::decide(m_engine->rootObjects().value(0));
         }
         const QString action = m_action;
         if (type == QEvent::KeyRelease) {
@@ -50,16 +52,6 @@ protected:
     }
 
 private:
-    QString decide() const {
-        const QList<QObject *> roots = m_engine->rootObjects();
-        QVariant result;
-        if (roots.isEmpty()
-            || !QMetaObject::invokeMethod(roots.first(), "androidBack", Q_RETURN_ARG(QVariant, result))) {
-            return QStringLiteral("pass");
-        }
-        return result.toString();
-    }
-
     QQmlApplicationEngine *m_engine;
     QString m_action; // decision for the press in progress
 };

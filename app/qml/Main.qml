@@ -39,11 +39,20 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    // Android's Back key (platform/androidbackfilter.h): "pass" leaves it to Kirigami
-    // (pages, dialogs), "handled" means done here, "leave" sends the app to the background.
+    // Android's Back key with no list or dialog open (platform/backaction.h): "pass"
+    // leaves it to Kirigami (pages), "handled" means done here, "leave" sends the app to the background.
     function androidBack() {
         if (pageStack.depth > 1) {
-            return pageStack.currentItem.back() ? "handled" : "pass"
+            // The page beside too: the main page may be the one tapped last.
+            if (pageStack.currentItem.back() || pageStack.wideMode && pageStack.lastItem.back()) {
+                return "handled"
+            }
+            // Side by side Kirigami would only move from one page to the other.
+            if (pageStack.wideMode) {
+                pageStack.pop()
+                return "handled"
+            }
+            return "pass"
         }
         if (signedIn && pageStack.currentItem.back()) {
             return "handled"

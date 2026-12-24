@@ -27,6 +27,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 
 #### Fixed
 - Going back very quickly no longer leaves a page behind that kept it from opening again.
+- On a wide screen the Back key closes the page beside; it did nothing there.
 - Tapping Mood or BMI on Home opened the history of the value you had looked at last. Mood opens its own history now; BMI has none and opens nothing.
 - Signing out dropped changes from Health Connect that were still waiting, without a word. Kladde now asks first and names their number.
 - What went wrong in a sync is a sentence in your language that says what to do, no longer a raw English text with the server's name.
@@ -59,6 +60,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 
 #### Behoben
 - Sehr schnelles Zurück lässt keine Seite mehr liegen, die sich danach nicht wieder öffnen ließ.
+- Auf einem breiten Bildschirm schließt die Zurück-Taste die Seite daneben; bisher tat sie dort nichts.
 - Ein Tipp auf Stimmung oder BMI auf Start öffnete den Verlauf des zuletzt angesehenen Werts. Die Stimmung öffnet jetzt ihren eigenen; der BMI hat keinen und öffnet nichts.
 - Beim Abmelden gingen wartende Änderungen aus Health Connect ohne ein Wort verloren. Kladde fragt jetzt vorher und nennt ihre Zahl.
 - Was beim Abgleich schiefging, steht als Satz in deiner Sprache da und sagt, was zu tun ist, statt als roher englischer Text mit dem Namen des Servers.
