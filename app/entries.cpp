@@ -445,7 +445,7 @@ void Entries::restore()
 void Entries::queue(Entered::What what, const Reading &reading, const QDateTime &was, const QList<kladde::OutboxCall> &calls)
 {
     if (!calls.isEmpty()) {
-        m_outbox->add(calls, Entered{reading.kind, reading.values, reading.at, what, reading.id(), was, reading.note}.toJson());
+        m_outbox->add(calls, Entered{reading.kind, reading.values, reading.at, what, reading.id(), was, reading.note}.toJson(), kladde::spotOf(reading.kind, was));
     }
     Q_EMIT changed();
 }
