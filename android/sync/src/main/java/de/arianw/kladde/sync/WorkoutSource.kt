@@ -43,7 +43,7 @@ class WorkoutSource(
      * [entries] each under the record of its first section. [absorbed]: the other sections, no
      * longer a training of their own. [days]: of every section. [gone]: deleted records.
      * [doubtful]: changed trainings that may have been sent without the phone knowing.
-     * [displaced]: by another app's training.
+     * [displaced]: by another app's training. [window]: see ReadingSource.Read.
      */
     class Read(
         val entries: Map<String, JSONObject>,
@@ -53,6 +53,7 @@ class WorkoutSource(
         val gone: Set<String> = emptySet(),
         val doubtful: Set<String> = emptySet(),
         val displaced: Set<String> = emptySet(),
+        val window: Instant? = null,
     )
 
     /** [since]: when the last read was, null for none. [daysOf]: the days of a record sent before. */
@@ -78,7 +79,7 @@ class WorkoutSource(
         val absorbed = workouts.flatMap { w -> w.sessions.drop(1).map { it.id } }.toSet()
         val sectionDays = workouts.flatMap { w -> w.sessions.map { it.id to w.days(zone) } }.toMap()
         val doubtful = workouts.filter { w -> w.sessions.any { it.id in found.changed.changed } }.map { it.first.id }.toSet()
-        return Read(entries, found.cursor, absorbed, sectionDays, found.changed.gone, doubtful, choice.displaced)
+        return Read(entries, found.cursor, absorbed, sectionDays, found.changed.gone, doubtful, choice.displaced, found.window)
     }
 
     /**

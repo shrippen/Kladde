@@ -41,6 +41,8 @@ class ReadingSource(
      * [gone]: records deleted since the last read, and displaced ones that may have been sent
      * without the phone knowing. [displaced]: by another app's reading. [doubtful]: changed
      * records that may have been sent before without the phone knowing (before 0.3).
+     * [modified]: when Health Connect last changed each. [window]: the start of the backfill
+     * window if it was read whole, null if only changes were.
      */
     class Read(
         val samples: List<Sample>,
@@ -48,6 +50,8 @@ class ReadingSource(
         val gone: Set<String> = emptySet(),
         val doubtful: Set<String> = emptySet(),
         val displaced: Set<String> = emptySet(),
+        val modified: Map<String, Instant> = emptyMap(),
+        val window: Instant? = null,
     )
 
     private val reader = HealthReader(client)
@@ -149,7 +153,8 @@ class ReadingSource(
         // What else lies in the margins only helps to decide.
         val choice = Readings.select(all, ranking).only { !it.time.isBefore(start) || it in leading || felt(it, times) }
         val displaced = choice.displaced.map { it.id }
-        return Read(choice.kept.flatMap { it.samples }, cursors.of(token), missed.gone + displaced, missed.readings.keys)
+        return Read(choice.kept.flatMap { it.samples }, cursors.of(token), missed.gone + displaced, missed.readings.keys,
+            modified = choice.kept.associate { it.id to it.modified }, window = start)
     }
 
     /**

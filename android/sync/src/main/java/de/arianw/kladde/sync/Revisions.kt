@@ -46,31 +46,39 @@ class Revisions(
     private val store: QueueStore,
     private val replace: Replace,
     private val ignored: Set<String> = emptySet(), // fields that are no correction when they change
+    private val held: Held = Held.NOTHING, // for records the phone knows nothing of
 ) {
 
     /**
      * [read]: the entries of each record in its present state, none if nothing of it counts.
      * [gone]: records deleted or absorbed by another one, each with the ids to delete if the
      * phone does not know what was sent. [doubtful]: read records that may have been sent in
-     * another state without the phone knowing.
+     * another state without the phone knowing. [modified]: when each record last changed.
      */
-    fun of(read: Map<String, List<JSONObject>>, gone: Map<String, List<String>>, doubtful: Set<String> = emptySet()): Revision {
+    fun of(
+        read: Map<String, List<JSONObject>>,
+        gone: Map<String, List<String>>,
+        doubtful: Set<String> = emptySet(),
+        modified: Map<String, Instant> = emptyMap(),
+    ): Revision {
         val deletes = linkedSetOf<String>()
         val entries = mutableListOf<JSONObject>()
         val sent = mutableMapOf<String, List<Sent>>()
 
         for ((record, unknown) in gone) {
             val old = store.sentOf(record)
-            val ids = if (old.isEmpty()) unknown else old.filter { it.held }.map { it.id }
+            val ids = if (old.isEmpty()) held.idsOf(record).ifEmpty { unknown } else old.filter { it.held }.map { it.id }
             deletes += ids
             sent[record] = if (old.isEmpty() && ids.isEmpty()) emptyList() else listOf(Sent.takenBack(record))
         }
 
         for ((record, list) in read) {
-            val old = store.sentOf(record)
+            val old = store.sentOf(record).ifEmpty { held.sentOf(record, list, modified[record]) }
             val now = list.map { state(record, it, list, old, record in doubtful) }
             deletes += outdated(old, now, record in doubtful)
-            list.zip(now) { entry, state -> entries += entry.put(ID, state.id) }
+            // Sent once more, a value would undo a time corrected in HealthLog.
+            list.zip(now).filterNot { (entry, state) -> held.holds(entry, state.id) }
+                .forEach { (entry, state) -> entries += entry.put(ID, state.id) }
             sent[record] = if (now.isEmpty() && old.isNotEmpty()) listOf(Sent.takenBack(record)) else now.distinctBy { it.id }
         }
         return Revision(deletes.toList(), entries, sent)

@@ -76,6 +76,21 @@ Wie `Revisions.kt` vorgeht:
   2 MB. Einem Training ohne Verlauf fügt HealthLog ihn
   beim erneuten Lesen des Rückblicks hinzu; einen vorhandenen ersetzt es nie.
 
+Nach einer neuen Anmeldung weiß das Telefon nichts vom Gesendeten (`Held.kt`; Eigentümer,
+24.12.2026):
+
+- Vor jedem Lesen des ganzen Rückblicks fragt es HealthLog nach den eigenen Einträgen
+  (`GET /api/measurements`, `GET /api/workouts`). Ohne Antwort liest es nicht weiter.
+- **Bei einer Abweichung gilt die spätere Änderung:** `updatedAt` gegen die Änderungszeit in
+  Health Connect. Geht eine Uhr falsch, kann die falsche gewinnen.
+- Was HealthLog schon hat, geht nicht noch einmal hinaus: Es würde eine dort berichtigte
+  Uhrzeit zurücksetzen.
+- Trainings kann in HealthLog niemand ändern; weichen Zeit oder Sportart ab, gilt das Telefon.
+  Pausen und Titel nennt die Liste nicht. Sind Trainings in HealthLog ausgeschaltet, entfällt
+  der Vergleich.
+- Gelöschtes nennt HealthLog nicht. Ein Wert, den Kladde berichtigt hat und der danach in
+  HealthLog gelöscht wurde, kommt nach einer neuen Anmeldung darum wieder.
+
 ## Doppelte Einzelwerte und späte Nächte (LF-15)
 
 - App-Reihenfolge auch für Einzelwerte; das Verdrängte wird gelöscht und ersetzt, und

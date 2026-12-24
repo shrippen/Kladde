@@ -15,6 +15,8 @@ import java.time.ZoneId
  *                 ├──read──▶ sleep (SleepSource, own cursor) ──Mapper──▶ batches ─────┤
  *                 ├──read──▶ readings (ReadingSource, own cursor) ──Mapper──▶ batches ┤
  *                 └──read──▶ trainings (WorkoutSource, own cursor) ──▶ workout batches ┘
+ *
+ * A source that read its whole window is compared with what HealthLog holds first (Held).
  */
 class SyncRunner(
     private val store: QueueStore,
@@ -44,17 +46,18 @@ class SyncRunner(
         store.startAgain()
         val before = store.status()
         val failed = linkedMapOf<Topic, String>()
+        val held = HeldReader(transport)
 
         // Each source apart: one failing must not hold the others back.
         attempt(failed, Topic.DAY_TOTALS) { queueDays(reader.read(store.cursor(), zone, now), trigger) }
         attempt(failed, Topic.READINGS) {
-            readings?.read(store.cursor(Stream.READINGS), zone, now)?.let { queueReadings(it, trigger, now) }
+            readings?.read(store.cursor(Stream.READINGS), zone, now)?.let { queueReadings(it, trigger, now, held) }
         }
         attempt(failed, setOf(Topic.SLEEP)) {
-            sleep?.read(store.cursor(Stream.SLEEP), store.readAt(Stream.SLEEP), zone, now)?.let { queueSleep(it, trigger, now) }
+            sleep?.read(store.cursor(Stream.SLEEP), store.readAt(Stream.SLEEP), zone, now)?.let { queueSleep(it, trigger, now, held) }
         }
         attempt(failed, setOf(Topic.WORKOUTS)) {
-            workouts?.read(store.cursor(Stream.WORKOUTS), store.readAt(Stream.WORKOUTS), zone, now)?.let { queueWorkouts(it, trigger, now) }
+            workouts?.read(store.cursor(Stream.WORKOUTS), store.readAt(Stream.WORKOUTS), zone, now)?.let { queueWorkouts(it, trigger, now, held) }
         }
 
         val error = failed.values.firstOrNull()
@@ -89,22 +92,24 @@ class SyncRunner(
         store.enqueue(batches(revision, trigger), read.cursor, read.recordDays, seenOf(read.samples), revision.sent)
     }
 
-    private fun queueReadings(read: ReadingSource.Read, trigger: Trigger, now: Instant) {
+    private fun queueReadings(read: ReadingSource.Read, trigger: Trigger, now: Instant, held: HeldReader) {
         val gone = read.gone.associateWith { id -> listOf("hc:$id") } + read.displaced.associateWith { emptyList() }
-        val revision = Revisions(store, Replace.NEW_ID).of(entriesOf(read.samples), gone, read.doubtful)
+        val revision = Revisions(store, Replace.NEW_ID, held = held.readings(read.window))
+            .of(entriesOf(read.samples), gone, read.doubtful, read.modified)
         store.enqueue(Stream.READINGS, batches(revision, trigger), read.cursor, now, seenOf(read.samples), sent = revision.sent)
     }
 
-    private fun queueSleep(read: SleepSource.Read, trigger: Trigger, now: Instant) {
+    private fun queueSleep(read: SleepSource.Read, trigger: Trigger, now: Instant, held: HeldReader) {
         // A night whose stages all fell away is read, but brings no sample.
         val nights = read.days.mapValues { emptyList<JSONObject>() } + entriesOf(read.samples)
-        val revision = Revisions(store, Replace.NEW_ID).of(nights, (read.gone + read.displaced).associateWith { emptyList() })
+        val revision = Revisions(store, Replace.NEW_ID, held = held.readings(read.window))
+            .of(nights, (read.gone + read.displaced).associateWith { emptyList() }, modified = read.modified)
         store.enqueue(Stream.SLEEP, batches(revision, trigger), read.cursor, now, seenOf(read.samples), read.days, revision.sent)
     }
 
-    private fun queueWorkouts(read: WorkoutSource.Read, trigger: Trigger, now: Instant) {
+    private fun queueWorkouts(read: WorkoutSource.Read, trigger: Trigger, now: Instant, held: HeldReader) {
         val gone = read.gone.associateWith { id -> listOf("hc:$id") } + (read.absorbed + read.displaced).associateWith { emptyList() }
-        val revision = Revisions(store, Replace.SAME_ID, WorkoutMapper.COUNTED)
+        val revision = Revisions(store, Replace.SAME_ID, WorkoutMapper.COUNTED, held.trainings(read.window))
             .of(read.entries.mapValues { (_, e) -> listOf(e) }, gone, read.doubtful)
         val batches = Batches.deletes(revision.deletes, Target.WORKOUTS_GONE) + Batches.make(revision.entries, trigger, Target.WORKOUTS)
         store.enqueue(Stream.WORKOUTS, batches, read.cursor, now, lastOf(read.entries.values), read.days, revision.sent)
@@ -128,11 +133,14 @@ class SyncRunner(
     /**
      * Permission withdrawn (SecurityException), or Health Connect busy or rate-limited
      * (IllegalStateException, RemoteException …): the cursor did not move, the next run reads
-     * again; what is queued is uploaded anyway.
+     * again; what is queued is uploaded anyway. The same if HealthLog does not tell what it holds.
      */
     private fun describe(e: Exception): String {
         if (e is SecurityException) {
             return SyncError.permission(e.message)
+        }
+        if (e is NotToldException) {
+            return e.code
         }
         // Storing what was read encrypts it: that can fail too.
         return keystoreError(e) ?: SyncError.healthConnect(e)

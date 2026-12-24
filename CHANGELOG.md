@@ -31,6 +31,7 @@ Kladde now says when the sync stands still, and says it in plain words.
 - Workouts carry the course of the pulse, so HealthLog can draw it and count the pulse zones. Workouts already sent get it as far back as Kladde reads when this version first runs.
 
 #### Fixed
+- After you sign in again, Kladde first compares with HealthLog. What you corrected there stays, what changed later on the phone arrives, and nights and workouts another app delivered since no longer stand twice.
 - A value, a mood, a pack or a side effect taken back after its answer from HealthLog got lost stayed there. Kladde now deletes it in HealthLog too, as soon as there is a connection.
 - A value entered right after deleting a wrong one of the same minute could be deleted with it, when HealthLog's answer to the deletion got lost. It now waits until the deletion is through.
 - Going back very quickly no longer leaves a page behind that kept it from opening again.
@@ -72,6 +73,7 @@ Kladde sagt jetzt Bescheid, wenn der Abgleich stillsteht, und zwar in verständl
 - Trainings bringen den Verlauf des Pulses mit; HealthLog zeichnet ihn und zählt die Pulszonen. Schon gesendete Trainings bekommen ihn beim ersten Abgleich dieser Fassung, so weit der Rückblick reicht.
 
 #### Behoben
+- Nach einer neuen Anmeldung vergleicht Kladde zuerst mit HealthLog. Was du dort berichtigt hast, bleibt; was sich später auf dem Telefon geändert hat, kommt an; und Nächte und Trainings, die eine andere App inzwischen besser geliefert hat, stehen nicht mehr doppelt da.
 - Ging HealthLogs Antwort auf einen Messwert, eine Stimmung, eine Packung oder eine Nebenwirkung verloren und nahmst du den Eintrag zurück, blieb er dort stehen. Jetzt löscht Kladde ihn auch in HealthLog, sobald eine Verbindung da ist.
 - Ein Wert, der gleich nach dem Löschen eines falschen derselben Minute eingetragen wurde, konnte mit gelöscht werden, wenn HealthLogs Antwort auf das Löschen verloren ging. Er wartet jetzt, bis das Löschen durch ist.
 - Sehr schnelles Zurück lässt keine Seite mehr liegen, die sich danach nicht wieder öffnen ließ.

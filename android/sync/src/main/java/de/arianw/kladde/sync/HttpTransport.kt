@@ -16,6 +16,8 @@ class HealthLogHttp(server: String, private val deviceId: String) : TokenVault.R
     fun postBatch(access: String, target: Target, body: String, key: String): Response =
         send(target.method, target.path, body, mapOf("Authorization" to "Bearer $access", "Idempotency-Key" to key))
 
+    fun get(access: String, path: String): Response = send("GET", path, null, mapOf("Authorization" to "Bearer $access"))
+
     override fun refresh(refreshToken: String): Response =
         try {
             send("POST", REFRESH_PATH, org.json.JSONObject().put("refreshToken", refreshToken).toString(), emptyMap())
@@ -64,18 +66,23 @@ class HealthLogHttp(server: String, private val deviceId: String) : TokenVault.R
 }
 
 /**
- * Uploads with the session's access token from the vault. A 401 means the token was
+ * Speaks with the session's access token from the vault. A 401 means the token was
  * renewed elsewhere or ran out: ask the vault once more (never the same token) and repeat.
  */
 class SessionTransport(
     private val access: (stale: String?) -> TokenVault.Answer,
     private val send: (access: String, target: Target, body: String, key: String) -> Response,
     private val askVersion: () -> Response,
+    private val ask: (access: String, path: String) -> Response,
 ) : Transport {
 
     override fun version(): Response = askVersion()
 
-    override fun postBatch(target: Target, body: String, key: String): Response {
+    override fun postBatch(target: Target, body: String, key: String): Response = authorized { send(it, target, body, key) }
+
+    override fun get(path: String): Response = authorized { ask(it, path) }
+
+    private fun authorized(call: (access: String) -> Response): Response {
         var stale: String? = null
         repeat(2) {
             val token = when (val answer = access(stale)) {
@@ -83,7 +90,7 @@ class SessionTransport(
                 is TokenVault.Answer.Refused -> return Response(HTTP_UNAUTHORIZED, answer.response.body)
                 is TokenVault.Answer.Unavailable -> return Response(0, answer.response.body)
             }
-            val response = send(token, target, body, key)
+            val response = call(token)
             if (response.status != HTTP_UNAUTHORIZED) {
                 return response
             }

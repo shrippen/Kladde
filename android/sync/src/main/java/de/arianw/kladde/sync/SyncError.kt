@@ -1,5 +1,8 @@
 package de.arianw.kladde.sync
 
+import org.json.JSONException
+import org.json.JSONObject
+
 /**
  * What [SyncStatus.lastError] holds: a code, then its details, separated by `|`; the last field
  * takes the rest. The app makes the sentence (app/errors.cpp, Errors::describeSync).
@@ -12,6 +15,19 @@ internal object SyncError {
     const val CERTIFICATE = "sync.certificate"
     const val WAITING = "sync.waiting"
     const val QUEUE_LOST = "sync.queue_lost"
+
+    /** What HealthLog answered instead of a 200. */
+    fun answer(r: Response): String {
+        if (r.status == 0) {
+            return if (r.body == CERTIFICATE) CERTIFICATE else OFFLINE
+        }
+        val code = try {
+            JSONObject(r.body).optJSONObject("meta")?.optString("errorCode")
+        } catch (e: JSONException) {
+            null
+        }
+        return http(r.status, code)
+    }
 
     /** [code]: HealthLog's errorCode, where it sends one. */
     fun http(status: Int, code: String?) = of("sync.http", "$status", code.orEmpty())
