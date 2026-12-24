@@ -21,6 +21,9 @@ internal fun noAnswer(e: IOException): Response {
 fun interface Transport {
     fun postBatch(target: Target, body: String, key: String): Response
 
+    /** What HealthLog answers at [path], with its query. */
+    fun get(path: String): Response = Response(Uploader.HTTP_OK, "")
+
     /** The answer of HealthLog's /api/version. */
     fun version(): Response = Response(Uploader.HTTP_OK, "")
 }
@@ -67,7 +70,7 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
         }
         if (response.status != HTTP_OK) {
             val outcome = if (retryable(response.status)) Outcome.RETRY_LATER else Outcome.STOPPED
-            return Result(outcome, 0, describe(response))
+            return Result(outcome, 0, SyncError.answer(response))
         }
         // A build of its own names no number: it passes.
         val version = VERSION.find(response.body) ?: return null
@@ -116,15 +119,15 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
 
             if (retryable(response.status)) {
                 store.retryAt(pending.batch.key, now.plus(backoff(pending.attempts)))
-                return Result(Outcome.RETRY_LATER, uploaded, describe(response), refused, sent)
+                return Result(Outcome.RETRY_LATER, uploaded, SyncError.answer(response), refused, sent)
             }
 
             if (response.status == HTTP_UNAUTHORIZED || response.status == HTTP_FORBIDDEN) {
-                return Result(Outcome.AUTH_FAILED, uploaded, describe(response), refused, sent)
+                return Result(Outcome.AUTH_FAILED, uploaded, SyncError.answer(response), refused, sent)
             }
 
             if (response.status != HTTP_UNPROCESSABLE) {
-                return Result(Outcome.STOPPED, uploaded, describe(response), refused, sent)
+                return Result(Outcome.STOPPED, uploaded, SyncError.answer(response), refused, sent)
             }
 
             // Refused for good: keep what the server did not name, drop the rest.
@@ -132,8 +135,8 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
             val named = invalidEntries(response.body)
             val rest = if (named.isEmpty()) null else Batches.without(pending.batch, named)
             store.replace(pending.batch.key, rest?.takeIf { it.size < pending.batch.size })
-            dropped = describe(response)
-            Topic.countOf(pending.batch, named.takeIf { rest != null }).keys.associateWithTo(refused) { describe(response) }
+            dropped = SyncError.answer(response)
+            Topic.countOf(pending.batch, named.takeIf { rest != null }).keys.associateWithTo(refused) { SyncError.answer(response) }
         }
     }
 
@@ -214,17 +217,5 @@ class Uploader(private val store: QueueStore, private val transport: Transport) 
         }
 
         private val ENTRY_PATH = Regex("""^(?:entries|workouts|externalIds)\.(\d+)(\.|$)""")
-
-        private fun describe(r: Response): String {
-            if (r.status == 0) {
-                return if (r.body == SyncError.CERTIFICATE) SyncError.CERTIFICATE else SyncError.OFFLINE
-            }
-            val code = try {
-                JSONObject(r.body).optJSONObject("meta")?.optString("errorCode")
-            } catch (e: org.json.JSONException) {
-                null
-            }
-            return SyncError.http(r.status, code)
-        }
     }
 }

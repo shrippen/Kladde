@@ -264,7 +264,7 @@ QVariantList Workouts::figures() const
         out << figure(tr("Steps"), QLocale().toString(*m_chosen->steps));
     }
     if (w.kcal) {
-        out << figure(tr("Active energy"), kcal(*w.kcal));
+        out << figure(tr("Energy"), kcal(*w.kcal));
     }
     if (w.meanPulse) {
         out << figure(tr("Mean pulse"), bpm(*w.meanPulse));

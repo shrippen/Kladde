@@ -7,6 +7,7 @@ import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import org.json.JSONObject
 import java.time.Duration
 import java.time.Instant
@@ -20,8 +21,8 @@ import kotlin.reflect.KClass
  *
  * Each run reads the sessions around the days that changed and since the last read (a
  * training held until it settled comes again, however late the next run), maps them
- * (WorkoutMapper) and adds heart rate, steps, distance and active energy of its time. Changed and deleted
- * trainings: Revisions.
+ * (WorkoutMapper) and adds heart rate, steps, distance and energy of its time. Changed and deleted trainings:
+ * Revisions.
  */
 class WorkoutSource(
     client: HealthConnectClient,
@@ -30,6 +31,10 @@ class WorkoutSource(
 ) {
 
     private val reader = HealthReader(client)
+
+    /** Total calories only beside the active ones: alone they would stand in where there are better ones. */
+    private val stats = STAT_TYPES + OPTIONAL_STATS.intersect(allowed)
+        .filter { it != TotalCaloriesBurnedRecord::class || ActiveCaloriesBurnedRecord::class in allowed }
     private val sessions = SessionReader(client, ExerciseSessionRecord::class, ranking, WorkoutMapper.SETTLE) {
         Session(it.metadata.id, it.metadata.dataOrigin.packageName, it.exerciseType, it.title, it.startTime, it.endTime)
     }
@@ -38,7 +43,7 @@ class WorkoutSource(
      * [entries] each under the record of its first section. [absorbed]: the other sections, no
      * longer a training of their own. [days]: of every section. [gone]: deleted records.
      * [doubtful]: changed trainings that may have been sent without the phone knowing.
-     * [displaced]: by another app's training.
+     * [displaced]: by another app's training. [window]: see ReadingSource.Read.
      */
     class Read(
         val entries: Map<String, JSONObject>,
@@ -48,6 +53,7 @@ class WorkoutSource(
         val gone: Set<String> = emptySet(),
         val doubtful: Set<String> = emptySet(),
         val displaced: Set<String> = emptySet(),
+        val window: Instant? = null,
     )
 
     /** [since]: when the last read was, null for none. [daysOf]: the days of a record sent before. */
@@ -67,13 +73,13 @@ class WorkoutSource(
         for (group in clusters(workouts)) {
             val from = group.minOf { it.start }
             val to = group.maxOf { it.end }
-            val samples = (STAT_TYPES + OPTIONAL_STATS.intersect(allowed)).flatMap { type -> reader.all(type, from, to).flatMap(RecordSamples::samplesOf) }
+            val samples = stats.flatMap { type -> reader.all(type, from, to).flatMap(RecordSamples::samplesOf) }
             group.associateTo(entries) { it.first.id to WorkoutMapper.entry(it, samples) }
         }
         val absorbed = workouts.flatMap { w -> w.sessions.drop(1).map { it.id } }.toSet()
         val sectionDays = workouts.flatMap { w -> w.sessions.map { it.id to w.days(zone) } }.toMap()
         val doubtful = workouts.filter { w -> w.sessions.any { it.id in found.changed.changed } }.map { it.first.id }.toSet()
-        return Read(entries, found.cursor, absorbed, sectionDays, found.changed.gone, doubtful, choice.displaced)
+        return Read(entries, found.cursor, absorbed, sectionDays, found.changed.gone, doubtful, choice.displaced, found.window)
     }
 
     /**
@@ -105,6 +111,6 @@ class WorkoutSource(
         private val STAT_TYPES: List<KClass<out Record>> = listOf(HeartRateRecord::class, StepsRecord::class, DistanceRecord::class)
 
         /** The figures the user may leave out. */
-        val OPTIONAL_STATS: Set<KClass<out Record>> = setOf(ActiveCaloriesBurnedRecord::class)
+        val OPTIONAL_STATS: Set<KClass<out Record>> = setOf(ActiveCaloriesBurnedRecord::class, TotalCaloriesBurnedRecord::class)
     }
 }

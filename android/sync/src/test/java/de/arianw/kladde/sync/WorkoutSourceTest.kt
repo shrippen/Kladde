@@ -5,6 +5,7 @@ import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord.Companion.EXERCISE_TYPE_RUNNING
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Energy
 import kotlinx.coroutines.runBlocking
@@ -207,5 +208,23 @@ class WorkoutSourceTest {
 
         val with = WorkoutSource(fake.client, allowed = WorkoutSource.OPTIONAL_STATS).read(null, null, zone, 3, now)
         assertEquals(312.0, with.entries.getValue("r1").getDouble("totalEnergyKcal"), 0.001)
+    }
+
+    @Test
+    fun totalEnergyOnlyOnceAllowed() = runBlocking {
+        val fake = FakeHealthConnect()
+        val r = run("r1", 0)
+        fake.records = listOf(r, TotalCaloriesBurnedRecord(r.startTime, null, r.endTime, null, Energy.kilocalories(350.0), Metadata.manualEntryWithId("k")))
+
+        val without = WorkoutSource(fake.client, allowed = setOf(ActiveCaloriesBurnedRecord::class)).read(null, null, zone, 3, now)
+        assertTrue(TotalCaloriesBurnedRecord::class !in fake.reads)
+        assertFalse(without.entries.getValue("r1").has("totalEnergyKcal"))
+
+        // The training may have active ones the phone cannot see.
+        val alone = WorkoutSource(fake.client, allowed = setOf(TotalCaloriesBurnedRecord::class)).read(null, null, zone, 3, now)
+        assertFalse(alone.entries.getValue("r1").has("totalEnergyKcal"))
+
+        val with = WorkoutSource(fake.client, allowed = WorkoutSource.OPTIONAL_STATS).read(null, null, zone, 3, now)
+        assertEquals(350.0, with.entries.getValue("r1").getDouble("totalEnergyKcal"), 0.001)
     }
 }

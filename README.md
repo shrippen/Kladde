@@ -24,7 +24,7 @@ app; where two saw the same night, the first in Kladde's order wins (Pebble app,
 | Heart rate | Pulse | 10-minute blocks with average, minimum and maximum |
 | Resting heart rate, weight, body fat, lean body mass, blood pressure, blood glucose, oxygen saturation, HRV (RMSSD), respiratory rate, VO₂ max, body temperature | the same | one entry per reading, from every app |
 | Sleep session with stages | Sleep | minutes per stage (awake, core, deep, REM); sent four hours after the night ended, so the watch's night is in |
-| Exercise session (Freeletics, Pebble app, Google Fit …) | Workout | sport, time, pause, heart rate with its course, steps, distance, active energy (if allowed); sections of one training (Freeletics) as one; on overlap the app first in the order wins (Freeletics, Pebble app, Google Fit; changeable under More); sent two hours after it ended |
+| Exercise session (Freeletics, Pebble app, Google Fit …) | Workout | sport, time, pause, heart rate with its course, steps, distance, active energy, without it the total one (if both are allowed); sections of one training (Freeletics) as one; on overlap the app first in the order wins (Freeletics, Pebble app, Google Fit; changeable under More); sent two hours after it ended |
 
 ## The app
 

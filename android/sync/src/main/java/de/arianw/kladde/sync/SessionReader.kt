@@ -31,13 +31,14 @@ internal class SessionReader<T : Record>(
 
     private val reader = HealthReader(client)
 
-    /** [records] by id and as [sessions]; [choose]: between the apps, of those given. */
+    /** [records] by id and as [sessions]; [choose]: between the apps, of those given. [window]: its start, if read whole. */
     class Found<T>(
         val cursor: String,
         val changed: SessionChanges,
         val records: Map<String, T>,
         val sessions: List<Session>,
         val choose: (List<Session>) -> Sessions.Choice,
+        val window: Instant?,
     )
 
     /** [since]: when the last read was, null for none. [daysOf]: the days of a record sent before. */
@@ -51,14 +52,15 @@ internal class SessionReader<T : Record>(
     ): Found<T> {
         val today = Mapper.dayOf(now, zone)
         val backfill = DayWindow.range(today.minusDays(backfillDays - 1), today)
+        val (window, _) = DayWindow.bounds(backfill.min(), zone)
         val changed = { list: List<Change> -> SessionChanges.of(list, zone, daysOf, ::rangeOf) }
         if (cursor == null || Cursor.isAgain(cursor)) {
             val missed = changed(reader.lastChanges(cursor))
-            return around(newToken(), SessionChanges(backfill + missed.days, missed.gone, missed.changed), null, zone, now)
+            return around(newToken(), SessionChanges(backfill + missed.days, missed.gone, missed.changed), null, zone, now, window)
         }
 
         val changes = reader.changesSince(cursor)
-            ?: return around(newToken(), SessionChanges(backfill), null, zone, now)
+            ?: return around(newToken(), SessionChanges(backfill), null, zone, now, window)
         return around(changes.next, changed(changes.list), since, zone, now)
     }
 
@@ -77,14 +79,13 @@ internal class SessionReader<T : Record>(
         return read.start to read.end
     }
 
-    private suspend fun around(token: String, changed: SessionChanges, since: Instant?, zone: ZoneId, now: Instant): Found<T> {
+    private suspend fun around(token: String, changed: SessionChanges, since: Instant?, zone: ZoneId, now: Instant, window: Instant? = null): Found<T> {
         // What was held at the last read ended at most settle before it.
         val held = Mapper.dayOf((since ?: now).minus(settle), zone)
         // A day early: a night begins the evening before, a training may run over midnight.
         val (start, _) = DayWindow.bounds((changed.days + held).min().minusDays(1), zone)
         val records = reader.all(type, start, now).associateBy { it.metadata.id }
-        return Found(token, changed, records, records.values.map(session)) {
-            Sessions.select(it, ranking, changed.days, zone, now, settle, since)
-        }
+        val choose = { list: List<Session> -> Sessions.select(list, ranking, changed.days, zone, now, settle, since) }
+        return Found(token, changed, records, records.values.map(session), choose, window)
     }
 }

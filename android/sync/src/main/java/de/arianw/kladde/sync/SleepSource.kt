@@ -27,13 +27,15 @@ class SleepSource(
         Session(it.metadata.id, it.metadata.dataOrigin.packageName, NO_TYPE, it.title, it.startTime, it.endTime)
     }
 
-    /** [days]: every night read with its days, also one without a stage. [gone]: deleted records. [displaced]: by another app's night. */
+    /** [days]: every night read with its days, also one without a stage. [gone]: deleted records. [displaced]: by another app's night. [modified], [window]: see ReadingSource.Read. */
     class Read(
         val samples: List<Sample>,
         val cursor: String,
         val days: Map<String, Set<LocalDate>> = emptyMap(),
         val gone: Set<String> = emptySet(),
         val displaced: Set<String> = emptySet(),
+        val modified: Map<String, Instant> = emptyMap(),
+        val window: Instant? = null,
     )
 
     /** [since]: when the last read was, null for none. [daysOf]: the days of a record sent before. */
@@ -56,7 +58,8 @@ class SleepSource(
         val nights = choice.sent
         val samples = nights.flatMap { night -> night.sessions.flatMap { RecordSamples.samplesOf(records.getValue(it.id)) } }
         val nightDays = (nights.flatMap { it.sessions } + emptied).associate { it.id to SessionGroup(listOf(it)).days(zone) }
-        return Read(samples, found.cursor, nightDays, found.changed.gone, choice.displaced)
+        return Read(samples, found.cursor, nightDays, found.changed.gone, choice.displaced,
+            nightDays.keys.associateWith { records.getValue(it).metadata.lastModifiedTime }, found.window)
     }
 
     /** The apps that wrote sleep from [start] on: the ones the user may put in order. */

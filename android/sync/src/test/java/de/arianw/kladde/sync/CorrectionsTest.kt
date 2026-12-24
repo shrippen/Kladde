@@ -236,7 +236,7 @@ class CorrectionsTest {
         val old = Mapper.map(RecordSamples.samplesOf(weight("a", "04T07:00", 72.4)), zone)
         server.postBatch(Target.MEASUREMENTS, Batches.make(old.entries, Trigger.MANUAL).single().body, "k")
         store.enqueue(Stream.READINGS, emptyList(), Cursor.again("WeightRecord|old"), now, emptyMap())
-        sync(weight("a", "04T07:00", 71.9))
+        sync(by(SCALE, weight("a", "04T07:00", 71.9), modified = "04T10:00"))
         assertEquals(listOf("71.9 at 2001-03-04T07:00:00.000Z"), server.values)
     }
 

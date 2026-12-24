@@ -59,7 +59,7 @@ object KladdeSync {
 
     /** Read once allowed; each source skips what is not (readings, trainings). */
     private val OPTIONAL: Set<String> =
-        (DayTotalSource.OPTIONAL_TYPES + ReadingSource.TYPES + WorkoutSource.TYPES).map { HealthPermission.getReadPermission(it) }.toSet()
+        (DayTotalSource.OPTIONAL_TYPES + ReadingSource.TYPES + WorkoutSource.TYPES + WorkoutSource.OPTIONAL_STATS).map { HealthPermission.getReadPermission(it) }.toSet()
 
     val READ_PERMISSIONS: Set<String> = REQUIRED + OPTIONAL
 
