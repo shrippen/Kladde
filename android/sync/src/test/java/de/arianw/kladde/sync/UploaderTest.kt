@@ -1,6 +1,9 @@
 package de.arianw.kladde.sync
 
-import kotlinx.coroutines.runBlocking
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import androidx.test.core.app.ApplicationProvider
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,25 +11,22 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.EOFException
 import java.io.IOException
 import java.security.cert.CertificateException
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 import javax.net.ssl.SSLHandshakeException
 
-abstract class UploaderTest {
-
-    protected abstract fun newStore(): QueueStore
+/** The queue on the phone and what is sent from it. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class UploaderTest {
 
     private val now = Instant.parse("2026-11-01T12:00:00Z")
-
-    private fun entries(n: Int) = (0 until n).map { JSONObject().put("externalId", "e$it").put("value", it) }
-
-    private fun ok(inserted: Int) =
-        Response(200, """{"data":{"processed":$inserted,"inserted":$inserted,"updated":0,"duplicates":0,"failed":0,"skipped":[],"entries":[]},"error":null}""")
 
     @Test
     fun batchesSplitAtTheLimitEachWithItsOwnKey() {
@@ -48,7 +48,7 @@ abstract class UploaderTest {
         assertEquals(100, body.getJSONArray("workouts").length())
         assertFalse(body.has("syncTrigger"))
 
-        val store = newStore()
+        val store = emptyStore()
         store.enqueue(Stream.WORKOUTS, batches, "w1", now, emptyMap())
         val sent = mutableListOf<Target>()
         Uploader(store) { target, _, _ -> sent += target; ok(1) }.flush(now)
@@ -57,22 +57,8 @@ abstract class UploaderTest {
     }
 
     @Test
-    fun aFailingWorkoutReadHoldsNoMeasurementsBack() = runBlocking {
-        val store = newStore()
-        val steps = Sample(Kind.STEPS, "s1", "p", Instant.parse("2026-11-01T08:00:00Z"), Instant.parse("2026-11-01T08:10:00Z"), 300.0)
-        val status = SyncRunner(store, { _, _, _ -> Response(0, "offline") }, ZoneId.of("UTC")).run({ _, _, _ ->
-            DayTotalSource.Read(listOf(steps), "token-1", emptyMap())
-        }, Trigger.MANUAL, now) { _, _, _, _ -> throw SecurityException("READ_EXERCISE") }
-
-        assertEquals("token-1", store.cursor())
-        assertNull(store.cursor(Stream.WORKOUTS))
-        assertEquals(1, store.pendingCount())
-        assertEquals("sync.permission|READ_EXERCISE", status.lastError)
-    }
-
-    @Test
     fun uploadsInOrderAndEmptiesTheQueue() {
-        val store = newStore()
+        val store = emptyStore()
         store.enqueue(Batches.make(entries(700), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
         val sent = mutableListOf<Int>()
         val result = Uploader(store) { _, body, _ ->
@@ -89,7 +75,7 @@ abstract class UploaderTest {
 
     @Test
     fun networkTroubleKeepsTheBatchAndBacksOff() {
-        val store = newStore()
+        val store = emptyStore()
         store.enqueue(Batches.make(entries(3), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
         val result = Uploader(store) { _, _, _ -> throw IOException("offline") }.flush(now)
 
@@ -103,7 +89,7 @@ abstract class UploaderTest {
 
     @Test
     fun wrongTokenStopsAndKeepsTheQueue() {
-        val store = newStore()
+        val store = emptyStore()
         store.enqueue(Batches.make(entries(3), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
         val result = Uploader(store) { _, _, _ -> Response(401, """{"meta":{"errorCode":"auth.invalid"}}""") }.flush(now)
 
@@ -116,7 +102,7 @@ abstract class UploaderTest {
     fun anUnexpectedAnswerStopsAndKeepsTheQueue() {
         // A wrong URL path or a proxy (404, 308, 400, 413) must not empty the queue.
         for (status in listOf(308, 400, 404, 413)) {
-            val store = newStore()
+            val store = emptyStore()
             store.enqueue(Batches.make(entries(700), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
             var calls = 0
             val result = Uploader(store) { _, _, _ -> calls++; Response(status, "<html>not here</html>") }.flush(now)
@@ -130,7 +116,7 @@ abstract class UploaderTest {
 
     @Test
     fun aRefusedCertificateIsNoLostConnection() {
-        val store = newStore()
+        val store = emptyStore()
         store.enqueue(Batches.make(entries(1), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
         fun handshake(cause: Exception) = SSLHandshakeException("health.example.org").apply { initCause(cause) }
         val refused = Uploader(store) { _, _, _ -> throw handshake(CertificateException("expired")) }
@@ -144,7 +130,7 @@ abstract class UploaderTest {
     @Test
     fun noAnswerNamesNoServer() {
         // IOException texts carry the host name (NF-12): none of it reaches the status.
-        val store = newStore()
+        val store = emptyStore()
         store.enqueue(Batches.make(entries(1), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
         val unreachable = object : Transport {
             override fun postBatch(target: Target, body: String, key: String) = ok(1)
@@ -164,7 +150,7 @@ abstract class UploaderTest {
     @Test
     fun aNewerBatchNeverOvertakesOneInBackoff() {
         // A re-posted day total overwrites: 3000 (A) arriving after 4000 (B) would stick.
-        val store = newStore()
+        val store = emptyStore()
         val a = Batches.make(entries(1), Trigger.BACKGROUND)
         store.enqueue(a, "t1", emptyMap(), emptyMap())
         Uploader(store) { _, _, _ -> Response(503, "") }.flush(now)
@@ -185,7 +171,7 @@ abstract class UploaderTest {
 
     @Test
     fun entriesFailedOnTheServerStayQueued() {
-        val store = newStore()
+        val store = emptyStore()
         store.enqueue(Batches.make(entries(3), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
         val bodies = mutableListOf<String>()
         val result = Uploader(store) { _, body, _ ->
@@ -206,7 +192,7 @@ abstract class UploaderTest {
 
     @Test
     fun entriesTheServerKeepsFailingBackOffFurther() {
-        val store = newStore()
+        val store = emptyStore()
         store.enqueue(Batches.make(entries(3), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
         val failing = Transport { _, _, _ ->
             Response(200, """{"data":{"entries":[{"index":0,"status":"inserted"},{"index":1,"status":"failed"},{"index":2,"status":"inserted"}]}}""")
@@ -221,7 +207,7 @@ abstract class UploaderTest {
 
     @Test
     fun aReplacedBatchKeepsItsPlace() {
-        val store = newStore()
+        val store = emptyStore()
         val first = Batches.make(entries(2), Trigger.MANUAL)[0]
         val second = Batches.make(entries(1), Trigger.MANUAL)[0]
         store.enqueue(listOf(first, second), "t1", emptyMap(), emptyMap())
@@ -236,7 +222,7 @@ abstract class UploaderTest {
 
     @Test
     fun aDueTimeFromAClockAheadDoesNotBlockTheQueue() {
-        val store = newStore()
+        val store = emptyStore()
         store.enqueue(Batches.make(entries(1), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
         val dayAhead = now.plus(Duration.ofDays(1))
         Uploader(store) { _, _, _ -> Response(503, "") }.flush(dayAhead) // the clock was a day ahead
@@ -246,7 +232,7 @@ abstract class UploaderTest {
 
     @Test
     fun anOkThatIsNotJsonStillCounts() {
-        val store = newStore()
+        val store = emptyStore()
         store.enqueue(Batches.make(entries(2), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
         val result = Uploader(store) { _, _, _ -> Response(200, "ok") }.flush(now)
 
@@ -255,22 +241,8 @@ abstract class UploaderTest {
     }
 
     @Test
-    fun aFailingSourceIsReportedAndTheQueueStillGoes() = runBlocking {
-        val store = newStore()
-        store.enqueue(Batches.make(entries(2), Trigger.MANUAL), "t0", emptyMap(), emptyMap())
-        val status = SyncRunner(store, { _, _, _ -> ok(2) }, ZoneId.of("UTC")).run({ _, _, _ ->
-            throw IllegalStateException("rate limited")
-        }, Trigger.MANUAL, now)
-
-        assertEquals("t0", store.cursor())
-        assertEquals(0, store.pendingCount())
-        assertEquals("sync.health_connect|IllegalStateException: rate limited", status.lastError)
-        assertNull(status.lastSuccess)
-    }
-
-    @Test
     fun refusedEntriesAreDroppedTheRestGoesAgain() {
-        val store = newStore()
+        val store = emptyStore()
         store.enqueue(Batches.make(entries(4), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
         var calls = 0
         val result = Uploader(store) { _, body, _ ->
@@ -291,7 +263,7 @@ abstract class UploaderTest {
 
     @Test
     fun aRefusalThatNamesNoEntryDropsTheBatchOnce() {
-        val store = newStore()
+        val store = emptyStore()
         store.enqueue(Batches.make(entries(2), Trigger.MANUAL), "t1", emptyMap(), emptyMap())
         var calls = 0
         Uploader(store) { _, _, _ ->
@@ -312,180 +284,56 @@ abstract class UploaderTest {
     }
 
     @Test
-    fun aRunQueuesWithTheCursorAndRecordsStatus() = runBlocking {
-        val store = newStore()
-        val zone = ZoneId.of("Europe/Berlin")
-        val day = LocalDate.of(2026, 11, 1)
-        val steps = Sample(Kind.STEPS, "s1", "p", Instant.parse("2026-11-01T08:00:00Z"), Instant.parse("2026-11-01T08:10:00Z"), 300.0)
-
-        val status = SyncRunner(store, { _, _, _ -> Response(0, "offline") }, zone).run({ cursor, _, _ ->
-            assertNull(cursor)
-            DayTotalSource.Read(listOf(steps), "token-1", mapOf("s1" to setOf(day)))
-        }, Trigger.MANUAL, now)
-
-        // Offline: the data stays queued, the cursor moved with it, nothing is lost.
-        assertEquals("token-1", store.cursor())
-        assertEquals(1, store.pendingCount())
-        assertEquals(setOf(day), store.daysOf("s1"))
-        assertEquals(now, status.lastRun)
-        assertNull(status.lastSuccess)
-        assertEquals("sync.offline", status.lastError)
-    }
-
-    @Test
-    fun aKindThatFellSilentIsNamed() {
-        val seen = mapOf(
-            Kind.SLEEP_STAGE to Instant.parse("2026-11-01T06:00:00Z"),
-            Kind.STEPS to Instant.parse("2026-10-29T20:00:00Z"),
-            Kind.HEART_RATE to Instant.parse("2026-10-31T20:00:00Z"),
-            Kind.WEIGHT to Instant.parse("2026-10-20T07:00:00Z"), // a scale, now and then
-        )
-        assertEquals(setOf(Kind.STEPS), SyncRunner.silentKinds(seen))
-        assertEquals(emptySet<Kind>(), SyncRunner.silentKinds(emptyMap()))
-    }
-
-    /** What the status page says of each kind (LF-24). */
-    @Test
-    fun theStatusIsByKind() = runBlocking {
-        val store = newStore()
-        val t = Instant.parse("2026-11-01T06:30:00Z")
-        val steps = Sample(Kind.STEPS, "s1", "p", t, t.plusSeconds(600), 300.0)
-        val pressure = listOf(Sample(Kind.BLOOD_PRESSURE_SYSTOLIC, "b1", "p", t, t, 128.0), Sample(Kind.BLOOD_PRESSURE_DIASTOLIC, "b1", "p", t, t, 82.0))
-        val training = JSONObject().put("externalId", "w1").put("endedAt", t.toString())
-        suspend fun run(answer: Response) = SyncRunner(store, { _, _, _ -> answer }, ZoneId.of("UTC")).run({ _, _, _ ->
-            DayTotalSource.Read(listOf(steps), "t1", emptyMap())
-        }, Trigger.MANUAL, now, readings = { _, _, _ -> ReadingSource.Read(pressure, "r1") },
-            sleep = { _, _, _, _ -> throw IllegalStateException("busy") },
-            workouts = { _, _, _, _ -> WorkoutSource.Read(mapOf("w1" to training), "w1") })
-        fun lines() = KladdeSync.kindsJson(store).let { all -> (0 until all.length()).map { all.getJSONObject(it) } }
-            .map { "${it.getString("kind")} ${it.getInt("waiting")} ${it.opt("error")}" }
-
-        run(Response(0, "offline"))
-        // No night came yet: its failed source is the error of the run, not a line here.
-        assertEquals(listOf("steps 1 null", "workouts 1 null", "bloodPressure 2 null"), lines())
-        assertEquals("sync.health_connect|IllegalStateException: busy", store.status().errors[Topic.SLEEP])
-
-        // Refused for good: the error stands at the kind it names.
-        while (store.pendingCount() > 0) {
-            store.done(store.next(now.plus(Duration.ofHours(1)))!!.batch.key)
-        }
-        store.enqueue(Batches.make(Mapper.map(pressure + steps, ZoneId.of("UTC")).entries, Trigger.MANUAL), null, emptyMap(), emptyMap())
-        val refused = Uploader(store) { _, body, _ ->
-            if (JSONObject(body).getJSONArray("entries").length() == 3) {
-                Response(422, """{"details":{"issues":[{"path":"entries.0.value"}]}}""")
-            } else {
-                ok(2)
-            }
-        }.flush(now).refused
-        assertEquals(mapOf(Topic.BLOOD_PRESSURE to "sync.http|422|"), refused)
-    }
-
-    /** Dropped for good: said until the kind comes through again, not only until the next run. */
-    @Test
-    fun aRefusalStaysUntilTheKindComesThrough() = runBlocking {
-        val store = newStore()
-        val t = Instant.parse("2026-11-01T06:30:00Z")
-        suspend fun run(weights: List<Double>, answer: Response): Any? {
-            SyncRunner(store, { _, _, _ -> answer }, ZoneId.of("UTC")).run({ _, _, _ ->
-                DayTotalSource.Read(emptyList(), "t1", emptyMap())
-            }, Trigger.MANUAL, now, readings = { _, _, _ ->
-                ReadingSource.Read(weights.map { Sample(Kind.WEIGHT, "w$it", "p", t, t, it) }, "r1")
-            })
-            return KladdeSync.kindsJson(store).getJSONObject(0).opt("error")
-        }
-
-        assertEquals("sync.http|422|", run(listOf(700.0), Response(422, "{}")))
-        assertEquals("sync.http|422|", run(emptyList(), ok(0)))
-        assertEquals(JSONObject.NULL, run(listOf(70.0), ok(1)))
-    }
-
-    @Test
     fun aFailedTrainingDidNotComeThrough() {
-        val store = newStore()
+        val store = emptyStore()
         val training = JSONObject().put("externalId", "w1").put("endedAt", "2026-11-01T06:30:00Z")
         store.enqueue(Batches.make(listOf(training), Trigger.MANUAL, Target.WORKOUTS), null, emptyMap(), emptyMap())
         val sent = Uploader(store) { _, _, _ -> Response(200, """{"data":{"entries":[{"index":0,"status":"failed"}]}}""") }.flush(now).sent
         assertEquals(emptySet<Topic>(), sent)
     }
 
-    /** Asked to read everything again while a run reads: that run must not save its place over it. */
+    /**
+     * The app asks for the status every two seconds of a run, which deletes batches meanwhile:
+     * megabytes of them must not be read for it.
+     */
     @Test
-    fun readingAgainHoldsAgainstARunUnderWay() = runBlocking {
-        val store = newStore()
-        val cursors = mutableListOf<String?>()
-        val stood = listOf("days", "readings", "sleep", "workouts")
-        suspend fun run(during: () -> Unit) = SyncRunner(store, { _, _, _ -> ok(0) }, ZoneId.of("UTC")).run({ cursor, _, _ ->
-            cursors += cursor
-            during()
-            DayTotalSource.Read(emptyList(), "days", emptyMap())
-        }, Trigger.MANUAL, now, readings = { cursor, _, _ -> cursors += cursor; ReadingSource.Read(emptyList(), "readings") },
-            sleep = { cursor, _, _, _ -> cursors += cursor; SleepSource.Read(emptyList(), "sleep") },
-            workouts = { cursor, _, _, _ -> cursors += cursor; WorkoutSource.Read(emptyMap(), "workouts") })
-
-        run { store.resetCursor() }
-        run { }
-        assertEquals(List<String?>(4) { null } + stood.map(Cursor::again), cursors)
-        run { }
-        assertEquals(stood, cursors.drop(8))
+    fun theStatusReadsNoBatch() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        emptyStore().use { store ->
+            store.enqueue(listOf(steps("k1")), null, emptyMap(), emptyMap())
+        }
+        SQLiteDatabase.openDatabase(context.getDatabasePath(SqliteQueueStore.NAME).path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("UPDATE pending SET body = 'gone'")
+        }
+        val line = SqliteQueueStore(context, testSeal()).use { KladdeSync.kindsJson(it).getJSONObject(0) }
+        assertEquals("steps 1", "${line.getString("kind")} ${line.getInt("waiting")}")
     }
 
+    /** What waited before the count goes on waiting, only without its kind. */
     @Test
-    fun everyKindHasALine() {
-        assertEquals(Kind.entries.toSet(), Topic.entries.flatMap { it.kinds }.toSet())
+    fun theQueueBeforeTheCountIsKept() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val seal = testSeal()
+        context.deleteDatabase(SqliteQueueStore.NAME)
+        SqliteQueueStore(context, seal).use { it.enqueue(listOf(steps("k1")), "t1", emptyMap(), emptyMap()) }
+        SQLiteDatabase.openDatabase(context.getDatabasePath(SqliteQueueStore.NAME).path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("ALTER TABLE pending RENAME TO newer")
+            it.execSQL("CREATE TABLE pending (key TEXT PRIMARY KEY, body TEXT NOT NULL, size INTEGER NOT NULL, created INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL, target TEXT NOT NULL DEFAULT 'MEASUREMENTS')")
+            it.execSQL("INSERT INTO pending SELECT key, body, size, created, attempts, due, target FROM newer")
+            it.execSQL("DROP TABLE newer")
+            it.version = 5
+        }
+        SqliteQueueStore(context, seal).use { store ->
+            assertEquals("k1", store.next(Instant.now())?.batch?.key)
+            assertEquals("t1", store.cursor())
+            assertEquals(emptyMap<Topic, Int>(), store.waiting())
+            store.enqueue(listOf(steps("k2")), null, emptyMap(), emptyMap())
+            assertEquals(mapOf(Topic.STEPS to 1), store.waiting())
+        }
     }
 
-    @Test
-    fun readingsAreQueuedWithTheirOwnCursor() = runBlocking {
-        val store = newStore()
-        val t = Instant.parse("2026-11-01T06:30:00Z")
-        val weight = Sample(Kind.WEIGHT, "w1", "org.example.scale", t, t, 72.4)
-        SyncRunner(store, { _, _, _ -> Response(0, "offline") }, ZoneId.of("UTC")).run({ _, _, _ ->
-            DayTotalSource.Read(emptyList(), "token-1", emptyMap())
-        }, Trigger.MANUAL, now, readings = { cursor, _, _ ->
-            assertNull(cursor)
-            ReadingSource.Read(listOf(weight), "Weight|r1")
-        })
-
-        assertEquals("Weight|r1", store.cursor(Stream.READINGS))
-        assertEquals(1, store.pendingCount())
-        assertEquals(t, store.lastSeen()[Kind.WEIGHT])
-    }
-
-    @Test
-    fun sleepIsQueuedWithItsOwnCursor() = runBlocking {
-        val store = newStore()
-        val stage = Sample(Kind.SLEEP_STAGE, "n1", RecordSamples.PEBBLE_APP, Instant.parse("2026-11-01T01:00:00Z"), Instant.parse("2026-11-01T02:00:00Z"), 5.0)
-        SyncRunner(store, { _, _, _ -> Response(0, "offline") }, ZoneId.of("UTC")).run({ _, _, _ ->
-            DayTotalSource.Read(emptyList(), "token-1", emptyMap())
-        }, Trigger.MANUAL, now, sleep = { cursor, since, _, _ ->
-            assertNull(cursor)
-            assertNull(since)
-            SleepSource.Read(listOf(stage), "sleep-1")
-        })
-
-        assertEquals("sleep-1", store.cursor(Stream.SLEEP))
-        assertEquals(now, store.readAt(Stream.SLEEP))
-        assertEquals(1, store.pendingCount())
-    }
-
-    @Test
-    fun aFailingSleepReadHoldsNoOtherKindBack() = runBlocking {
-        val store = newStore()
-        val t = Instant.parse("2026-11-01T06:30:00Z")
-        val weight = Sample(Kind.WEIGHT, "w1", "org.example.scale", t, t, 72.4)
-        val status = SyncRunner(store, { _, _, _ -> Response(0, "offline") }, ZoneId.of("UTC")).run({ _, _, _ ->
-            DayTotalSource.Read(emptyList(), "token-1", emptyMap())
-        }, Trigger.MANUAL, now, readings = { _, _, _ ->
-            ReadingSource.Read(listOf(weight), "Weight|r1")
-        }, sleep = { _, _, _, _ ->
-            throw SecurityException("READ_SLEEP")
-        }, workouts = { _, _, _, _ ->
-            WorkoutSource.Read(emptyMap(), "workouts-1")
-        })
-
-        assertNull(store.cursor(Stream.SLEEP))
-        assertEquals("Weight|r1", store.cursor(Stream.READINGS))
-        assertEquals("workouts-1", store.cursor(Stream.WORKOUTS))
-        assertEquals("sync.permission|READ_SLEEP", status.lastError)
+    private fun steps(key: String): Batch {
+        val entry = JSONObject().put("hkIdentifier", Mapper.identifier(Kind.STEPS))
+        return Batch(JSONObject().put(Target.MEASUREMENTS.key, JSONArray().put(entry)).toString(), key, 1, Target.MEASUREMENTS)
     }
 }

@@ -23,84 +23,38 @@ class SyncRunner(
 ) {
 
     /** Reads new data; the source is a function so tests and other sources can stand in. */
-    fun interface Reader {
-        suspend fun read(cursor: String?, zone: ZoneId, now: Instant): DayTotalSource.Read
+    fun interface Reader<T> {
+        suspend fun read(cursor: String?, zone: ZoneId, now: Instant): T
     }
 
-    fun interface ReadingReader {
-        suspend fun read(cursor: String?, zone: ZoneId, now: Instant): ReadingSource.Read
-    }
-
-    fun interface SleepReader {
-        suspend fun read(cursor: String?, since: Instant?, zone: ZoneId, now: Instant): SleepSource.Read
-    }
-
-    fun interface WorkoutReader {
-        suspend fun read(cursor: String?, since: Instant?, zone: ZoneId, now: Instant): WorkoutSource.Read
+    /** The same for what also needs to know when it was last read. */
+    fun interface SinceReader<T> {
+        suspend fun read(cursor: String?, since: Instant?, zone: ZoneId, now: Instant): T
     }
 
     /** [readings], [sleep], [workouts] null: not read (no permission for them yet). */
     suspend fun run(
-        reader: Reader,
+        reader: Reader<DayTotalSource.Read>,
         trigger: Trigger,
         now: Instant = Instant.now(),
-        readings: ReadingReader? = null,
-        sleep: SleepReader? = null,
-        workouts: WorkoutReader? = null,
+        readings: Reader<ReadingSource.Read>? = null,
+        sleep: SinceReader<SleepSource.Read>? = null,
+        workouts: SinceReader<WorkoutSource.Read>? = null,
     ): SyncStatus {
         store.startAgain()
         val before = store.status()
         val failed = linkedMapOf<Topic, String>()
 
-        try {
-            val read = reader.read(store.cursor(), zone, now)
-            val mapped = Mapper.map(read.samples, zone)
-            val revision = Revisions.ofDays(mapped.entries, read.emptied, read.kinds, zone, store::sentOf)
-            store.enqueue(batches(revision, trigger), read.cursor, read.recordDays, seenOf(read.samples), revision.sent)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            fail(failed, Topic.DAY_TOTALS, e)
-        }
-
         // Each source apart: one failing must not hold the others back.
-        try {
-            readings?.read(store.cursor(Stream.READINGS), zone, now)?.let {
-                val revision = Revisions(store, Replace.NEW_ID)
-                    .of(entriesOf(it.samples), it.gone.associateWith { id -> listOf("hc:$id") } + it.displaced.associateWith { emptyList() }, it.doubtful)
-                store.enqueue(Stream.READINGS, batches(revision, trigger), it.cursor, now, seenOf(it.samples), sent = revision.sent)
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            fail(failed, Topic.READINGS, e)
+        attempt(failed, Topic.DAY_TOTALS) { queueDays(reader.read(store.cursor(), zone, now), trigger) }
+        attempt(failed, Topic.READINGS) {
+            readings?.read(store.cursor(Stream.READINGS), zone, now)?.let { queueReadings(it, trigger, now) }
         }
-
-        try {
-            sleep?.read(store.cursor(Stream.SLEEP), store.readAt(Stream.SLEEP), zone, now)?.let {
-                // A night whose stages all fell away is read, but brings no sample.
-                val nights = it.days.mapValues { emptyList<JSONObject>() } + entriesOf(it.samples)
-                val revision = Revisions(store, Replace.NEW_ID).of(nights, (it.gone + it.displaced).associateWith { emptyList() })
-                store.enqueue(Stream.SLEEP, batches(revision, trigger), it.cursor, now, seenOf(it.samples), it.days, revision.sent)
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            fail(failed, setOf(Topic.SLEEP), e)
+        attempt(failed, setOf(Topic.SLEEP)) {
+            sleep?.read(store.cursor(Stream.SLEEP), store.readAt(Stream.SLEEP), zone, now)?.let { queueSleep(it, trigger, now) }
         }
-
-        try {
-            workouts?.read(store.cursor(Stream.WORKOUTS), store.readAt(Stream.WORKOUTS), zone, now)?.let {
-                val gone = it.gone.associateWith { id -> listOf("hc:$id") } + (it.absorbed + it.displaced).associateWith { emptyList() }
-                val revision = Revisions(store, Replace.SAME_ID, WorkoutMapper.COUNTED)
-                    .of(it.entries.mapValues { (_, e) -> listOf(e) }, gone, it.doubtful)
-                val batches = Batches.deletes(revision.deletes, Target.WORKOUTS_GONE) + Batches.make(revision.entries, trigger, Target.WORKOUTS)
-                store.enqueue(Stream.WORKOUTS, batches, it.cursor, now, lastOf(it.entries.values), it.days, revision.sent)
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            fail(failed, setOf(Topic.WORKOUTS), e)
+        attempt(failed, setOf(Topic.WORKOUTS)) {
+            workouts?.read(store.cursor(Stream.WORKOUTS), store.readAt(Stream.WORKOUTS), zone, now)?.let { queueWorkouts(it, trigger, now) }
         }
 
         val error = failed.values.firstOrNull()
@@ -118,6 +72,44 @@ class SyncRunner(
         return status
     }
 
+    /** Runs [step]; its failure is noted at [topics]. */
+    private inline fun attempt(failed: MutableMap<Topic, String>, topics: Set<Topic>, step: () -> Unit) {
+        try {
+            step()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            topics.associateWithTo(failed) { describe(e) }
+        }
+    }
+
+    private fun queueDays(read: DayTotalSource.Read, trigger: Trigger) {
+        val mapped = Mapper.map(read.samples, zone)
+        val revision = Revisions.ofDays(mapped.entries, read.emptied, read.kinds, zone, store::sentOf)
+        store.enqueue(batches(revision, trigger), read.cursor, read.recordDays, seenOf(read.samples), revision.sent)
+    }
+
+    private fun queueReadings(read: ReadingSource.Read, trigger: Trigger, now: Instant) {
+        val gone = read.gone.associateWith { id -> listOf("hc:$id") } + read.displaced.associateWith { emptyList() }
+        val revision = Revisions(store, Replace.NEW_ID).of(entriesOf(read.samples), gone, read.doubtful)
+        store.enqueue(Stream.READINGS, batches(revision, trigger), read.cursor, now, seenOf(read.samples), sent = revision.sent)
+    }
+
+    private fun queueSleep(read: SleepSource.Read, trigger: Trigger, now: Instant) {
+        // A night whose stages all fell away is read, but brings no sample.
+        val nights = read.days.mapValues { emptyList<JSONObject>() } + entriesOf(read.samples)
+        val revision = Revisions(store, Replace.NEW_ID).of(nights, (read.gone + read.displaced).associateWith { emptyList() })
+        store.enqueue(Stream.SLEEP, batches(revision, trigger), read.cursor, now, seenOf(read.samples), read.days, revision.sent)
+    }
+
+    private fun queueWorkouts(read: WorkoutSource.Read, trigger: Trigger, now: Instant) {
+        val gone = read.gone.associateWith { id -> listOf("hc:$id") } + (read.absorbed + read.displaced).associateWith { emptyList() }
+        val revision = Revisions(store, Replace.SAME_ID, WorkoutMapper.COUNTED)
+            .of(read.entries.mapValues { (_, e) -> listOf(e) }, gone, read.doubtful)
+        val batches = Batches.deletes(revision.deletes, Target.WORKOUTS_GONE) + Batches.make(revision.entries, trigger, Target.WORKOUTS)
+        store.enqueue(Stream.WORKOUTS, batches, read.cursor, now, lastOf(read.entries.values), read.days, revision.sent)
+    }
+
     /** Deletions first: what replaces them takes their place in time. */
     private fun batches(revision: Revision, trigger: Trigger): List<Batch> =
         Batches.deletes(revision.deletes, Target.MEASUREMENTS_GONE) + Batches.make(revision.entries, trigger)
@@ -132,10 +124,6 @@ class SyncRunner(
     /** Trainings are no samples: when the last one ended. */
     private fun lastOf(workouts: Collection<JSONObject>): Map<Kind, Instant> =
         workouts.maxOfOrNull { Instant.parse(it.getString("endedAt")) }?.let { mapOf(Kind.WORKOUT to it) } ?: emptyMap()
-
-    private fun fail(failed: MutableMap<Topic, String>, topics: Set<Topic>, e: Exception) {
-        topics.associateWithTo(failed) { describe(e) }
-    }
 
     /**
      * Permission withdrawn (SecurityException), or Health Connect busy or rate-limited

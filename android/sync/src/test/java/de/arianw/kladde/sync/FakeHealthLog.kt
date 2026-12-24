@@ -94,3 +94,10 @@ class FakeHealthLog : Transport {
         row.deleted = Deleted.NO
     }
 }
+
+/** [n] entries as they are queued. */
+fun entries(n: Int) = (0 until n).map { JSONObject().put("externalId", "e$it").put("value", it) }
+
+/** HealthLog's answer when it took [inserted] entries. */
+fun ok(inserted: Int) =
+    Response(200, """{"data":{"processed":$inserted,"inserted":$inserted,"updated":0,"duplicates":0,"failed":0,"skipped":[],"entries":[]},"error":null}""")
