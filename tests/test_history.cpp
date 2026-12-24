@@ -71,6 +71,26 @@ private Q_SLOTS:
         QCOMPARE(f.history.labels().value(1), QStringLiteral("1.2.01"));
     }
 
+    // As in the shorter ranges, blood pressure without its second value does not count.
+    void aHalfPressureIsNotDrawn()
+    {
+        Fixture f;
+        f.signIn();
+        f.history.setKind(QStringLiteral("bloodPressure"));
+        f.history.setDays(3650);
+        QJsonArray points;
+        for (int day = 0; day < 800; ++day) {
+            QJsonObject p{{QStringLiteral("at"), kladde::utc(QDateTime(QDate(2001, 1, 1).addDays(day), QTime(12, 0)))}, {QStringLiteral("value"), day % 2 ? 180 : 120}};
+            if (day % 2 == 0) {
+                p.insert(QStringLiteral("secondary"), 80);
+            }
+            points << p;
+        }
+        asked(f, "bloodPressure", 3650).done(answer({{QStringLiteral("kind"), QStringLiteral("bloodPressure")}, {QStringLiteral("points"), points}}));
+        QVERIFY(f.history.monthly());
+        QCOMPARE(f.history.series().value(0).toList().value(1).toDouble(), 120.0);
+    }
+
     // The last 24 hours cross midnight: its labels name day and time.
     void aDayNamesTheTime()
     {

@@ -36,8 +36,13 @@ QQC2.ScrollView {
             Layout.preferredWidth: 0
             visible: implicitWidth <= parent.width
             model: history.ranges.map(days => view.rangeNames[days] || qsTr("All"))
-            currentIndex: history.ranges.indexOf(history.days)
             onActivated: index => history.days = history.ranges[index]
+        }
+        // A tap sets the index itself and would end a plain binding; another metric has other ranges.
+        Binding {
+            target: ranges
+            property: "currentIndex"
+            value: history.ranges.indexOf(history.days)
         }
         // Six names do not fit beside each other everywhere, e.g. with large letters.
         KanteComboBox {
@@ -57,7 +62,8 @@ QQC2.ScrollView {
             Layout.fillWidth: true
             visible: !history.loading && history.count === 0 && history.error.length === 0
             title: qsTr("Nothing in this range")
-            text: qsTr("Choose a longer range or another metric.")
+            text: history.days < history.ranges[history.ranges.length - 1]
+                ? qsTr("Choose a longer range or another metric.") : qsTr("Choose another metric.")
         }
         Kirigami.InlineMessage {
             Layout.fillWidth: true

@@ -234,14 +234,17 @@ void History::show()
                              : m_days <= 31 ? QStringLiteral("d.M.") : QStringLiteral("d.M.yy");
 
     const kladde::SeriesSummary sum = kladde::summarize(m_kind, s);
-    const Line shown = this->line();
+    // Blood pressure is drawn as a pair of lines.
+    const bool pairs = m_kind == QLatin1String("bloodPressure");
+    Line shown = this->line();
+    if (pairs) {
+        shown.points.removeIf([](const kladde::SeriesPoint &p) { return !p.secondary; });
+    }
     kladde::Series all = m_answer;
     m_monthly = m_days == AllDays && shown.points.size() > MostPoints;
     all.points = m_monthly ? kladde::monthMeans(shown.points) : shown.points;
     const kladde::SeriesSummary line = kladde::summarize(m_kind, kladde::shownSeries(all, m_units->current()));
 
-    // Blood pressure is drawn as a pair of lines.
-    const bool pairs = m_kind == QLatin1String("bloodPressure");
     QVariantList first;
     QVariantList second;
     m_labels.clear();

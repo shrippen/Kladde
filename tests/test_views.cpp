@@ -196,6 +196,18 @@ private Q_SLOTS:
         QTRY_VERIFY(ranges->isVisible());
         view->setWidth(200);
         QTRY_VERIFY(!ranges->isVisible());
+
+        // Weight has a range more than steps: the one drawn stays the one marked, also after a tap.
+        const auto marked = [&] { return history.ranges().value(ranges->property("currentIndex").toInt()); };
+        const int year = 365;
+        QMetaObject::invokeMethod(ranges, "select", Q_ARG(QVariant, int(history.ranges().indexOf(year))));
+        QCOMPARE(history.days(), year);
+        history.setKind(QStringLiteral("steps"));
+        QCOMPARE(marked(), year);
+        QMetaObject::invokeMethod(ranges, "select", Q_ARG(QVariant, 0));
+        QCOMPARE(history.days(), 7);
+        history.setKind(QStringLiteral("weight"));
+        QCOMPARE(marked(), 7);
     }
 
     // Seen in 0.2.2: the Mood tile opened the history of the metric chosen before.
