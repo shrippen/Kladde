@@ -69,6 +69,11 @@ QList<OutboxItem> parseItems(const QByteArray &plain)
 
 } // namespace
 
+bool OutboxItem::deletes() const
+{
+    return takingBack || std::any_of(calls.begin(), calls.end(), [](const OutboxCall &c) { return c.verb == OutboxCall::Verb::Delete; });
+}
+
 OutboxItem OutboxItem::fromJson(const QJsonObject &o)
 {
     OutboxItem item;
@@ -80,6 +85,7 @@ OutboxItem OutboxItem::fromJson(const QJsonObject &o)
                                   v[UndoKey].toBool() ? OutboxCall::Undo::ById : OutboxCall::Undo::None};
     }
     item.about = o.value(QLatin1String("about")).toObject();
+    item.spot = o.value(QLatin1String("spot")).toString();
     item.account = o.value(QLatin1String("account")).toString();
     item.signIn = o.value(QLatin1String("signIn")).toString().toLatin1();
     item.uncertain = o.value(QLatin1String("uncertain")).toBool();
@@ -106,6 +112,7 @@ QJsonObject OutboxItem::toJson() const
         {QStringLiteral("id"), QString::fromLatin1(id)},
         {QStringLiteral("calls"), sent},
         {QStringLiteral("about"), about},
+        {QStringLiteral("spot"), spot},
         {QStringLiteral("account"), account},
         {QStringLiteral("signIn"), QString::fromLatin1(signIn)},
         {QStringLiteral("uncertain"), uncertain},
@@ -484,12 +491,13 @@ OutboxItem *Outbox::find(const QByteArray &id)
     return it == m_items.end() ? nullptr : &*it;
 }
 
-void Outbox::add(const QList<OutboxCall> &calls, const QJsonObject &about)
+void Outbox::add(const QList<OutboxCall> &calls, const QJsonObject &about, const QString &spot)
 {
     OutboxItem item;
     item.id = newId();
     item.calls = calls;
     item.about = about;
+    item.spot = spot;
     item.account = account();
     item.signIn = m_signIn;
     item.addedAt = m_clock();
@@ -614,23 +622,24 @@ void Outbox::sendNext()
 
 bool Outbox::isHeld(const OutboxItem &item) const
 {
-    // A POST adds something new, whatever went before; only a deletion of what was taken back
-    // goes first: HealthLog may give the new one of the same moment the same id.
+    // A POST adds something new, whatever went before. Only a deletion at its spot goes first:
+    // sent once more after it, it would take the new one; and so for a restoration before a
+    // deletion.
     QSet<QString> places;
     for (const OutboxCall &call : item.calls) {
         if (call.verb != OutboxCall::Verb::Post) {
             places << call.path;
         }
     }
-    const QString under = item.calls.value(0).path + QLatin1Char('/');
     for (const OutboxItem &earlier : m_items) {
         if (earlier.id == item.id) {
             break;
         }
         const bool same = std::any_of(earlier.calls.begin(), earlier.calls.end(), [&](const OutboxCall &c) {
-            return places.contains(c.path) || (earlier.takingBack && (c.path + QLatin1Char('/')).startsWith(under));
+            return places.contains(c.path);
         });
-        if (same && earlier.state == State::Waiting && earlier.account == item.account && !isOld(earlier)) {
+        const bool there = !item.spot.isEmpty() && earlier.spot == item.spot && (earlier.deletes() || item.deletes());
+        if ((same || there) && earlier.state == State::Waiting && earlier.account == item.account && !isOld(earlier)) {
             return true;
         }
     }

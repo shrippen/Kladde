@@ -16,6 +16,7 @@ using kladde::Session;
 namespace {
 
 const auto Entries = QStringLiteral("/api/measurements");
+const auto Spot = QStringLiteral("measurement 2001-03-05T06:30:00.000Z");
 
 ApiReply reply(int status, const QJsonValue &data)
 {
@@ -78,7 +79,7 @@ struct Queue {
     // One entry whose answer got lost.
     QByteArray lose(OutboxCall::Undo undo = OutboxCall::Undo::ById)
     {
-        outbox.add({{OutboxCall::Verb::Post, Entries, QJsonObject{{QStringLiteral("value"), 82}}, OutboxCall::Known::Always, undo}}, {});
+        outbox.add({{OutboxCall::Verb::Post, Entries, QJsonObject{{QStringLiteral("value"), 82}}, OutboxCall::Known::Always, undo}}, {}, Spot);
         settle();
         return outbox.items().value(0).id;
     }
@@ -219,7 +220,7 @@ private Q_SLOTS:
         q.settle();
         q.answers = {created("m1"), refusal(502), created("m1")};
         q.sent.clear();
-        q.outbox.add({{OutboxCall::Verb::Post, Entries, QJsonObject{{QStringLiteral("value"), 72}}}}, {});
+        q.outbox.add({{OutboxCall::Verb::Post, Entries, QJsonObject{{QStringLiteral("value"), 72}}}}, {}, Spot);
         q.settle();
         QCOMPARE(q.sent, QStringList({QStringLiteral("POST /api/measurements"), QStringLiteral("DELETE /api/measurements/m1")}));
 
