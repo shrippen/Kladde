@@ -29,6 +29,7 @@
   <file alias="SideEffectForm.qml">SideEffectForm.qml</file>
   <file alias="TakesPage.qml">TakesPage.qml</file>
   <file alias="WhenFields.qml">WhenFields.qml</file>
+  <file alias="WorkoutsPage.qml">WorkoutsPage.qml</file>
   <file alias="KindWords.qml">KindWords.qml</file>
   <file alias="OpenEntries.qml">OpenEntries.qml</file>
 </qresource>

@@ -12,6 +12,7 @@
 #include "sideeffects.h"
 #include "secretstore.h"
 #include "takes.h"
+#include "workouts.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -90,6 +91,7 @@ struct Fixture {
     Entries entries{&session, &cache, &units, &outbox};
     Medications medications{&session, &cache, &modules, &outbox};
     Takes takes{&session, &cache, &outbox};
+    Workouts workouts{&session, &cache, &modules, &units};
     Packs packs{&session, &cache, &outbox};
     SideEffects sideEffects{&session, &cache, &outbox};
     DoseCalendar doseCalendar{&session, &cache, &outbox};

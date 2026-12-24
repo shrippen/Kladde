@@ -23,7 +23,8 @@ Kladde now says when the sync stands still, and says it in plain words.
 - Mood has a history: tapping its tile on Home opens it.
 - The history shows the last 24 hours and everything there is, by the month when that is long, beside week, month, half a year and year. Steps, sleep and mood come by the day and start at a week.
 - The history draws the target ranges and limits HealthLog gives for a value as dashed lines.
-- Values stand in the units you chose in HealthLog: kg or lb, cm or in, °C or °F, mg/dL or mmol/L. You type them in these units too.
+- Your trainings: a button on History lists them, and one shows its figures, its pulse and how long it was in which pulse zone. It is there while the module is on in HealthLog.
+- Values stand in the units you chose in HealthLog: kg or lb, cm or in, km or mi, °C or °F, mg/dL or mmol/L. You type them in these units too.
 - Workouts carry the active energy their own app wrote, if you allow active calories. Workouts already sent stay as they are.
 
 #### Fixed

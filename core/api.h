@@ -28,7 +28,7 @@ ServerInfo parseVersion(const QJsonObject &data);
 // HealthLog's modules Kladde shows something of. A module switched off is off for the whole
 // account; its values stay on the server.
 // Not for QML by name (no Q_ENUM_NS): its Mood would take the place of EntryKind.Mood there.
-enum class Module { Sleep, Recovery, Glucose, Mood, Medications };
+enum class Module { Sleep, Recovery, Glucose, Mood, Medications, Workouts };
 
 QList<Module> allModules();
 

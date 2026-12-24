@@ -11,6 +11,7 @@
 #include "packs.h"
 #include "sideeffects.h"
 #include "takes.h"
+#include "workouts.h"
 #include "modules.h"
 #include "outbox.h"
 #include "syncbridge.h"
@@ -69,7 +70,7 @@ static void setupIdentity()
 
 // Makes the C++ objects QML's only way to the core.
 static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules &modules, Dashboard &dashboard,
-                        Arrangement &arrangement, History &history, Entry &entry, Entries &entries, Medications &medications, Takes &takes, Packs &packs, SideEffects &sideEffects, DoseCalendar &doseCalendar, SyncBridge &sync)
+                        Arrangement &arrangement, History &history, Entry &entry, Entries &entries, Medications &medications, Takes &takes, Packs &packs, SideEffects &sideEffects, DoseCalendar &doseCalendar, Workouts &workouts, SyncBridge &sync)
 {
     registerTypes();
 
@@ -85,6 +86,7 @@ static void exposeToQml(QQmlApplicationEngine &engine, Account &account, Modules
     engine.rootContext()->setContextProperty(QStringLiteral("packs"), &packs);
     engine.rootContext()->setContextProperty(QStringLiteral("sideEffects"), &sideEffects);
     engine.rootContext()->setContextProperty(QStringLiteral("doseCalendar"), &doseCalendar);
+    engine.rootContext()->setContextProperty(QStringLiteral("workouts"), &workouts);
     engine.rootContext()->setContextProperty(QStringLiteral("sync"), &sync);
 }
 
@@ -219,12 +221,13 @@ int main(int argc, char **argv)
     Entry entry(&outbox, &modules, &units, &cache);
     Entries entries(account.session(), &cache, &units, &outbox);
     Takes takes(account.session(), &cache, &outbox);
+    Workouts workouts(account.session(), &cache, &modules, &units);
     Packs packs(account.session(), &cache, &outbox);
     SideEffects sideEffects(account.session(), &cache, &outbox);
     DoseCalendar doseCalendar(account.session(), &cache, &outbox);
 
     QQmlApplicationEngine engine;
-    exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, entries, medications, takes, packs, sideEffects, doseCalendar, sync);
+    exposeToQml(engine, account, modules, dashboard, arrangement, history, entry, entries, medications, takes, packs, sideEffects, doseCalendar, workouts, sync);
 #ifdef KLADDE_DEMO
     startDemo(app, engine, account, dashboard, history, medications, takes, sync);
 #endif

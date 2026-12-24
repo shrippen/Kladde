@@ -13,6 +13,8 @@ const auto MgPerDl = QStringLiteral("mg/dL");
 constexpr double Tenths = 10;
 
 constexpr double PoundsPerKg = 2.20462262185;
+constexpr double MilesPerKm = 1 / 1.609344;
+constexpr double FeetPerMetre = 1 / 0.3048;
 constexpr double InchesPerCm = 0.393700787402;
 constexpr double FahrenheitPerCelsius = 1.8;
 constexpr double FahrenheitAtZero = 32;
@@ -56,6 +58,8 @@ Scale scaleOf(const QString &storedUnit, const Units &units)
     static const QHash<QString, Scale> imperial{
         {QStringLiteral("kg"), {QStringLiteral("lb"), PoundsPerKg}},
         {QStringLiteral("cm"), {QStringLiteral("in"), InchesPerCm}},
+        {QStringLiteral("km"), {QStringLiteral("mi"), MilesPerKm}},
+        {QStringLiteral("m"), {QStringLiteral("ft"), FeetPerMetre}},
         {QStringLiteral("°C"), {QStringLiteral("°F"), FahrenheitPerCelsius, FahrenheitAtZero}},
     };
     const Scale same{storedUnit};

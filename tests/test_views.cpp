@@ -12,6 +12,7 @@
 #include "syncbridge.h"
 #include "syncbridge_fake.h"
 #include "viewfixture.h"
+#include "workouts.h"
 
 #include <QGuiApplication>
 #include <QJSValue>
@@ -182,6 +183,7 @@ private Q_SLOTS:
         engine.addImportPath(QStringLiteral(KLADDE_QML));
         engine.rootContext()->setContextProperty(QStringLiteral("history"), &history);
         engine.rootContext()->setContextProperty(QStringLiteral("entries"), new Entries(&session, &cache, &units, &outbox, &engine));
+        engine.rootContext()->setContextProperty(QStringLiteral("workouts"), new Workouts(&session, &cache, &modules, &units, &engine));
         const std::unique_ptr<QQuickItem> view(made(engine, "HistoryView.qml"));
         QVERIFY(view);
 
@@ -208,6 +210,51 @@ private Q_SLOTS:
         QCOMPARE(history.days(), 7);
         history.setKind(QStringLiteral("weight"));
         QCOMPARE(marked(), 7);
+    }
+
+    // LF-43: the trainings, and one with its pulse; the Back key leads back to the list.
+    void aTrainingShowsItsPulse()
+    {
+        QHash<QString, Session::Callback> asked;
+        HomePage home;
+        home.session.setTransport([&asked](const QByteArray &, const QString &path, const QByteArray &, Session::Callback done) { asked.insert(path, done); });
+        Workouts workouts(&home.session, &home.cache, &home.modules, &home.units);
+        home.engine.rootContext()->setContextProperty(QStringLiteral("workouts"), &workouts);
+        const std::unique_ptr<QQuickItem> list(made(home.engine, "WorkoutsPage.qml"));
+        QVERIFY(list);
+        list->setSize({360, 780});
+
+        QJsonObject run{{QStringLiteral("id"), QStringLiteral("a")}, {QStringLiteral("sportType"), QStringLiteral("running")},
+                        {QStringLiteral("startedAt"), QStringLiteral("2001-03-05T06:30:00.000Z")}, {QStringLiteral("durationSec"), 2700}, {QStringLiteral("distanceM"), 7500},
+                        {QStringLiteral("activeEnergyKcal"), 420}, {QStringLiteral("avgHr"), 142}, {QStringLiteral("maxHr"), 171}};
+        workouts.reload();
+        const QString first = kladde::workoutsPath(50, 0);
+        QTRY_VERIFY(asked.contains(first));
+        asked.value(first)(answered({{QStringLiteral("workouts"), QJsonArray{run}}, {QStringLiteral("meta"), QJsonObject{{QStringLiteral("total"), 1}}}}));
+        QTRY_VERIFY(firstBelow(list.get(), "KanteListRow"));
+        QCOMPARE(firstBelow(list.get(), "KanteListRow")->property("text").toString(), QStringLiteral("Running"));
+
+        QMetaObject::invokeMethod(firstBelow(list.get(), "KanteListRow"), "clicked");
+        QCOMPARE(list->property("title").toString(), QStringLiteral("Running"));
+        QJsonArray points;
+        for (int at = 0; at < 2700; at += 60) {
+            points << QJsonObject{{QStringLiteral("tSec"), at}, {QStringLiteral("mean"), 100 + at / 60}};
+        }
+        run.insert(QStringLiteral("hrSeries"), QJsonObject{{QStringLiteral("bucketSec"), 60}, {QStringLiteral("points"), points}});
+        run.insert(QStringLiteral("zones"), QJsonObject{{QStringLiteral("zones"), QJsonArray{QJsonObject{{QStringLiteral("zone"), 2}, {QStringLiteral("lowBpm"), 114}, {QStringLiteral("highBpm"), 132}, {QStringLiteral("seconds"), 1140}}}}});
+        const QString one = kladde::workoutPath(QStringLiteral("a"));
+        QTRY_VERIFY(asked.contains(one));
+        asked.value(one)(answered(run));
+        QQuickItem *chart = firstBelow(list.get(), "KanteLineChart");
+        QVERIFY(chart);
+        QTRY_VERIFY(chart->isVisible());
+        QCOMPARE(chart->property("labels").toStringList().constLast(), QStringLiteral("44:00"));
+        QVariant handled;
+        QMetaObject::invokeMethod(list.get(), "back", Q_RETURN_ARG(QVariant, handled));
+        QVERIFY(handled.toBool());
+        QTRY_VERIFY(!chart->isVisible());
+        QMetaObject::invokeMethod(list.get(), "back", Q_RETURN_ARG(QVariant, handled));
+        QVERIFY(!handled.toBool());
     }
 
     // Seen in 0.2.2: the Mood tile opened the history of the metric chosen before.

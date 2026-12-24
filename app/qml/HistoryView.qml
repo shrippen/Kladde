@@ -10,6 +10,7 @@ import "Metrics.js" as Metrics
 QQC2.ScrollView {
     id: view
     signal openEntries(int kind)
+    signal openWorkouts()
 
     contentWidth: availableWidth
 
@@ -186,12 +187,22 @@ QQC2.ScrollView {
                 value: history.high
             }
         }
-        KanteButton {
+        Flow {
             Layout.alignment: Qt.AlignHCenter
+            Layout.maximumWidth: parent.width
             Layout.bottomMargin: Kirigami.Units.largeSpacing
-            visible: entries.lists(history.kind)
-            text: qsTr("Single entries")
-            onClicked: view.openEntries(entries.kindOf(history.kind))
+            spacing: Kirigami.Units.smallSpacing
+            KanteButton {
+                visible: entries.lists(history.kind)
+                text: qsTr("Single entries")
+                onClicked: view.openEntries(entries.kindOf(history.kind))
+            }
+            KanteButton {
+                objectName: "workouts"
+                visible: workouts.available
+                text: Metrics.title("workouts")
+                onClicked: view.openWorkouts()
+            }
         }
     }
 }

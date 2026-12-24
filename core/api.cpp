@@ -43,7 +43,7 @@ ServerInfo parseVersion(const QJsonObject &data)
 
 QList<Module> allModules()
 {
-    return {Module::Sleep, Module::Recovery, Module::Glucose, Module::Mood, Module::Medications};
+    return {Module::Sleep, Module::Recovery, Module::Glucose, Module::Mood, Module::Medications, Module::Workouts};
 }
 
 QString moduleKey(Module module)
@@ -59,6 +59,8 @@ QString moduleKey(Module module)
         return QStringLiteral("mood");
     case Module::Medications:
         return QStringLiteral("medications");
+    case Module::Workouts:
+        return QStringLiteral("workouts");
     }
     Q_UNREACHABLE_RETURN({});
 }

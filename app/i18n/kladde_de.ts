@@ -655,112 +655,112 @@
 <context>
     <name>HistoryView</name>
     <message>
-        <location filename="../qml/HistoryView.qml" line="31"/>
+        <location filename="../qml/HistoryView.qml" line="32"/>
         <source>Metric</source>
         <translation>Messwert</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="16"/>
+        <location filename="../qml/HistoryView.qml" line="17"/>
         <source>Week</source>
         <translation>Woche</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="16"/>
+        <location filename="../qml/HistoryView.qml" line="17"/>
         <source>Month</source>
         <translation>Monat</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="16"/>
+        <location filename="../qml/HistoryView.qml" line="17"/>
         <source>Year</source>
         <translation>Jahr</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="16"/>
+        <location filename="../qml/HistoryView.qml" line="17"/>
         <source>6 m.</source>
         <translation>6 M.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="54"/>
+        <location filename="../qml/HistoryView.qml" line="55"/>
         <source>Range</source>
         <translation>Zeitraum</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="66"/>
+        <location filename="../qml/HistoryView.qml" line="67"/>
         <source>Choose another metric.</source>
         <translation>Einen anderen Messwert wählen.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="128"/>
+        <location filename="../qml/HistoryView.qml" line="129"/>
         <source>Each point is the mean of a month.</source>
         <translation>Jeder Punkt ist das Mittel eines Monats.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="136"/>
+        <location filename="../qml/HistoryView.qml" line="137"/>
         <source>With an entry HealthLog does not count in the figures below yet.</source>
         <translation>Mit einem Eintrag, den HealthLog in den Zahlen darunter noch nicht zählt.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="137"/>
+        <location filename="../qml/HistoryView.qml" line="138"/>
         <source>With %1 entries HealthLog does not count in the figures below yet.</source>
         <translation>Mit %1 Einträgen, die HealthLog in den Zahlen darunter noch nicht zählt.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="147"/>
+        <location filename="../qml/HistoryView.qml" line="148"/>
         <source>Systolic</source>
         <translation>Systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="147"/>
+        <location filename="../qml/HistoryView.qml" line="148"/>
         <source>Diastolic</source>
         <translation>Diastolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="193"/>
+        <location filename="../qml/HistoryView.qml" line="197"/>
         <source>Single entries</source>
         <translation>Einzelne Einträge</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="64"/>
+        <location filename="../qml/HistoryView.qml" line="65"/>
         <source>Nothing in this range</source>
         <translation>Nichts in diesem Zeitraum</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="16"/>
+        <location filename="../qml/HistoryView.qml" line="17"/>
         <source>Day</source>
         <translation>Tag</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="38"/>
+        <location filename="../qml/HistoryView.qml" line="39"/>
         <source>All</source>
         <translation>Alles</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="66"/>
+        <location filename="../qml/HistoryView.qml" line="67"/>
         <source>Choose a longer range or another metric.</source>
         <translation>Einen längeren Zeitraum oder einen anderen Messwert wählen.</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="167"/>
+        <location filename="../qml/HistoryView.qml" line="168"/>
         <source>Average</source>
         <translation>Durchschnitt</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="173"/>
+        <location filename="../qml/HistoryView.qml" line="174"/>
         <source>Change</source>
         <translation>Veränderung</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="173"/>
+        <location filename="../qml/HistoryView.qml" line="174"/>
         <source>Change, systolic</source>
         <translation>Veränderung, systolisch</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="180"/>
+        <location filename="../qml/HistoryView.qml" line="181"/>
         <source>Lowest</source>
         <translation>Niedrigster</translation>
     </message>
     <message>
-        <location filename="../qml/HistoryView.qml" line="185"/>
+        <location filename="../qml/HistoryView.qml" line="186"/>
         <source>Highest</source>
         <translation>Höchster</translation>
     </message>
@@ -1440,6 +1440,111 @@
     </message>
     <message>
         <location filename="../qml/Metrics.js" line="47"/>
+        <source>Walking</source>
+        <translation>Gehen</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="48"/>
+        <source>Running</source>
+        <translation>Laufen</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="49"/>
+        <source>Cycling</source>
+        <translation>Radfahren</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="50"/>
+        <source>Hiking</source>
+        <translation>Wandern</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="51"/>
+        <source>Swimming</source>
+        <translation>Schwimmen</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="52"/>
+        <source>Rowing</source>
+        <translation>Rudern</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="53"/>
+        <source>Elliptical trainer</source>
+        <translation>Crosstrainer</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="54"/>
+        <source>Stair climber</source>
+        <translation>Stepper</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="55"/>
+        <source>Yoga</source>
+        <translation>Yoga</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="56"/>
+        <source>Mind and body</source>
+        <translation>Körper und Geist</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="57"/>
+        <source>Strength</source>
+        <translation>Kraft</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="58"/>
+        <source>Intervals (HIIT)</source>
+        <translation>Intervalle (HIIT)</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="59"/>
+        <source>Dancing</source>
+        <translation>Tanzen</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="60"/>
+        <source>Golf</source>
+        <translation>Golf</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="61"/>
+        <source>Badminton</source>
+        <translation>Badminton</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="62"/>
+        <source>Tennis</source>
+        <translation>Tennis</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="63"/>
+        <source>Basketball</source>
+        <translation>Basketball</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="64"/>
+        <source>Football</source>
+        <translation>Fußball</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="65"/>
+        <source>Cross training</source>
+        <translation>Cross-Training</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="66"/>
+        <source>Mixed cardio</source>
+        <translation>Gemischtes Ausdauertraining</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="67"/>
+        <source>Training</source>
+        <translation>Training</translation>
+    </message>
+    <message>
+        <location filename="../qml/Metrics.js" line="75"/>
         <source>bpm</source>
         <translation>S/min</translation>
     </message>
@@ -2825,6 +2930,117 @@
         <location filename="../qml/WhenFields.qml" line="34"/>
         <source>Time</source>
         <translation>Uhrzeit</translation>
+    </message>
+</context>
+<context>
+    <name>Workouts</name>
+    <message>
+        <location filename="../workouts.cpp" line="29"/>
+        <source>%1 min</source>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="31"/>
+        <source>%1 h %2 min</source>
+        <translation>%1 h %2 min</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="43"/>
+        <source>%1 bpm</source>
+        <translation>%1 S/min</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="48"/>
+        <source>%1 kcal</source>
+        <translation>%1 kcal</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="246"/>
+        <source>Duration</source>
+        <translation>Dauer</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="248"/>
+        <source>Pause</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="251"/>
+        <source>Distance</source>
+        <translation>Strecke</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="254"/>
+        <source>Climb</source>
+        <translation>Anstieg</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="257"/>
+        <source>Steps</source>
+        <translation>Schritte</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="260"/>
+        <source>Active energy</source>
+        <translation>Aktive Energie</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="263"/>
+        <source>Mean pulse</source>
+        <translation>Mittlerer Puls</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="266"/>
+        <source>Highest pulse</source>
+        <translation>Höchster Puls</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="309"/>
+        <source>%1 – %2 bpm</source>
+        <translation>%1 – %2 S/min</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="311"/>
+        <source>from %1 bpm</source>
+        <translation>ab %1 S/min</translation>
+    </message>
+    <message>
+        <location filename="../workouts.cpp" line="313"/>
+        <source>up to %1 bpm</source>
+        <translation>bis %1 S/min</translation>
+    </message>
+</context>
+<context>
+    <name>WorkoutsPage</name>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="49"/>
+        <source>No trainings yet</source>
+        <translation>Noch keine Trainings</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="50"/>
+        <source>HealthLog shows here what your watch and apps have recorded.</source>
+        <translation>Hier steht, was HealthLog von deiner Uhr und deinen Apps hat.</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="74"/>
+        <source>Older trainings</source>
+        <translation>Ältere Trainings</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="125"/>
+        <source>Time since the start</source>
+        <translation>Zeit seit dem Start</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="143"/>
+        <source>Pulse zones</source>
+        <translation>Pulszonen</translation>
+    </message>
+    <message>
+        <location filename="../qml/WorkoutsPage.qml" line="150"/>
+        <source>Zone %1</source>
+        <translation>Zone %1</translation>
     </message>
 </context>
 </TS>

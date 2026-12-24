@@ -104,6 +104,21 @@
 - {method: post, path: "/api/medications/{id}/side-effects", sends: [entry, severity, occurredAt, notes]}
 - {method: delete, path: "/api/medications/{id}/side-effects/{logId}"}
 
+# Trainings (core/workout)
+- method: get
+  path: /api/workouts
+  query: [limit, offset]
+  reads: [data.workouts.*.id, data.workouts.*.sportType, data.workouts.*.startedAt, data.workouts.*.durationSec,
+          data.workouts.*.distanceM, data.workouts.*.activeEnergyKcal, data.workouts.*.avgHr, data.workouts.*.maxHr,
+          data.meta.total]
+- method: get
+  path: "/api/workouts/{id}"
+  query: [compact]
+  reads: [data.id, data.sportType, data.startedAt, data.durationSec, data.distanceM, data.activeEnergyKcal, data.avgHr,
+          data.maxHr, data.elevationM, data.stepCount, data.pauseDurationSec, data.hrSeries.bucketSec,
+          data.hrSeries.points.*.tSec, data.hrSeries.points.*.mean, data.zones.zones.*.zone, data.zones.zones.*.lowBpm,
+          data.zones.zones.*.highBpm, data.zones.zones.*.seconds]
+
 # Units (app/accountunits)
 - {method: get, path: /api/auth/me/unit-preference, reads: [data.unitPreference]}
 - {method: get, path: /api/auth/me/glucose-unit, reads: [data.glucoseUnit]}
