@@ -3093,8 +3093,8 @@
     </message>
     <message>
         <location filename="../workouts.cpp" line="267"/>
-        <source>Active energy</source>
-        <translation>Aktive Energie</translation>
+        <source>Energy</source>
+        <translation>Energie</translation>
     </message>
     <message>
         <location filename="../workouts.cpp" line="270"/>

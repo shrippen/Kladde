@@ -24,7 +24,7 @@ App; sahen zwei dieselbe Nacht, gilt die erste in Kladdes Reihenfolge (Pebble-Ap
 | Herzfrequenz | Puls | 10-Minuten-Blöcke mit Mittel, Minimum und Maximum |
 | Ruhepuls, Gewicht, Körperfett, Magermasse, Blutdruck, Blutzucker, Sauerstoffsättigung, HRV (RMSSD), Atemfrequenz, VO₂max, Körpertemperatur | dasselbe | ein Eintrag je Messung, von jeder App |
 | Schlaf mit Phasen | Schlaf | Minuten je Phase (wach, Kern, tief, REM); gesendet vier Stunden nach dem Ende der Nacht, damit die der Uhr da ist |
-| Training (Freeletics, Pebble-App, Google Fit …) | Workout | Sportart, Zeit, Pause, Puls, Schritte, Strecke, aktive Energie, ohne sie die gesamte (jeweils wenn erlaubt); Abschnitte eines Trainings (Freeletics) als eines; bei Überschneidung gilt die App, die vorne steht (Freeletics, Pebble-App, Google Fit; änderbar unter „Mehr“); gesendet zwei Stunden nach dem Ende |
+| Training (Freeletics, Pebble-App, Google Fit …) | Workout | Sportart, Zeit, Pause, Puls, Schritte, Strecke, aktive Energie, ohne sie die gesamte (wenn beide erlaubt sind); Abschnitte eines Trainings (Freeletics) als eines; bei Überschneidung gilt die App, die vorne steht (Freeletics, Pebble-App, Google Fit; änderbar unter „Mehr“); gesendet zwei Stunden nach dem Ende |
 
 ## Die App
 

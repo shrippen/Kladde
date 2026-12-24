@@ -21,8 +21,8 @@ import kotlin.reflect.KClass
  *
  * Each run reads the sessions around the days that changed and since the last read (a
  * training held until it settled comes again, however late the next run), maps them
- * (WorkoutMapper) and adds heart rate, steps, distance and active energy of its time. Changed and deleted
- * trainings: Revisions.
+ * (WorkoutMapper) and adds heart rate, steps, distance and energy of its time. Changed and deleted trainings:
+ * Revisions.
  */
 class WorkoutSource(
     client: HealthConnectClient,
@@ -31,6 +31,10 @@ class WorkoutSource(
 ) {
 
     private val reader = HealthReader(client)
+
+    /** Total calories only beside the active ones: alone they would stand in where there are better ones. */
+    private val stats = STAT_TYPES + OPTIONAL_STATS.intersect(allowed)
+        .filter { it != TotalCaloriesBurnedRecord::class || ActiveCaloriesBurnedRecord::class in allowed }
     private val sessions = SessionReader(client, ExerciseSessionRecord::class, ranking, WorkoutMapper.SETTLE) {
         Session(it.metadata.id, it.metadata.dataOrigin.packageName, it.exerciseType, it.title, it.startTime, it.endTime)
     }
@@ -68,7 +72,7 @@ class WorkoutSource(
         for (group in clusters(workouts)) {
             val from = group.minOf { it.start }
             val to = group.maxOf { it.end }
-            val samples = (STAT_TYPES + OPTIONAL_STATS.intersect(allowed)).flatMap { type -> reader.all(type, from, to).flatMap(RecordSamples::samplesOf) }
+            val samples = stats.flatMap { type -> reader.all(type, from, to).flatMap(RecordSamples::samplesOf) }
             group.associateTo(entries) { it.first.id to WorkoutMapper.entry(it, samples) }
         }
         val absorbed = workouts.flatMap { w -> w.sessions.drop(1).map { it.id } }.toSet()

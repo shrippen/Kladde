@@ -68,7 +68,9 @@ Wie `Revisions.kt` vorgeht:
   darum nicht als Korrektur.
 - Hat ein Training keine aktive Energie, geht die gesamte mit (freiwillige Berechtigung).
   Sie ist um den Grundumsatz der Trainingszeit zu hoch. Einträge, die über das Training
-  hinausreichen, zählen nicht: Sie können den ganzen Tag enthalten.
+  hinausreichen, zählen nicht: Sie können den ganzen Tag enthalten. Ohne die Berechtigung für
+  aktive Kalorien geht auch die gesamte nicht: Kladde wüsste nicht, ob es bessere gibt.
+  Kladde nennt den Wert „Energie“; HealthLog zeigt ihn als aktive Energie.
 - Der Verlauf des Pulses geht mit, höchstens 600 Werte und 20 Trainings je Anfrage: Eine
   Anfrage wartet verschlüsselt in einer Zeile der Datenbank, und Android liest keine über
   2 MB. Einem Training ohne Verlauf fügt HealthLog ihn

@@ -220,6 +220,10 @@ class WorkoutSourceTest {
         assertTrue(TotalCaloriesBurnedRecord::class !in fake.reads)
         assertFalse(without.entries.getValue("r1").has("totalEnergyKcal"))
 
+        // The training may have active ones the phone cannot see.
+        val alone = WorkoutSource(fake.client, allowed = setOf(TotalCaloriesBurnedRecord::class)).read(null, null, zone, 3, now)
+        assertFalse(alone.entries.getValue("r1").has("totalEnergyKcal"))
+
         val with = WorkoutSource(fake.client, allowed = WorkoutSource.OPTIONAL_STATS).read(null, null, zone, 3, now)
         assertEquals(350.0, with.entries.getValue("r1").getDouble("totalEnergyKcal"), 0.001)
     }
