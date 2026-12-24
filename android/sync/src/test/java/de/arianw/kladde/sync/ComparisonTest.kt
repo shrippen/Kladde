@@ -1,5 +1,7 @@
 package de.arianw.kladde.sync
 
+import androidx.health.connect.client.changes.Change
+import androidx.health.connect.client.changes.DeletionChange
 import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.records.BloodPressureRecord
 import androidx.health.connect.client.records.BodyFatRecord
@@ -71,6 +73,13 @@ class ComparisonTest {
             workouts = { cursor, since, z, n -> WorkoutSource(phone.client).read(cursor, since, z, 3, n, store::daysOf) })
     }
 
+    /** The phone tells of one [change], and holds [records] after it. */
+    private fun change(time: String, change: Change, vararg records: Record) {
+        phone.changes = listOf(change)
+        sync(time, *records)
+        phone.changes = emptyList()
+    }
+
     private fun signInAgain() {
         (store as SqliteQueueStore).close()
         store = emptyStore()
@@ -131,6 +140,44 @@ class ComparisonTest {
         signInAgain()
         sync("04T18:00", at("04T17:00", pressure(130.0)))
         assertEquals(listOf("130.0 at 2001-03-04T07:00:00.000Z", "80.0 at 2001-03-04T07:00:00.000Z"), server.values)
+    }
+
+    @Test
+    fun theLastChangeOfEitherValueOfABloodPressureCounts() {
+        sync("04T12:00", at("04T07:00", pressure(120.0)))
+        server.clock = at("04T13:00")
+        server.personEdits("hc:p", 85.0, kind = "Diastolic")
+        signInAgain()
+        sync("04T16:00", at("04T12:30", pressure(130.0)))
+        assertEquals(listOf("120.0 at 2001-03-04T07:00:00.000Z", "85.0 at 2001-03-04T07:00:00.000Z"), server.values)
+    }
+
+    @Test
+    fun aValueWhoseDeletionStillWaitsIsSentAgain() {
+        val old = at("04T07:00", weight(72.4), "z.app")
+        val first = at("04T12:30", WeightRecord(at("04T07:00"), null, Mass.kilograms(71.0), Metadata.manualEntryWithId("x")), RecordSamples.PEBBLE_APP)
+        val gone = DeletionChange("x")
+        sync("04T12:00", old)
+        change("04T13:00", UpsertionChange(first), old, first)
+        change("04T14:00", gone, old)
+        assertEquals(listOf("72.4 at 2001-03-04T07:00:00.000Z"), server.values)
+
+        server.online = false
+        change("04T15:00", UpsertionChange(first), old, first)
+        server.online = true
+        store.resetCursor()
+        change("04T16:00", gone, old)
+        assertEquals(listOf("72.4 at 2001-03-04T07:00:00.000Z"), server.values)
+    }
+
+    @Test
+    fun aStageDeletedInHealthLogStaysDeleted() {
+        fun sleep() = at("04T06:00", night("n", Triple("03T23:00", "04T01:00", light), Triple("04T01:00", "04T05:00", deep)))
+        sync("04T12:00", sleep())
+        server.personDeletes("hc:n:${at("04T01:00").toEpochMilli()}")
+        signInAgain()
+        sync("04T16:00", sleep())
+        assertEquals(listOf("3 2001-03-03T23:00:00.000Z"), server.stages)
     }
 
     @Test

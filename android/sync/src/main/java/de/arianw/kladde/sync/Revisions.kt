@@ -73,25 +73,29 @@ class Revisions(
         }
 
         for ((record, list) in read) {
-            val old = store.sentOf(record).ifEmpty { held.sentOf(record, list, modified[record]) }
-            val now = list.map { state(record, it, list, old, record in doubtful) }
+            val noted = store.sentOf(record)
+            val old = noted.ifEmpty { held.sentOf(record, list, modified[record]) }
+            val now = list.map { state(record, it, list, old, record in doubtful || noted.isNotEmpty()) }
             deletes += outdated(old, now, record in doubtful)
-            // Sent once more, a value would undo a time corrected in HealthLog.
-            list.zip(now).filterNot { (entry, state) -> held.holds(entry, state.id) }
+            // Sent once more, a value would undo a time corrected in HealthLog. One the phone took
+            // back goes again: its deletion may still wait.
+            list.zip(now).filterNot { (entry, state) -> old.any { it.id == state.id } && held.holds(entry, state.id) }
                 .forEach { (entry, state) -> entries += entry.put(ID, state.id) }
             sent[record] = if (now.isEmpty() && old.isNotEmpty()) listOf(Sent.takenBack(record)) else now.distinctBy { it.id }
         }
         return Revision(deletes.toList(), entries, sent)
     }
 
-    private fun state(record: String, entry: JSONObject, all: List<JSONObject>, old: List<Sent>, doubtful: Boolean): Sent {
+    /** [usedUp]: the phone may have deleted entries of [record] before, so a plain id is no longer free. */
+    private fun state(record: String, entry: JSONObject, all: List<JSONObject>, old: List<Sent>, usedUp: Boolean): Sent {
         val base = entry.getString(ID)
         // Entries under one id (systolic, diastolic) are deleted together, so they change together.
         val content = store.fingerprint(all.filter { it.getString(ID) == base }.joinToString(transform = ::told))
         // An unreadable one (QueueStore.fingerprint) counts as unchanged.
         old.firstOrNull { it.base == base && it.content in setOf(content, "") }?.let { return it.copy(content = content) }
 
-        val first = old.isEmpty() && !doubtful
+        // One HealthLog does not name goes under its plain id: deleted there, it stays deleted.
+        val first = !usedUp && old.none { it.base == base }
         val id = if (first || replace == Replace.SAME_ID) base else "$base:$content"
         return Sent(record, base, id, content, placeOf(entry))
     }

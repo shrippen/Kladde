@@ -57,7 +57,7 @@ class HeldReadings(rows: List<Row>) : Held {
 
     /** Systolic and diastolic are two [rows] under one id: corrected together, so decided together. */
     private fun sentOf(record: String, id: String, rows: List<Row>, entries: List<JSONObject>, modified: Instant): Sent? {
-        val stale = rows.any { row -> row.changed.isBefore(modified) && entries.none { fits(it, row) && same(it, row) } }
+        val stale = rows.all { it.changed.isBefore(modified) } && rows.any { row -> entries.none { fits(it, row) && same(it, row) } }
         val entry = entries.firstOrNull { rows.any { row -> fits(it, row) } }
         if (entry == null) {
             // A stage the night has no more. One changed later in HealthLog stays there.
